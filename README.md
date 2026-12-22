@@ -36,6 +36,12 @@ npm run test:e2e   # real rendering, in your installed Edge
 
 Set `BROWSER_CHANNEL=chrome` to use Chrome for the browser tests. They save a screenshot at each scale in `apps/web/test-results/stations/`.
 
+## Deploy
+
+Every push to `main` is type checked, unit tested, built and published to <https://almantask.github.io/universe-explorer/> by [pages.yml](.github/workflows/pages.yml). Pull requests get the same checks without publishing. The browser tests run only on your own machine, because GitHub's runners have no graphics card.
+
+This needs one setting, once: **Settings → Pages → Source → GitHub Actions**.
+
 ## Layout
 
 | Folder | Contents |
