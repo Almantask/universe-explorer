@@ -2,8 +2,9 @@ import { Matrix4, Quaternion, Vector3, type Points } from 'three';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { pixelsPerRadian, SUN_IN_GALAXY, type CameraPose, type Frame, type ViewState } from '@universe/engine';
 import { VIEWPORT } from '../../engine/test/gpu';
-import { STEPS, Stars, SUN_RADIUS, type StarNode, type StarRef } from '../src';
-import { testStars } from './support';
+import { seededRandom } from '../../../apps/web/src/placeholder/clouds';
+import { STEPS, Stars, SUN_RADIUS, type StarNode, type StarRef, type StarSource } from '../src';
+import { readIds, readSearch, testStars } from './support';
 
 let stars: Stars;
 beforeAll(async () => {
@@ -72,6 +73,15 @@ describe('the star catalogue', () => {
     for (const name of names) expect(name).toMatch(/^(Gaia DR4 \d{10,19}|Hipparcos \d{1,6})$/);
     expect(new Set(names).size).toBe(3);
   });
+
+  it('gives the number of a star in the catalogue it came from', async () => {
+    const proxima = stars.named('Proxima Centauri')!;
+    expect(await stars.numberOf(proxima)).toEqual({ catalogue: 'Gaia', number: 5853498713190525696n });
+    expect(await stars.numberOf(stars.named('Sirius')!)).toEqual({ catalogue: 'Hipparcos', number: 32349n });
+    expect(stars.fromSun(proxima).length()).toBeCloseTo(1.3, 2);
+    // d3-celestial has names that the IAU does not.
+    expect([stars.isOfficial('Vega'), stars.isOfficial('HIP 1')]).toEqual([true, false]);
+  });
 });
 
 describe('finding stars', () => {
@@ -100,6 +110,20 @@ describe('finding stars', () => {
       const picked = stars.pick(view.local, VIEWPORT, VIEWPORT.width / 2 + 3, VIEWPORT.height / 2 - 2, 14);
       expect(stars.properName(picked!)).toBe(name);
     }
+  });
+
+  it('finds the constellation with a line under the pointer, while they show', () => {
+    const [alnitak, alnilam] = ['Alnitak', 'Alnilam'].map((name) => stars.fromSun(stars.named(name)!).normalize());
+    const view = viewFrom(SUN_IN_GALAXY.clone(), lookingAlong(alnitak!.clone().add(alnilam!)));
+    stars.update(view);
+    const under = (x: number, y: number) => stars.pickFigure(view.local, VIEWPORT, VIEWPORT.width / 2 + x, VIEWPORT.height / 2 + y, 6);
+    expect(under(0, 0)).toBe('Orion');
+    // The belt slopes, so at least one of these is well away from it.
+    expect([under(12, 12), under(12, -12)]).toContain(null);
+    stars.showFigures = false;
+    stars.update(view);
+    expect(under(0, 0)).toBeNull();
+    stars.showFigures = true;
   });
 
   it('sends only visible stars to be drawn near the Sun, and misses none', () => {
@@ -152,6 +176,51 @@ describe('finding stars', () => {
         expect(stars.drawnCount, `${parsecs} pc away`).toBeLessThanOrEqual(600_000);
       }
     }
+  });
+});
+
+describe('finding a star by number', () => {
+  it('finds any Gaia star by looking at few tiles', async () => {
+    const random = seededRandom(5);
+    const source = (stars as unknown as { source: StarSource }).source;
+    const every = [...nodes().values()].filter((node) => node.count > 0);
+    const costs: number[] = [];
+    for (let i = 0; i < 100; i++) {
+      // Every tile is as likely as any other, so the farthest and the emptiest are tried too.
+      const node = every[Math.floor(random() * every.length)]!;
+      const index = Math.floor(random() * node.count);
+      if (node.words![index * 3 + 2]! >>> 21) continue;
+      const number = new DataView(await source.ids(node.key)).getBigInt64(index * 8, true);
+      let bytes = 0;
+      const read = vi.spyOn(source, 'ids').mockImplementation(async (key) => {
+        const ids = readIds(key);
+        bytes += ids.byteLength;
+        return ids;
+      });
+      expect(await stars.withGaiaNumber(number), `Gaia ${number}`).toEqual({ key: node.key, index });
+      read.mockRestore();
+      costs.push(bytes / 1e6);
+    }
+    costs.sort((a, b) => a - b);
+    console.info(`${costs.length} stars found; megabytes read: middle ${costs[costs.length >> 1]!.toFixed(1)}, most ${costs.at(-1)!.toFixed(1)}`);
+    expect(costs.at(-1)).toBeLessThan(12);
+  }, 30_000);
+
+  it('says so when there is no such star', async () => {
+    expect(await stars.withGaiaNumber(4295806721n)).toBeNull();
+    expect(await stars.withGaiaNumber(6917528997577384320n)).toBeNull();
+  });
+
+  it('knows where the Hipparcos stars are', () => {
+    const codes = new Uint32Array(readSearch('hipparcos.bin'));
+    const star = (hip: number) => stars.fromCode(codes[hip]!);
+    for (const [hip, name] of [[32349, 'Sirius'], [91262, 'Vega'], [71683, 'Rigil Kentaurus'], [70890, 'Proxima Centauri'], [27989, 'Betelgeuse'], [11767, 'Polaris']] as const) {
+      expect(stars.properName(star(hip)!), `Hipparcos ${hip}`).toBe(name);
+    }
+    // Tau Ceti and 61 Cygni have no official names.
+    expect(fromSun(star(8102)!)).toBeCloseTo(3.65, 1);
+    expect(fromSun(star(104214)!)).toBeCloseTo(3.5, 1);
+    expect(star(0)).toBeNull();
   });
 });
 

@@ -1,18 +1,22 @@
 import {
   AdditiveBlending,
+  Box3,
   BufferAttribute,
   BufferGeometry,
   Group,
   LineBasicMaterial,
   LineSegments,
   Points,
+  Ray,
   ShaderMaterial,
   Vector3,
 } from 'three';
-import { pixelsPerRadian, smoothstep, type CameraPose, type ViewState, type Viewport } from '@universe/engine';
+import { ICRS_TO_GALACTIC, pixelsFromLine, pixelsPerRadian, smoothstep, type CameraPose, type ViewState, type Viewport } from '@universe/engine';
+import { directionOfPixel } from './healpix';
+import { nearestPoint, STEPS } from './octree';
 import { RequestQueue } from './queue';
 import { COLOR_STOPS, glowColors, glowHeats, starRadius } from './starLooks';
-import { STEPS, StarNode, type StarNames, type StarRef, type StarSource } from './starTiles';
+import { StarNode, type StarNames, type StarRef, type StarSource } from './starTiles';
 
 /** The faintest star drawn near the Sun, in magnitudes. The best eyes under a dark sky reach 6.5. */
 const FAINTEST = 8.6;
@@ -29,6 +33,10 @@ const FADE_FROM = 2e4;
 const FADE_TO = 2e5;
 /** Seconds for newly loaded stars to appear. */
 const APPEAR_SECONDS = 0.5;
+/** How far, in radians, a star may be from where its number says: it has moved since, and the number is rounded. */
+const SPREAD = 0.002;
+/** Lists of catalogue numbers to fetch at the same time. */
+const AT_ONCE = 6;
 /** Magnitudes above the faintest at which a star is a full bright dot. Brighter ones grow instead. */
 const FULL_DOT = 4;
 
@@ -46,6 +54,12 @@ interface Tile {
   arrived: number;
 }
 
+/** A star's number in the catalogue it came from. */
+export interface StarNumber {
+  catalogue: 'Gaia' | 'Hipparcos';
+  number: bigint;
+}
+
 /** What is known about a star. */
 export interface StarFacts {
   /** Brightness from 10 parsecs away. */
@@ -61,7 +75,7 @@ export interface StarFacts {
 export class Stars {
   readonly group = new Group();
   /** Constellation figures: lines between the real stars, which come apart as you leave the Sun behind. */
-  readonly figures = new LineSegments(new BufferGeometry(), new LineBasicMaterial({ color: 0x5f7fa8, transparent: true, depthTest: false, depthWrite: false }));
+  readonly figures = new LineSegments(new BufferGeometry(), new LineBasicMaterial({ color: 0x5f7fa8, transparent: true, opacity: 0, depthTest: false, depthWrite: false }));
   names: StarNames = { stars: [], figures: {} };
   showFigures = true;
   /** Something has arrived, so the view needs drawing again. */
@@ -74,6 +88,8 @@ export class Stars {
   private readonly tiles = new Map<StarNode, Tile>();
   private root: StarNode | null = null;
   private byKey = new Map<string, StarNode>();
+  /** Tiles in the order the pipeline numbered them. */
+  private keys: string[] = [];
   private readonly special = new Map<string, string>();
   private drawn: Drawn[] = [];
   private limit = FAINTEST;
@@ -98,6 +114,7 @@ export class Stars {
       const [index, names] = await Promise.all([this.source.index(), this.source.names()]);
       const { root, byKey } = StarNode.tree(index);
       this.byKey = byKey;
+      this.keys = Object.keys(index.nodes);
       this.root = root;
       this.names = names;
       for (const [key, place, , , , , name] of names.stars) if (name) this.special.set(idOf({ key, index: place }), name);
@@ -165,7 +182,7 @@ export class Stars {
         continue;
       }
       const count = node.brighterThan(absoluteFrom(this.limit, distance));
-      if (count === 0 || !inView(node, eye, ahead, corner)) continue;
+      if (count === 0 || !node.inView(eye, ahead, corner)) continue;
       const tile = this.tileOf(node, now);
       const age = (now - tile.arrived) / 1000 / APPEAR_SECONDS;
       if (age < 1) appearing = true;
@@ -267,25 +284,7 @@ export class Stars {
       const starDistance = this.position(cache.star).distanceTo(at);
       return { star: cache.star, distance: Math.min(starDistance, cache.distance), starDistance };
     }
-    const eye = at.clone().sub(this.sun);
-    let star: StarRef | null = null;
-    let starDistance = Infinity;
-    let safe = Infinity;
-    const visit = (node: StarNode) => {
-      if (node.words) {
-        const found = node.nearest(eye, starDistance);
-        if (found) {
-          star = { key: node.key, index: found.index };
-          starDistance = found.distance;
-        }
-      } else if (node.count > 0) {
-        safe = Math.min(safe, Math.max(node.distanceTo(eye), (0.3 * node.size) / Math.cbrt(node.total)));
-      }
-      const inner = node.children.map((child) => ({ child, distance: child.distanceTo(eye) })).sort((a, b) => a.distance - b.distance);
-      for (const { child, distance } of inner) if (distance < starDistance) visit(child);
-    };
-    visit(this.root);
-    const distance = Math.min(starDistance, safe);
+    const { point: star, distance: starDistance, safe: distance } = nearestPoint(this.root, at.clone().sub(this.sun));
     this.cache = { at: at.clone(), star, distance };
     return { star, distance, starDistance };
   }
@@ -306,18 +305,120 @@ export class Stars {
     return found && this.byKey.get(found[0])?.words ? { key: found[0], index: found[1] } : null;
   }
 
+  /** Loads what is needed to use a star. False if that failed. */
+  async ready({ key }: StarRef): Promise<boolean> {
+    const node = this.byKey.get(key);
+    if (node && !node.words) await this.fetch(node, AbortSignal.timeout(30_000));
+    return Boolean(node?.words);
+  }
+
+  /** A star from the pipeline's shorthand: 1 + 32768 times the number of its tile + its place there. 0 means none. */
+  fromCode(code: number): StarRef | null {
+    const key = code > 0 ? this.keys[Math.floor((code - 1) / 32768)] : undefined;
+    return key === undefined ? null : { key, index: (code - 1) % 32768 };
+  }
+
+  /**
+   * The star with a Gaia number. The number itself says where on the sky the star is,
+   * so only tiles along that line have to be searched: a few megabytes of numbers
+   * rather than all 80.
+   */
+  async withGaiaNumber(number: bigint): Promise<StarRef | null> {
+    const nodes = this.along(directionOfPixel(12, Number(number >> 35n)).applyQuaternion(ICRS_TO_GALACTIC));
+    // Most stars are near, so start there and stop as soon as it turns up.
+    for (let first = 0; first < nodes.length; first += AT_ONCE) {
+      const found = await Promise.all(
+        nodes.slice(first, first + AT_ONCE).map(async (node) => {
+          const index = new BigInt64Array(await this.source.ids(node.key)).indexOf(number);
+          return index < 0 ? null : { key: node.key, index };
+        }),
+      );
+      const star = found.find((candidate) => candidate !== null);
+      if (star) return star;
+    }
+    return null;
+  }
+
+  /** Tiles that hold stars in a direction from the Sun, or within a few arcminutes of it, nearest first. */
+  along(direction: Vector3): StarNode[] {
+    const sun = new Vector3();
+    const box = new Box3();
+    const ray = new Ray(sun, direction);
+    return [...this.byKey.values()]
+      .filter((node) => {
+        box.min.copy(node.corner);
+        box.max.copy(node.corner).addScalar(node.size);
+        const reach = Math.max(box.min.length(), box.max.length());
+        return node.count > 0 && ray.intersectsBox(box.expandByScalar(reach * SPREAD));
+      })
+      .sort((a, b) => a.distanceTo(sun) - b.distanceTo(sun) || b.size - a.size);
+  }
+
+  /** The way from the Sun to the middle of a constellation, in galactic axes. */
+  directionOf(figure: string): Vector3 | null {
+    const lines = this.names.figures[figure];
+    if (!lines) return null;
+    const middle = new Vector3();
+    for (const star of new Set(lines.flat())) {
+      const [, , x, y, z] = this.names.stars[star]!;
+      middle.add(new Vector3(x, y, z).normalize());
+    }
+    return middle.normalize();
+  }
+
+  /** Call a star something other than its catalogue number from now on. Official names stay. */
+  callIt(star: StarRef, name: string): void {
+    if (!this.special.has(idOf(star))) this.special.set(idOf(star), name);
+  }
+
   /** Its proper name, if it has one. */
   properName(star: StarRef): string | null {
     return this.special.get(idOf(star)) ?? null;
+  }
+
+  /** Whether that is an official name, rather than another one or a number. */
+  isOfficial(name: string): boolean {
+    return this.names.stars.some((star) => star[6] === name);
   }
 
   /** Its proper name or its number in the catalogue it came from. */
   async nameOf(star: StarRef): Promise<string> {
     const known = this.properName(star);
     if (known) return known;
-    const { words } = this.byKey.get(star.key)!;
+    const { catalogue, number } = await this.numberOf(star);
+    return `${catalogue === 'Gaia' ? 'Gaia DR4' : catalogue} ${number}`;
+  }
+
+  /** The catalogue it came from. */
+  catalogueOf({ key, index }: StarRef): StarNumber['catalogue'] {
+    return this.byKey.get(key)!.words![index * 3 + 2]! >>> 21 ? 'Hipparcos' : 'Gaia';
+  }
+
+  async numberOf(star: StarRef): Promise<StarNumber> {
     const number = new DataView(await this.source.ids(star.key)).getBigInt64(star.index * 8, true);
-    return words![star.index * 3 + 2]! >>> 21 ? `Hipparcos ${number}` : `Gaia DR4 ${number}`;
+    return { catalogue: this.catalogueOf(star), number };
+  }
+
+  /** The way from the Sun to a star, in parsecs. */
+  fromSun(star: StarRef): Vector3 {
+    return this.position(star).sub(this.sun);
+  }
+
+  /** The constellation with a line at a place on the screen, if one is that close. */
+  pickFigure(camera: CameraPose, viewport: Viewport, x: number, y: number, reach: number): string | null {
+    if (!this.figures.visible) return null;
+    const corner = (star: number) => new Vector3(...(this.names.stars[star]!.slice(2, 5) as [number, number, number])).add(this.sun);
+    let best = reach;
+    let found: string | null = null;
+    for (const [name, lines] of Object.entries(this.names.figures)) {
+      for (const line of lines) {
+        for (let i = 1; i < line.length; i++) {
+          const gap = pixelsFromLine(camera, viewport, corner(line[i - 1]!), corner(line[i]!), x, y);
+          if (gap < best) [best, found] = [gap, name];
+        }
+      }
+    }
+    return found;
   }
 
   /** The star drawn at a place on the screen: the brightest nearby rather than the very closest. */
@@ -379,15 +480,6 @@ function seenFromSun(node: StarNode, all: BufferGeometry): BufferGeometry {
   const count = node.brighterThan(absoluteFrom(limit, node.distanceTo(sun)));
   for (let i = 0; i < count; i++) if (node.magnitude(i) < absoluteFrom(limit, node.position(i, at).length())) seen.push(i);
   return new BufferGeometry().setAttribute('star', all.getAttribute('star')).setIndex(new BufferAttribute(Uint16Array.from(seen), 1));
-}
-
-/** Whether any of a cube could be on screen. `corner` is the angle from the middle of the view to its corner. */
-function inView(node: StarNode, eye: Vector3, ahead: Vector3, corner: number): boolean {
-  const centre = new Vector3().setScalar(node.size / 2).add(node.corner).sub(eye);
-  const distance = centre.length();
-  const radius = (node.size * Math.sqrt(3)) / 2;
-  if (distance <= radius) return true;
-  return ahead.angleTo(centre) < corner + Math.asin(radius / distance);
 }
 
 /**

@@ -1,0 +1,322 @@
+import { readFileSync } from 'node:fs';
+import { Vector3 } from 'three';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createCosmos, locate, Navigator, pixelsPerRadian, projectToScreen, rebase, SUN_IN_GALAXY, type Focus, type ViewState } from '@universe/engine';
+import { Ephemeris, type Earth, type Galaxies, type Galaxy, type Stars } from '@universe/layers';
+import { VIEWPORT } from '../../../packages/engine/test/gpu';
+import { loadAround, testEarth, testGalaxies, testStars } from '../../../packages/layers/test/support';
+import { describe as describeSubject, findOut, type Details } from './details';
+import { linkTo, NotHere, openLink, readLink, writeLink } from './link';
+import { PlaceholderWorld } from './placeholder/world';
+import type { Subject } from './subjects';
+
+/** The Rembrandt House in Amsterdam. */
+const SITE = { latitude: 52.36936, longitude: 4.90122 };
+const TIME = new Date('2027-06-01T10:00:12.345Z');
+
+let earth: Earth;
+let stars: Stars;
+let galaxies: Galaxies;
+
+interface App {
+  world: PlaceholderWorld;
+  navigator: Navigator;
+  ready: { stars: Promise<void>; galaxies: Promise<void> };
+}
+
+/** The app as it is just after the page has loaded, without the drawing. */
+function openApp(ground: Earth): App {
+  const ephemeris = new Ephemeris(TIME);
+  const tree = createCosmos(ephemeris.earth());
+  const world = new PlaceholderWorld({ tree, earth: ground, stars, galaxies, ephemeris });
+  const navigator = new Navigator({ tree, world, home: { focus: world.focusOn(ground.spotAt(SITE), 'the Rembrandt House'), logDistance: 25.1, yaw: 0.45, pitch: 0.42 } });
+  return { world, navigator, ready: { stars: Promise.resolve(), galaxies: Promise.resolve() } };
+}
+
+let app: App;
+
+beforeAll(async () => {
+  earth = testEarth(() => 1.5);
+  [stars, galaxies] = await Promise.all([testStars(), testGalaxies((key) => 'r07070707070707'.startsWith(key.slice(0, 5))), loadAround(earth, SITE, 2)]);
+}, 60_000);
+
+beforeEach(() => {
+  // The app asks for its own files by their address.
+  vi.stubGlobal('fetch', async (path: string) => new Response(readFileSync(new URL(`../public${path}`, import.meta.url))));
+  app = openApp(earth);
+  earth.daylight = true;
+  stars.showFigures = true;
+});
+afterEach(() => vi.unstubAllGlobals());
+
+const body = (name: string) => app.world.bodies.find((one) => one.name === name)!;
+const famous = (name: string): Galaxy => galaxies.famous.find((one) => one.name === name)!.galaxy;
+
+/** How far things nearby move on the screen between two views, in pixels. The two need not share any objects. */
+function shift(a: App, b: App): number {
+  const [before, after] = [a.navigator.pose, b.navigator.pose];
+  expect(after.frame.id).toBe(before.frame.id);
+  const scale = pixelsPerRadian(VIEWPORT);
+  const moved = (after.position.distanceTo(before.position) * before.frame.metresPerUnit) / a.world.clearance(before);
+  return (moved + after.orientation.angleTo(before.orientation)) * scale;
+}
+
+/** Sends the current view to somebody whose page has only just opened, and returns that page. */
+async function send(ground = testEarth(() => 1.5)): Promise<{ other: App; link: string }> {
+  const link = writeLink(await linkTo(app));
+  // As the address bar would hold it.
+  const { hash } = new URL(`https://example.org/?time=${TIME.toISOString()}#${link}`);
+  const other = openApp(ground);
+  (await openLink(other, readLink(hash)!))(false);
+  return { other, link };
+}
+
+/** Everything that can be gone to, once each, with a distance to see it from as log10 of metres. */
+function places(): Record<string, [Focus, number]> {
+  const { world } = app;
+  const hip = Array.from({ length: 40 }, (_, i) => stars.named(['Sirius', 'Vega', 'Rigil Kentaurus', 'Canopus', 'Capella'][i % 5]!)!).find((star) => stars.catalogueOf(star) === 'Hipparcos')!;
+  const proxima = stars.named('Proxima Centauri')!;
+  const wall = earth.spotAt(SITE);
+  const outside = wall.position.clone().addScaledVector(new Vector3(0, -1, 0).applyQuaternion(wall.axes), 4);
+  const street = earth.spotAt(locate(outside));
+  return {
+    'the Sun': [world.focusOnBody(body('Sun')), 9.8],
+    Earth: [world.focusOnBody(body('Earth')), 7.5],
+    'the Moon': [world.focusOnBody(body('Moon')), 7.1],
+    Saturn: [world.focusOnBody(body('Saturn')), 9],
+    'a spot on Mars': [world.focusOnGround(body('Mars'), new Vector3(0.3, -0.5, 0.6).normalize()), 4.4],
+    'a building': [world.focusOn(wall), 1.3],
+    'a named building': [world.focusOn(wall, 'Žvėrynas, 5 & co (100%) #1'), 2.2],
+    'a street': [world.focusOn(street), 0.9],
+    'a Gaia star': [world.focusOnStar(proxima), 9],
+    'a Hipparcos star': [world.focusOnStar(hip), 10.5],
+    'the Milky Way': [world.focusOnMilkyWay(), 21.3],
+    'a famous galaxy': [world.focusOnGalaxy(famous('Triangulum Galaxy')), 21],
+    'an unnamed galaxy': [world.focusOnGalaxy(galaxies.largest(new Vector3(40, 25, 10), 0)!), 22],
+    'a cluster': [world.focusOnCluster(galaxies.clusters.find(({ name }) => name === 'Virgo Cluster')!), 23.2],
+    'an imagined star': [world.focusOnImaginedStar(famous('Andromeda Galaxy'), 1234), 10],
+  };
+}
+
+describe('links', () => {
+  it('reopen every kind of place at the same angle, without anything moving on the screen', async () => {
+    let longest = 0;
+    for (const name of Object.keys(places())) {
+      app = openApp(earth);
+      const [focus, log] = places()[name]!;
+      app.navigator.focusOn(focus);
+      app.navigator.jumpTo(log);
+      app.navigator.turnBy(0.7, 0.3);
+      app.navigator.update(0);
+      await stars.ready(stars.named('Proxima Centauri')!);
+      const { other, link } = await send();
+      longest = Math.max(longest, link.length);
+      expect(other.navigator.mode, name).toBe('orbit');
+      expect(other.navigator.logDistance, name).toBeCloseTo(log, 7);
+      expect(shift(app, other), `${name}: ${link}`).toBeLessThan(0.5);
+      expect(await nameOf(other.navigator.focus), name).toBe(await nameOf(app.navigator.focus));
+      expect(other.world.placeOf(other.navigator.focus).kind, name).toBe(app.world.placeOf(focus).kind);
+    }
+    expect(longest).toBeLessThan(250);
+  }, 60_000);
+
+  it('reopen the house from every distance', async () => {
+    for (const log of [0.05, 1, 2.5, 5, 7.3, 11, 14, 18, 20.9, 23, 25.1, 27]) {
+      app.navigator.jumpTo(log);
+      const { other } = await send();
+      expect(shift(app, other), `10^${log} m`).toBeLessThan(0.5);
+    }
+  }, 60_000);
+
+  it('do not move again once the buildings around have loaded', async () => {
+    app.navigator.jumpTo(1.4);
+    app.navigator.turnBy(0.9, 0.2);
+    app.navigator.update(0);
+    const slow = testEarth(() => 1.5);
+    const { other } = await send(slow);
+    expect(slow.knows(SITE)).toBe(false);
+    expect(shift(app, other)).toBeLessThan(0.5);
+    await loadAround(slow, SITE, 2);
+    other.navigator.update(0.1);
+    expect(shift(app, other)).toBeLessThan(0.5);
+    // From then on the view is as free as it is for whoever sent it, and no freer.
+    for (let i = 0; i < 40; i++) for (const { navigator } of [app, other]) navigator.turnBy(0.1, -0.05);
+    for (const { navigator } of [app, other]) navigator.update(0);
+    expect(shift(app, other)).toBeLessThan(0.5);
+  });
+
+  it('bring back a roaming camera, wherever it is', async () => {
+    const roam = (focus: Focus, log: number, keys: Partial<Navigator['movement']>, seconds: number) => {
+      const { navigator } = app;
+      navigator.focusOn(focus);
+      navigator.jumpTo(log);
+      Object.assign(navigator.movement, { forward: 0, right: 0, up: 0, fast: false }, keys);
+      for (let t = 0; t < seconds; t += 1 / 30) navigator.update(1 / 30);
+      Object.assign(navigator.movement, { forward: 0, right: 0, up: 0, fast: false });
+      navigator.turnBy(0.4, 0.1);
+      for (let t = 0; t < 4; t += 1 / 30) navigator.update(1 / 30);
+    };
+    const { world } = app;
+    const trips: [string, string, () => void][] = [
+      ['walking down the street', 'walk', () => roam(app.navigator.focus, 0.8, { up: -1 }, 5)],
+      ['over the roofs', 'fly', () => roam(app.navigator.focus, 1.5, { up: 1 }, 3)],
+      ['beside Mars', 'fly', () => roam(world.focusOnBody(body('Mars')), 7.2, { right: 1 }, 1)],
+      ['beside a star', 'fly', () => roam(world.focusOnStar(stars.named('Proxima Centauri')!), 9.3, { right: 1 }, 1)],
+      ['between the stars', 'fly', () => roam(world.focusOnStar(stars.named('Vega')!), 16.3, { right: 1 }, 1)],
+      ['inside another galaxy', 'fly', () => roam(world.focusOnGalaxy(famous('Andromeda Galaxy')), 20, { right: 1 }, 1)],
+      ['among the galaxies', 'fly', () => roam(world.focusOnGalaxy(famous('Messier 87')), 23.5, { right: 1 }, 1)],
+    ];
+    for (const [name, mode, go] of trips) {
+      go();
+      expect(app.navigator.mode, name).toBe(mode);
+      const { other, link } = await send(earth);
+      expect(other.navigator.mode, name).toBe(mode);
+      expect(shift(app, other), `${name}: ${link}`).toBeLessThan(0.5);
+      other.navigator.update(1 / 30);
+      expect(shift(app, other), `${name}, a moment later`).toBeLessThan(0.5);
+      expect(await nameOf(other.navigator.focus), name).toBe(await nameOf(app.navigator.focus));
+    }
+  }, 60_000);
+
+  it('fly to the view when the page is already open', async () => {
+    app.navigator.focusOn(app.world.focusOnBody(body('Saturn')));
+    app.navigator.jumpTo(9);
+    const link = writeLink(await linkTo(app));
+    const other = openApp(earth);
+    (await openLink(other, readLink(link)!))(true);
+    expect(other.navigator.logDistance).toBeGreaterThan(20);
+    for (let t = 0; t < 5; t += 1 / 30) other.navigator.update(1 / 30);
+    expect(shift(app, other)).toBeLessThan(0.5);
+  });
+
+  it('remember whether it is night and whether constellations show', async () => {
+    earth.daylight = false;
+    stars.showFigures = false;
+    const link = await linkTo(app);
+    expect(writeLink(link)).toMatch(/&night=1&lines=0$/);
+    earth.daylight = stars.showFigures = true;
+    (await openLink(app, readLink(writeLink(link))!))(false);
+    expect([earth.daylight, stars.showFigures]).toEqual([false, false]);
+    (await openLink(app, readLink('#at=mars&look=0,0,1e8')!))(false);
+    expect([earth.daylight, stars.showFigures]).toEqual([true, true]);
+  });
+
+  it('that are damaged are refused instead of showing something odd', () => {
+    const good = '#at=mars&look=0.1,0.2,1e8';
+    expect(readLink(good)).toMatchObject({ focus: { kind: 'body', name: 'mars' }, view: { mode: 'orbit', yaw: 0.1, pitch: 0.2, logDistance: 8 }, night: false, figures: true });
+    for (const bad of [
+      '#at=', '#at=mars', '#at=mars&look=1,2', '#at=mars&look=0,0,', '#at=mars&look=0,0,NaN', '#at=mars&look=0,0,1e99', '#at=mars&look=0,9,1e8', '#at=mars&look=0,0,-5',
+      '#at=pluto&look=0,0,1e8', '#at=constructor&look=0,0,1e8', '#at=toString:1&look=0,0,1e8', '#at=gaia:12x&look=0,0,1e12', '#at=gaia:&look=0,0,1e12', '#at=gaia:99999999999999999999&look=0,0,1e12',
+      '#at=galaxy:1,2&look=0,0,1e22', '#at=imagined:1,2,3,-4&look=0,0,1e12', '#at=imagined:1,2,3,0.5&look=0,0,1e12', '#at=earth:95,0,0,,x&look=0,0,50', '#at=earth:5,0,1e9,,x&look=0,0,50', '#at=earth:5,0,%E0%A4%A&look=0,0,50',
+      '#at=cluster:&look=0,0,1e24', '#at=mars&near=mars&from=1,2,3&face=0,0,0,0', '#at=mars&near=mars&from=1,2,1e40&face=0,0,0,1', '#at=mars&from=1,2,3&face=0,0,0,1',
+    ]) expect(readLink(bad), bad).toBeNull();
+    // Addresses of places are something else.
+    for (const place of ['', '#vilnius', '#52.3,4.9,100']) expect(readLink(place)).toBeNull();
+  });
+
+  it('cannot smuggle in long or strange names', () => {
+    const { focus } = readLink(`#at=earth:52,4,10,,${encodeURIComponent(`<b>one</b>\n\u202Etwo ${'x'.repeat(500)}`)}&look=0,1,50`)!;
+    expect(focus).toMatchObject({ kind: 'spot' });
+    const { title } = focus as { title: string };
+    expect(title).toHaveLength(60);
+    expect(title.startsWith('<b>one</b> two x')).toBe(true);
+    expect(readLink('#at=earth:52,4,10,&look=0,1,50')!.focus).toMatchObject({ title: 'a spot on Earth' });
+  });
+
+  it('say so when something in them does not exist here', async () => {
+    for (const [hash, what] of [
+      ['#at=gaia:123456789012&look=0,0,1e12', 'star'],
+      ['#at=hip:9999999&look=0,0,1e12', 'star'],
+      ['#at=galaxy:1.5,2.5,3.5&look=0,0,1e22', 'galaxy'],
+      ['#at=cluster:Nowhere%20Cluster&look=0,0,1e24', 'cluster'],
+    ] as const) {
+      const failed = openLink(app, readLink(hash)!);
+      await expect(failed, hash).rejects.toThrow(NotHere);
+      await expect(failed, hash).rejects.toThrow(`The ${what} in this link`);
+    }
+  });
+});
+
+const nameOf = async (focus: Focus): Promise<string> => {
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  return focus.name;
+};
+
+describe('details', () => {
+  const ask = async (subject: Subject): Promise<Details> => describeSubject(app.world, subject, await findOut(app.world, subject));
+  const factsOf = ({ facts }: Details) => Object.fromEntries(facts);
+  const sourcesOf = ({ sources }: Details) => sources.map(([, { name }]) => name);
+
+  it('name a source for everything that is not made up', async () => {
+    const subjects: Subject[] = [
+      ...Object.values(places()).map(([focus]) => app.world.placeOf(focus)),
+      ...app.world.bodies.map((one): Subject => ({ kind: 'body', body: one })),
+      { kind: 'constellation', name: 'Orion' },
+      { kind: 'path', name: 'Mars' },
+      { kind: 'daytime sky' },
+      { kind: 'oldest light' },
+    ];
+    for (const subject of subjects) {
+      const details = await ask(subject);
+      const text = JSON.stringify(details);
+      expect(text, text).not.toMatch(/undefined|NaN|null,|Infinity/);
+      expect(details.title, text).toMatch(/^\S/);
+      expect(details.about, text).toMatch(/^[A-Z].*\.$/);
+      expect(details.sources.length > 0, text).toBe(details.truth !== 'illustration');
+      for (const [what, source] of details.sources) expect(source.url, `${what} in ${text}`).toMatch(/^https:\/\//);
+    }
+  });
+
+  it('agree with what is known about famous things', async () => {
+    const sirius = await ask({ kind: 'star', star: stars.named('Sirius')! });
+    expect(sirius.title).toBe('Sirius');
+    expect(factsOf(sirius)).toMatchObject({ 'Distance from the Sun': '8.6 light-years', 'Seen from Earth': expect.stringMatching(/^magnitude −1\.[45], visible/) });
+    expect(sourcesOf(sirius)).toContain('IAU Catalog of Star Names');
+
+    const proxima = await ask({ kind: 'star', star: stars.named('Proxima Centauri')! });
+    expect(factsOf(proxima)).toMatchObject({ 'Distance from the Sun': '4.25 light-years', 'Seen from Earth': expect.stringContaining('too faint'), Size: 'about 0.15 times as wide as the Sun' });
+    expect(sourcesOf(proxima)).toEqual(expect.arrayContaining(['Gaia DR4', 'Table of dwarf star properties']));
+
+    expect(factsOf(await ask({ kind: 'body', body: body('Moon') }))).toMatchObject({ Diameter: '3,470 km', 'Distance from Earth': expect.stringMatching(/^(3[5-9]\d|40\d),000 km$/) });
+    expect(factsOf(await ask({ kind: 'body', body: body('Sun') }))).toMatchObject({ 'Distance from Earth': '1.01 AU' });
+
+    const andromeda = await ask({ kind: 'galaxy', galaxy: famous('Andromeda Galaxy') });
+    expect(andromeda.title).toBe('Andromeda Galaxy');
+    expect(factsOf(andromeda)).toMatchObject({ Distance: expect.stringMatching(/^2\.[45]\d* million light-years/), Constellation: 'Andromeda', 'Also called': expect.stringContaining('Messier 31') });
+    expect(sourcesOf(andromeda)).toEqual(['Cosmicflows-4', 'OpenNGC']);
+  });
+
+  it('know a building from the street in front of it', async () => {
+    const { 'a building': house, 'a street': street } = places();
+    const building = await ask(app.world.placeOf(house![0]));
+    expect(factsOf(building).Height).toMatch(/^\d+(\.\d)? m$/);
+    expect(sourcesOf(building)).toEqual(['3DBAG', 'EOxCloudless 2016', 'AHN height model']);
+    const ground = await ask(app.world.placeOf(street![0]));
+    expect(ground.truth).toBe('real');
+    expect(factsOf(ground)).toMatchObject({ Ground: '1.5 m above sea level', Place: expect.stringMatching(/^52\.369\d\d° north, 4\.901\d\d° east$/) });
+    expect(sourcesOf(ground)).toEqual(['EOxCloudless 2016', 'AHN height model']);
+  });
+
+  it('say what lies behind everything else', () => {
+    const { world, navigator } = app;
+    const behind = (x = 960, y = 540) => world.backdrop(navigator.pose, VIEWPORT, x, y);
+    navigator.jumpTo(1.5);
+    expect(behind(960, 5)).toEqual({ kind: 'daytime sky' });
+    // From above our own galaxy, its picture is in the middle and the oldest light is around it.
+    navigator.travelTo(world.focusOnMilkyWay(), 21.8, world.aboveMilkyWay());
+    navigator.jumpTo(21.8);
+    navigator.update(5);
+    expect(behind()).toEqual({ kind: 'milky way' });
+    expect(behind(20, 20)).toEqual({ kind: 'oldest light' });
+
+    // Along a line of Orion, as seen from Earth's side.
+    navigator.travelTo(world.focusOnBody(body('Earth')), 10, world.lookingPast(stars.directionOf('Orion')!));
+    navigator.jumpTo(10);
+    navigator.update(5);
+    const { pose } = navigator;
+    const galaxy = world.tree.get('galaxy');
+    stars.update({ pose, local: rebase(world.tree, pose, galaxy), viewport: VIEWPORT, pixelsPerRadian: pixelsPerRadian(VIEWPORT) } as ViewState, false);
+    const [alnitak, alnilam] = ['Alnitak', 'Alnilam'].map((name) => projectToScreen(world.tree, pose, VIEWPORT, galaxy, SUN_IN_GALAXY.clone().add(stars.fromSun(stars.named(name)!)))!);
+    expect(behind((alnitak!.x + alnilam!.x) / 2, (alnitak!.y + alnilam!.y) / 2)).toEqual({ kind: 'constellation', name: 'Orion' });
+  });
+});

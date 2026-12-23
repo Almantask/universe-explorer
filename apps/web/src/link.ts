@@ -1,0 +1,258 @@
+import { Quaternion, Vector3 } from 'three';
+import { MAX_LOG, type Angle, type Focus, type Navigator, type SavedView } from '@universe/engine';
+import type { PlacedSpot, StarNumber } from '@universe/layers';
+import { decoded } from './place';
+import type { PlaceholderWorld } from './placeholder/world';
+import type { Place } from './subjects';
+import { starByNumber } from './travel';
+
+/** What a link says about where something is. It uses names and numbers from the catalogues, which outlive the files of this app. */
+export type Reference =
+  | { kind: 'body'; name: string }
+  | { kind: 'ground'; name: string; latitude: number; longitude: number }
+  | { kind: 'spot'; placed: PlacedSpot; title: string }
+  | ({ kind: 'star' } & StarNumber)
+  | { kind: 'milky way' }
+  /** In megaparsecs from the Sun. Most galaxies have no other name than their place. */
+  | { kind: 'galaxy'; from: [number, number, number] }
+  | { kind: 'cluster'; name: string }
+  | { kind: 'imagined star'; from: [number, number, number]; index: number };
+
+/** A view as a link describes it. */
+export interface Link {
+  /** What the view turns around, or did last. */
+  focus: Reference;
+  view: SavedView;
+  /** What the camera is measured from while it roams. */
+  near: Reference | null;
+  /** The real sky near the ground, instead of daylight. */
+  night: boolean;
+  /** Lines between the stars. */
+  figures: boolean;
+}
+
+const BODIES = ['sun', 'earth', 'mercury', 'venus', 'moon', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune'];
+const CATALOGUES: Record<string, StarNumber['catalogue']> = { gaia: 'Gaia', hip: 'Hipparcos' };
+/** The longest name taken from a link. */
+const LONGEST_TITLE = 60;
+
+// --- Writing ------------------------------------------------------------------
+
+/** The part of the address after the #. */
+export function writeLink({ focus, view, near, night, figures }: Link): string {
+  const parts = [`at=${write(focus)}`];
+  if (view.mode === 'orbit') {
+    parts.push(`look=${numbers([view.yaw, view.pitch], 6)},${brief(10 ** view.logDistance, 9)}`);
+  } else {
+    parts.push(`near=${write(near!)}`, `from=${numbers(view.offset.toArray(), 12)}`, `face=${numbers(view.orientation.toArray(), 7)}`);
+    if (view.mode === 'walk') parts.push('walk=1');
+  }
+  if (night) parts.push('night=1');
+  if (!figures) parts.push('lines=0');
+  return parts.join('&');
+}
+
+function write(reference: Reference): string {
+  switch (reference.kind) {
+    case 'body':
+      return reference.name;
+    case 'ground':
+      return `${reference.name}:${reference.latitude.toFixed(9)},${reference.longitude.toFixed(9)}`;
+    case 'spot': {
+      const { latitude, longitude, height, facing } = reference.placed;
+      return `earth:${latitude.toFixed(9)},${longitude.toFixed(9)},${height.toFixed(4)},${facing === null ? '' : facing.toFixed(5)},${quoted(reference.title)}`;
+    }
+    case 'star':
+      return `${reference.catalogue === 'Gaia' ? 'gaia' : 'hip'}:${reference.number}`;
+    case 'milky way':
+      return 'milkyway';
+    case 'galaxy':
+      return `galaxy:${numbers(reference.from, 9)}`;
+    case 'cluster':
+      return `cluster:${quoted(reference.name)}`;
+    case 'imagined star':
+      return `imagined:${numbers(reference.from, 9)},${reference.index}`;
+  }
+}
+
+/** A number with so many significant digits. Without the + of 1e+25, which some programs turn into a space. */
+const brief = (value: number, digits: number) => String(Number(value.toPrecision(digits))).replace('+', '');
+const numbers = (values: number[], digits: number) => values.map((value) => brief(value, digits)).join(',');
+/** Also the marks at which chat programs cut links short. */
+const quoted = (text: string) => encodeURIComponent(text).replace(/[!'()*]/g, (mark) => `%${mark.charCodeAt(0).toString(16).toUpperCase()}`);
+
+// --- Reading ------------------------------------------------------------------
+
+/** Whether an address claims to hold a view, rather than the name or coordinates of a place. */
+export const holdsView = (hash: string): boolean => /^#?at=/.test(hash);
+
+/** The view in an address, or null if there is none or it makes no sense. */
+export function readLink(hash: string): Link | null {
+  if (!holdsView(hash)) return null;
+  const parts = new Map(hash.replace(/^#/, '').split('&').map((part) => [part.slice(0, part.indexOf('=')), decoded(part.slice(part.indexOf('=') + 1))]));
+  const focus = readReference(parts.get('at'));
+  const common = { night: parts.get('night') === '1', figures: parts.get('lines') !== '0' };
+  if (!focus) return null;
+  const look = readNumbers(parts.get('look'), 3);
+  if (look) {
+    const [yaw, pitch, metres] = look as [number, number, number];
+    const logDistance = Math.log10(metres);
+    if (!(logDistance >= 0 && logDistance <= MAX_LOG + 1e-6) || Math.abs(pitch) > Math.PI / 2) return null;
+    return { ...common, focus, view: { mode: 'orbit', yaw, pitch, logDistance }, near: null };
+  }
+  const near = readReference(parts.get('near'));
+  const from = readNumbers(parts.get('from'), 3);
+  const face = readNumbers(parts.get('face'), 4);
+  if (!near || !from || !face || Math.hypot(...from) > 2 * 10 ** MAX_LOG || Math.abs(Math.hypot(...face) - 1) > 0.01) return null;
+  const view: SavedView = { mode: parts.get('walk') === '1' ? 'walk' : 'fly', offset: new Vector3(...from), orientation: new Quaternion(...face).normalize() };
+  return { ...common, focus, view, near };
+}
+
+function readReference(text: string | undefined): Reference | null {
+  if (!text) return null;
+  const colon = text.indexOf(':');
+  const [kind, rest] = colon < 0 ? [text, ''] : [text.slice(0, colon), text.slice(colon + 1)];
+  if (kind === 'milkyway') return { kind: 'milky way' };
+  if (kind === 'cluster') return rest ? { kind: 'cluster', name: rest } : null;
+  if (Object.hasOwn(CATALOGUES, kind)) return /^\d{1,19}$/.test(rest) ? { kind: 'star', catalogue: CATALOGUES[kind]!, number: BigInt(rest) } : null;
+  if (kind === 'galaxy') {
+    const from = readNumbers(rest, 3);
+    return from && { kind, from: from as [number, number, number] };
+  }
+  if (kind === 'imagined') {
+    const [x, y, z, index] = readNumbers(rest, 4) ?? [];
+    return index !== undefined && Number.isInteger(index) && index >= 0 ? { kind: 'imagined star', from: [x!, y!, z!], index } : null;
+  }
+  if (!BODIES.includes(kind)) return null;
+  if (colon < 0) return { kind: 'body', name: kind };
+  const [latitude, longitude, height, facing, ...title] = rest.split(',');
+  const place = readNumbers(`${latitude},${longitude}`, 2);
+  if (!place || Math.abs(place[0]!) > 90 || Math.abs(place[1]!) > 180) return null;
+  const site = { latitude: place[0]!, longitude: place[1]! };
+  if (kind !== 'earth') return { kind: 'ground', name: kind, ...site };
+  const [up] = readNumbers(height, 1) ?? [];
+  const wall = facing ? readNumbers(facing, 1) : [null];
+  if (up === undefined || Math.abs(up) > 20_000 || !wall) return null;
+  // Anyone can write anything in a link, so keep it to one short line.
+  const name = title.join(',').replace(/[\p{C}\s]+/gu, ' ').trim().slice(0, LONGEST_TITLE);
+  return { kind: 'spot', placed: { ...site, height: up, facing: wall[0]! }, title: name || 'a spot on Earth' };
+}
+
+/** Exactly so many numbers, or null. */
+function readNumbers(text: string | undefined, count: number): number[] | null {
+  const values = text?.split(',').map((part) => (part.trim() === '' ? NaN : Number(part))) ?? [];
+  return values.length === count && values.every(Number.isFinite) ? values : null;
+}
+
+
+
+// --- From the view to a link and back ----------------------------------------
+
+/** What the current view looks like as a link. Stars take a moment, because their numbers are kept apart. */
+export async function linkTo({ world, navigator }: { world: PlaceholderWorld; navigator: Navigator }): Promise<Link> {
+  // All of this at once, because the camera may move on while the numbers load.
+  const near = navigator.mode === 'orbit' ? null : world.beside(navigator.pose.frame);
+  const view = navigator.save((near ?? navigator.focus).anchor);
+  const place = world.placeOf(navigator.focus);
+  const beside = near && world.placeOf(near);
+  const settings = { night: !world.earth.daylight, figures: world.stars.showFigures };
+  return { focus: await refer(world, place), view, near: beside && (await refer(world, beside)), ...settings };
+}
+
+async function refer({ stars, galaxies, earth }: PlaceholderWorld, place: Place): Promise<Reference> {
+  const from = (position: Vector3) => galaxies.fromSun(position).toArray() as [number, number, number];
+  switch (place.kind) {
+    case 'body':
+      return { kind: 'body', name: place.body.name.toLowerCase() };
+    case 'ground': {
+      const { x, y, z } = place.up;
+      return { kind: 'ground', name: place.body.name.toLowerCase(), latitude: (Math.asin(z) * 180) / Math.PI, longitude: (Math.atan2(y, x) * 180) / Math.PI };
+    }
+    case 'spot':
+      return { kind: 'spot', placed: earth.placeSpot(place.spot), title: place.title };
+    case 'star':
+      return { kind: 'star', ...(await stars.numberOf(place.star)) };
+    case 'milky way':
+      return { kind: 'milky way' };
+    case 'galaxy':
+      return { kind: 'galaxy', from: from(place.galaxy.position) };
+    case 'cluster':
+      return { kind: 'cluster', name: place.cluster.name };
+    case 'imagined star':
+      return { kind: 'imagined star', from: from(place.galaxy.position), index: place.index };
+  }
+}
+
+/** What a link is about does not exist here. */
+export class NotHere extends Error {}
+
+export interface LinkTools {
+  world: PlaceholderWorld;
+  navigator: Navigator;
+  /** Done once the lists of stars and galaxies have loaded. */
+  ready: { stars: Promise<void>; galaxies: Promise<void> };
+}
+
+/**
+ * Finds what a link is about, and returns the last step, which goes there: at once, or
+ * by flying if the view turns around something. That step is separate so that nothing
+ * moves if somebody has taken the controls in the meantime. Fails if
+ * something in the link does not exist here.
+ */
+export async function openLink({ world, navigator, ready }: LinkTools, { focus, view, near, night, figures }: Link): Promise<(fly: boolean) => void> {
+  const [getFocus, getNear] = await Promise.all([find(world, ready, focus, view.mode === 'orbit' ? view : null), near && find(world, ready, near, null)]);
+  return (fly) => {
+    world.earth.daylight = !night;
+    world.stars.showFigures = figures;
+    // The nearer thing first: it can bring a frame into being that the other one needs.
+    const beside = getNear?.();
+    if (fly && view.mode === 'orbit') navigator.arriveAt(getFocus(), view);
+    else navigator.restore(view, getFocus(), beside);
+  };
+}
+
+async function find(world: PlaceholderWorld, ready: LinkTools['ready'], reference: Reference, angle: Angle | null): Promise<() => Focus> {
+  const { stars, galaxies, earth } = world;
+  const missing = (what: string) => new NotHere(`${what} in this link is not among the ones here.`);
+  const body = (name: string) => world.bodies.find((candidate) => candidate.name.toLowerCase() === name)!;
+  const galaxyAt = async (from: [number, number, number]) => {
+    await ready.galaxies;
+    const galaxy = await galaxies.at(new Vector3(...from));
+    if (!galaxy) throw missing('The galaxy');
+    return galaxy;
+  };
+  switch (reference.kind) {
+    case 'body':
+      return () => world.focusOnBody(body(reference.name));
+    case 'ground': {
+      const [latitude, longitude] = [(reference.latitude * Math.PI) / 180, (reference.longitude * Math.PI) / 180];
+      const up = new Vector3(Math.cos(latitude) * Math.cos(longitude), Math.cos(latitude) * Math.sin(longitude), Math.sin(latitude));
+      return () => world.focusOnGround(body(reference.name), up);
+    }
+    case 'spot':
+      earth.preload(reference.placed);
+      return () => world.focusOnPlaced(reference.placed, reference.title, angle);
+    case 'star': {
+      await ready.stars;
+      const star = await starByNumber(stars, reference);
+      if (!star) throw missing('The star');
+      return () => world.focusOnStar(star);
+    }
+    case 'milky way':
+      return () => world.focusOnMilkyWay();
+    case 'galaxy': {
+      const galaxy = await galaxyAt(reference.from);
+      return () => world.focusOnGalaxy(galaxy);
+    }
+    case 'cluster': {
+      await ready.galaxies;
+      const cluster = galaxies.clusters.find(({ name }) => name === reference.name);
+      if (!cluster) throw missing('The cluster');
+      return () => world.focusOnCluster(cluster);
+    }
+    case 'imagined star': {
+      const galaxy = await galaxyAt(reference.from);
+      return () => world.focusOnImaginedStar(galaxy, reference.index);
+    }
+  }
+}

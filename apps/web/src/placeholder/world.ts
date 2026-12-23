@@ -11,6 +11,9 @@ import {
   PointField,
   projectToScreen,
   rebase,
+  smoothstep,
+  SUN_IN_GALAXY,
+  type Angle,
   type CameraPose,
   type Focus,
   type Frame,
@@ -20,8 +23,26 @@ import {
   type Viewport,
   type World,
 } from '@universe/engine';
-import { MOON, PLANETS, starColor, SUN_RADIUS, type Earth, type Ephemeris, type PlanetFacts, type Spot, type StarRef, type Stars } from '@universe/layers';
-import { distantGalaxies, galaxyStars, randomRotation, seededRandom, type PointData } from './clouds';
+import {
+  galaxyTint,
+  MOON,
+  PLANETS,
+  starColor,
+  SUN_RADIUS,
+  type Earth,
+  type Ephemeris,
+  type Galaxies,
+  type Galaxy,
+  type GalaxyMark,
+  type PlacedSpot,
+  type PlanetFacts,
+  type Spot,
+  type StarRef,
+  type Stars,
+} from '@universe/layers';
+import { SATURN_RINGS } from '../sources';
+import type { Place, Subject } from '../subjects';
+import { imaginedGalaxy, milkyWay, randomTurnAbout, seededRandom, type GalaxyShape, type PointData } from './clouds';
 
 /** A solid ball centred on its own frame's origin. */
 export interface Body {
@@ -39,8 +60,9 @@ export interface Body {
   around: Frame | null;
 }
 
+/** A galaxy close to the camera. Its place, size and colour are real; its stars are imagined. */
 export interface OtherGalaxy {
-  index: number;
+  galaxy: Galaxy;
   frame: Frame;
   stars: PointField;
 }
@@ -50,6 +72,8 @@ export interface Landmark {
   frame: Frame;
   radiusMetres: number;
   around: Frame | null;
+  /** Whether it is a galaxy, whose name is welcome even beside a large picture of it. */
+  galaxy?: boolean;
 }
 
 /** A star close to the camera. */
@@ -66,28 +90,58 @@ const HOVER_MARGIN = 0.05;
 /** A star gets a frame of its own within this many parsecs, and keeps it for a while longer. */
 const STAR_NEAR = 0.6;
 const STAR_FAR = 1.2;
-const GALAXY_RADIUS = 5e20;
+/** Of the Milky Way: 15,000 parsecs, in metres. */
+export const GALAXY_RADIUS = 4.6e20;
+/** A galaxy gets a frame and stars of its own once it is this many times as wide as it is far away, and keeps them for a while longer. */
+const GALAXY_NEAR = 1 / 30;
+const GALAXY_FAR = 1 / 45;
+/** By this many times as wide as it is far away, its own stars have taken over from the dot. */
+const GALAXY_CLEAR = 1 / 10;
+/** How much of the other galaxies still shows from inside one. */
+const THROUGH_STARS = 0.12;
+/** Of two galaxies, the other has to look this many times larger before it takes over. */
+const CLEARLY_LARGER = 1.3;
+/** Galaxies with fewer parsecs across than this seldom have arms. */
+const DWARF = 12_000;
+/** This many parsecs from the middle of the Milky Way, its real stars are all around and other galaxies are left out. */
+const AMONG_STARS = 13_000;
 const PICK_PIXELS = 14;
+/** How thick the picture of the Milky Way is for its width. */
+const DISC_THICKNESS = 0.12;
+/** Lines are thin, so one has to be nearer than this to be meant. */
+export const LINE_PIXELS = 6;
+/** Metres from the Sun beyond which the picture of the Milky Way shows. */
+export const SPIRAL_FROM = 2e19;
+/** How clearly the galaxies have to show for the glow behind them to be seen too. */
+const OLDEST_LIGHT_FROM = 0.5;
+/** Planets are looked at from this far round from the sunny side, in radians. */
+const LIT_ANGLE = 0.6;
+/** Constellations stand this far above Earth, in radians, so that it does not cover the middle of them. */
+const ABOVE_ANGLE = 0.14;
 /** Buildings can stand in front of the stars from below this many metres. */
 const AMONG_BUILDINGS = 500;
 
-/** Everything there is to fly to. The Solar System and the stars around it are real; other galaxies and their stars are invented. */
+/** Everything there is to fly to. All of it is real except the stars inside other galaxies, which are imagined. */
 export class PlaceholderWorld implements World {
   readonly tree: FrameTree;
   readonly bodies: Body[] = [];
-  readonly galaxies: PointField;
+  /** The real galaxies, each a dot until it is near. */
+  readonly galaxies: Galaxies;
   /** The real stars around the Sun. */
   readonly stars: Stars;
-  /** An invented picture of the whole Milky Way, seen from outside. Its dots are not places to go. */
+  /** A picture of the whole Milky Way as it may look from outside. Its dots are not places to go. */
   readonly spiral: PointField;
   /** The star being approached, if any. */
-  star: (Body & { id: string }) | null = null;
+  star: (Body & { id: string; place: Place }) | null = null;
   /** The galaxy being approached, other than our own. */
   otherGalaxy: OtherGalaxy | null = null;
   onAdd: (item: { star: Body } | { galaxy: OtherGalaxy }) => void = () => {};
   onRemove: (frame: Frame) => void = () => {};
 
-  private readonly starData: PointData;
+  /** What galaxies look like up close. */
+  private readonly shapes: Record<GalaxyShape, PointData>;
+  /** What each focus is on. */
+  private readonly places = new WeakMap<Focus, Place>();
   private readonly pointScale: number;
   private readonly universe: Frame;
   private readonly milkyWay: Frame;
@@ -95,21 +149,21 @@ export class PlaceholderWorld implements World {
   private readonly earthFrame: Frame;
   readonly earth: Earth;
 
-  constructor(options: { tree: FrameTree; earth: Earth; stars: Stars; ephemeris: Ephemeris; pointScale?: number }) {
-    const { tree, earth, stars, ephemeris, pointScale = 1 } = options;
+  constructor(options: { tree: FrameTree; earth: Earth; stars: Stars; galaxies: Galaxies; ephemeris: Ephemeris; pointScale?: number }) {
+    const { tree, earth, stars, galaxies, ephemeris, pointScale = 1 } = options;
     this.tree = tree;
     this.earth = earth;
     this.stars = stars;
+    this.galaxies = galaxies;
     this.pointScale = pointScale;
     this.universe = tree.get('universe');
     this.milkyWay = tree.get('galaxy');
     this.system = tree.get('system');
     this.earthFrame = tree.get('planet');
 
-    this.starData = galaxyStars(seededRandom(20261223));
-    this.spiral = this.starField(this.starData);
-    const galaxies = distantGalaxies(seededRandom(7));
-    this.galaxies = new PointField(galaxies.positions, galaxies.colors, { size: 1.6 * pointScale, opacity: 0.8 });
+    this.spiral = this.starField(milkyWay(seededRandom(20261223)));
+    const shape = (kind: GalaxyShape) => imaginedGalaxy(seededRandom(7), kind);
+    this.shapes = { spiral: shape('spiral'), round: shape('round'), patchy: shape('patchy') };
 
     this.bodies.push(
       { name: 'Sun', title: 'the Sun', frame: this.system, radiusMetres: SUN_RADIUS, color: 0xffd98a, eyeHeight: null, around: null },
@@ -141,8 +195,8 @@ export class PlaceholderWorld implements World {
 
   // --- World: what the camera needs to know -------------------------------
 
-  prepare(pose: CameraPose): boolean {
-    const galaxyChanged = pose.frame === this.universe && this.prepareGalaxy(pose.position);
+  prepare(pose: CameraPose, focus: Focus | null = null): boolean {
+    const galaxyChanged = this.prepareGalaxy(pose, focus);
     const galaxy = this.amongStars(pose.frame);
     const starChanged = galaxy !== null && this.prepareStar(galaxy, this.tree.transformPoint(pose.frame, galaxy, pose.position));
     return galaxyChanged || starChanged;
@@ -152,10 +206,11 @@ export class PlaceholderWorld implements World {
     let nearest = Infinity;
     const consider = (metres: number) => (nearest = Math.min(nearest, metres));
 
-    if (pose.frame === this.universe) {
-      consider(this.galaxies.nearest(pose.position).distance * MEGAPARSEC);
-      consider(this.metresTo(pose, this.milkyWay));
-      return nearest;
+    // Inside another galaxy its own stars are nearer than anything else.
+    const inside = this.galaxyAround(pose.frame);
+    if (inside === null || (inside === this.milkyWay && !this.amongRealStars(pose))) {
+      consider(this.galaxies.nearest(this.tree.transformPoint(pose.frame, this.universe, pose.position)).safe * MEGAPARSEC);
+      if (pose.frame === this.universe) consider(this.metresTo(pose, this.milkyWay));
     }
     const galaxy = this.amongStars(pose.frame);
     if (galaxy) {
@@ -226,7 +281,7 @@ export class PlaceholderWorld implements World {
       const along = -camera.position.dot(direction);
       const inside = radius ** 2 - (distance ** 2 - along ** 2);
       let metres: number;
-      let focus = bodyFocus(this.tree, body.title, { frame: body.frame, position: new Vector3() }, body.radiusMetres * 1.3);
+      let focus = body === this.star ? this.focusOnPlace(this.star.place) : this.focusOnBody(body);
       const large = (radius / distance) * scale > viewport.height * 0.3;
       if (large && body.frame === this.earthFrame) {
         const reach = this.earth.raycast(camera.position, direction);
@@ -237,16 +292,15 @@ export class PlaceholderWorld implements World {
         const reach = along - Math.sqrt(inside);
         metres = reach * unit;
         if (large && body.eyeHeight !== null) {
-          const up = camera.position.clone().addScaledVector(direction, reach).normalize();
-          const position = up.clone().multiplyScalar(radius + 1.5);
-          focus = placeFocus(this.tree, `a spot on ${body.title}`, { frame: body.frame, position }, levelAxes(up), body.radiusMetres);
+          focus = this.focusOnGround(body, camera.position.clone().addScaledVector(direction, reach).normalize());
         }
       } else if (near(body.frame, new Vector3()) && !this.hidden(pose, body.frame)) {
         metres = distance * unit;
       } else {
-        continue;
+        metres = Infinity;
       }
-      if (!hit || metres < hit.metres) hit = { metres, focus };
+      if (body.name === 'Saturn') metres = Math.min(metres, reachOfRings(camera.position, direction));
+      if (metres < (hit?.metres ?? Infinity)) hit = { metres, focus };
     }
 
     if (hit) return hit.focus;
@@ -256,16 +310,152 @@ export class PlaceholderWorld implements World {
     if (galaxy === this.milkyWay) {
       const star = this.stars.pick(rebase(this.tree, pose, galaxy), viewport, x, y, PICK_PIXELS);
       if (star) return this.focusOnStar(star);
-    } else if (galaxy) {
-      const field = this.otherGalaxy!.stars;
-      const index = nearestOnScreen(field, rebase(this.tree, pose, galaxy), viewport, x, y);
-      if (index !== null) {
-        return bodyFocus(this.tree, `test star ${index}`, { frame: galaxy, position: field.position(index) }, inventedRadius(index) * 1.3);
-      }
+    } else if (galaxy && this.metresTo(pose, galaxy) < galaxy.spec.contentRadiusMetres) {
+      const index = nearestOnScreen(this.otherGalaxy!.stars, rebase(this.tree, pose, galaxy), viewport, x, y);
+      if (index !== null) return this.focusOnImaginedStar(this.otherGalaxy!.galaxy, index);
     }
-    if (galaxy !== this.milkyWay && near(this.milkyWay, new Vector3())) return this.galaxyFocus('the Milky Way', this.milkyWay, new Vector3());
-    const index = nearestOnScreen(this.galaxies, rebase(this.tree, pose, this.universe), viewport, x, y);
-    return index === null ? null : this.galaxyFocus(`test galaxy ${index}`, this.universe, this.galaxies.position(index));
+    if (galaxy !== this.milkyWay && near(this.milkyWay, new Vector3())) return this.focusOnMilkyWay();
+    const found = this.galaxies.pick(rebase(this.tree, pose, this.universe), viewport, x, y, PICK_PIXELS);
+    return found && this.focusOnGalaxy(found);
+  }
+
+  /** What lies behind everything that `pick` finds, or null in empty space. */
+  backdrop(pose: CameraPose, viewport: Viewport, x: number, y: number): Subject | null {
+    if (this.earth.hidesStars(this.heightOverEarth(pose))) return { kind: 'daytime sky' };
+    const camera = rebase(this.tree, pose, this.milkyWay);
+    const inside = this.galaxyAround(pose.frame) === this.milkyWay;
+    const figure = inside ? this.stars.pickFigure(camera, viewport, x, y, LINE_PIXELS) : null;
+    if (figure) return { kind: 'constellation', name: figure };
+    if (this.metresTo(pose, this.system) > SPIRAL_FROM && this.onDisc(camera, viewport, x, y)) return { kind: 'milky way' };
+    return this.galaxiesShown(pose) > OLDEST_LIGHT_FROM ? { kind: 'oldest light' } : null;
+  }
+
+  /** Whether a place on the screen is on the picture of the Milky Way, which is about as thick as a flattened ball. */
+  private onDisc({ position, orientation }: CameraPose, viewport: Viewport, x: number, y: number): boolean {
+    const scale = pixelsPerRadian(viewport);
+    const stretch = new Vector3(1, 1, 1 / DISC_THICKNESS);
+    const ray = new Vector3((x - viewport.width / 2) / scale, (viewport.height / 2 - y) / scale, -1).applyQuaternion(orientation).multiply(stretch).normalize();
+    const from = position.clone().multiply(stretch);
+    // The nearest that the line of sight comes to the middle, ahead of the camera.
+    return from.addScaledVector(ray, Math.max(0, -from.dot(ray))).length() * PARSEC < GALAXY_RADIUS;
+  }
+
+  /** What a focus is on. */
+  placeOf(focus: Focus): Place {
+    return this.places.get(focus)!;
+  }
+
+  /** The thing whose frame the camera is in, as something to measure its position from. */
+  beside(frame: Frame): Focus {
+    const body = this.bodies.find((candidate) => candidate.frame === frame);
+    if (body) return this.focusOnBody(body);
+    if (this.star?.frame === frame) return this.focusOnPlace(this.star.place);
+    if (this.otherGalaxy?.frame === frame) return this.focusOnGalaxy(this.otherGalaxy.galaxy);
+    return this.focusOnMilkyWay();
+  }
+
+  focusOnPlace(place: Place): Focus {
+    switch (place.kind) {
+      case 'body':
+        return this.focusOnBody(place.body);
+      case 'ground':
+        return this.focusOnGround(place.body, place.up);
+      case 'spot':
+        return this.focusOnSpot(place.spot, place.title);
+      case 'star':
+        return this.focusOnStar(place.star);
+      case 'milky way':
+        return this.focusOnMilkyWay();
+      case 'galaxy':
+        return this.focusOnGalaxy(place.galaxy);
+      case 'cluster':
+        return this.focusOnCluster(place.cluster);
+      case 'imagined star':
+        return this.focusOnImaginedStar(place.galaxy, place.index);
+    }
+  }
+
+  private remember(focus: Focus, place: Place): Focus {
+    this.places.set(focus, place);
+    return focus;
+  }
+
+  /** The Sun, a planet or the Moon as something to turn and zoom around. */
+  focusOnBody(body: Body): Focus {
+    return this.remember(bodyFocus(this.tree, body.title, { frame: body.frame, position: new Vector3() }, body.radiusMetres * 1.3), { kind: 'body', body });
+  }
+
+  /** Somewhere on the ground of a planet or the Moon, other than Earth. */
+  focusOnGround(body: Body, up: Vector3): Focus {
+    const position = up.clone().multiplyScalar(body.radiusMetres / body.frame.metresPerUnit + 1.5);
+    const focus = placeFocus(this.tree, `a spot on ${body.title}`, { frame: body.frame, position }, levelAxes(up), body.radiusMetres);
+    return this.remember(focus, { kind: 'ground', body, up });
+  }
+
+  focusOnMilkyWay(): Focus {
+    return this.remember(this.galaxyFocus('the Milky Way', this.milkyWay, new Vector3()), { kind: 'milky way' });
+  }
+
+  /** One of the made-up stars in another galaxy, which gets its own frame if it does not have one yet. */
+  focusOnImaginedStar(galaxy: Galaxy, index: number): Focus {
+    if (this.otherGalaxy?.galaxy.id !== galaxy.id) {
+      if (this.otherGalaxy) this.dropGalaxy();
+      this.addGalaxy(galaxy);
+    }
+    const { frame, stars } = this.otherGalaxy!;
+    const focus = bodyFocus(this.tree, 'an imagined star', { frame, position: stars.position(index) }, inventedRadius(index) * 1.3);
+    return this.remember(focus, { kind: 'imagined star', galaxy, index });
+  }
+
+  /** A real galaxy as something to turn and zoom around. If it has no name, its number or place on the sky follows once it is loaded. */
+  focusOnGalaxy(galaxy: Galaxy): Focus {
+    const focus = this.galaxyFocus(this.galaxies.properName(galaxy) ?? 'a galaxy', this.universe, galaxy.position);
+    this.remember(focus, { kind: 'galaxy', galaxy });
+    void nameLater(this.galaxies.nameOf(galaxy), (name) => (focus.name = name));
+    return focus;
+  }
+
+  /** A cluster or a small group of galaxies, to look at from outside. */
+  focusOnCluster(cluster: GalaxyMark): Focus {
+    const { name, position } = cluster;
+    return this.remember(this.galaxyFocus(isCluster(name) ? `the ${name}` : name, this.universe, position), { kind: 'cluster', cluster });
+  }
+
+  /** The way to look at a place among the galaxies from so that it looks as it does from here. Along the root frame's axes. */
+  sideFacingUs(position: Vector3): Vector3 {
+    return this.sunInUniverse().sub(position).normalize();
+  }
+
+  private sunInUniverse(): Vector3 {
+    return this.tree.transformPoint(this.milkyWay, this.universe, SUN_IN_GALAXY);
+  }
+
+  /** A way to look at a body from, a little to one side of the Sun so that shadows show its shape. Along the root frame's axes. */
+  litSide(body: Body): Vector3 {
+    const { root } = this.tree;
+    const north = new Vector3(0, 0, 1).applyQuaternion(this.tree.rotation(this.system, root));
+    return this.tree
+      .transformPoint(this.system, body.frame, new Vector3())
+      .applyQuaternion(this.tree.rotation(body.frame, root))
+      .normalize()
+      .applyAxisAngle(north, LIT_ANGLE);
+  }
+
+  /** A way to look at the Milky Way from that shows its spiral shape. Along the root frame's axes. */
+  aboveMilkyWay(): Vector3 {
+    return this.fromGalaxy(new Vector3(-0.6, -0.5, 0.7));
+  }
+
+  /** A way to look past a body at something far beyond, in a direction in galactic axes, which then stands a little above it. */
+  lookingPast(direction: Vector3): Vector3 {
+    const towards = this.fromGalaxy(direction);
+    const north = new Vector3(0, 0, 1).applyQuaternion(this.tree.rotation(this.system, this.tree.root));
+    return towards.applyAxisAngle(new Vector3().crossVectors(towards, north).normalize(), -ABOVE_ANGLE).negate();
+  }
+
+  /** Turns a direction in galactic axes into the root frame's. */
+  fromGalaxy(direction: Vector3): Vector3 {
+    return direction.clone().applyQuaternion(this.tree.rotation(this.milkyWay, this.tree.root));
   }
 
   /** A real star as something to turn and zoom around. Its catalogue number follows once it is loaded. */
@@ -273,27 +463,39 @@ export class PlaceholderWorld implements World {
     const { radiusMetres } = this.stars.facts(star);
     const anchor = { frame: this.milkyWay, position: this.stars.position(star) };
     const focus = bodyFocus(this.tree, this.stars.properName(star) ?? 'a star', anchor, radiusMetres * 1.3);
-    void this.nameLater(star, (name) => (focus.name = name));
-    return focus;
-  }
-
-  private async nameLater(star: StarRef, apply: (name: string) => void): Promise<void> {
-    try {
-      apply(await this.stars.nameOf(star));
-    } catch (error) {
-      console.warn('The name of a star did not load', error);
-    }
+    void nameLater(this.stars.nameOf(star), (name) => (focus.name = name));
+    return this.remember(focus, { kind: 'star', star });
   }
 
   /** A place on Earth as something to turn and zoom around. */
-  focusOn({ position, axes, name, kind, onWall, lowestPitch }: Spot, title?: string): Focus {
-    const described = title ?? (name || (kind === 'building' ? 'a building' : 'a spot on Earth'));
-    return {
-      ...placeFocus(this.tree, described, { frame: this.earthFrame, position }, axes, EARTH_RADIUS),
+  focusOn(spot: Spot, title?: string): Focus {
+    return this.focusOnSpot(spot, title ?? (spot.name || (spot.kind === 'building' ? 'a building' : 'a spot on Earth')));
+  }
+
+  focusOnSpot(spot: Pick<Spot, 'position' | 'axes' | 'onWall' | 'lowestPitch'>, title: string): Focus {
+    const { position, axes, onWall, lowestPitch } = spot;
+    const focus = {
+      ...placeFocus(this.tree, title, { frame: this.earthFrame, position }, axes, EARTH_RADIUS),
       lowestPitch,
       // Up close, stay on the outside of the wall.
       ...(onWall && { minLog: 0, front: { halfWidth: 0.8, fullBelow: 1, freeAbove: 2 } }),
     };
+    return this.remember(focus, { kind: 'spot', spot, title });
+  }
+
+  /**
+   * A spot on Earth exactly where it was before, for a view from `angle`. The ground and
+   * buildings around it may not have loaded yet, so what is in the way is worked out later,
+   * and never pushes the camera away from that angle: only from others.
+   */
+  focusOnPlaced(placed: PlacedSpot, title: string, angle: Angle | null): Focus {
+    let limit: Spot['lowestPitch'] | null = null;
+    const lowestPitch = (yaw: number, log: number) => {
+      if (!limit && this.earth.knows(placed)) limit = this.earth.spotFrom(placed).lowestPitch;
+      const lowest = limit?.(yaw, log) ?? 0;
+      return angle ? Math.min(lowest, angle.pitch + 2 * (Math.abs(yaw - angle.yaw) + Math.abs(log - angle.logDistance))) : lowest;
+    };
+    return this.focusOnSpot({ ...this.earth.spotFrom(placed), lowestPitch }, title);
   }
 
   private galaxyFocus(name: string, frame: Frame, position: Vector3): Focus {
@@ -303,9 +505,12 @@ export class PlaceholderWorld implements World {
   /** Things worth labelling from here. */
   landmarks(): Landmark[] {
     const marks: Landmark[] = this.bodies.map(({ name, frame, radiusMetres, around }) => ({ name, frame, radiusMetres, around }));
-    marks.push({ name: 'Milky Way', frame: this.milkyWay, radiusMetres: GALAXY_RADIUS, around: null });
+    marks.push({ name: 'Milky Way', frame: this.milkyWay, radiusMetres: GALAXY_RADIUS, around: null, galaxy: true });
     if (this.star) marks.push({ name: this.star.name, frame: this.star.frame, radiusMetres: this.star.radiusMetres, around: null });
-    if (this.otherGalaxy) marks.push({ name: this.otherGalaxy.frame.name, frame: this.otherGalaxy.frame, radiusMetres: GALAXY_RADIUS, around: null });
+    if (this.otherGalaxy) {
+      const { galaxy, frame } = this.otherGalaxy;
+      marks.push({ name: frame.name, frame, radiusMetres: (galaxy.diameter / 2) * PARSEC, around: null, galaxy: true });
+    }
     return marks;
   }
 
@@ -342,13 +547,39 @@ export class PlaceholderWorld implements World {
 
   /** The galaxy the camera is in, or null between galaxies. */
   galaxyAround(frame: Frame): Frame | null {
-    if (frame.isWithin(this.milkyWay)) return this.milkyWay;
+    // The satellites of the Milky Way are within its frame, so they come first.
     if (this.otherGalaxy && frame.isWithin(this.otherGalaxy.frame)) return this.otherGalaxy.frame;
-    return null;
+    return frame.isWithin(this.milkyWay) ? this.milkyWay : null;
+  }
+
+  /** Whether the camera is so deep in the Milky Way that only its stars are shown, and no other galaxies. */
+  amongRealStars(pose: CameraPose): boolean {
+    return pose.frame.isWithin(this.milkyWay) && this.metresTo(pose, this.milkyWay) < AMONG_STARS * PARSEC;
+  }
+
+  /**
+   * From 0 to 1, how clearly to show the other galaxies: not at all among the real
+   * stars, where they would pass for stars themselves.
+   */
+  galaxiesShown(pose: CameraPose): number {
+    let shown = 1;
+    if (pose.frame.isWithin(this.milkyWay)) shown = this.amongRealStars(pose) ? 0 : smoothstep((Math.log10(this.metresTo(pose, this.milkyWay)) - 20.6) / 1.05);
+    const other = this.otherGalaxy;
+    if (!other || this.galaxyAround(pose.frame) !== other.frame) return shown;
+    const radii = this.metresTo(pose, other.frame) / ((other.galaxy.diameter / 2) * PARSEC);
+    return shown * (THROUGH_STARS + (1 - THROUGH_STARS) * smoothstep((radii - 0.8) / 3));
+  }
+
+  /** From 0 to 1, how far the stars of the galaxy being approached have taken over from its dot. */
+  otherGalaxyShown(pose: CameraPose): number {
+    if (!this.otherGalaxy) return 0;
+    const { galaxy, frame } = this.otherGalaxy;
+    const width = (galaxy.diameter * PARSEC) / this.metresTo(pose, frame);
+    return smoothstep((width - GALAXY_NEAR) / (GALAXY_CLEAR - GALAXY_NEAR));
   }
 
   bodiesNear(frame: Frame): Body[] {
-    const bodies = frame.isWithin(this.milkyWay) ? [...this.bodies] : [];
+    const bodies = this.galaxyAround(frame) === this.milkyWay ? [...this.bodies] : [];
     if (this.star && frame.isWithin(this.star.frame.parent!)) bodies.push(this.star);
     return bodies;
   }
@@ -371,23 +602,55 @@ export class PlaceholderWorld implements World {
     return { star: { id: `${galaxy.id}-star-${index}`, distance }, safe: distance, real: null, index };
   }
 
-  private prepareGalaxy(at: Vector3): boolean {
-    const { index, distance } = this.galaxies.nearest(at);
+  /** Gives the galaxy that is being visited, or else the one that looks largest, a frame and stars of its own. */
+  private prepareGalaxy(pose: CameraPose, focus: Focus | null): boolean {
     const current = this.otherGalaxy;
-    if (current && (current.index === index ? distance > 8 : distance < 3)) this.dropGalaxy();
-    if (this.otherGalaxy || distance > 4) return current !== this.otherGalaxy;
+    if (this.amongRealStars(pose)) {
+      if (current) this.dropGalaxy();
+      return current !== null;
+    }
+    const at = this.tree.transformPoint(pose.frame, this.universe, pose.position);
+    const width = ({ diameter, position }: Galaxy) => (diameter * PARSEC) / MEGAPARSEC / position.distanceTo(at);
+    const place = focus && this.places.get(focus);
+    const visited = place?.kind === 'galaxy' || place?.kind === 'imagined star' ? place.galaxy : null;
+    let next = visited && width(visited) > GALAXY_NEAR ? visited : null;
+    // Once inside one, only going to another on purpose leads out of it before leaving.
+    if (!next && !(current && pose.frame.isWithin(current.frame))) next = this.galaxies.largest(at, GALAXY_NEAR);
+    if (current) {
+      const other = next !== null && next.id !== current.galaxy.id;
+      const replaced = other && (next === visited || width(next!) > CLEARLY_LARGER * width(current.galaxy));
+      if (width(current.galaxy) > GALAXY_FAR && !replaced) return false;
+      this.dropGalaxy();
+    }
+    if (next) this.addGalaxy(next);
+    return next !== null || current !== null;
+  }
 
-    const frame = this.tree.add({
+  private addGalaxy(galaxy: Galaxy): void {
+    const random = seededRandom(galaxy.ref.index);
+    const radius = (galaxy.diameter / 2) * PARSEC;
+    const fromMilkyWay = galaxy.position.length() * MEGAPARSEC;
+    const parent = fromMilkyWay < this.milkyWay.spec.exitMetres ? this.milkyWay : this.universe;
+    // The satellites of the Milky Way lie within its frame, and theirs have to stay clear of its stars.
+    const enter = parent === this.milkyWay ? Math.min(10 * radius, fromMilkyWay / 2) : Math.min(10 * radius, Math.max(5 * radius, 0.2 * MEGAPARSEC));
+    const spec = {
       ...this.milkyWay.spec,
-      id: `galaxy-${index}`,
-      name: `Test galaxy ${index}`,
-      parent: 'universe',
-      originInParent: this.galaxies.position(index),
-      orientationInParent: randomRotation(seededRandom(index)),
-    });
-    this.otherGalaxy = { index, frame, stars: this.starField(this.starData) };
+      id: galaxy.id,
+      name: this.galaxies.properName(galaxy) ?? 'A galaxy',
+      parent: parent.id,
+      originInParent: this.tree.transformPoint(this.universe, parent, galaxy.position),
+      orientationInParent: this.tree.rotation(this.universe, parent).multiply(randomTurnAbout(galaxy.axis, random)),
+      contentRadiusMetres: 1.05 * radius,
+      enterMetres: enter,
+      exitMetres: 1.6 * enter,
+    };
+    const frame = this.tree.add(spec);
+    void nameLater(this.galaxies.nameOf(galaxy), (name) => (spec.name = name));
+    const { positions, colors } = this.shapes[galaxy.plain ? 'round' : galaxy.diameter < DWARF ? 'patchy' : 'spiral'];
+    const stars = this.starField({ positions: positions.map((part) => (part * galaxy.diameter) / 2), colors });
+    stars.points.material.color.copy(galaxyTint(galaxy));
+    this.otherGalaxy = { galaxy, frame, stars };
     this.onAdd({ galaxy: this.otherGalaxy });
-    return true;
   }
 
   private dropGalaxy(): void {
@@ -412,8 +675,8 @@ export class PlaceholderWorld implements World {
 
     const facts = real && this.stars.facts(real);
     const radius = facts ? facts.radiusMetres : inventedRadius(index);
-    const color = facts ? starColor(facts.kelvin) : new Color().fromArray(this.starData.colors, index * 3);
-    const name = real ? (this.stars.properName(real) ?? 'A star') : `Test star ${index}`;
+    const color = facts ? starColor(facts.kelvin) : new Color(0xffe0b8);
+    const name = real ? (this.stars.properName(real) ?? 'A star') : 'An imagined star';
     const spec = {
       ...this.system.spec,
       id: found.id,
@@ -424,8 +687,9 @@ export class PlaceholderWorld implements World {
       contentRadiusMetres: radius,
     };
     const frame = this.tree.add(spec);
-    const star = { id: found.id, name, title: name, frame, radiusMetres: radius, color: color.getHex(), eyeHeight: null, around: null };
-    if (real) void this.nameLater(real, (full) => (star.name = star.title = spec.name = full));
+    const place: Place = real ? { kind: 'star', star: real } : { kind: 'imagined star', galaxy: this.otherGalaxy!.galaxy, index };
+    const star = { id: found.id, name, title: name, frame, radiusMetres: radius, color: color.getHex(), eyeHeight: null, around: null, place };
+    if (real) void nameLater(this.stars.nameOf(real), (full) => (star.name = star.title = spec.name = full));
     this.star = star;
     this.onAdd({ star });
     return true;
@@ -458,6 +722,25 @@ export class PlaceholderWorld implements World {
   }
 }
 
+/** Whether it is one of the great clusters, with hundreds of galaxies, rather than a group of a few. */
+export const isCluster = (name: string): boolean => name.endsWith('Cluster');
+
+/** Names come from files that are only loaded when they are needed. */
+async function nameLater(name: Promise<string>, apply: (name: string) => void): Promise<void> {
+  try {
+    apply(await name);
+  } catch (error) {
+    console.warn('A name did not load', error);
+  }
+}
+
+/** Metres along a line of sight to the rings of Saturn, in its own frame, or Infinity if it misses them. */
+function reachOfRings(from: Vector3, direction: Vector3): number {
+  const reach = -from.z / direction.z;
+  const radius = from.clone().addScaledVector(direction, reach).length();
+  return reach > 0 && radius > SATURN_RINGS.inner && radius < SATURN_RINGS.outer ? reach : Infinity;
+}
+
 /** The point drawn closest to a place on the screen, if one is close enough to click. */
 function nearestOnScreen(field: PointField, camera: CameraPose, viewport: Viewport, x: number, y: number): number | null {
   const scale = pixelsPerRadian(viewport);
@@ -478,6 +761,6 @@ function nearestOnScreen(field: PointField, camera: CameraPose, viewport: Viewpo
 }
 
 /** Between about half and twice the Sun's size, always the same for the same star. */
-function inventedRadius(index: number): number {
+export function inventedRadius(index: number): number {
   return SUN_RADIUS * (0.5 + 1.5 * seededRandom(index + 1)());
 }

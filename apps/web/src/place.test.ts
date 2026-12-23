@@ -12,6 +12,11 @@ describe('places in the address', () => {
     expect(readPlace('#Vilnius')).toMatchObject({ title: 'the House of Signatories', metres: null });
   });
 
+  it('knows Birštonas and Plungė, with or without their accents', () => {
+    for (const hash of ['#birstonas', '#Birštonas', '#Bir%C5%A1tonas']) expect(readPlace(hash).title, hash).toBe("St Anthony's Church");
+    for (const hash of ['#plunge', '#Plungė']) expect(readPlace(hash).title, hash).toBe('the Oginski Palace');
+  });
+
   it('reads coordinates, with or without a distance', () => {
     expect(readPlace('#27.9881,86.925')).toEqual({ title: null, site: { latitude: 27.9881, longitude: 86.925 }, metres: null });
     expect(readPlace('#-33.8568, 151.2153, 50')).toEqual({ title: null, site: { latitude: -33.8568, longitude: 151.2153 }, metres: 50 });
@@ -19,6 +24,10 @@ describe('places in the address', () => {
     expect(readPlace('#0,0').site).toEqual({ latitude: 0, longitude: 0 });
     // A distance that makes no sense is left out.
     for (const metres of ['0', '-5', 'far', '1e99']) expect(readPlace(`#10,20,${metres}`).metres).toBeNull();
+  });
+
+  it('falls back to the first city when it makes no sense', () => {
+    for (const hash of ['', '#nowhere', '#100%', '#%E0%A4%A', '#constructor', '#toString', '#95,10']) expect(readPlace(hash).title, hash).toBe('the Rembrandt House');
   });
 });
 

@@ -20,7 +20,7 @@ describe('Amsterdam', () => {
   beforeAll(async () => {
     earth = testEarth(slope);
     buildings = await loadAround(earth, REMBRANDT);
-  });
+  }, 30_000);
 
   it('has the Rembrandt House, built in 1607', () => {
     expect(buildings.length).toBeGreaterThan(3000);
@@ -141,6 +141,23 @@ describe('Vilnius', () => {
       expect(base).toBeCloseTo(105, 3);
       expect(top - base).toBeGreaterThan(1);
       expect(top - base).toBeLessThan(140);
+    }
+  });
+});
+
+describe('Birštonas and Plungė', () => {
+  it.each([
+    ["St Anthony's Church", { latitude: 54.60155, longitude: 24.03394 }, 'Birštono Šv. Antano Paduviečio bažnyčia'],
+    ['the Oginski Palace', { latitude: 55.91801, longitude: 21.84455 }, 'Plungės dvaro sodybos Mykolo Oginskio rūmai'],
+  ])('starts at %s, among plausible buildings', async (_, site, name) => {
+    const earth = testEarth(() => 100);
+    const buildings = await loadAround(earth, site, 2);
+    expect(earth.spotAt(site)).toMatchObject({ name, onWall: true });
+    expect(buildings.length).toBeGreaterThan(50);
+    for (const { base, top } of buildings) {
+      expect(base).toBeCloseTo(100, 3);
+      expect(top - base).toBeGreaterThan(1);
+      expect(top - base).toBeLessThan(60);
     }
   });
 });

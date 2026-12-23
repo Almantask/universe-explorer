@@ -1,0 +1,255 @@
+import { Vector3 } from 'three';
+import { formatLength, locate, MEGAPARSEC, PARSEC, SUN_IN_GALAXY } from '@universe/engine';
+import { OLDEST_LIGHT, SUN_RADIUS, type Building, type Galaxy, type GalaxyKind, type NamedGalaxy } from '@universe/layers';
+import { SOURCES, type Source, type SourceKey } from './credits';
+import { GALAXY_RADIUS, isCluster, type Body, type PlaceholderWorld } from './placeholder/world';
+import { buildingSource, heightSource, planetSource } from './sources';
+import type { Subject } from './subjects';
+
+/** How much of something is measured, and how much is drawn in. */
+export type Truth = 'real' | 'partly' | 'illustration';
+export const TRUTHS: Record<Truth, string> = { real: 'Real', partly: 'Partly drawn in', illustration: 'Illustration' };
+
+/** What to say about something on the screen. */
+export interface Details {
+  title: string;
+  truth: Truth;
+  /** What it is, and what about it is real. */
+  about: string;
+  facts: [name: string, value: string][];
+  /** What came from where. Empty only for what this page made up. */
+  sources: [what: string, source: Source][];
+}
+
+/** What takes a moment to look up. */
+export interface Findings {
+  name?: string;
+  galaxy?: NamedGalaxy | null;
+}
+
+const cited = (parts: [string, SourceKey][]): Details['sources'] => parts.map(([what, key]) => [what, SOURCES[key]]);
+const capital = (text: string) => text[0]!.toUpperCase() + text.slice(1);
+const degrees = (value: number, positive: string, negative: string) => `${Math.abs(value).toFixed(5)}° ${value < 0 ? negative : positive}`;
+const metres = (value: number) => `${Number(value.toFixed(value < 10 ? 1 : 0)).toLocaleString('en-US')} m`;
+
+/** Looks up what `describe` cannot know at once: catalogue numbers, and what the lists of names say. */
+export async function findOut({ stars, galaxies }: PlaceholderWorld, subject: Subject): Promise<Findings> {
+  if (subject.kind === 'star') return { name: await stars.nameOf(subject.star) };
+  if (subject.kind === 'galaxy') return { name: await galaxies.nameOf(subject.galaxy), galaxy: await galaxies.namedAs(subject.galaxy) };
+  return {};
+}
+
+/** What something is, how much of it is real, and who measured it. */
+export function describe(world: PlaceholderWorld, subject: Subject, found: Findings = {}): Details {
+  switch (subject.kind) {
+    case 'body':
+      return aboutBody(world, subject.body);
+    case 'ground':
+      return aboutGround(subject.body, subject.up);
+    case 'spot':
+      return aboutSpot(world, subject);
+    case 'star':
+      return aboutStar(world, subject, found);
+    case 'galaxy':
+      return aboutGalaxy(world, subject.galaxy, found);
+    case 'cluster': {
+      const { name, position } = subject.cluster;
+      return {
+        title: name,
+        truth: 'real',
+        about: `${isCluster(name) ? 'Hundreds of galaxies or more' : 'A few galaxies'} held together by gravity. The name is shown at one of the galaxies in the middle.`,
+        facts: [['Distance', formatLength(world.galaxies.fromSun(position).length() * MEGAPARSEC)]],
+        sources: cited([['Distances of its galaxies', 'cosmicflows'], ['Their names', 'openngc'], ['Fainter galaxies in it', 'desi']]),
+      };
+    }
+    case 'milky way':
+      return {
+        title: 'Milky Way',
+        truth: 'partly',
+        about:
+          'Our own galaxy. The stars around the Sun are real, each where it was measured to be. The rest is an illustration, because nobody has seen it from outside: its arms run where radio telescopes found them, and the far side is a guess.',
+        facts: [['Size', `about ${formatLength(2 * GALAXY_RADIUS)} across`], ['From its middle to the Sun', formatLength(SUN_IN_GALAXY.length() * PARSEC)]],
+        sources: cited([['Stars', 'gaia'], ['Bright stars', 'hipparcos'], ['Shapes of the arms', 'arms']]),
+      };
+    case 'imagined star':
+      return {
+        title: 'An imagined star',
+        truth: 'illustration',
+        about: `This star is made up. ${capital(world.galaxies.properName(subject.galaxy) ?? 'this galaxy')} is real, but its stars are too far away to have been mapped one by one.`,
+        facts: [],
+        sources: [],
+      };
+    case 'constellation':
+      return {
+        title: subject.name,
+        truth: 'partly',
+        about: 'A constellation. Its stars are real, and lie at very different distances. The lines between them are only a tradition.',
+        facts: [],
+        sources: cited([['Lines', 'constellations'], ['Stars', 'gaia'], ['Bright stars', 'hipparcos']]),
+      };
+    case 'path':
+      return {
+        title: `Path of ${subject.name}`,
+        truth: 'real',
+        about: `The way ${subject.name} goes round the Sun. The line itself is drawn in, where the planet really passes.`,
+        facts: [],
+        sources: cited([['Path', 'astronomy']]),
+      };
+    case 'daytime sky':
+      return {
+        title: 'Daytime sky',
+        truth: 'illustration',
+        about: 'The blue sky and the light are drawn in, so that it is always day near the ground. Press N for the real sky of this moment, with its stars and planets.',
+        facts: [],
+        sources: [],
+      };
+    case 'oldest light':
+      return {
+        title: 'The oldest light',
+        truth: 'partly',
+        about:
+          'Light from when the universe became clear, 380,000 years after its beginning, seen as microwaves. The pattern was measured. The colours are made up: brown is slightly warmer than average, and blue slightly cooler.',
+        facts: [['Distance', `${formatLength(OLDEST_LIGHT * MEGAPARSEC)}, to where it set out from`]],
+        sources: cited([['Map', 'planck']]),
+      };
+  }
+}
+
+function aboutBody(world: PlaceholderWorld, body: Body): Details {
+  const { tree } = world;
+  const { name, planet, frame, radiusMetres } = body;
+  const awayFrom = (id: string) => formatLength(tree.transformPoint(tree.get(id), frame, new Vector3()).length() * frame.metresPerUnit);
+  const size: [string, string] = ['Diameter', formatLength(2 * radiusMetres)];
+  if (name === 'Sun') {
+    return {
+      title: name,
+      truth: 'partly',
+      about: 'Our star. Its place and size are real. Its face is drawn as a plain glowing ball.',
+      facts: [size, ['Distance from Earth', awayFrom('planet')]],
+      sources: cited([['Place', 'astronomy']]),
+    };
+  }
+  if (!planet) {
+    return {
+      title: name,
+      truth: 'real',
+      about: 'Our planet, turned the way it is at this moment, with real photos and the real shape of its land.',
+      facts: [size, ['Distance from the Sun', awayFrom('system')]],
+      sources: cited([['Place and rotation', 'astronomy'], ['Photos', 'eox'], ['Heights', 'terrainTiles']]),
+    };
+  }
+  return {
+    title: name,
+    ...surfaceOf(name),
+    facts: [size, [name === 'Moon' ? 'Distance from Earth' : 'Distance from the Sun', awayFrom(name === 'Moon' ? 'planet' : 'system')], ...(name === 'Moon' ? [] : ([['Distance from Earth', awayFrom('planet')]] as [string, string][]))],
+    sources: cited([['Place and rotation', 'astronomy'], ['Size', 'sizes'], [name === 'Saturn' ? 'Map and rings' : 'Map', planetSource(name)]]),
+  };
+}
+
+/** What is real about the look of a planet or the Moon. */
+function surfaceOf(name: string): Pick<Details, 'truth' | 'about'> {
+  const kind = name === 'Moon' ? 'The only moon of Earth' : 'A planet';
+  if (planetSource(name) === 'trek') return { truth: 'real', about: `${kind}, where it is at this moment, with photos taken from orbit. The ground is drawn smooth.` };
+  if (name === 'Venus') return { truth: 'partly', about: `${kind}, where it is at this moment. Clouds hide its ground, so this is a radar map, with gaps filled in and colours made up.` };
+  return { truth: 'partly', about: `${kind}, where it is at this moment. Its map is made from photos, with the colours strengthened.` };
+}
+
+function aboutGround(body: Body, up: Vector3): Details {
+  const [latitude, longitude] = [(Math.asin(up.z) * 180) / Math.PI, (Math.atan2(up.y, up.x) * 180) / Math.PI];
+  return {
+    title: capital(`a spot on ${body.title}`),
+    truth: 'partly',
+    about: `${surfaceOf(body.name).about.split('. ').slice(1).join('. ')} From this close, the map is blurred.`,
+    facts: [['Place', `${degrees(latitude, 'north', 'south')}, ${degrees(longitude, 'east', 'west')}`]],
+    sources: cited([['Map', planetSource(body.name)], ['Size', 'sizes']]),
+  };
+}
+
+function aboutSpot({ earth }: PlaceholderWorld, { spot, title }: Subject & { kind: 'spot' }): Details {
+  const site = locate(spot.position);
+  const building = earth.buildingAt(spot);
+  const place: [string, string] = ['Place', `${degrees(site.latitude, 'north', 'south')}, ${degrees(site.longitude, 'east', 'west')}`];
+  const ground: [string, string] = ['Ground', `${metres(earth.groundAt(site))} above sea level`];
+  const photo = earth.terrain.pictureAt(site) as SourceKey;
+  const below: [string, SourceKey][] = [[building ? 'Photo of the roof' : 'Photo', photo], ['Height of the ground', heightSource(site)]];
+  if (!building) {
+    return {
+      title: capital(title),
+      truth: 'real',
+      about: 'A real photo laid over the measured shape of the ground. Trees and cars are flat, because they are part of the photo.',
+      facts: [place, ground],
+      sources: cited(below),
+    };
+  }
+  const outline = buildingSource(site) ?? 'overture';
+  return {
+    title: capital(title),
+    truth: 'partly',
+    about: `The outline is real${outline === 'bag3d' ? ', and so are the walls and the shape of the roof' : ', with a flat roof'}. ${building.estimated ? 'Its height is a guess. ' : ''}Windows and wall colours are drawn in.`,
+    facts: [['Height', heightOf(building)], ...(building.year ? ([['Built', String(building.year)]] as [string, string][]) : []), place, ground],
+    sources: cited([[building.estimated ? 'Outline' : 'Outline and height', outline], ...below]),
+  };
+}
+
+function heightOf({ top, base, estimated }: Building): string {
+  return estimated ? `about ${metres(Math.round(top - base))}, a guess` : metres(top - base);
+}
+
+function aboutStar({ stars }: PlaceholderWorld, { star }: Subject & { kind: 'star' }, { name }: Findings): Details {
+  const { absoluteMagnitude, kelvin, radiusMetres } = stars.facts(star);
+  const known = stars.properName(star);
+  const parsecs = stars.fromSun(star).length();
+  const magnitude = absoluteMagnitude + 5 * Math.log10(parsecs / 10);
+  const suns = radiusMetres / SUN_RADIUS;
+  const red = kelvin < 4300 && absoluteMagnitude > 8.16;
+  const source: SourceKey = stars.catalogueOf(star) === 'Gaia' ? 'gaia' : 'hipparcos';
+  const sources: [string, SourceKey][] = [['Place, brightness and temperature', source]];
+  if (red) sources.push(['Size', 'redDwarfs']);
+  if (known) sources.push(['Name', stars.isOfficial(known) ? 'starNames' : 'constellations']);
+  return {
+    title: known ?? name ?? 'A star',
+    truth: 'real',
+    about: 'A real star, where it was measured to be. Its size is worked out from its light, and its face is drawn as a plain glowing ball.',
+    facts: [
+      ['Distance from the Sun', formatLength(parsecs * PARSEC)],
+      ['Seen from Earth', `magnitude ${magnitude.toFixed(1).replace('-', '−')}, ${magnitude <= 6 ? 'visible to the naked eye' : 'too faint for the naked eye'}`],
+      ['Temperature', `about ${(Math.round((kelvin - 273) / 100) * 100).toLocaleString('en-US')} °C`],
+      ['Size', `about ${Number(suns.toPrecision(2)).toLocaleString('en-US', { maximumSignificantDigits: 2 })} times as wide as the Sun`],
+    ],
+    sources: cited(sources),
+  };
+}
+
+const GALAXY_WORDS: Record<GalaxyKind, string> = {
+  near: 'A galaxy',
+  bright: 'A galaxy',
+  red: 'An old, red galaxy that hardly makes new stars',
+  busy: 'A galaxy that is busy making stars',
+  quasar: 'A quasar: the glow around a giant black hole, so bright that it outshines the galaxy around it',
+};
+const ORIGIN_SOURCES: Record<NamedGalaxy['origin'], [string, SourceKey]> = {
+  measured: ['Distance, as measured', 'cosmicflows'],
+  speed: ['Distance, from its speed', 'cosmicflows'],
+  'other paper': ['Distance, as measured', 'dwarfs'],
+  redshift: ['Distance, from its redshift', 'openngc'],
+  neighbours: ['Distance, from the galaxies around it', 'cosmicflows'],
+};
+
+function aboutGalaxy({ galaxies }: PlaceholderWorld, galaxy: Galaxy, { name, galaxy: named }: Findings): Details {
+  const { kind, diameter, position } = galaxy;
+  const known = galaxies.properName(galaxy);
+  const width = formatLength(diameter * PARSEC);
+  const typical = kind === 'red' || kind === 'busy' || kind === 'quasar';
+  const size = known ? width : typical ? `about ${width}, which is usual for its kind` : `about ${width}, an estimate`;
+  const origin: [string, SourceKey] = named ? ORIGIN_SOURCES[named.origin] : kind === 'near' ? ['Place and distance', 'cosmicflows'] : ['Place and distance', 'desi'];
+  const facts: Details['facts'] = [['Distance', `${formatLength(galaxies.fromSun(position).length() * MEGAPARSEC)}, as it is now`], ['Size', size], ['On the sky', galaxies.onSky(galaxy)]];
+  if (named?.constellation) facts.push(['Constellation', named.constellation]);
+  if (named?.otherNames.length) facts.push(['Also called', named.otherNames.join(', ')]);
+  return {
+    title: known ?? capital(name ?? GALAXY_WORDS[kind].split(/[,:]/)[0]!),
+    truth: 'partly',
+    about: `${GALAXY_WORDS[kind]}. Its place is real${typical ? ', but its size and colour are only typical, because the survey does not give its brightness' : ''}. Up close, its stars are an illustration.`,
+    facts,
+    sources: cited([origin, ...(known ? ([['Name, shape and size', 'openngc']] as [string, SourceKey][]) : [])]),
+  };
+}

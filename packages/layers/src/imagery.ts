@@ -27,6 +27,8 @@ export class Gaps {
 
 /** One supplier of pictures. */
 export interface ImageLayer {
+  /** Whose pictures these are, for the credits. */
+  source: string;
   minLevel: number;
   maxLevel: number;
   /** Where it has pictures, or null for everywhere. */
@@ -69,6 +71,11 @@ export class Imagery {
     let picture = ancestor(tile, Math.max(0, tile.z - this.layerFor(tile).maxLevel));
     while (picture.z > 0 && this.gaveUp(picture)) picture = ancestor(picture, 1);
     return picture;
+  }
+
+  /** Whose picture that is. */
+  sourceOf(picture: Tile): string {
+    return this.layerFor(picture).source;
   }
 
   texture({ z, x, y }: Tile): Texture | null {

@@ -3,8 +3,6 @@ import { FrameTree } from './frames';
 import { AU, LIGHT_YEAR, MEGAPARSEC, PARSEC } from './units';
 import type { Anchor, Focus } from './orbit';
 
-/** Comoving radius of the observable universe. */
-export const UNIVERSE_RADIUS = 4.4e26;
 /** The Sun's place in the galaxy, in parsecs from the centre. */
 export const SUN_IN_GALAXY = new Vector3(-8178, 0, 20.8);
 
@@ -13,7 +11,7 @@ const OBLIQUITY = 23.4392911 * DEGREE;
 const Z = new Vector3(0, 0, 1);
 
 /** Rotates sky coordinates (ICRS) into galactic axes. */
-const ICRS_TO_GALACTIC = new Quaternion().setFromRotationMatrix(
+export const ICRS_TO_GALACTIC = new Quaternion().setFromRotationMatrix(
   new Matrix4().set(
     -0.0548755604162154, -0.873437090234885, -0.4838350155487132, 0,
     0.4941094278755837, -0.4448296299600112, 0.7469822444972189, 0,
@@ -61,9 +59,10 @@ export function createCosmos(earth: Placement): FrameTree {
       parent: 'universe',
       metresPerUnit: PARSEC,
       orientationInParent: ICRS_TO_GALACTIC.clone().conjugate(),
-      contentRadiusMetres: 1e22,
-      enterMetres: 0.3 * MEGAPARSEC,
-      exitMetres: 0.5 * MEGAPARSEC,
+      // The farthest star in the catalogue is about 60,000 parsecs out.
+      contentRadiusMetres: 4e21,
+      enterMetres: 0.15 * MEGAPARSEC,
+      exitMetres: 0.25 * MEGAPARSEC,
       nearMetres: 0.01 * AU,
       farMetres: 1e24,
     },

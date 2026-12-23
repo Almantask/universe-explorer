@@ -11,14 +11,26 @@
     />
   </head>
   <body>
-    <canvas id="view" tabindex="0" aria-label="3D view. Plus and minus zoom, arrow keys turn, W A S D move."></canvas>
+    <canvas id="view" tabindex="0" aria-label="3D view. Plus and minus zoom, arrow keys turn, W A S D move, I tells what is in the middle."></canvas>
     <div id="labels" aria-hidden="true"></div>
     <p id="failure" role="alert" hidden>This page needs WebGL 2, which this browser could not start.</p>
 
-    <nav aria-label="Cities"><a href="#amsterdam">Amsterdam</a> <a href="#vilnius">Vilnius</a> <span id="time"></span></nav>
+    <div id="top">
+      <search>
+        <input id="search-box" type="search" role="combobox" aria-label="Search" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list" placeholder="Search for anything ( / )" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" />
+        <ul id="search-results" role="listbox" aria-label="Search results" hidden></ul>
+        <p id="search-note" role="status" hidden></p>
+      </search>
+      <nav aria-label="Cities"><a href="#amsterdam">Amsterdam</a> <a href="#vilnius">Vilnius</a> <a href="#birstonas">Birštonas</a> <a href="#plunge">Plungė</a></nav>
+      <span id="time"></span>
+    </div>
     <main id="panel">
+      <div id="tools">
+        <p class="chip"><span id="scale" aria-hidden="true"></span><span id="scale-text"></span></p>
+        <p><span id="message" class="chip" role="status"></span> <button type="button" id="copy-link" class="chip" title="Copy a link to exactly this view (L)">Copy link</button></p>
+      </div>
       <div id="bar">
-        <p id="readout"><strong id="distance"></strong> <span>from <span id="focus-name"></span> · <span id="place"></span></span></p>
+        <p id="readout"><strong id="distance"></strong> <span>from <button type="button" id="focus-name" title="What is this? (I)"></button> · <span id="place"></span></span></p>
         <div id="controls">
           <label for="zoom">Zoom</label>
           <input id="zoom" type="range" step="0.01" />
@@ -26,18 +38,27 @@
         <p id="hint" role="status"></p>
       </div>
     </main>
-    <footer>
-      <span id="note"></span>
-      Photos <a href="https://www.beeldmateriaal.nl/" target="_blank" rel="noopener">© Beeldmateriaal.nl</a>,
-      <a href="https://www.geoportal.lt/" target="_blank" rel="noopener">NŽT © geoportal.lt</a>,
-      <a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless by EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2016).
-      Buildings <a href="https://docs.3dbag.nl/en/copyright/" target="_blank" rel="noopener">© 3DBAG by tudelft3d and 3DGI</a>,
-      <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>, Overture Maps.
-      Stars <a href="https://www.cosmos.esa.int/gaia" target="_blank" rel="noopener">ESA/Gaia/DPAC</a>, ESA Hipparcos.
-      Planets NASA, <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener">Solar System Scope</a>.
-      Heights <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Terrain Tiles</a>, AHN.
-      <a href="https://github.com/Almantask/universe-explorer/blob/main/DATA_LICENSES.md" target="_blank" rel="noopener">All credits and licences</a>
-    </footer>
+    <div id="side">
+      <footer>
+        <p><strong id="truth" class="badge"></strong> <span id="note"></span></p>
+        <p>Data: <span id="credits"></span>. <button type="button" id="all-credits" command="show-modal" commandfor="credits-window">All credits</button></p>
+      </footer>
+      <aside id="card" aria-labelledby="card-title" hidden>
+        <button type="button" id="card-close" aria-label="Close">×</button>
+        <h2 id="card-title" tabindex="-1"></h2>
+        <p><strong id="card-truth" class="badge"></strong> <span id="card-about"></span></p>
+        <dl id="card-facts"></dl>
+        <h3>Sources</h3>
+        <ul id="card-sources"></ul>
+        <button type="button" id="card-go">Go there</button>
+      </aside>
+    </div>
+    <dialog id="credits-window" aria-labelledby="credits-title" closedby="any">
+      <form method="dialog"><button aria-label="Close" autofocus>×</button></form>
+      <h1 id="credits-title">Credits and licences</h1>
+      <p>Everything measured on this page comes from these people. The <a href="https://github.com/Almantask/universe-explorer/blob/main/DATA_LICENSES.md" target="_blank" rel="noopener">full list</a> says what was changed, and has the wording that some of them ask for.</p>
+      <ul></ul>
+    </dialog>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

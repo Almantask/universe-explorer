@@ -87,14 +87,14 @@ test('fly off, land, walk, pick a new focus and go home', async ({ page }) => {
   await page.screenshot({ path: 'test-results/stations/jupiter.png' });
 
   await page.keyboard.press('KeyH');
-  await expect.poll(async () => (await state(page)).log).toBeGreaterThan(26.99);
+  await expect.poll(async () => (await state(page)).log).toBeCloseTo(25.1, 2);
   await expect(page.locator('#focus-name')).toHaveText('the Rembrandt House');
   expect(errors).toEqual([]);
 });
 
 test('the removed controls are gone and the slider announces a readable distance', async ({ page }) => {
   await open(page);
-  await expect(page.getByRole('button')).toHaveCount(0);
+  await expect(page.getByRole('button')).toHaveText(['Copy link', 'the Rembrandt House', 'All credits']);
   await expect(page.locator('details')).toHaveCount(0);
   await expect(page.getByRole('slider', { name: 'Zoom' })).toHaveAttribute('aria-valuetext', /light-years from the Rembrandt House/);
 });

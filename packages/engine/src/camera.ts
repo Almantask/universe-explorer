@@ -54,6 +54,23 @@ export function settle(tree: FrameTree, pose: CameraPose): CameraPose {
   return frame === pose.frame ? pose : rebase(tree, pose, frame);
 }
 
+/** Pixels between a place on the screen and a straight line between two points, in the camera's frame. Infinity if the line is behind the camera. */
+export function pixelsFromLine(camera: CameraPose, viewport: Viewport, from: Vector3, to: Vector3, x: number, y: number): number {
+  const toView = camera.orientation.clone().conjugate();
+  const [a, b] = [from, to].map((point) => point.clone().sub(camera.position).applyQuaternion(toView)) as [Vector3, Vector3];
+  if (a.z >= 0 && b.z >= 0) return Infinity;
+  // Leave out the part behind the camera.
+  const front = -1e-6 * Math.max(a.length(), b.length());
+  if (a.z > front) a.lerp(b, (a.z - front) / (a.z - b.z));
+  if (b.z > front) b.lerp(a, (b.z - front) / (b.z - a.z));
+  const scale = pixelsPerRadian(viewport);
+  const [ax, ay, bx, by] = [a, b].flatMap((point) => [(point.x / -point.z) * scale + viewport.width / 2 - x, viewport.height / 2 - (point.y / -point.z) * scale - y]) as [number, number, number, number];
+  const [dx, dy] = [bx - ax, by - ay];
+  const length = dx * dx + dy * dy;
+  const share = length > 0 ? Math.min(1, Math.max(0, -(ax * dx + ay * dy) / length)) : 0;
+  return Math.hypot(ax + share * dx, ay + share * dy);
+}
+
 /**
  * Where a point lands on screen, in pixels from the top left, or null when it
  * is behind the camera.

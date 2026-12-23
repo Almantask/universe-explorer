@@ -1,11 +1,24 @@
 import { Quaternion, Vector3 } from 'three';
-import { rebase, settle, type CameraPose } from './camera';
+import { chooseFrame, rebase, settle, type CameraPose } from './camera';
 import { Flight, type Movement, type World } from './flight';
-import type { FrameTree } from './frames';
-import { MAX_LOG, Orbit, smoothstep, type Focus } from './orbit';
+import type { Frame, FrameTree } from './frames';
+import { MAX_LOG, Orbit, smoothstep, type Anchor, type Focus } from './orbit';
 
 /** Seconds taken to turn towards a new focus. */
 const TURN_SECONDS = 0.7;
+
+/** Where to look at a focus from: angles in radians, and log10 of the distance in metres. */
+export interface Angle {
+  yaw: number;
+  pitch: number;
+  logDistance: number;
+}
+
+/** A view that can be put back later, on another computer too. */
+export type SavedView =
+  | ({ mode: 'orbit' } & Angle)
+  /** Metres from something near the camera, and the way it faces, both along the root frame's axes. */
+  | { mode: 'fly' | 'walk'; offset: Vector3; orientation: Quaternion };
 
 export interface NavigatorOptions {
   tree: FrameTree;
@@ -29,9 +42,9 @@ export class Navigator {
   private current: CameraPose;
   /**
    * Eases into orbiting: where the view pointed, and how far the camera was from
-   * where orbiting would put it. Root axes, metres.
+   * where orbiting would put it. Root axes, metres. `log` is the log distance at the start.
    */
-  private turn: { from: Quaternion; shift: Vector3; elapsed: number } | null = null;
+  private turn: { from: Quaternion; shift: Vector3; log: number; elapsed: number } | null = null;
 
   constructor({ tree, world, home }: NavigatorOptions) {
     this.tree = tree;
@@ -98,6 +111,17 @@ export class Navigator {
     this.easeIn();
   }
 
+  /**
+   * Travel to something, stopping at a distance from it. `side` says from which side to
+   * see it, along the root frame's axes. Without it the camera flies straight there.
+   */
+  travelTo(focus: Focus, logDistance: number, side?: Vector3): void {
+    this.orbit.attach(this.current, focus);
+    if (side) this.orbit.lookFrom(side, logDistance);
+    this.easeIn();
+    this.orbit.zoomTo(logDistance);
+  }
+
   /** Let go of the focus and move freely. */
   roam(): void {
     if (this.roaming) return;
@@ -124,12 +148,56 @@ export class Navigator {
 
   /** Go to the starting place, arriving at the same angle wherever the journey began. */
   goHome(logDistance = this.home.logDistance): void {
-    const { focus, yaw, pitch } = this.home;
+    this.arriveAt(this.home.focus, { ...this.home, logDistance });
+  }
+
+  /** Travel to something, arriving at the same angle wherever the journey began. */
+  arriveAt(focus: Focus, { yaw, pitch, logDistance }: Angle): void {
     this.orbit.attach(this.current, focus);
     this.orbit.yaw = yaw;
     this.orbit.pitch = pitch;
     this.easeIn();
     this.orbit.zoomTo(logDistance);
+  }
+
+  /** What it takes to come back to this view. A roaming camera is measured from `near`, which should be whatever it is beside. */
+  save(near: Anchor): SavedView {
+    const { mode, tree, current } = this;
+    if (mode === 'orbit') return { mode, ...this.orbit.angles, logDistance: this.orbit.logDistance };
+    const toRoot = tree.rotation(current.frame, tree.root);
+    const offset = current.position.clone().sub(tree.transformPoint(near.frame, current.frame, near.position));
+    return { mode, offset: offset.multiplyScalar(current.frame.metresPerUnit).applyQuaternion(toRoot), orientation: toRoot.multiply(current.orientation) };
+  }
+
+  /** Put a saved view back at once. `near` is what a roaming camera was measured from. */
+  restore(view: SavedView, focus: Focus, near: Focus = focus): void {
+    const { tree, world } = this;
+    this.turn = null;
+    this.orbit.attach(this.current, focus);
+    if (view.mode === 'orbit') {
+      this.roaming = false;
+      this.orbit.yaw = view.yaw;
+      this.orbit.pitch = view.pitch;
+      this.orbit.jumpTo(view.logDistance);
+      this.update(0);
+      return;
+    }
+    const { anchor } = near;
+    const poseIn = (frame: Frame): CameraPose => {
+      const fromRoot = tree.rotation(tree.root, frame);
+      const offset = view.offset.clone().applyQuaternion(fromRoot).divideScalar(frame.metresPerUnit);
+      return { frame, position: tree.transformPoint(anchor.frame, frame, anchor.position).add(offset), orientation: fromRoot.multiply(view.orientation).normalize() };
+    };
+    let pose = poseIn(anchor.frame);
+    // Being there can bring a better frame into being, such as a star's own, which places the camera more exactly.
+    for (let tries = 0; tries < 4; tries++) {
+      pose = poseIn(chooseFrame(tree, pose));
+      if (!world.prepare(pose, near)) break;
+    }
+    this.flight.begin(pose);
+    this.flight.walking = view.mode === 'walk';
+    this.roaming = true;
+    this.current = pose;
   }
 
   /** Switch to orbiting without a visible jump. */
@@ -140,6 +208,7 @@ export class Navigator {
     this.turn = {
       from: toRoot.clone().multiply(current.orientation),
       shift: shift.multiplyScalar(current.frame.metresPerUnit).applyQuaternion(toRoot),
+      log: this.orbit.logDistance,
       elapsed: 0,
     };
     this.roaming = false;
@@ -150,7 +219,7 @@ export class Navigator {
     if (forward || right || up) this.roam();
     this.step(seconds);
     // New surroundings can mean a better frame, so place the camera again.
-    if (this.world.prepare(this.current)) this.step(0);
+    if (this.world.prepare(this.current, this.roaming ? null : this.focus)) this.step(0);
     return this.current;
   }
 
@@ -164,9 +233,11 @@ export class Navigator {
       this.turn.elapsed += seconds;
       const share = smoothstep(this.turn.elapsed / TURN_SECONDS);
       const fromRoot = this.tree.rotation(this.tree.root, pose.frame);
+      // Shrinks along with the distance left: on the way in from a star, a hundredth of the way is still far off.
+      const left = Math.min(1, 10 ** (this.orbit.logDistance - this.turn.log));
       pose.position.addScaledVector(
         this.turn.shift.clone().applyQuaternion(fromRoot),
-        (1 - share) / pose.frame.metresPerUnit,
+        ((1 - share) * left) / pose.frame.metresPerUnit,
       );
       pose.orientation.copy(fromRoot.multiply(this.turn.from).slerp(pose.orientation, share));
       pose = settle(this.tree, pose);

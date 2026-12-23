@@ -1,21 +1,30 @@
 import { BufferAttribute, BufferGeometry, Color, LineBasicMaterial, LineLoop, Mesh, MeshBasicMaterial, SphereGeometry, Vector3 } from 'three';
-import { PARSEC, PointField, smoothstep, type CameraPose, type LayeredRenderer } from '@universe/engine';
-import { Globe, PLANETS, RequestQueue, Rings, type Ephemeris } from '@universe/layers';
-import { PLANET_MAPS, SATURN_RINGS } from '../sources';
-import { edgeOfUniverse } from './clouds';
+import { PARSEC, pixelsFromLine, pixelsPerRadian, PointField, rebase, smoothstep, type CameraPose, type LayeredRenderer } from '@universe/engine';
+import { Background, Globe, PLANETS, RequestQueue, Rings, type Ephemeris } from '@universe/layers';
+import { BACKGROUND_URL, PLANET_MAPS, SATURN_RINGS } from '../sources';
 import { addScaleRings, ringOpacity, type ScaleRing } from './rings';
-import type { Body, PlaceholderWorld } from './world';
+import { GALAXY_RADIUS, LINE_PIXELS, type Body, type PlaceholderWorld } from './world';
 
 const ORBIT_POINTS = 1024;
 /** By day, stars start loading at this many metres, well before the sky is thin enough to see them. */
 const STARS_FROM = 2000;
+/** Below this many pixels across, the Milky Way is marked with a dot so that it can still be found. */
+const MARK_BELOW = 14;
+/** How many layers of dots, on average, to draw a small galaxy with. More would make it a white blob. */
+const DOT_LAYERS = 0.8;
+/** How much of the oldest light still shows from among the galaxies. */
+const BACKDROP = 0.3;
+/** The dots of a galaxy, in pixels across. */
+const DOT_SIZE = 1.5;
 
 export interface PlaceholderScene {
   rings: ScaleRing[];
-  /** Whether planet pictures are still on their way. */
+  /** Whether pictures of the planets or the sky are still on their way. */
   readonly busy: boolean;
   /** Adjust anything that depends on where the camera is. */
   update(pose: CameraPose): void;
+  /** The planet whose path runs through a place on the screen, if one does. */
+  pathAt(pose: CameraPose, x: number, y: number): string | null;
   /** Call after drawing, to start loading what was found missing. */
   flush(): void;
   /** Get ready in the background for what comes into view later. */
@@ -31,17 +40,23 @@ export interface SceneOptions {
   onChange: () => void;
 }
 
-/** Draws everything. The Solar System and the stars are real; the shape of the Milky Way and the other galaxies are invented. */
+/** Draws everything. All of it is measured, except the far side of the Milky Way and the insides of other galaxies. */
 export function buildPlaceholderScene({ world, renderer, ephemeris, pointScale, onChange }: SceneOptions): PlaceholderScene {
   const { tree } = world;
   const root = (id: string) => renderer.rootOf(tree.get(id));
   const queue = new RequestQueue();
   queue.onDone = onChange;
 
-  const edgeData = edgeOfUniverse();
-  const edge = new PointField(edgeData.positions, edgeData.colors, { size: 1.4 * pointScale, opacity: 0.55 });
-  root('universe').add(world.galaxies.points, edge.points);
-  renderer.onBeforeRender(tree.get('universe'), ({ local }) => world.galaxies.follow(local.position));
+  const background = new Background(BACKGROUND_URL, onChange);
+  background.mesh.position.copy(tree.transformPoint(tree.get('system'), tree.get('universe'), new Vector3()));
+  const home = new PointField([0, 0, 0], [1, 0.93, 0.8], { size: 4 * pointScale, opacity: 1 });
+  root('universe').add(background.mesh, world.galaxies.group, home.points);
+  /** How clearly the other galaxies show, from 0 to 1. */
+  let distant = 1;
+  renderer.onBeforeRender(tree.get('universe'), (view) => {
+    home.follow(view.local.position);
+    world.galaxies.update(view, distant);
+  });
 
   root('galaxy').add(world.spiral.points, world.stars.group);
   renderer.onBeforeRender(tree.get('galaxy'), (view) => {
@@ -55,8 +70,8 @@ export function buildPlaceholderScene({ world, renderer, ephemeris, pointScale, 
 
   const orbits = new LineBasicMaterial({ color: 0x8a7bd1, transparent: true, depthWrite: false });
   const markers = planetMarkers(world, pointScale);
-  const paths = ['Earth', ...PLANETS.map(({ name }) => name)].map((name) => new LineLoop(orbitLine(ephemeris, name), orbits));
-  root('system').add(...paths, markers.points);
+  const paths = ['Earth', ...PLANETS.map(({ name }) => name)].map((name) => ({ name, line: new LineLoop(orbitLine(ephemeris, name), orbits) }));
+  root('system').add(...paths.map(({ line }) => line), markers.points);
 
   for (const body of world.bodies) {
     const { frame, planet } = body;
@@ -84,14 +99,8 @@ export function buildPlaceholderScene({ world, renderer, ephemeris, pointScale, 
       return;
     }
     const { frame, stars } = item.galaxy;
-    const { material } = stars.points;
-    const { opacity } = material;
     renderer.rootOf(frame).add(stars.points);
-    renderer.onBeforeRender(frame, ({ local }) => {
-      stars.follow(local.position);
-      // Fade in from a dot rather than appearing all at once.
-      material.opacity = opacity * (1 - smoothstep((local.position.length() - 1e6) / 2.5e6));
-    });
+    renderer.onBeforeRender(frame, ({ local }) => stars.follow(local.position));
   };
   world.onRemove = (frame) => {
     for (const object of renderer.rootOf(frame).children) {
@@ -103,13 +112,16 @@ export function buildPlaceholderScene({ world, renderer, ephemeris, pointScale, 
   };
 
   const scale = addScaleRings(tree, renderer);
-  const distant = [world.galaxies, edge].map(({ points }) => ({ material: points.material, opacity: points.material.opacity }));
-  const spiral = { material: world.spiral.points.material, opacity: world.spiral.points.material.opacity };
+  /** How solid to draw a galaxy of dots, for its size on the screen. */
+  const solid = (field: PointField, radiusMetres: number, metres: number) => {
+    const across = (2 * radiusMetres * pixelsPerRadian(renderer.view)) / metres;
+    return Math.min(0.75, (DOT_LAYERS * 0.5 * across ** 2) / (field.count * DOT_SIZE ** 2));
+  };
 
   return {
     rings: scale,
     get busy() {
-      return queue.busy;
+      return queue.busy || background.busy;
     },
     update(pose) {
       const height = world.heightOverEarth(pose);
@@ -118,26 +130,54 @@ export function buildPlaceholderScene({ world, renderer, ephemeris, pointScale, 
         ring.material.visible = ring.material.opacity > 0.01;
       }
 
-      // Invented dots must not pass for real stars, so from inside the Milky Way no galaxies are shown.
-      const home = tree.get('galaxy');
-      const galaxy = world.galaxyAround(pose.frame);
-      const outside = galaxy ? smoothstep((Math.log10(world.metresTo(pose, galaxy)) - 20.6) / 1.2) : 1;
-      const least = galaxy === home ? 0 : 0.12;
-      for (const { material, opacity } of distant) {
-        material.opacity = opacity * (least + (1 - least) * outside);
-        material.visible = material.opacity > 0.002;
+      distant = world.galaxiesShown(pose);
+      // It is the backdrop to everything, but too busy to look at anything small in front of.
+      background.shown = distant * (BACKDROP + (1 - BACKDROP) * smoothstep((Math.log10(world.metresTo(pose, tree.get('system'))) - 25.7) / 0.9));
+      const milkyWay = tree.get('galaxy');
+      const metres = world.metresTo(pose, milkyWay);
+      const across = (2 * GALAXY_RADIUS * pixelsPerRadian(renderer.view)) / metres;
+      home.points.material.opacity = 0.9 * distant * smoothstep((MARK_BELOW - across) / MARK_BELOW);
+      home.points.material.visible = home.points.material.opacity > 0.01;
+
+      // The picture of the Milky Way stays hidden until most of the real stars are behind you.
+      const sun = world.metresTo(pose, tree.get('system'));
+      const spiral = world.spiral.points.material;
+      spiral.opacity = solid(world.spiral, GALAXY_RADIUS, metres) * smoothstep((Math.log10(sun / PARSEC) - 2.7) / 1.2);
+      spiral.visible = spiral.opacity > 1e-5;
+
+      const other = world.otherGalaxy;
+      const share = world.otherGalaxyShown(pose);
+      world.galaxies.replaced = other && { ref: other.galaxy.ref, share };
+      if (other) {
+        const { material } = other.stars.points;
+        material.opacity = share * solid(other.stars, (other.galaxy.diameter / 2) * PARSEC, world.metresTo(pose, other.frame));
+        material.visible = material.opacity > 1e-5;
       }
 
-      // The same goes for the picture of the spiral, until most of the real stars are behind you.
-      const sun = world.metresTo(pose, tree.get('system'));
-      spiral.material.opacity = spiral.opacity * smoothstep((Math.log10(sun / PARSEC) - 2.7) / 1.2);
-      spiral.material.visible = spiral.material.opacity > 0.002;
-
       // Orbit lines are straight segments, so hide them before the corners show.
-      const bodies = galaxy === home ? world.bodies : [];
+      const bodies = world.galaxyAround(pose.frame) === milkyWay ? world.bodies : [];
       const nearest = Math.min(Infinity, ...bodies.map((body) => world.metresTo(pose, body.frame) - body.radiusMetres));
       orbits.opacity = 0.7 * smoothstep((Math.log10(Math.max(nearest, 1)) - 9.3) / 0.8) * smoothstep(15 - Math.log10(sun));
       orbits.visible = orbits.opacity > 0.01;
+    },
+    pathAt(pose, x, y) {
+      if (!orbits.visible) return null;
+      const camera = rebase(tree, pose, tree.get('system'));
+      const [from, to] = [new Vector3(), new Vector3()];
+      let best = LINE_PIXELS;
+      let found: string | null = null;
+      for (const { name, line } of paths) {
+        const points = line.geometry.getAttribute('position');
+        for (let i = 0; i < points.count; i++) {
+          from.fromBufferAttribute(points, i);
+          to.fromBufferAttribute(points, (i + 1) % points.count);
+          const gap = pixelsFromLine(camera, renderer.view, from, to, x, y);
+          if (gap >= best) continue;
+          best = gap;
+          found = name;
+        }
+      }
+      return found;
     },
     flush: () => queue.flush(),
     prepare: () => renderer.precompile(tree.get('planet'), (scene) => world.earth.prepare(scene)),

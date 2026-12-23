@@ -1,15 +1,15 @@
 import { Quaternion, Vector3 } from 'three';
 import { settle, type CameraPose } from './camera';
 import type { FrameTree } from './frames';
-import { smoothstep } from './orbit';
+import { smoothstep, type Focus } from './orbit';
 
 /** What the camera can find out about, and must respect in, the space around it. */
 export interface World {
   /**
-   * Bring nearby things into being and drop distant ones. Returns true if the
-   * frames changed.
+   * Bring nearby things into being and drop distant ones. `focus` is what the
+   * camera turns around, if anything. Returns true if the frames changed.
    */
-  prepare(pose: CameraPose): boolean;
+  prepare(pose: CameraPose, focus: Focus | null): boolean;
   /** Metres to the surface of the nearest object. */
   clearance(pose: CameraPose): number;
   /** The nearest solid ground, or null in open space. */

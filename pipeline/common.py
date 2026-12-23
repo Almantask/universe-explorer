@@ -23,6 +23,18 @@ CITIES = {
         # Where Lithuania's independence was signed in 1918.
         "home": {"title": "the House of Signatories", "latitude": 54.68229, "longitude": 25.28930},
     },
+    "birstonas": {
+        "name": "Birštonas",
+        "bounds": (23.995, 54.585, 24.065, 54.625),
+        # In the middle of the spa town, a short walk from the river.
+        "home": {"title": "St Anthony's Church", "latitude": 54.60155, "longitude": 24.03394},
+    },
+    "plunge": {
+        "name": "Plungė",
+        "bounds": (21.79, 55.89, 21.885, 55.935),
+        # The manor of the Oginski family, now the Samogitian Art Museum.
+        "home": {"title": "the Oginski Palace", "latitude": 55.91801, "longitude": 21.84455},
+    },
 }
 
 FILE_LEVEL = 14

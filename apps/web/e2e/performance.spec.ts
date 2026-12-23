@@ -1,5 +1,41 @@
 import { expect, test } from '@playwright/test';
-import { open } from './helpers';
+import { open, settled, TIME } from './helpers';
+import { serveTiles } from './tiles';
+
+// One after the other, so that they do not slow each other down.
+test.describe.configure({ mode: 'serial' });
+
+test('the opening view shows real galaxies within three seconds on broadband', async ({ page }) => {
+  await serveTiles(page);
+  const network = await page.context().newCDPSession(page);
+  await network.send('Network.enable');
+  await network.send('Network.setCacheDisabled', { cacheDisabled: true });
+  // 25 megabits per second, and 40 milliseconds there and back.
+  await network.send('Network.emulateNetworkConditions', { offline: false, latency: 40, downloadThroughput: 25e6 / 8, uploadThroughput: 5e6 / 8 });
+  let bytes = 0;
+  network.on('Network.loadingFinished', ({ encodedDataLength }) => (bytes += encodedDataLength));
+  await page.goto(`/${TIME}`, { waitUntil: 'commit' });
+  /** Seconds since the start of loading until this many galaxies are on the screen. */
+  const shows = async (count: number) => {
+    const at = await page.waitForFunction((least) => {
+      const { galaxies } = window.universe ?? {};
+      // Dots with a tile that has arrived, fully faded in.
+      const drawn = galaxies && galaxies.shownCount >= least;
+      return drawn ? performance.now() : 0;
+    }, count, { polling: 'raf' });
+    return ((await at.jsonValue()) as number) / 1000;
+  };
+  const first = await shows(10_000);
+  const megabytes = bytes / 1e6;
+  await page.screenshot({ path: 'test-results/stations/opening-first.png' });
+  const many = await shows(100_000);
+  await settled(page);
+  const all = await page.evaluate(() => performance.now() / 1000);
+  console.log(`galaxies after ${first.toFixed(2)} s and ${megabytes.toFixed(1)} MB, 100,000 after ${many.toFixed(2)} s, everything after ${all.toFixed(1)} s and ${(bytes / 1e6).toFixed(1)} MB`);
+  await page.screenshot({ path: 'test-results/stations/opening.png' });
+  expect(first).toBeLessThan(3);
+  expect(bytes / 1e6).toBeLessThan(20);
+});
 
 test('the full zoom from universe to house stays smooth', async ({ page }) => {
   const errors = await open(page);

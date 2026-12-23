@@ -1,4 +1,5 @@
 import type { Focus, Navigator } from '@universe/engine';
+import type { Subject } from './subjects';
 
 /** Decades per pixel of wheel travel: about a factor of two per mouse notch. */
 const WHEEL_RATE = 0.003;
@@ -6,6 +7,10 @@ const WHEEL_RATE = 0.003;
 const PINCH_RATE = 0.012;
 const TURN_RATE = 0.005;
 const LINE_PIXELS = 33;
+/** A press that moves further than this is a drag, not a click. */
+const CLICK_PIXELS = 6;
+/** How long to wait for the second half of a double-click before taking a click as a single one. */
+const SECOND_CLICK_MS = 250;
 
 /** Named by position on the keyboard, so they work on any layout. */
 const MOVES: Record<string, ['forward' | 'right' | 'up', number]> = {
@@ -22,12 +27,22 @@ export interface InputOptions {
   navigator: Navigator;
   /** What is at a place on the canvas. */
   pick: (x: number, y: number) => Focus | null;
+  /** What to say something about after a click there. */
+  ask: (x: number, y: number) => Subject | null;
+  /** Called after a single click, with whatever `ask` found. */
+  answer: (subject: Subject | null) => void;
+  /** Called after a double-click on something. */
+  onFocus: () => void;
+  /** Closes whatever is open. Returns false if nothing was, and Escape then lets go of the focus. */
+  escape: () => boolean;
+  /** Called whenever somebody moves the camera. */
+  onMove: () => void;
   /** Other keys, by position on the keyboard. */
   keys: Record<string, () => void>;
 }
 
 /** Wheel, drag, pinch and keyboard control of the view. */
-export function attachInput({ canvas, navigator, pick, keys }: InputOptions): void {
+export function attachInput({ canvas, navigator, pick, ask, answer, onFocus, escape, onMove, keys }: InputOptions): void {
   canvas.addEventListener(
     'wheel',
     (event) => {
@@ -38,17 +53,32 @@ export function attachInput({ canvas, navigator, pick, keys }: InputOptions): vo
           : event.deltaMode === WheelEvent.DOM_DELTA_PAGE
             ? event.deltaY * canvas.clientHeight
             : event.deltaY;
+      onMove();
       navigator.zoomBy(pixels * (event.ctrlKey ? PINCH_RATE : WHEEL_RATE));
     },
     { passive: false },
   );
 
+  let dragged = false;
+  let waiting = 0;
+  canvas.addEventListener('click', (event) => {
+    window.clearTimeout(waiting);
+    if (dragged || event.detail > 1) return;
+    // Ask now, because the view may be moving.
+    const subject = ask(event.offsetX, event.offsetY);
+    waiting = window.setTimeout(() => answer(subject), SECOND_CLICK_MS);
+  });
   canvas.addEventListener('dblclick', (event) => {
+    window.clearTimeout(waiting);
     const focus = pick(event.offsetX, event.offsetY);
-    if (focus) navigator.focusOn(focus);
+    if (!focus) return;
+    onMove();
+    navigator.focusOn(focus);
+    onFocus();
   });
 
   const pointers = new Map<number, { x: number; y: number }>();
+  let pressed = { x: 0, y: 0 };
   const spread = () => {
     const [a, b] = [...pointers.values()];
     return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
@@ -56,6 +86,8 @@ export function attachInput({ canvas, navigator, pick, keys }: InputOptions): vo
   canvas.addEventListener('pointerdown', (event) => {
     canvas.setPointerCapture(event.pointerId);
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (pointers.size === 1) pressed = { x: event.clientX, y: event.clientY };
+    dragged = pointers.size > 1;
   });
   canvas.addEventListener('pointermove', (event) => {
     const last = pointers.get(event.pointerId);
@@ -65,6 +97,8 @@ export function attachInput({ canvas, navigator, pick, keys }: InputOptions): vo
     const dy = event.clientY - last.y;
     last.x = event.clientX;
     last.y = event.clientY;
+    if (Math.hypot(last.x - pressed.x, last.y - pressed.y) > CLICK_PIXELS) dragged = true;
+    if (dragged) onMove();
     if (pointers.size === 1) {
       navigator.turnBy(dx * TURN_RATE, dy * TURN_RATE);
     } else if (pointers.size === 2 && before > 0 && spread() > 0) {
@@ -75,7 +109,9 @@ export function attachInput({ canvas, navigator, pick, keys }: InputOptions): vo
     canvas.addEventListener(type, (event) => pointers.delete(event.pointerId));
   }
 
-  // Movement works wherever the focus is, since these keys do nothing on the page's controls.
+  // Movement works wherever the focus is, except in the search box, since these keys do nothing on the page's other controls.
+  // The same goes for a window on top of the view, which also has its own use for Escape.
+  const typing = ({ target }: Event) => (target instanceof HTMLInputElement && target.type === 'search') || document.querySelector('dialog[open]') !== null;
   const held = new Set<string>();
   const applyHeld = (fast: boolean) => {
     const { movement } = navigator;
@@ -91,11 +127,16 @@ export function attachInput({ canvas, navigator, pick, keys }: InputOptions): vo
     applyHeld(false);
   };
   window.addEventListener('keydown', (event) => {
-    if (event.ctrlKey || event.metaKey || event.altKey) return;
-    if (event.code in MOVES) held.add(event.code);
-    else if (event.code === 'KeyH') navigator.goHome();
-    else if (event.key === 'Escape') navigator.roam();
-    else if (!event.repeat) keys[event.code]?.();
+    if (event.ctrlKey || event.metaKey || event.altKey || typing(event)) return;
+    if (event.code in MOVES) {
+      onMove();
+      held.add(event.code);
+    } else if (event.code === 'KeyH') {
+      onMove();
+      navigator.goHome();
+    } else if (event.key === 'Escape') {
+      if (!event.repeat && !escape()) navigator.roam();
+    } else if (!event.repeat) keys[event.code]?.();
     applyHeld(event.shiftKey);
   });
   window.addEventListener('keyup', (event) => {
@@ -118,6 +159,7 @@ export function attachInput({ canvas, navigator, pick, keys }: InputOptions): vo
     }[event.key];
     if (!action) return;
     event.preventDefault();
+    onMove();
     action();
   });
 }

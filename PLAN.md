@@ -71,8 +71,9 @@ Brightness needs the same care: exposure adapts automatically with scale, or the
 | Layer | Source | Size and status | Licence |
 |---|---|---|---|
 | Distant galaxies, quasars | [DESI DR1](https://data.desi.lbl.gov/doc/releases/dr1/) clustering catalogues v1.5 | 11.3M rows, 1.26 GB; avoids the 22 GB full catalogue ✅ | CC BY 4.0 ✅ |
-| Nearby galaxies | [Cosmicflows-4](https://cdsarc.cds.unistra.fr/viz-bin/cat/J/ApJ/944/94) | 55,877 measured distances, 2.4 MB ✅ | ◻ |
-| Background shell | Planck microwave background map | ◻ | ◻ |
+| Nearby galaxies | [Cosmicflows-4](https://cdsarc.cds.unistra.fr/viz-bin/cat/J/ApJ/944/94) | 55,877 galaxies, 2.4 MB ✅. Their measured distances are used where they are more exact than those from speed: for 1,998 of them | CC BY 4.0 ✅ |
+| Names and shapes of galaxies | [OpenNGC](https://github.com/mattiaverga/OpenNGC) | 10,522 galaxies ✅ | CC BY-SA 4.0 ✅ |
+| Background shell | [Planck 2018 SMICA map](https://www.cosmos.esa.int/web/planck/planck-data-use) of the microwave background | 384 MB, made into one picture of 0.5 MB ✅ | **CC BY-NC 3.0 IGO** ✅ |
 | Stars | [Gaia DR4](https://www.cosmos.esa.int/web/gaia/dr4), released this month | 2.0B stars, 586 GB; query only the columns we need ✅ | **CC BY-NC 3.0 IGO** ✅ |
 | Brightest stars | Hipparcos, because Gaia is incomplete for the very brightest | 117,955 ✅ | None stated ✅ |
 | Exoplanets | [NASA Exoplanet Archive](https://exoplanetarchive.ipac.caltech.edu) | 6,488 planets around 4,877 stars ✅ | ◻ |
@@ -120,7 +121,7 @@ data/                git-ignored; downloads and generated tiles
 DATA_LICENSES.md     per-source licence and credit text
 ```
 
-**Point tiles** (stars and galaxies share one format): an octree where each node holds its brightest objects and children add fainter ones. Each point is 12 bytes: position within the node, brightness, colour. Object IDs live in separate files, loaded only when something is clicked. The Sun sits a third of the way along each side of the outermost cube. In the middle it would lie on the edge of eight cubes at every level, and all of them would have to be drawn.
+**Point tiles** (stars and galaxies share one format): an octree where children add to what their parent holds. For stars a node holds the brightest, and for galaxies a fair sample, so that the web looks the same however much of it has loaded. Each point is 12 bytes: position within the node, brightness or size, colour, and for galaxies the way they are tilted. Object IDs live in separate files, loaded only when something is clicked. The Sun sits a third of the way along each side of the outermost cube. In the middle it would lie on the edge of eight cubes at every level, and all of them would have to be drawn.
 
 ## 6. Phases
 
@@ -163,11 +164,13 @@ Two faults in the sources are corrected: 673 map tiles over the IJsselmeer lakes
 
 All credits are in [DATA_LICENSES.md](DATA_LICENSES.md). Not used: Vilnius's own 3D building model, because no licence is stated ✅.
 
+**Birštonas and Plungė** were added later the same day, in the same way as Vilnius: 1,975 and 7,987 buildings, starting at St Anthony's Church and the Oginski Palace. Their outlines and photos are real, but nearly all their heights are guesses from the size of the building, because the map records a height or number of floors for only 3% of buildings in Birštonas and almost none in Plungė.
+
 Known limits: windows and wall colours are drawn in; trees and cars are flat, as part of the photo; canals lie at street level; land below sea level outside Amsterdam is drawn at 0 m; and it is always daytime near the ground, unless you press `N` (since Phase 2).
 - [x] Go from the full globe to 50 m above a chosen house, by coordinates in the URL
 - [x] Buildings sit on the terrain, neither floating nor buried. Checked on 8,444 buildings around the two starting points: none float, and one in Vilnius has a corner under a steep slope
 - [x] Walk the city's streets without passing through buildings
-- [x] Roam the rest of Earth over real terrain and imagery. Buildings exist only in the two cities until Phase 5
+- [x] Roam the rest of Earth over real terrain and imagery. Buildings exist only in the four towns until Phase 5
 - [x] Works with no API keys
 
 ### Phase 2: Solar System and stars (large) — done 2026-12-23
@@ -189,24 +192,59 @@ Known limits:
 - Nothing moves: planets stay where they were when the page opened. Of all the moons, only ours is there.
 - The Moon and Mars are smooth balls with a photo on them until Phase 5. Standing on them, one pixel of the photo is over 100 m wide.
 - The view leaves out the bending of light by air, and the shift of up to 0.35 arcminutes caused by Earth's own speed.
-- The 60 fps target is not confirmed yet. On 2026-12-23 the performance test failed, with a median of 19 to 32 ms a frame, on a laptop that was on battery and busy with other work. The same zoom without any stars was just as slow, so run it again on an idle, plugged-in machine.
+- The 60 fps target is not confirmed yet. On 2026-12-23 the performance test failed, with a median of 19 to 32 ms a frame, on a laptop that was on battery and busy with other work. The same zoom without any stars was just as slow, so it was run again on an idle, plugged-in one: see Phase 3.
 
 - [x] From Earth, constellations match the real sky to within 1 arcminute. 183 bright named stars, the Sun, Moon and planets were compared with astropy, from Amsterdam and Sydney. The worst star is 0.44 arcminutes off and the worst planet 0.71
 - [x] Known distances check out, such as Sirius at 2.64 pc
 - [x] Zooming out from Earth passes the planets, then the stars, with no gap
 - [x] Fly to any planet, or to any star in the catalogue, and look around from there
 
-### Phase 3: Galaxies and the opening view (large)
+### Phase 3: Galaxies and the opening view (large) — done 2026-12-23
 DESI, Cosmicflows-4, the Milky Way model and the microwave background.
-- [ ] Opening view shows the real cosmic web within 3 seconds on broadband
-- [ ] Andromeda sits at about 0.78 Mpc, in the right direction
-- [ ] Fly to any mapped galaxy and look back at our own
-- [ ] **The whole trip works: universe to house. This is version 1**
 
-### Phase 4: Explorer features (medium)
+| Part | What is there |
+|---|---|
+| Galaxies and quasars | 11,305,135: 11,242,949 from DESI DR1, out to 23 billion light-years, and 62,186 nearer ones all over the sky. 136 MB in 1,700 tiles, of which the opening view loads about 8 MB |
+| Names | 77 well-known galaxies and 10 clusters and groups are labelled as you pass. Search finds 10,249 by name or number. Any other shows its catalogue number, or its place on the sky |
+| Up close | Any galaxy opens up into a disc, a smooth ball or, if small, an irregular patch, at its own size and colour. The stars in it are an illustration, and the page says so |
+| Milky Way | A picture with its bar and six arms where [radio telescopes have measured them](https://doi.org/10.3847/1538-4357/ab4a11). The far side is a guess, and the page says it is an illustration |
+| Oldest light | Planck's map as the outer shell, in false colours, 45 billion light-years away |
+
+The page now opens 1.3 billion light-years out, where the web shows best, instead of outside everything. Zooming out still shows all of it.
+
+Known limits:
+- The catalogue puts Andromeda at 0.748 Mpc, 4% nearer than the usual 0.78. The catalogue's value is kept.
+- Beyond roughly 100 million light-years most distances come from redshift, which stretches clusters into streaks that point at us. The page explains this. Small groups come apart in the same way: at Stephan's Quintet only one of the five galaxies is in sight.
+- DESI gives no brightness for its red, busy and quasar samples in these files, so their size and colour are typical of their kind. Only galaxies with a name have a known tilt; the rest point any way at all.
+- The round patches in the south are real: they are the places where DESI had pointed its telescope by its first release.
+- 273 named galaxies are left out because nobody has published how far away they are.
+- Flying out of the Milky Way by hand can take two minutes, because the speed follows the nearest star. Zooming or searching takes seconds.
+- Frame rate: with the laptop otherwise idle, the full zoom passes its test, with a median of 17.6 ms a frame and 24 to 27 ms for the slowest twentieth. That is about 57 frames a second, just short of 60. It fails when other programs are busy, or once the laptop has slowed itself down: under load its processor was seen to drop to 13% of its normal speed within a minute. The browser tests then run out of time too, a few different ones each run, so give it a few minutes' rest and run those again. Galaxies make no measurable difference to the zoom.
+- [x] Opening view shows the real cosmic web within 3 seconds on broadband. At 25 megabits a second the first 10,000 or more galaxies show after 1.6 to 2.5 seconds and about 3 MB, 100,000 after 2 to 3, and everything after 4.5 seconds and 10 MB. With the laptop slowed down (see above) the first ones took 4.9 seconds
+- [x] Andromeda sits at about 0.78 Mpc, in the right direction. It is at 0.748, and within 0.1 degrees of its true direction
+- [x] Fly to any mapped galaxy and look back at our own. Checked for all 77 well-known ones, with the Sun exactly behind each
+- [x] **The whole trip works: universe to house. This is version 1**
+
+### Phase 4: Explorer features (medium) — done 2026-12-23
 Search, fly-to, click for details, shareable links, scale bar, real/illustration labels, credits.
-- [ ] Every object on screen can name its source
-- [ ] A shared link reopens the same view
+
+| Part | What is there |
+|---|---|
+| Details | A click opens a card: what it is, whether it is real, partly drawn in or an illustration, some facts, and a link to the source of each part. It covers planets, stars, galaxies, clusters, buildings, the ground, constellations, paths of planets, the daytime sky and the oldest light. `I` opens it for the focus |
+| Links | *Copy link* or `L`. The address holds the focus, the angle and distance, the moment, day or night and the constellations. While roaming it holds the place and direction of the camera instead |
+| Scale bar | A round length, right at the distance of the focus, or of the nearest thing while roaming |
+| Labels and credits | A badge and a sentence for the whole view, then only the credits for what is in view. *All credits* opens the full list |
+
+Known limits:
+- Older links with only a place still work. A link does not hold an open card, or the size of the window: a wider one shows more at the sides.
+- Links to imagined stars and galaxies rely on the current catalogue. After a rebuild of the data, a galaxy that moved by more than 65,000 light-years is no longer found, and the page says so.
+- The circles at round distances from Earth are guides, and do not answer a click.
+- The card names the source of a galaxy's distance, but not of each redshift or photo taken by that source.
+
+Search was brought forward to 2026-12-23. It finds the Sun, planets, Moon and Milky Way, 10,249 other galaxies and 10 clusters and groups of them (since Phase 3), all 88 constellations, 446 named stars and 4,777 with other names (Alpha Centauri, 61 Cygni, HD 10700), any star by its Gaia or Hipparcos number, 31,844 towns of 15,000 people or more, and coordinates. Everything is looked up in files that come with the app, so nothing typed leaves the browser. Streets, villages and landmarks are not in it, and neither are the millions of galaxies without a name.
+- [x] Search finds anything in the catalogue and flies there
+- [x] Every object on screen can name its source. In 8 views, from the edge of the universe to the street, 860 lit places spread over the screen were asked, and all had an answer. Only what the page made up has no source, and it says so
+- [x] A shared link reopens the same view. Checked for 15 kinds of places, 12 distances from the house and 7 flights and walks: nothing moves by half a pixel, also after the buildings have loaded
 
 ### Phase 5: Breadth (pick as wanted)
 All 257M stars · buildings worldwide · Moon and Mars terrain · exoplanet systems · time controls · sharper national aerial imagery · Google 3D Tiles for people with an eligible key · mobile.
@@ -254,6 +292,37 @@ Each is a separate small project that reuses Phases 6 to 8.
 | **Solar panel** | Cell → silicon crystal → silicon atom | Silicon crystal ✅; the panel is an illustration |
 | **Window** | Glass → jumbled silicon and oxygen atoms | Simulated: glass has no repeating pattern to measure |
 
+### Phase 10: Landmarks of Vilnius, Birštonas and Plungė (medium)
+The most famous buildings and monuments get their true shape, in place of a flat-roofed block or nothing at all. This is a proposed list, so add or strike out as you like.
+
+| Town | Landmark | In the app today |
+|---|---|---|
+| **Vilnius** | Gediminas' Tower, on its hill | Block |
+| | Cathedral and its Bell Tower | Blocks; the bell tower's 57 m is real |
+| | St Anne's Church, with the Bernardine church beside it | Block, height guessed |
+| | Gate of Dawn | Block |
+| | Church of St Peter and St Paul | Block |
+| | Palace of the Grand Dukes | Block |
+| | University and St John's Church | Block |
+| | Three Crosses | Missing |
+| | TV Tower | Missing |
+| **Birštonas** | Observation tower above the Nemunas | Block; its 55 m is real |
+| | St Anthony's Church | Block, height guessed |
+| | Kurhaus | Block, height guessed |
+| | Mineral water pavilion (Biuvetė) | Block, height guessed |
+| | Vytautas Hill | Only the shape of the ground |
+| **Plungė** | Oginski Palace | Block, height guessed |
+| | Clock tower and orangery in the palace park | Block, height guessed |
+| | Palace stables | Block, height guessed |
+| | St John the Baptist's Church | Block, height guessed |
+
+For each one, first look for an open 3D model or scan whose licence allows it ◻. Failing that, build a simple model from published measurements and photos, and label it as a model.
+- [ ] Every landmark on the list is recognisable from the street and from the air
+- [ ] Heights are within 5% of published ones, and each names its source
+- [ ] Each has a short name label, and search finds it in Lithuanian and in English
+- [ ] It replaces the block, with nothing sticking through, and you still cannot walk through its walls
+- [ ] Every licence is in DATA_LICENSES.md, and the frame rate stays on target
+
 ## 7. Targets and tests
 
 - **Performance:** 60 fps on a mid-range laptop GPU, under 20 MB before the first view, under 1.5 GB GPU memory, at most 5M points drawn.
@@ -268,7 +337,7 @@ Each is a separate small project that reuses Phases 6 to 8.
 | Visible jumps when frames change | Phase 0 exists to prove this first |
 | Free roaming is disorienting in empty space | Labels for the nearest objects, a scale readout, and the Home key |
 | Fast flight outruns the data being loaded | Keep coarse tiles for everywhere in memory; slow down near anything still loading |
-| Gaia is non-commercial | Fine for a free project. Charging money would need ESA's agreement or another star source |
+| Gaia and Planck are non-commercial | Fine for a free project. Charging money would need ESA's agreement, or another source of stars and of the background |
 | House level looks plain without Google | Amsterdam has sharp open photos and measured roofs; keep Google as an option |
 | Redshift distances stretch galaxy clusters into streaks pointing at us | Use measured distances nearby; explain the effect in the UI further out |
 | Stars shift slightly when approached, because tiles store rounded positions | Solved: a star's own frame is placed at its rounded position too, so nothing moves. Seen from the Sun, rounding moves no star by more than 0.083 arcminutes |
@@ -284,7 +353,7 @@ The defaults apply unless you say otherwise.
 
 1. **Is your Google billing address in the EEA?** Default: assume yes, so open data leads.
 2. **Will this ever make money?** Default: no, so Gaia DR4 is usable.
-3. **Which city comes first for buildings?** Answered: Amsterdam as the main one, Vilnius as the second.
+3. **Which city comes first for buildings?** Answered: Amsterdam as the main one, Vilnius as the second, then Birštonas and Plungė.
 4. **Is a browser app right, rather than desktop or VR?** Default: yes.
 5. **Should the zoom into objects (Phases 6 to 9) come before real Earth, stars and galaxies?** Default: no, the outward trip is finished first.
 6. **Which object matters most to you?** Default: salt as the easy test, then the leaf.

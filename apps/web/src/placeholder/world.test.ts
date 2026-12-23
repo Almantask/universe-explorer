@@ -6,10 +6,13 @@ import {
   levelAxes,
   locate,
   MAX_LOG,
+  MEGAPARSEC,
   Navigator,
+  PARSEC,
   pixelsPerRadian,
   projectToScreen,
   rebase,
+  SUN_IN_GALAXY,
   surfaceNormal,
   surfacePoint,
   type CameraPose,
@@ -18,8 +21,8 @@ import {
   type FrameTree,
   type ViewState,
 } from '@universe/engine';
-import { BLOCK_LEVEL, Ephemeris, toMap, type Building, type Earth, type Stars } from '@universe/layers';
-import { loadAround, testEarth, testStars, windsAround } from '../../../../packages/layers/test/support';
+import { BLOCK_LEVEL, Ephemeris, toMap, type Building, type Earth, type Galaxies, type Stars } from '@universe/layers';
+import { loadAround, testEarth, testGalaxies, testStars, windsAround } from '../../../../packages/layers/test/support';
 import { exactProject, gpuProject, onScreen, pixelGap, VIEWPORT } from '../../../../packages/engine/test/gpu';
 import { randomDirection, seededRandom } from './clouds';
 import { PlaceholderWorld } from './world';
@@ -31,6 +34,7 @@ const EPHEMERIS = new Ephemeris(new Date('2027-06-01T10:00Z'));
 
 let earth: Earth;
 let stars: Stars;
+let galaxies: Galaxies;
 let buildings: Building[];
 const byBlock = new Map<string, Building[]>();
 /** Buildings in a block and the eight around it. */
@@ -44,7 +48,8 @@ let worstJump = 0;
 
 beforeAll(async () => {
   earth = testEarth(() => 1.5);
-  [buildings, stars] = await Promise.all([loadAround(earth, SITE, 4), testStars()]);
+  // The galaxies within a few hundred megaparsecs.
+  [buildings, stars, galaxies] = await Promise.all([loadAround(earth, SITE, 4), testStars(), testGalaxies((key) => 'r07070707070707'.startsWith(key.slice(0, 5)))]);
   for (const building of buildings) {
     const { x, y } = building.block.tile;
     byBlock.set(`${x}/${y}`, [...(byBlock.get(`${x}/${y}`) ?? []), building]);
@@ -57,7 +62,7 @@ beforeEach(() => {
   changes = [];
   worstJump = 0;
   tree = createCosmos(EPHEMERIS.earth());
-  world = new PlaceholderWorld({ tree, earth, stars, ephemeris: EPHEMERIS });
+  world = new PlaceholderWorld({ tree, earth, stars, galaxies, ephemeris: EPHEMERIS });
   navigator = new Navigator({ tree, world, home: { focus: house(), logDistance: MAX_LOG, yaw: 0.45, pitch: 0.42 } });
 });
 
@@ -66,6 +71,8 @@ const altitudeOver = (name: string) => {
   const body = world.bodies.find((b) => b.name === name)!;
   return world.metresTo(navigator.pose, body.frame) - body.radiusMetres;
 };
+
+const famous = (name: string) => galaxies.famous.find((one) => one.name === name)!.galaxy;
 
 /** The building the camera is inside, if any, worked out separately from the collision code. */
 function buildingAround(pose: CameraPose): Building | null {
@@ -213,14 +220,15 @@ describe('free roaming', () => {
     expect(world.star!.radiusMetres / 1e8).toBeCloseTo(1.07, 0);
 
     const universe = tree.root;
-    const { index } = world.galaxies.nearest(new Vector3());
-    const target = world.galaxies.position(index);
-    travel(120, { until: () => navigator.pose.frame.id === `galaxy-${index}`, each: () => aim(universe, target) });
+    const andromeda = famous('Andromeda Galaxy');
+    // Most of this is spent among the stars of our own galaxy, where the speed follows the nearest one.
+    travel(180, { until: () => navigator.pose.frame.id === andromeda.id, each: () => aim(universe, andromeda.position) });
     expect(world.star).toBeNull();
     // Both ways through frames that only exist while you are near them.
     expect(changes).toContain(`galaxy to ${starId}`);
     expect(changes).toContain(`${starId} to galaxy`);
-    expect(changes).toContain(`universe to galaxy-${index}`);
+    expect(changes).toContain(`universe to ${andromeda.id}`);
+    expect(navigator.pose.frame.name).toBe('Andromeda Galaxy');
     console.log(`worst jump ${worstJump.toExponential(2)} px over ${changes.length} frame changes`);
 
     navigator.movement.forward = 0;
@@ -382,6 +390,45 @@ describe('choosing a focus', () => {
     expect(world.heightOverEarth(navigator.pose) / 10 ** 3.5).toBeCloseTo(Math.sin(0.42), 1);
   });
 
+  it('gets nearer all the way when coming home from a star', () => {
+    navigator.travelTo(world.focusOnStar(stars.named('Vega')!), 11);
+    for (let i = 0; i < 90; i++) navigator.update(STEP);
+    navigator.goHome(2);
+    const { anchor } = navigator.focus;
+    for (let i = 0; i < 60; i++) {
+      const { frame, position } = navigator.update(STEP);
+      const metres = tree.transformPoint(anchor.frame, frame, anchor.position).distanceTo(position) * frame.metresPerUnit;
+      // The camera is where the readout says, and does not hang back among the stars until the last moment.
+      expect(Math.log10(metres) - navigator.logDistance, `step ${i}`).toBeLessThan(0.5);
+    }
+    expect(navigator.logDistance).toBeCloseTo(2, 2);
+  });
+
+  it('arrives on the sunny side of every planet', () => {
+    for (const body of world.bodies.filter(({ name }) => name !== 'Sun')) {
+      navigator.travelTo(world.focusOnBody(body), Math.log10(4 * body.radiusMetres), world.litSide(body));
+      for (let i = 0; i < 90; i++) navigator.update(STEP);
+      const { pose } = navigator;
+      const camera = tree.transformPoint(pose.frame, body.frame, pose.position);
+      const sun = tree.transformPoint(tree.get('system'), body.frame, new Vector3());
+      expect(camera.angleTo(sun), body.name).toBeLessThan(0.65);
+      expect(camera.length() / body.radiusMetres, body.name).toBeCloseTo(4, 2);
+    }
+  });
+
+  it('shows a constellation just above Earth', () => {
+    for (const name of ['Orion', 'Ursa Major', 'Crux', 'Sagittarius', 'Octans']) {
+      const middle = stars.directionOf(name)!;
+      const towards = world.fromGalaxy(middle);
+      navigator.travelTo(world.focusOnBody(world.bodies.find((body) => body.name === 'Earth')!), 10, world.lookingPast(middle));
+      for (let i = 0; i < 90; i++) navigator.update(STEP);
+      const { frame, orientation } = navigator.pose;
+      const seen = towards.applyQuaternion(tree.rotation(tree.root, frame)).applyQuaternion(orientation.clone().conjugate());
+      expect(Math.atan2(seen.y, -seen.z), name).toBeCloseTo(0.14, 1);
+      expect(Math.abs(seen.x), name).toBeLessThan(0.02);
+    }
+  });
+
   it('picks what is under the pointer', () => {
     const click = (frame: Frame, point = new Vector3()) => {
       const at = projectToScreen(tree, navigator.pose, VIEWPORT, frame, point)!;
@@ -397,10 +444,68 @@ describe('choosing a focus', () => {
     for (const [id, name] of [['mars', 'Mars'], ['jupiter', 'Jupiter'], ['system', 'the Sun']] as const) {
       expect(click(tree.get(id))).toBe(name);
     }
+    // The rings of Saturn belong to it, but the gap inside them does not.
+    const saturn = tree.get('saturn');
+    navigator.travelTo(world.focusOnBody(world.bodies.find(({ name }) => name === 'Saturn')!), 9, new Vector3(0, 0, 1).applyQuaternion(tree.rotation(saturn, tree.root)));
+    navigator.jumpTo(9);
+    navigator.update(1);
+    expect([0, 1e8, 1.35e8].map((x) => click(saturn, new Vector3(x, 0, 0)))).toEqual(['Saturn', 'Saturn', 'Saturn']);
+    for (const x of [6.5e7, 1.6e8]) expect(click(saturn, new Vector3(0, x, 0))).not.toBe('Saturn');
+    navigator.goHome();
     navigator.jumpTo(22.5);
-    expect(world.pick(navigator.pose, VIEWPORT, 5, 5)?.name ?? 'nothing').toMatch(/test|nothing/);
+    const { pose } = navigator;
+    galaxies.update({ pose, local: rebase(tree, pose, tree.root), viewport: VIEWPORT, pixelsPerRadian: pixelsPerRadian(VIEWPORT) } as ViewState);
+    expect(click(tree.root, famous('Triangulum Galaxy').position)).toBe('Triangulum Galaxy');
+    // Up close, the galaxy being visited stands in for its dot.
+    expect(click(tree.root, famous('Andromeda Galaxy').position)).toBe('Andromeda Galaxy');
     navigator.jumpTo(24.5);
     expect(click(tree.get('galaxy'))).toBe('the Milky Way');
+  });
+
+  it('goes to every famous galaxy, sees it from our side, and can look back at the Milky Way', () => {
+    for (const { name, galaxy } of galaxies.famous) {
+      const away = 2 * galaxy.diameter * PARSEC;
+      navigator.travelTo(world.focusOnGalaxy(galaxy), Math.log10(away), world.sideFacingUs(galaxy.position));
+      for (let i = 0; i < 75; i++) navigator.update(STEP);
+      expect(navigator.focus.name).toBe(name);
+      expect(world.otherGalaxy?.galaxy.id, name).toBe(galaxy.id);
+      expect(navigator.pose.frame, name).toBe(world.otherGalaxy!.frame);
+      const eye = tree.transformPoint(navigator.pose.frame, tree.root, navigator.pose.position);
+      expect((eye.distanceTo(galaxy.position) * MEGAPARSEC) / away, name).toBeCloseTo(1, 2);
+      // The camera is between us and the galaxy, so the Milky Way is behind it.
+      const sun = () => projectToScreen(tree, navigator.pose, VIEWPORT, tree.get('galaxy'), SUN_IN_GALAXY);
+      expect(sun(), name).toBeNull();
+      navigator.travelTo(world.focusOnGalaxy(galaxy), Math.log10(away), world.sideFacingUs(galaxy.position).negate());
+      for (let i = 0; i < 75; i++) navigator.update(STEP);
+      const home = sun()!;
+      expect(Math.hypot(home.x - VIEWPORT.width / 2, home.y - VIEWPORT.height / 2), name).toBeLessThan(5);
+      expect(tree.all().filter(({ id }) => id.startsWith('galaxy-')), name).toHaveLength(1);
+    }
+  });
+
+  it('keeps to the galaxy that was asked for beside a larger neighbour', () => {
+    // Messier 32 is right beside Andromeda, which looks far larger from there.
+    const small = famous('Messier 32');
+    navigator.travelTo(world.focusOnGalaxy(small), Math.log10(2 * small.diameter * PARSEC));
+    for (let i = 0; i < 90; i++) navigator.update(STEP);
+    expect(world.otherGalaxy!.galaxy.id).toBe(small.id);
+    // Without a wish, the one that looks largest is shown.
+    navigator.goHome();
+    navigator.jumpTo(22);
+    expect(world.otherGalaxy!.galaxy.id).toBe(famous('Andromeda Galaxy').id);
+  });
+
+  it('shows no other galaxies among the real stars, and brings them back gradually', () => {
+    let last = 1;
+    for (let log = 23; log > 19; log -= 0.05) {
+      navigator.jumpTo(log);
+      const shown = world.galaxiesShown(navigator.pose);
+      expect(last - shown, `at 10^${log.toFixed(2)} m`).toBeLessThan(0.12);
+      expect(shown, `at 10^${log.toFixed(2)} m`).toBeLessThanOrEqual(last);
+      last = shown;
+    }
+    expect(last).toBe(0);
+    expect(world.otherGalaxy).toBeNull();
   });
 
   it('picks a star in the night sky and flies to it', () => {

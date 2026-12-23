@@ -10,7 +10,7 @@ import {
   type Site,
   type ViewState,
 } from '@universe/engine';
-import { BLOCK_LEVEL, type MapPoint } from './buildings';
+import { BLOCK_LEVEL, type Building, type MapPoint } from './buildings';
 import { sampleMeshes } from './buildingMeshes';
 import { BuildingStore, type BuildingLoader } from './buildingStore';
 import { Elevation, type HeightLoader } from './elevation';
@@ -47,6 +47,14 @@ export interface Spot {
   /** On a wall, so it can only be seen from the front. */
   onWall: boolean;
   lowestPitch: (yaw: number, log: number) => number;
+}
+
+/** Enough to find a spot again exactly. */
+export interface PlacedSpot extends Site {
+  /** Metres above sea level. */
+  height: number;
+  /** Degrees clockwise from north that its wall faces, or null if it is not on one. */
+  facing: number | null;
 }
 
 /** The real Earth: terrain, photos and buildings, and answers about where they are. */
@@ -245,6 +253,14 @@ export class Earth {
     return { site, point: { u, v, height }, ground: this.elevation.atMap(u, v) ?? 0 };
   }
 
+  /** The building that a spot is on, if any. */
+  buildingAt({ position, onWall }: Pick<Spot, 'position' | 'onWall'>): Building | null {
+    const { site, point } = this.place(position);
+    this.loadAround(tileAt(site, BLOCK_LEVEL));
+    const { index } = this.buildings;
+    return index.at(point.u, point.v) ?? (onWall ? (index.wallNear(point, 0.6)?.building ?? null) : null);
+  }
+
   // --- Things to look at ---------------------------------------------------
 
   /** A place by coordinates: the front of a building if there is one, or a spot on the ground. */
@@ -256,6 +272,29 @@ export class Earth {
     const front = building && this.buildings.index.frontOf(building);
     if (building && front) return this.onWall(front.u, front.v, LOOK_HEIGHT, front.facing, building.name);
     return this.onSurface(site, building?.name ?? '');
+  }
+
+  /** A spot exactly where it was before: `height` metres above sea level, and on a wall if it faces somewhere, in degrees clockwise from north. */
+  spotFrom({ latitude, longitude, height, facing }: PlacedSpot): Spot {
+    const up = surfaceNormal({ latitude, longitude });
+    const position = surfacePoint({ latitude, longitude }, height);
+    if (facing === null) {
+      const axes = levelAxes(up);
+      return { position, axes, name: '', kind: 'ground', onWall: false, lowestPitch: skyline(position, axes, this.surfaceAt) };
+    }
+    const { east, north } = compass(up);
+    const angle = (facing * Math.PI) / 180;
+    const axes = facingAxes(up, east.multiplyScalar(Math.sin(angle)).addScaledVector(north, Math.cos(angle)));
+    return { position, axes, name: '', kind: 'building', onWall: true, lowestPitch: skyline(position, axes, this.surfaceAt) };
+  }
+
+  /** What `spotFrom` needs to find a spot again. */
+  placeSpot({ position, axes, onWall }: Pick<Spot, 'position' | 'axes' | 'onWall'>): PlacedSpot {
+    const { latitude, longitude, height } = locate(position);
+    if (!onWall) return { latitude, longitude, height, facing: null };
+    const { east, north } = compass(surfaceNormal({ latitude, longitude }));
+    const outward = new Vector3(0, -1, 0).applyQuaternion(axes);
+    return { latitude, longitude, height, facing: ((Math.atan2(outward.dot(east), outward.dot(north)) * 180) / Math.PI + 360) % 360 };
   }
 
   /** What a line of sight hit, `metres` along it. */

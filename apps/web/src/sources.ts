@@ -1,18 +1,24 @@
+import type { Site } from '@universe/engine';
 import {
+  ELEVATION_MAX_LEVEL,
+  FILE_LEVEL,
   Gaps,
   loadBuildingFile,
   shiftedLayer,
   standardLayer,
   terrariumLoader,
+  tileAt,
   tiledMap,
   wholeMap,
   type EarthOptions,
+  type GalaxySource,
   type GlobeMap,
   type Ring,
   type StarSource,
   type Tile,
 } from '@universe/layers';
 import data from './cities.json';
+import type { SourceKey } from './credits';
 
 export interface City {
   name: string;
@@ -41,6 +47,7 @@ export const EARTH_SOURCES: EarthOptions = {
   }),
   images: [
     standardLayer({
+      source: 'beeldmateriaal',
       minLevel: 12,
       maxLevel: 21,
       regions: REGIONS.NL,
@@ -48,6 +55,7 @@ export const EARTH_SOURCES: EarthOptions = {
       url: ({ z, x, y }: Tile) => `https://service.pdok.nl/hwh/luchtfotorgb/wmts/v1_0/Actueel_orthoHR/EPSG:3857/${z}/${x}/${y}.jpeg`,
     }),
     shiftedLayer({
+      source: 'geoportal',
       minLevel: 12,
       maxLevel: 18,
       regions: REGIONS.LT,
@@ -56,6 +64,7 @@ export const EARTH_SOURCES: EarthOptions = {
       url: (z, column, row) => `https://www.geoportal.lt/mapproxy/rest/services/nzt_ort10lt_recent_wm/MapServer/tile/${z - 7}/${row}/${column}`,
     }),
     standardLayer({
+      source: 'eox',
       minLevel: 0,
       maxLevel: 14,
       regions: null,
@@ -68,20 +77,60 @@ export const EARTH_SOURCES: EarthOptions = {
   },
 };
 
-async function read(path: string, signal?: AbortSignal): Promise<Response> {
-  const response = await fetch(`${import.meta.env.BASE_URL}${path}`, { signal: signal ?? null });
+/** Whether anything within about 2 km of a place is in a list of map tiles of one level, named by `nameOf`. */
+function near<T>(site: Site, level: number, list: Map<string, T>, nameOf: (x: number, y: number) => string): T | null {
+  const { x, y } = tileAt(site, level);
+  for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] as const) {
+    const found = list.get(nameOf(x + dx, y + dy));
+    if (found !== undefined) return found;
+  }
+  return null;
+}
+
+/** Whose buildings stand around a place, if there are any. */
+export function buildingSource(site: Site): SourceKey | null {
+  const city = near(site, FILE_LEVEL, buildingsOf, (x, y) => `${x}-${y}`);
+  if (!city) return null;
+  return city === 'amsterdam' ? 'bag3d' : 'overture';
+}
+
+/** Whose heights of the ground are used at a place. */
+export function heightSource(site: Site): SourceKey {
+  const { x, y } = tileAt(site, ELEVATION_MAX_LEVEL);
+  return terrainOf.has(`${ELEVATION_MAX_LEVEL}-${x}-${y}`) ? 'ahn' : 'terrainTiles';
+}
+
+/** Whose map each planet and the Moon is drawn with. */
+export const planetSource = (name: string): SourceKey => (['Mercury', 'Moon', 'Mars'].includes(name) ? 'trek' : 'solarSystemScope');
+
+async function read(path: string, options: RequestInit = {}): Promise<Response> {
+  const response = await fetch(`${import.meta.env.BASE_URL}${path}`, options);
   // A development server answers with the page itself when a file is missing.
   if (!response.ok || response.headers.get('content-type')?.startsWith('text/html')) throw new Error(`${path}: ${response.status}`);
   return response;
 }
 
+/** Lists for the search box, prepared by pipeline/search.py. Someone is waiting for them, so they go ahead of map tiles. */
+export const readSearchFile = (name: string): Promise<Response> => read(`search/${name}`, { priority: 'high' });
+
 /** Gaia DR4 and Hipparcos, prepared by pipeline/stars.py. */
 export const STAR_SOURCE: StarSource = {
   index: async () => (await read('stars/index.json')).json(),
   names: async () => (await read('stars/names.json')).json(),
-  tile: async (key, signal) => (await read(`stars/${key}.bin`, signal)).arrayBuffer(),
-  ids: async (key) => (await read(`stars/ids/${key}.bin`)).arrayBuffer(),
+  tile: async (key, signal) => (await read(`stars/${key}.bin`, { signal })).arrayBuffer(),
+  ids: async (key) => (await read(`stars/ids/${key}.bin`, { priority: 'high' })).arrayBuffer(),
 };
+
+/** DESI, Cosmicflows-4 and OpenNGC, prepared by pipeline/galaxies.py. */
+export const GALAXY_SOURCE: GalaxySource = {
+  index: async () => (await read('galaxies/index.json', { priority: 'high' })).json(),
+  names: async () => (await read('galaxies/names.json')).json(),
+  moreNames: async () => (await readSearchFile('galaxies.json')).json(),
+  tile: async (key, signal) => (await read(`galaxies/${key}.bin`, { signal })).arrayBuffer(),
+  numbers: async () => (await read('galaxies/numbers.bin', { priority: 'high' })).arrayBuffer(),
+};
+/** The microwave background as Planck saw it, prepared by pipeline/background.py. */
+export const BACKGROUND_URL = `${import.meta.env.BASE_URL}galaxies/background.jpg`;
 
 const trek = (body: string, map: string, maxLevel: number) =>
   tiledMap(maxLevel, (level, column, row) => `https://trek.nasa.gov/tiles/${body}/EQ/${map}/1.0.0/default/default028mm/${level}/${row}/${column}.jpg`);

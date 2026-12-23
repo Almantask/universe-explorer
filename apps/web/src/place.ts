@@ -9,14 +9,24 @@ export interface Place {
 }
 
 export function readPlace(hash: string): Place {
-  const text = decodeURIComponent(hash.replace(/^#/, '')).trim().toLowerCase();
+  // Birštonas is listed as birstonas.
+  const text = decoded(hash.replace(/^#/, '')).trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
   const [first, ...rest] = text.split(',');
   const [latitude, longitude, metres] = [first!, ...rest].map((part) => (part.trim() === '' ? NaN : Number(part)));
   if (valid(latitude, -90, 90) && valid(longitude, -180, 180)) {
     return { title: null, site: { latitude: latitude!, longitude: longitude! }, metres: valid(metres, 1, 1e27) ? metres! : null };
   }
-  const { home } = CITIES[first!] ?? Object.values(CITIES)[0]!;
+  const { home } = (Object.hasOwn(CITIES, first!) && CITIES[first!]) || Object.values(CITIES)[0]!;
   return { title: home.title, site: { latitude: home.latitude, longitude: home.longitude }, metres: null };
+}
+
+/** Undoes the % signs of an address. Text that is not a proper address stays as it is. */
+export function decoded(text: string): string {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return text;
+  }
 }
 
 /** The moment to show, from "?time=2027-01-01T00:00Z" in the address, or else now. */

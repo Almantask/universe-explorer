@@ -1,14 +1,14 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
-import { SUN_IN_GALAXY } from '@universe/engine';
-import { Earth, ELEVATION_SIZE, fromMap, Stars, type Building, type BuildingLoader, type StarSource } from '../src';
+import { ICRS_TO_GALACTIC, SUN_IN_GALAXY } from '@universe/engine';
+import { Earth, ELEVATION_SIZE, fromMap, Galaxies, Stars, type Building, type BuildingLoader, type GalaxySource, type StarSource } from '../src';
 
 const cities = fileURLToPath(new URL('../../../apps/web/public/cities', import.meta.url));
 
 /** The real building files, read from disk. */
 export const realBuildings: BuildingLoader = async ({ x, y }) => {
-  const path = ['amsterdam', 'vilnius'].map((city) => `${cities}/${city}/buildings/${x}-${y}.bin`).find(existsSync);
+  const path = ['amsterdam', 'vilnius', 'birstonas', 'plunge'].map((city) => `${cities}/${city}/buildings/${x}-${y}.bin`).find(existsSync);
   if (!path) return null;
   const bytes = gunzipSync(readFileSync(path));
   return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
@@ -24,7 +24,7 @@ export function testEarth(groundAt: (latitude: number, longitude: number) => num
         return groundAt(site.latitude, site.longitude);
       });
     },
-    images: [{ minLevel: 0, maxLevel: 14, regions: null, load: async () => ({ width: 1, height: 1, close() {} }) as ImageBitmap }],
+    images: [{ source: 'eox', minLevel: 0, maxLevel: 14, regions: null, load: async () => ({ width: 1, height: 1, close() {} }) as ImageBitmap }],
     buildings: realBuildings,
   });
 }
@@ -50,8 +50,13 @@ const realStars: StarSource = {
   index: async () => JSON.parse(readStars('index.json').toString()),
   names: async () => JSON.parse(readStars('names.json').toString()),
   tile: async (key) => buffer(readStars(`${key}.bin`)),
-  ids: async (key) => buffer(readStars(`ids/${key}.bin`)),
+  ids: async (key) => readIds(key),
 };
+
+export const readIds = (key: string) => buffer(readStars(`ids/${key}.bin`));
+export const readStarList = (name: string) => buffer(readStars(name));
+/** A file made by pipeline/search.py. */
+export const readSearch = (name: string) => buffer(readStars(`../search/${name}`));
 
 /** All ten million stars, already loaded. */
 export async function testStars(): Promise<Stars> {
@@ -59,6 +64,30 @@ export async function testStars(): Promise<Stars> {
   await stars.load();
   await stars.loadTiles(() => true);
   return stars;
+}
+
+const galaxyFiles = new URL('../galaxies/', starFiles);
+export const readGalaxies = (name: string) => buffer(readFileSync(new URL(name, galaxyFiles)));
+const parse = (bytes: ArrayBuffer) => JSON.parse(new TextDecoder().decode(bytes));
+
+/** The real galaxy files, read from disk. */
+const realGalaxies: GalaxySource = {
+  index: async () => parse(readGalaxies('index.json')),
+  names: async () => parse(readGalaxies('names.json')),
+  moreNames: async () => parse(readSearch('galaxies.json')),
+  tile: async (key) => readGalaxies(`${key}.bin`),
+  numbers: async () => readGalaxies('numbers.bin'),
+};
+
+/** Where the Sun is in the universe's frame, in megaparsecs. */
+export const SUN_IN_UNIVERSE = SUN_IN_GALAXY.clone().multiplyScalar(1e-6).applyQuaternion(ICRS_TO_GALACTIC.clone().conjugate());
+
+/** Every galaxy in the catalogue, already loaded; or only those in the cubes that are asked for. */
+export async function testGalaxies(wanted: (key: string) => boolean = () => true): Promise<Galaxies> {
+  const galaxies = new Galaxies(realGalaxies, SUN_IN_UNIVERSE);
+  await galaxies.load();
+  await galaxies.loadTiles(({ key }) => wanted(key));
+  return galaxies;
 }
 
 /** Whether a point on the ground is inside an outline, worked out separately from the code being tested. */

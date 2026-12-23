@@ -81,6 +81,11 @@ export class Orbit {
     return 10 ** this.log;
   }
 
+  /** The angles in use, after keeping clear of walls and the ground. */
+  get angles(): { yaw: number; pitch: number } {
+    return { yaw: this.limitedYaw(), pitch: Math.max(this.lowestPitch(), this.pitch) };
+  }
+
   /** Zoom by a number of decades; negative moves closer. */
   zoomBy(decades: number): void {
     this.zoomTo(this.goalLog + decades);
@@ -111,9 +116,12 @@ export class Orbit {
     const offset = pose.position.clone().sub(anchor);
     const metres = Math.max(offset.length() * pose.frame.metresPerUnit, 10 ** focus.minLog);
     this.log = this.goalLog = Math.min(MAX_LOG, Math.log10(metres));
+    this.lookFrom(offset.applyQuaternion(tree.rotation(pose.frame, tree.root)), this.log);
+  }
 
-    offset.applyQuaternion(tree.rotation(pose.frame, tree.root));
-    offset.applyQuaternion(this.horizon(this.log).conjugate()).normalize();
+  /** Swing round to one side of the focus: `side` points from it to the camera, along the root frame's axes, at a log distance. */
+  lookFrom(side: Vector3, log: number): void {
+    const offset = side.clone().applyQuaternion(this.horizon(log).conjugate()).normalize();
     this.pitch = Math.min(MAX_PITCH, Math.max(-MAX_PITCH, Math.asin(Math.min(1, Math.max(-1, offset.z)))));
     this.yaw = Math.atan2(offset.x, -offset.y);
   }
@@ -148,8 +156,7 @@ export class Orbit {
    */
   poseIn(frame: Frame): CameraPose {
     const { tree, focus } = this;
-    const yaw = this.limitedYaw();
-    const pitch = Math.max(this.lowestPitch(), this.pitch);
+    const { yaw, pitch } = this.angles;
     const cos = Math.cos(pitch);
     const offset = new Vector3(cos * Math.sin(yaw), -cos * Math.cos(yaw), Math.sin(pitch));
     const up = new Vector3(0, 0, 1);

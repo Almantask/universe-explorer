@@ -1,12 +1,12 @@
 import { BufferAttribute, BufferGeometry, Group, Mesh, MeshLambertMaterial, Sphere, Vector3, type Texture } from 'three';
-import { EQUATOR_RADIUS, locate, POLE_RADIUS, surfaceNormal, surfacePoint, type ViewState } from '@universe/engine';
+import { EQUATOR_RADIUS, locate, POLE_RADIUS, surfaceNormal, surfacePoint, type Site, type ViewState } from '@universe/engine';
 import { BLOCK_LEVEL } from './buildings';
 import { createRoofMaterial, fix } from './buildingMeshes';
 import { CELL_LEVELS } from './buildingShapes';
 import type { BuildingStore } from './buildingStore';
 import { Elevation } from './elevation';
 import type { Imagery } from './imagery';
-import { ancestor, children, fromMap, idOf, keyOf, metresPerMap, tileMetres, toMap, type Tile } from './mercator';
+import { ancestor, children, fromMap, idOf, keyOf, metresPerMap, tileAt, tileMetres, toMap, type Tile } from './mercator';
 import type { RequestQueue } from './queue';
 
 /** How strongly slopes catch the light. Less than 1, because the photos already contain some shading. */
@@ -14,6 +14,8 @@ const RELIEF = 0.6;
 const GRID = 32;
 /** The coarsest tiles ever drawn. */
 const ROOT_LEVEL = 2;
+/** The finest pictures anyone has. */
+const FINEST_LEVEL = 21;
 /** Use a sharper picture when one of its pixels would cover more than this many on screen. */
 const MAX_PIXEL = 1.35;
 /** From this level on, tiles are small enough on screen for buildings to matter. */
@@ -35,6 +37,8 @@ interface Node {
   loaded: boolean;
   mesh: Mesh<BufferGeometry, MeshLambertMaterial> | null;
   picture: Tile;
+  /** Whose picture it is, once loaded. */
+  source: string;
   /** Roofs under this tile's photo, by block. Null where there is nothing to draw. */
   roofs: Map<number, Mesh | null>;
   used: number;
@@ -67,6 +71,8 @@ export class Terrain {
   private unfinished = false;
   private drawn = 0;
   private shown: Mesh[] = [];
+  /** Whose pictures were drawn last time. */
+  readonly pictures = new Set<string>();
 
   constructor(parts: { elevation: Elevation; imagery: Imagery; buildings: BuildingStore; queue: RequestQueue }) {
     this.elevation = parts.elevation;
@@ -95,6 +101,17 @@ export class Terrain {
     for (const mesh of this.shown) mesh.visible = false;
     this.shown = [];
     this.drawn = 0;
+    this.pictures.clear();
+  }
+
+  /** Whose picture is drawn at a place, or would be from close by if it is not in view. */
+  pictureAt(site: Site): string {
+    for (let z = FINEST_LEVEL; z >= ROOT_LEVEL; z--) {
+      const tile = tileAt(site, z);
+      const node = this.nodes.get(idOf(z, tile.x, tile.y));
+      if (node?.mesh?.visible) return node.source;
+    }
+    return this.imagery.sourceOf(tileAt(site, BUILDING_LEVEL));
   }
 
   /** Choose what to draw. Returns true if more is ready than could be built in one frame. */
@@ -137,7 +154,7 @@ export class Terrain {
       const reach = [0, 0.5, 1].flatMap((dx) => [0, 0.5, 1].map((dy) => place(dx, dy).distanceTo(centre)));
       const metres = tileMetres(tile);
       const radius = Math.max(...reach) + Math.min(8000, metres * 0.1);
-      node = { tile, id, centre, radius, metres, loaded: false, mesh: null, picture: tile, roofs: new Map(), used: 0 };
+      node = { tile, id, centre, radius, metres, loaded: false, mesh: null, picture: tile, source: '', roofs: new Map(), used: 0 };
       this.nodes.set(id, node);
     }
     return node;
@@ -183,6 +200,7 @@ export class Terrain {
         await Promise.all([this.imagery.fetch(picture, signal), ...Elevation.covering(tile).map((t) => this.elevation.fetch(t, signal))]);
         node.loaded = this.imagery.texture(picture) !== null;
         node.picture = picture;
+        node.source = this.imagery.sourceOf(picture);
       },
       keep,
     );
@@ -210,6 +228,7 @@ export class Terrain {
     this.imagery.texture(node.picture);
     this.reveal(node.mesh!);
     this.drawn++;
+    this.pictures.add(node.source);
     if (node.tile.z < BUILDING_LEVEL) return;
 
     const { tile } = node;
