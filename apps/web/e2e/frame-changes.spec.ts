@@ -1,10 +1,19 @@
 import { expect, test } from '@playwright/test';
-import { open } from './helpers';
+import { open, settled } from './helpers';
 
 /** Draws one view twice, from the frames either side of a boundary, and compares the pixels. */
-for (const [outer, inner] of [['universe', 'galaxy'], ['galaxy', 'system'], ['system', 'planet'], ['planet', 'ground']] as const) {
+for (const [outer, inner] of [['universe', 'galaxy'], ['galaxy', 'system'], ['system', 'planet']] as const) {
   test(`the picture does not change between ${outer} and ${inner}`, async ({ page }) => {
     const errors = await open(page);
+    // Go to the distance at which zooming in crosses the boundary, and let the map there finish loading.
+    const log = await page.evaluate((innerId) => {
+      const { navigator } = window.universe!;
+      let at = 27;
+      navigator.jumpTo(at);
+      while (navigator.pose.frame.id !== innerId) navigator.jumpTo((at -= 0.01));
+      return at;
+    }, inner);
+    await settled(page);
     const result = await page.evaluate(
       ([outerId, innerId]) => {
         const { tree, renderer, navigator, draw } = window.universe!;
@@ -25,11 +34,6 @@ for (const [outer, inner] of [['universe', 'galaxy'], ['galaxy', 'system'], ['sy
           return count;
         };
 
-        // The distance at which zooming in crosses the boundary.
-        let log = 27;
-        navigator.jumpTo(log);
-        while (navigator.pose.frame.id !== innerId) navigator.jumpTo((log -= 0.01));
-
         const before = capture(outerId);
         const after = capture(innerId);
         let lit = 0;
@@ -39,11 +43,11 @@ for (const [outer, inner] of [['universe', 'galaxy'], ['galaxy', 'system'], ['sy
         navigator.turnBy(0.0025, 0);
         navigator.update(0);
         const nudged = capture(innerId);
-        return { log, lit, changed: changed(before, after), nudged: changed(after, nudged) };
+        return { lit, changed: changed(before, after), nudged: changed(after, nudged) };
       },
       [outer, inner] as const,
     );
-    console.log(`${outer} > ${inner} at 10^${result.log.toFixed(2)} m: ${result.changed} of ${result.lit} lit pixels changed; a small turn changes ${result.nudged}`);
+    console.log(`${outer} > ${inner} at 10^${log.toFixed(2)} m: ${result.changed} of ${result.lit} lit pixels changed; a small turn changes ${result.nudged}`);
     expect(result.lit).toBeGreaterThan(500);
     expect(result.nudged).toBeGreaterThan(200);
     expect(result.changed).toBeLessThan(result.nudged * 0.02);

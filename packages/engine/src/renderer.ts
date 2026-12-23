@@ -28,6 +28,10 @@ export interface ViewState {
   /** The camera expressed in the layer's own frame. */
   local: CameraPose;
   pixelsPerRadian: number;
+  /** The frame's scene and sunlight, for layers with an atmosphere of their own. */
+  scene: Scene;
+  /** Points from the sun, in camera axes. */
+  sun: DirectionalLight;
 }
 
 /** Frames whose content would be smaller than this on screen are skipped. */
@@ -98,6 +102,22 @@ export class LayeredRenderer {
   /** Run a callback each time this frame is about to be drawn. */
   onBeforeRender(frame: Frame, callback: (view: ViewState) => void): void {
     this.sceneOf(frame).onBeforeRender.push(callback);
+  }
+
+  /**
+   * Prepare the graphics card programs for a frame's objects before they come
+   * into view, so the first look at them does not stutter. Call it after the
+   * first render, and set up anything the materials depend on, such as fog, in `prepare`.
+   */
+  async precompile(frame: Frame, prepare: (scene: Scene) => void = () => {}): Promise<void> {
+    const { scene } = this.sceneOf(frame);
+    prepare(scene);
+    const before = this.gl.getRenderTarget();
+    // Programs differ by what they draw into.
+    this.gl.setRenderTarget(this.target);
+    const done = this.gl.compileAsync(scene, this.camera);
+    this.gl.setRenderTarget(before);
+    await done;
   }
 
   /** Frame ids drawn last time, grouped by depth layer, farthest first. */
@@ -187,6 +207,8 @@ export class LayeredRenderer {
       viewport: this.viewport,
       local,
       pixelsPerRadian: pixelsPerRadian(this.viewport),
+      scene: entry.scene,
+      sun: entry.sun,
     };
     for (const callback of entry.onBeforeRender) callback(view);
     this.gl.render(entry.scene, this.camera);

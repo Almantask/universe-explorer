@@ -15,15 +15,29 @@
     <div id="labels" aria-hidden="true"></div>
     <p id="failure" role="alert" hidden>This page needs WebGL 2, which this browser could not start.</p>
 
+    <nav aria-label="Cities"><a href="#amsterdam">Amsterdam</a> <a href="#vilnius">Vilnius</a> <span id="time"></span></nav>
     <main id="panel">
-      <p id="note">Test scene: distances are real, the objects are placeholders.</p>
-      <p id="readout"><strong id="distance"></strong> <span>from <span id="focus-name"></span> · <span id="place"></span></span></p>
-      <div id="controls">
-        <label for="zoom">Zoom</label>
-        <input id="zoom" type="range" step="0.01" />
+      <div id="bar">
+        <p id="readout"><strong id="distance"></strong> <span>from <span id="focus-name"></span> · <span id="place"></span></span></p>
+        <div id="controls">
+          <label for="zoom">Zoom</label>
+          <input id="zoom" type="range" step="0.01" />
+        </div>
+        <p id="hint" role="status"></p>
       </div>
-      <p id="hint" role="status"></p>
     </main>
+    <footer>
+      <span id="note"></span>
+      Photos <a href="https://www.beeldmateriaal.nl/" target="_blank" rel="noopener">© Beeldmateriaal.nl</a>,
+      <a href="https://www.geoportal.lt/" target="_blank" rel="noopener">NŽT © geoportal.lt</a>,
+      <a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless by EOX IT Services GmbH</a> (Contains modified Copernicus Sentinel data 2016).
+      Buildings <a href="https://docs.3dbag.nl/en/copyright/" target="_blank" rel="noopener">© 3DBAG by tudelft3d and 3DGI</a>,
+      <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>, Overture Maps.
+      Stars <a href="https://www.cosmos.esa.int/gaia" target="_blank" rel="noopener">ESA/Gaia/DPAC</a>, ESA Hipparcos.
+      Planets NASA, <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noopener">Solar System Scope</a>.
+      Heights <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Terrain Tiles</a>, AHN.
+      <a href="https://github.com/Almantask/universe-explorer/blob/main/DATA_LICENSES.md" target="_blank" rel="noopener">All credits and licences</a>
+    </footer>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { open } from './helpers';
+import { open, settled } from './helpers';
 
 const STATIONS = [27, 25, 23, 21, 19, 16, 13, 11, 8.5, 7.3, 5, 3, 1.5, 0.3];
 
@@ -9,6 +9,8 @@ for (const half of [0, 1]) {
     const errors = await open(page);
     const size = STATIONS.length / 2;
     for (const log of STATIONS.slice(half * size, (half + 1) * size)) {
+      await page.evaluate((value) => window.universe!.navigator.jumpTo(value), log);
+      await settled(page);
       const { lit, frame } = await page.evaluate((value) => {
         const { renderer, navigator, draw } = window.universe!;
         navigator.jumpTo(value);

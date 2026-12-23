@@ -45,7 +45,7 @@ export function edgeOfUniverse(): PointData {
   return { positions, colors };
 }
 
-/** A four-armed spiral, plus a denser handful of stars around the Sun, in parsecs. */
+/** A four-armed spiral, in parsecs. It leaves room around the Sun, where the real stars are. */
 export function galaxyStars(random: () => number): PointData {
   const positions: number[] = [];
   const colors: number[] = [];
@@ -65,12 +65,6 @@ export function galaxyStars(random: () => number): PointData {
     positions.push(at.x, at.y, at.z);
     if (bulge) colors.push(0.95, 0.8, 0.55);
     else colors.push(0.55 + random() * 0.25, 0.65 + random() * 0.2, 0.95);
-  }
-  for (let i = 0; i < 6000; i++) {
-    at.copy(randomDirection(random)).multiplyScalar(1.3 * 300 ** random()).add(SUN_IN_GALAXY);
-    positions.push(at.x, at.y, at.z);
-    const warmth = random();
-    colors.push(0.7 + 0.3 * warmth, 0.8, 1 - 0.35 * warmth);
   }
   return { positions, colors };
 }

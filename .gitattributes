@@ -1,0 +1,5 @@
+# Map data must reach every computer byte for byte.
+*.bin binary
+*.webp binary
+*.jpg binary
+*.png binary

@@ -40,7 +40,7 @@ export function chooseFrame(tree: FrameTree, pose: CameraPose): Frame {
   const distance = (to: Frame) =>
     tree.transformPoint(pose.frame, to, pose.position, local).length() * to.metresPerUnit;
 
-  while (frame.parent && distance(frame) > frame.spec.exitMetres) frame = frame.parent;
+  while (frame.parent && (frame.removed || distance(frame) > frame.spec.exitMetres)) frame = frame.parent;
   for (;;) {
     const child = frame.children.find((c) => distance(c) < c.spec.enterMetres);
     if (!child) return frame;

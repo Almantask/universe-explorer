@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { open } from './helpers';
+import { open, settled, TIME } from './helpers';
 
 test('one drag of the slider goes from the universe to the house and back', async ({ page }) => {
   const errors = await open(page);
@@ -23,7 +23,7 @@ test('one drag of the slider goes from the universe to the house and back', asyn
   await page.mouse.up();
   await page.waitForFunction(() => window.universe!.navigator.logDistance > 26.9);
 
-  const inward = ['universe', 'galaxy', 'system', 'planet', 'ground'];
+  const inward = ['universe', 'galaxy', 'system', 'planet'];
   expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toEqual([
     ...inward,
     ...inward.slice(0, -1).reverse(),
@@ -62,6 +62,7 @@ test('wheel, keys and drag all move the view', async ({ page }) => {
 test('fly off, land, walk, pick a new focus and go home', async ({ page }) => {
   const errors = await open(page);
   await page.evaluate(() => window.universe!.navigator.jumpTo(2));
+  await settled(page);
 
   await page.keyboard.down('KeyE');
   await expect.poll(async () => (await state(page)).clearance).toBeGreaterThan(150);
@@ -87,7 +88,7 @@ test('fly off, land, walk, pick a new focus and go home', async ({ page }) => {
 
   await page.keyboard.press('KeyH');
   await expect.poll(async () => (await state(page)).log).toBeGreaterThan(26.99);
-  await expect(page.locator('#focus-name')).toHaveText('the house');
+  await expect(page.locator('#focus-name')).toHaveText('the Rembrandt House');
   expect(errors).toEqual([]);
 });
 
@@ -95,5 +96,35 @@ test('the removed controls are gone and the slider announces a readable distance
   await open(page);
   await expect(page.getByRole('button')).toHaveCount(0);
   await expect(page.locator('details')).toHaveCount(0);
-  await expect(page.getByRole('slider', { name: 'Zoom' })).toHaveAttribute('aria-valuetext', /light-years from the house/);
+  await expect(page.getByRole('slider', { name: 'Zoom' })).toHaveAttribute('aria-valuetext', /light-years from the Rembrandt House/);
+});
+
+test('an address opens any place, and changing it moves there', async ({ page }) => {
+  const errors = await open(page, '#52.36925,4.9009,50');
+  await settled(page);
+  const there = await page.evaluate(() => {
+    const { navigator, world } = window.universe!;
+    return { log: navigator.logDistance, height: world.heightOverEarth(navigator.pose), clear: world.clearance(navigator.pose) };
+  });
+  expect(10 ** there.log).toBeCloseTo(50, 1);
+  expect(there.height).toBeGreaterThan(1);
+  expect(there.height).toBeLessThan(50);
+  expect(there.clear).toBeGreaterThan(0.3);
+
+  await page.getByRole('link', { name: 'Vilnius' }).click();
+  await expect(page.locator('#focus-name')).toHaveText('the House of Signatories');
+  await expect.poll(async () => 10 ** (await state(page)).log).toBeCloseTo(120, 0);
+  await settled(page);
+  await page.goto(`/${TIME}#amsterdam`);
+  await expect(page.locator('#focus-name')).toHaveText('the Rembrandt House');
+  expect(errors).toEqual([]);
+});
+
+test('double-clicking a building in the street focuses on it', async ({ page }) => {
+  const errors = await open(page, '#amsterdam');
+  await page.evaluate(() => window.universe!.navigator.jumpTo(1.2));
+  await settled(page);
+  await page.mouse.dblclick(640, 300);
+  await expect(page.locator('#focus-name')).toHaveText('a building');
+  expect(errors).toEqual([]);
 });

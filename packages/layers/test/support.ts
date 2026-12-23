@@ -1,0 +1,75 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { gunzipSync } from 'node:zlib';
+import { SUN_IN_GALAXY } from '@universe/engine';
+import { Earth, ELEVATION_SIZE, fromMap, Stars, type Building, type BuildingLoader, type StarSource } from '../src';
+
+const cities = fileURLToPath(new URL('../../../apps/web/public/cities', import.meta.url));
+
+/** The real building files, read from disk. */
+export const realBuildings: BuildingLoader = async ({ x, y }) => {
+  const path = ['amsterdam', 'vilnius'].map((city) => `${cities}/${city}/buildings/${x}-${y}.bin`).find(existsSync);
+  if (!path) return null;
+  const bytes = gunzipSync(readFileSync(path));
+  return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+};
+
+/** The real buildings, on ground with a shape that is easy to work out, and no pictures. */
+export function testEarth(groundAt: (latitude: number, longitude: number) => number = () => 0): Earth {
+  return new Earth({
+    heights: async ({ z, x, y }) => {
+      const cells = 2 ** z * ELEVATION_SIZE;
+      return new Float32Array(ELEVATION_SIZE ** 2).map((_, i) => {
+        const site = fromMap((x * ELEVATION_SIZE + (i % ELEVATION_SIZE) + 0.5) / cells, (y * ELEVATION_SIZE + Math.floor(i / ELEVATION_SIZE) + 0.5) / cells);
+        return groundAt(site.latitude, site.longitude);
+      });
+    },
+    images: [{ minLevel: 0, maxLevel: 14, regions: null, load: async () => ({ width: 1, height: 1, close() {} }) as ImageBitmap }],
+    buildings: realBuildings,
+  });
+}
+
+/** Load a place and unpack all buildings within some blocks of it. */
+export async function loadAround(earth: Earth, site: { latitude: number; longitude: number }, blocks = 2): Promise<Building[]> {
+  const { tileAt, BLOCK_LEVEL } = await import('../src');
+  const middle = tileAt(site, BLOCK_LEVEL);
+  const tiles = [];
+  for (let dy = -blocks; dy <= blocks; dy++) for (let dx = -blocks; dx <= blocks; dx++) tiles.push({ ...middle, x: middle.x + dx, y: middle.y + dy });
+  for (const tile of tiles) earth.buildings.request(tile, 0, true);
+  earth.preload(site);
+  while (!tiles.every((tile) => earth.buildings.has(tile)) || !earth.knows(site)) await new Promise((resolve) => setTimeout(resolve, 5));
+  return tiles.flatMap((tile) => earth.buildings.block(tile)?.block.buildings ?? []).filter((building) => building.owned);
+}
+
+const starFiles = new URL('../../../apps/web/public/stars/', import.meta.url);
+const readStars = (name: string) => readFileSync(new URL(name, starFiles));
+const buffer = (bytes: Buffer) => new Uint8Array(bytes).buffer;
+
+/** The real star files, read from disk. */
+const realStars: StarSource = {
+  index: async () => JSON.parse(readStars('index.json').toString()),
+  names: async () => JSON.parse(readStars('names.json').toString()),
+  tile: async (key) => buffer(readStars(`${key}.bin`)),
+  ids: async (key) => buffer(readStars(`ids/${key}.bin`)),
+};
+
+/** All ten million stars, already loaded. */
+export async function testStars(): Promise<Stars> {
+  const stars = new Stars(realStars, SUN_IN_GALAXY);
+  await stars.load();
+  await stars.loadTiles(() => true);
+  return stars;
+}
+
+/** Whether a point on the ground is inside an outline, worked out separately from the code being tested. */
+export function windsAround(building: Building, x: number, y: number): boolean {
+  let turns = 0;
+  for (const ring of building.rings) {
+    for (let i = 0; i < ring.length; i += 2) {
+      const [ax, ay] = [ring[i]! - x, ring[i + 1]! - y];
+      const [bx, by] = [ring[(i + 2) % ring.length]! - x, ring[(i + 3) % ring.length]! - y];
+      turns += Math.atan2(ax * by - ay * bx, ax * bx + ay * by);
+    }
+  }
+  return Math.abs(turns) > Math.PI;
+}

@@ -1,0 +1,12 @@
+{
+  "name": "@universe/layers",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@universe/engine": "*",
+    "astronomy-engine": "^2.1.19",
+    "three": "^0.188.0"
+  }
+}

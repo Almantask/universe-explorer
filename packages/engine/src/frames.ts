@@ -39,6 +39,8 @@ export class Frame {
   readonly originInParent: Vector3;
   readonly orientationInParent: Quaternion;
   readonly spec: FrameSpec;
+  /** No longer in the tree. Positions in it can still be converted, but nothing new belongs here. */
+  removed = false;
 
   constructor(spec: FrameSpec, parent: Frame | null) {
     this.id = spec.id;
@@ -100,6 +102,7 @@ export class FrameTree {
     for (const child of [...frame.children]) this.remove(child);
     frame.parent.children.splice(frame.parent.children.indexOf(frame), 1);
     this.frames.delete(frame.id);
+    frame.removed = true;
   }
 
   private create(spec: FrameSpec, parent: Frame | null): Frame {

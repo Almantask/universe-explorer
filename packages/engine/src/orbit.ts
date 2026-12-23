@@ -43,6 +43,8 @@ export interface Focus {
   /** The focus is on the ground, so the camera must stay above the horizon when close. */
   aboveGround?: boolean;
   front?: FrontOptions;
+  /** The lowest pitch from which nothing nearby is in the way, for a yaw and a log distance. */
+  lowestPitch?: (yaw: number, log: number) => number;
 }
 
 export const MAX_LOG = 27;
@@ -95,8 +97,8 @@ export class Orbit {
   }
 
   turnBy(yaw: number, pitch: number): void {
-    const lowest = this.lowestPitch();
     this.yaw = wrapAngle(this.yaw + yaw);
+    const lowest = this.lowestPitch();
     this.pitch = Math.min(MAX_PITCH, Math.max(lowest, Math.max(lowest, this.pitch) + pitch));
   }
 
@@ -168,7 +170,8 @@ export class Orbit {
     if (!aboveGround) return -MAX_PITCH;
     const held = horizons[0]!.to;
     const freedom = smoothstep((this.log - held) / (horizons[1]!.from - held));
-    return MIN_PITCH_ABOVE_GROUND + (-MAX_PITCH - MIN_PITCH_ABOVE_GROUND) * freedom;
+    const lowest = MIN_PITCH_ABOVE_GROUND + (-MAX_PITCH - MIN_PITCH_ABOVE_GROUND) * freedom;
+    return Math.min(MAX_PITCH, Math.max(lowest, this.focus.lowestPitch?.(this.limitedYaw(), this.log) ?? lowest));
   }
 
   private limitedYaw(): number {

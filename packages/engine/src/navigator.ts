@@ -22,7 +22,7 @@ export class Navigator {
   readonly tree: FrameTree;
   readonly movement: Movement = { forward: 0, right: 0, up: 0, fast: false };
   private readonly world: World;
-  private readonly home: NavigatorOptions['home'];
+  private home: NavigatorOptions['home'];
   private readonly orbit: Orbit;
   private readonly flight: Flight;
   private roaming = false;
@@ -106,8 +106,25 @@ export class Navigator {
     this.roaming = true;
   }
 
-  goHome(): void {
-    const { focus, logDistance, yaw, pitch } = this.home;
+  /** Replace the starting place with a better version of it, following along if it is the current focus. */
+  refineHome(focus: Focus): void {
+    const following = this.orbit.focus === this.home.focus;
+    this.home = { ...this.home, focus };
+    if (!following) return;
+    // Keep the angles, which are relative to the place itself, so the view still arrives in front.
+    this.orbit.focus = focus;
+    if (!this.roaming) this.easeIn();
+  }
+
+  /** Make another place the starting place, and go there. */
+  moveHome(focus: Focus, logDistance: number): void {
+    this.home = { ...this.home, focus };
+    this.goHome(logDistance);
+  }
+
+  /** Go to the starting place, arriving at the same angle wherever the journey began. */
+  goHome(logDistance = this.home.logDistance): void {
+    const { focus, yaw, pitch } = this.home;
     this.orbit.attach(this.current, focus);
     this.orbit.yaw = yaw;
     this.orbit.pitch = pitch;

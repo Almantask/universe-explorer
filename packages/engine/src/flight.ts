@@ -46,6 +46,12 @@ const MAX_STEP = 0.5;
 /** Farthest the camera may go from the middle of the universe, in metres. */
 const EDGE = 1.5e27;
 const MAX_TILT = 1.54;
+/** Walking off anything higher than this, in metres, is flying. */
+const MAX_DROP = 2.5;
+/** Being pushed clear of a wall may add this much to a step, as a share of it. More than that means there is no room. */
+const MAX_DETOUR = 1.5;
+/** After landing, the view rises to just below the horizon, unless the user turns it. */
+const WALKING_TILT = -0.06;
 
 const X = new Vector3(1, 0, 0);
 const Z = new Vector3(0, 0, 1);
@@ -58,6 +64,7 @@ export class Flight {
   private readonly eased = new Vector3();
   pose: CameraPose;
   walking = false;
+  private lookingUp = false;
 
   constructor(tree: FrameTree, world: World, pose: CameraPose) {
     this.tree = tree;
@@ -70,6 +77,7 @@ export class Flight {
     this.pose = pose;
     this.eased.set(0, 0, 0);
     this.walking = false;
+    this.lookingUp = false;
   }
 
   get moving(): boolean {
@@ -78,6 +86,7 @@ export class Flight {
 
   /** Turn the view. Positive yaw turns left, positive pitch looks up. */
   lookBy(yaw: number, pitch: number): void {
+    this.lookingUp = false;
     const { orientation } = this.pose;
     const ground = this.world.ground(this.pose);
     const level = ground ? groundInfluence(ground) : 0;
@@ -102,6 +111,8 @@ export class Flight {
   }
 
   update(seconds: number, movement: Movement): CameraPose {
+    // The frame the camera was in may be gone, or a better one may have appeared.
+    this.pose = settle(this.tree, this.pose);
     const wanted = new Vector3(movement.right, movement.up, movement.forward).clampLength(0, 1);
     this.eased.lerp(wanted, 1 - Math.exp(-10 * seconds));
     if (wanted.lengthSq() === 0 && this.eased.lengthSq() < 1e-6) this.eased.set(0, 0, 0);
@@ -126,7 +137,17 @@ export class Flight {
       this.travel(direction.multiplyScalar(speed * seconds));
     }
     this.level(seconds);
+    if (this.lookingUp) this.raiseView(seconds);
     return this.pose;
+  }
+
+  /** Landing usually means looking down at the ground: bring the street into view instead. */
+  private raiseView(seconds: number): void {
+    const ground = this.walking ? this.world.ground(this.pose) : null;
+    const { orientation } = this.pose;
+    const gap = ground ? WALKING_TILT - Math.asin(clamp(forwardOf(orientation).dot(ground.up), -1, 1)) : 0;
+    if (gap < 0.005) this.lookingUp = false;
+    else orientation.multiply(new Quaternion().setFromAxisAngle(X, gap * (1 - Math.exp(-3 * seconds)))).normalize();
   }
 
   /** Which way the keys point, in the current frame. */
@@ -151,7 +172,14 @@ export class Flight {
     const limit = EDGE / pose.frame.metresPerUnit;
     if (!pose.frame.parent && position.length() > limit) position.setLength(limit);
     let next: CameraPose = { ...pose, position, orientation: pose.orientation.clone() };
-    next = this.stand(this.world.keepOut(next));
+    const clear = this.world.keepOut(next);
+    // Too tight to squeeze through: stop, instead of hopping to the nearest open space.
+    // Someone already inside something, such as a building that has just loaded, still gets out.
+    if (clear !== next && this.metresBetween(pose, clear) > metres.length() * MAX_DETOUR) {
+      // Standing still can already be a rounding error below eye height, so allow a centimetre.
+      if (this.metresBetween(pose, this.world.keepOut(pose)) < 0.01) return;
+    }
+    next = this.stand(clear);
 
     // Going round a planet turns "up", so turn the view with it and the horizon stays put.
     const after = this.world.ground(next);
@@ -162,6 +190,10 @@ export class Flight {
     this.pose = settle(this.tree, next);
   }
 
+  private metresBetween(a: CameraPose, b: CameraPose): number {
+    return this.tree.transformPoint(b.frame, a.frame, b.position).distanceTo(a.position) * a.frame.metresPerUnit;
+  }
+
   /** Touching the ground starts walking; walking keeps the eyes at a steady height. */
   private stand(pose: CameraPose): CameraPose {
     const ground = this.world.ground(pose);
@@ -169,10 +201,14 @@ export class Flight {
       this.walking = false;
       return pose;
     }
-    if (ground.altitude <= ground.eyeHeight * 1.001) this.walking = true;
+    if (!this.walking && ground.altitude <= ground.eyeHeight * 1.001) this.walking = this.lookingUp = true;
     if (!this.walking) return pose;
-    const drop = (ground.altitude - ground.eyeHeight) / pose.frame.metresPerUnit;
-    return { ...pose, position: pose.position.clone().addScaledVector(ground.up, -drop) };
+    const drop = ground.altitude - ground.eyeHeight;
+    if (drop > MAX_DROP) {
+      this.walking = false;
+      return pose;
+    }
+    return { ...pose, position: pose.position.clone().addScaledVector(ground.up, -drop / pose.frame.metresPerUnit) };
   }
 
   /** Bring the horizon level when near a planet. */

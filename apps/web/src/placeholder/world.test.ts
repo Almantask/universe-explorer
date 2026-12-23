@@ -1,25 +1,40 @@
 import { Matrix4, Quaternion, Vector3 } from 'three';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
   createCosmos,
   EARTH_RADIUS,
-  houseFocus,
   levelAxes,
+  locate,
   MAX_LOG,
   Navigator,
+  pixelsPerRadian,
   projectToScreen,
+  rebase,
+  surfaceNormal,
   surfacePoint,
   type CameraPose,
+  type Focus,
   type Frame,
   type FrameTree,
+  type ViewState,
 } from '@universe/engine';
+import { BLOCK_LEVEL, Ephemeris, toMap, type Building, type Earth, type Stars } from '@universe/layers';
+import { loadAround, testEarth, testStars, windsAround } from '../../../../packages/layers/test/support';
 import { exactProject, gpuProject, onScreen, pixelGap, VIEWPORT } from '../../../../packages/engine/test/gpu';
 import { randomDirection, seededRandom } from './clouds';
 import { PlaceholderWorld } from './world';
 
-const SITE = { latitude: 51.4779, longitude: -0.0015 };
+/** The Rembrandt House in Amsterdam. */
+const SITE = { latitude: 52.36936, longitude: 4.90122 };
 const STEP = 1 / 30;
+const EPHEMERIS = new Ephemeris(new Date('2027-06-01T10:00Z'));
 
+let earth: Earth;
+let stars: Stars;
+let buildings: Building[];
+const byBlock = new Map<string, Building[]>();
+/** Buildings in a block and the eight around it. */
+const around = new Map<string, Building[]>();
 let tree: FrameTree;
 let world: PlaceholderWorld;
 let navigator: Navigator;
@@ -27,18 +42,51 @@ let navigator: Navigator;
 let changes: string[] = [];
 let worstJump = 0;
 
+beforeAll(async () => {
+  earth = testEarth(() => 1.5);
+  [buildings, stars] = await Promise.all([loadAround(earth, SITE, 4), testStars()]);
+  for (const building of buildings) {
+    const { x, y } = building.block.tile;
+    byBlock.set(`${x}/${y}`, [...(byBlock.get(`${x}/${y}`) ?? []), building]);
+  }
+}, 30_000);
+
+const house = (): Focus => world.focusOn(earth.spotAt(SITE), 'the Rembrandt House');
+
 beforeEach(() => {
   changes = [];
   worstJump = 0;
-  tree = createCosmos(SITE);
-  world = new PlaceholderWorld(tree);
-  navigator = new Navigator({ tree, world, home: { focus: houseFocus(tree), logDistance: MAX_LOG, yaw: 0.45, pitch: 0.42 } });
+  tree = createCosmos(EPHEMERIS.earth());
+  world = new PlaceholderWorld({ tree, earth, stars, ephemeris: EPHEMERIS });
+  navigator = new Navigator({ tree, world, home: { focus: house(), logDistance: MAX_LOG, yaw: 0.45, pitch: 0.42 } });
 });
 
 const altitudeOver = (name: string) => {
+  if (name === 'Earth') return world.heightOverEarth(navigator.pose);
   const body = world.bodies.find((b) => b.name === name)!;
   return world.metresTo(navigator.pose, body.frame) - body.radiusMetres;
 };
+
+/** The building the camera is inside, if any, worked out separately from the collision code. */
+function buildingAround(pose: CameraPose): Building | null {
+  const at = tree.transformPoint(pose.frame, tree.get('planet'), pose.position);
+  const { height, ...site } = locate(at);
+  if (height > 200) return null;
+  const { u, v } = toMap(site);
+  const [column, row] = [Math.floor(u * 2 ** BLOCK_LEVEL), Math.floor(v * 2 ** BLOCK_LEVEL)];
+  const key = `${column}/${row}`;
+  let near = around.get(key);
+  if (!near) around.set(key, (near = [-1, 0, 1].flatMap((dx) => [-1, 0, 1].flatMap((dy) => byBlock.get(`${column + dx}/${row + dy}`) ?? []))));
+  return (
+    near.find((building) => {
+      const { tile, metres } = building.block;
+      const [x, y] = [(u * 2 ** BLOCK_LEVEL - tile.x) * metres, (v * 2 ** BLOCK_LEVEL - tile.y) * metres];
+      const { minX, minY, maxX, maxY } = building.bounds;
+      if (x < minX || x > maxX || y < minY || y > maxY || !windsAround(building, x, y)) return false;
+      return height < (earth.buildings.index.roofAt(u, v) ?? building.top);
+    }) ?? null
+  );
+}
 
 /** Point the camera straight at something. */
 function aim(frame: Frame, point: Vector3): void {
@@ -74,21 +122,22 @@ function jumpBetween(before: CameraPose, after: CameraPose): { worst: number; co
 /** Hold keys for up to `seconds`, checking every step for jumps and for passing through anything. */
 function travel(seconds: number, options: { until?: () => boolean; each?: () => void } = {}): string[] {
   const seen = [navigator.pose.frame.id];
+  // Hold on to the frame itself: flying from star to star removes the old one in the same step.
+  let previous = navigator.pose.frame;
   for (let t = 0; t < seconds; t += STEP) {
     if (options.until?.()) return seen;
     options.each?.();
     navigator.update(STEP);
     const { frame } = navigator.pose;
     if (frame.id !== seen.at(-1)) {
-      const previous = tree.all().find((f) => f.id === seen.at(-1));
       const change = `${seen.at(-1)} to ${frame.id}`;
-      if (!previous) throw new Error(`${change}: the old frame went away before the change could be checked`);
       const jump = jumpBetween(navigator.poseIn(previous), navigator.pose);
       expect(jump.worst, change).toBeLessThan(0.5);
       expect(jump.compared, change).toBeGreaterThanOrEqual(10);
       changes.push(change);
       worstJump = Math.max(worstJump, jump.worst);
       seen.push(frame.id);
+      previous = frame;
     }
     for (const body of world.bodies) expect(altitudeOver(body.name), body.name).toBeGreaterThan(body.eyeHeight ? body.eyeHeight - 0.01 : 0);
   }
@@ -105,7 +154,7 @@ describe('free roaming', () => {
     expect(navigator.mode).toBe('fly');
 
     // Round the planet, keeping the opposite side of Earth as the goal.
-    const farSide = surfacePoint({ latitude: -SITE.latitude, longitude: SITE.longitude + 180 }, 1);
+    const farSide = surfacePoint({ latitude: -SITE.latitude, longitude: SITE.longitude + 180 }).normalize();
     const earth = tree.get('planet');
     const direction = () => tree.transformPoint(navigator.pose.frame, earth, navigator.pose.position).normalize();
     Object.assign(navigator.movement, { up: 0, forward: 1 });
@@ -152,12 +201,16 @@ describe('free roaming', () => {
 
     // Back away from Mars, then head for a star near the Sun.
     const galaxy = tree.get('galaxy');
-    const starIndex = world.stars.nearest(tree.transformPoint(tree.get('system'), galaxy, new Vector3())).index;
-    const star = world.stars.position(starIndex);
+    const proxima = stars.named('Proxima Centauri')!;
+    const starId = `star-${proxima.key}-${proxima.index}`;
+    const star = stars.position(proxima);
     const away = () => tree.transformPoint(navigator.pose.frame, mars, navigator.pose.position).multiplyScalar(2);
     travel(30, { until: () => altitudeOver('Mars') > 1e10, each: () => aim(mars, away()) });
-    travel(90, { until: () => navigator.pose.frame.id === `galaxy-star-${starIndex}`, each: () => aim(galaxy, star) });
-    travel(30, { until: () => world.clearance(navigator.pose) < 1e9, each: () => aim(galaxy, star) });
+    travel(90, { until: () => navigator.pose.frame.id === starId, each: () => aim(galaxy, star) });
+    travel(30, { until: () => world.clearance(navigator.pose) < 1e8, each: () => aim(galaxy, star) });
+    expect(world.star).toMatchObject({ id: starId, name: 'Proxima Centauri' });
+    // It is a seventh of the Sun's size.
+    expect(world.star!.radiusMetres / 1e8).toBeCloseTo(1.07, 0);
 
     const universe = tree.root;
     const { index } = world.galaxies.nearest(new Vector3());
@@ -165,8 +218,8 @@ describe('free roaming', () => {
     travel(120, { until: () => navigator.pose.frame.id === `galaxy-${index}`, each: () => aim(universe, target) });
     expect(world.star).toBeNull();
     // Both ways through frames that only exist while you are near them.
-    expect(changes).toContain(`galaxy to galaxy-star-${starIndex}`);
-    expect(changes).toContain(`galaxy-star-${starIndex} to galaxy`);
+    expect(changes).toContain(`galaxy to ${starId}`);
+    expect(changes).toContain(`${starId} to galaxy`);
     expect(changes).toContain(`universe to galaxy-${index}`);
     console.log(`worst jump ${worstJump.toExponential(2)} px over ${changes.length} frame changes`);
 
@@ -174,16 +227,46 @@ describe('free roaming', () => {
     navigator.goHome();
     travel(4);
     expect(navigator.mode).toBe('orbit');
-    expect(navigator.focus.name).toBe('the house');
+    expect(navigator.focus.name).toBe('the Rembrandt House');
     expect(navigator.logDistance).toBeCloseTo(MAX_LOG, 3);
     expect(tree.all().length).toBeLessThan(20);
+  }, 30_000);
+
+  it('goes from one star of a close pair to the other', () => {
+    const [first, second] = ['Rigil Kentaurus', 'Toliman'].map((name) => stars.named(name)!);
+    const idOf = ({ key, index }: typeof first & {}) => `star-${key}-${index}`;
+    navigator.focusOn(world.focusOnStar(first!));
+    navigator.jumpTo(11);
+    expect(navigator.pose.frame.id).toBe(idOf(first!));
+    expect(world.star!.name).toBe('Rigil Kentaurus');
+
+    Object.assign(navigator.movement, { forward: 1, fast: true });
+    const galaxy = tree.get('galaxy');
+    const target = stars.position(second!);
+    const seen = travel(60, { until: () => world.star?.id === idOf(second!) && world.clearance(navigator.pose) < 1e9, each: () => aim(galaxy, target) });
+    expect(seen.at(-1)).toBe(idOf(second!));
+    expect(tree.all().filter(({ id }) => id.startsWith('star-'))).toHaveLength(1);
   });
 
-  it('never passes through the ground or into the house, whatever keys are pressed', () => {
+  it('flies to every planet and stops short of it', () => {
+    for (const { name, frame, eyeHeight } of world.bodies.filter((body) => body.planet)) {
+      navigator.goHome();
+      navigator.jumpTo(8);
+      Object.assign(navigator.movement, { forward: 1, fast: true });
+      const seen = travel(90, { until: () => altitudeOver(name) < 0.06 * world.bodies.find((b) => b.name === name)!.radiusMetres, each: () => aim(frame, new Vector3()) });
+      expect(seen.at(-1), name).toBe(frame.id);
+      travel(3, { each: () => aim(frame, new Vector3()) });
+      // The giants have no ground to land on.
+      if (eyeHeight === null) expect(navigator.mode, name).toBe('fly');
+      navigator.movement.forward = 0;
+    }
+  });
+
+  it('never passes through the ground or into any building, whatever keys are pressed', () => {
     const random = seededRandom(99);
-    const house = tree.get('ground');
+    let nearWalls = 0;
     for (let route = 0; route < 10; route++) {
-      navigator.jumpTo(0.5 + random() * 8);
+      navigator.jumpTo(0.5 + random() * (route < 7 ? 2 : 8));
       for (let burst = 0; burst < 25; burst++) {
         const pick = () => Math.floor(random() * 3) - 1;
         Object.assign(navigator.movement, { forward: pick(), right: pick(), up: pick(), fast: random() < 0.5 });
@@ -193,10 +276,77 @@ describe('free roaming', () => {
         const { pose } = navigator;
         expect(pose.position.toArray().every(Number.isFinite)).toBe(true);
         expect(pose.orientation.length()).toBeCloseTo(1, 9);
-        const at = tree.transformPoint(pose.frame, house, pose.position);
-        expect(Math.abs(at.x) < 5 && at.y > 0 && at.y < 8 && at.z > -1 && at.z < 8).toBe(false);
+        expect(buildingAround(pose)).toBeNull();
+        if (world.clearance(pose) < 1) nearWalls++;
       }
     }
+    expect(nearWalls).toBeGreaterThan(10);
+  });
+
+  it('walks the streets around the house without going through a wall', () => {
+    const random = seededRandom(12);
+    let far = 0;
+    let bumps = 0;
+    let highestStep = 0;
+    for (let route = 0; route < 12; route++) {
+      navigator.jumpTo(0.7);
+      Object.assign(navigator.movement, { forward: 0, right: 0, up: -1, fast: false });
+      travel(5, { until: () => navigator.mode === 'walk' });
+      Object.assign(navigator.movement, { forward: 1, up: 0, fast: true });
+      const start = navigator.pose.position.clone();
+      let last = start.clone();
+      navigator.turnBy(random() * 2 * Math.PI, 0);
+      for (let step = 0; step < 900; step++) {
+        navigator.update(STEP);
+        const { pose } = navigator;
+        expect(navigator.mode).toBe('walk');
+        expect(altitudeOver('Earth')).toBeCloseTo(1.7, 2);
+        expect(buildingAround(pose)).toBeNull();
+        const climbed = locate(pose.position).height - locate(last).height;
+        const moved = Math.sqrt(Math.max(0, pose.position.distanceToSquared(last) - climbed ** 2));
+        // Walking fast covers about half a metre per step; sliding round a corner can add a little.
+        expect(moved).toBeLessThan(0.85);
+        // Low things, such as a houseboat's deck, can be stepped onto and off again.
+        highestStep = Math.max(highestStep, climbed);
+        expect(climbed).toBeLessThan(1.4);
+        expect(climbed).toBeGreaterThan(-2.5);
+        // Up against a wall: turn and try another way.
+        if (step > 20 && moved < 0.25) {
+          navigator.turnBy((random() - 0.5) * 3, 0);
+          bumps++;
+        }
+        last = pose.position.clone();
+      }
+      far = Math.max(far, navigator.pose.position.distanceTo(start));
+      navigator.movement.forward = 0;
+    }
+    console.info(`walked up to ${far.toFixed(0)} m from the start, ${bumps} walls met, highest step ${highestStep.toFixed(2)} m`);
+    expect(bumps).toBeGreaterThan(20);
+    expect(far).toBeGreaterThan(80);
+  }, 30_000);
+
+  it('looks up from the ground after landing, but not once the user has turned the view', () => {
+    const tilt = () => {
+      const { pose } = navigator;
+      return Math.asin(new Vector3(0, 0, -1).applyQuaternion(pose.orientation).dot(world.ground(pose)!.up));
+    };
+    const land = () => {
+      navigator.jumpTo(1.2);
+      navigator.turnBy(0, 1.2);
+      navigator.update(0);
+      Object.assign(navigator.movement, { up: -1 });
+      travel(12, { until: () => navigator.mode === 'walk' });
+      navigator.movement.up = 0;
+    };
+    land();
+    expect(tilt()).toBeLessThan(-0.8);
+    travel(2.5);
+    expect(tilt()).toBeGreaterThan(-0.1);
+    land();
+    navigator.turnBy(0, 0.01);
+    const before = tilt();
+    travel(2.5);
+    expect(tilt()).toBeCloseTo(before, 3);
   });
 });
 
@@ -217,8 +367,19 @@ describe('choosing a focus', () => {
       for (let i = 0; i < 60; i++) navigator.update(STEP);
       const seen = projectToScreen(tree, navigator.pose, VIEWPORT, tree.get(target), new Vector3())!;
       expect(Math.hypot(seen.x - VIEWPORT.width / 2, seen.y - VIEWPORT.height / 2)).toBeLessThan(0.5);
-      navigator.focusOn(houseFocus(tree));
+      navigator.focusOn(house());
     }
+  });
+
+  it('arrives at a new place looking down at it, even from the far side of Earth', () => {
+    navigator.jumpTo(3);
+    travel(1);
+    const site = { latitude: -33.8568, longitude: 151.2153 };
+    navigator.moveHome(world.focusOn(earth.spotAt(site), 'Sydney'), 3.5);
+    travel(8);
+    expect(navigator.focus.name).toBe('Sydney');
+    expect(navigator.logDistance).toBeCloseTo(3.5, 2);
+    expect(world.heightOverEarth(navigator.pose) / 10 ** 3.5).toBeCloseTo(Math.sin(0.42), 1);
   });
 
   it('picks what is under the pointer', () => {
@@ -226,9 +387,11 @@ describe('choosing a focus', () => {
       const at = projectToScreen(tree, navigator.pose, VIEWPORT, frame, point)!;
       return world.pick(navigator.pose, VIEWPORT, at.x, at.y)?.name;
     };
-    navigator.jumpTo(1.5);
-    expect(click(tree.get('ground'), new Vector3(0, 0, 1.5))).toBe('the house');
-    expect(world.pick(navigator.pose, VIEWPORT, 200, 1000)?.name).toBe('a spot on Earth');
+    navigator.jumpTo(1);
+    expect(click(tree.get('planet'), navigator.focus.anchor.position)).toBe('a building');
+    const street = navigator.focus.anchor.position.clone().addScaledVector(surfaceNormal(SITE), -1.6);
+    street.addScaledVector(new Vector3(0, -1, 0).applyQuaternion(earth.spotAt(SITE).axes), 3);
+    expect(click(tree.get('planet'), street)).toBe('a spot on Earth');
 
     navigator.jumpTo(12.6);
     for (const [id, name] of [['mars', 'Mars'], ['jupiter', 'Jupiter'], ['system', 'the Sun']] as const) {
@@ -238,6 +401,24 @@ describe('choosing a focus', () => {
     expect(world.pick(navigator.pose, VIEWPORT, 5, 5)?.name ?? 'nothing').toMatch(/test|nothing/);
     navigator.jumpTo(24.5);
     expect(click(tree.get('galaxy'))).toBe('the Milky Way');
+  });
+
+  it('picks a star in the night sky and flies to it', () => {
+    navigator.jumpTo(13);
+    const galaxy = tree.get('galaxy');
+    const local = rebase(tree, navigator.pose, galaxy);
+    stars.update({ pose: navigator.pose, local, viewport: VIEWPORT, pixelsPerRadian: pixelsPerRadian(VIEWPORT) } as ViewState);
+    const onView = ({ position }: { position: Vector3 }) => projectToScreen(tree, navigator.pose, VIEWPORT, galaxy, position);
+    const middle = (at: ReturnType<typeof onView>) => at !== null && at.x > 400 && at.x < 1500 && at.y > 100 && at.y < 400;
+    const star = stars.brightestNamed(local.position, 60, 4).find((named) => middle(onView(named)))!;
+    const at = onView(star)!;
+    const focus = world.pick(navigator.pose, VIEWPORT, at.x + 2, at.y)!;
+    expect(focus.name).toBe(star.name);
+
+    navigator.focusOn(focus);
+    navigator.jumpTo(11);
+    expect(world.star!.name).toBe(star.name);
+    expect(navigator.pose.frame).toBe(world.star!.frame);
   });
 
   function focusOnBody(id: string) {
@@ -278,22 +459,5 @@ describe('steadiness', () => {
     }
     expect(worst).toBeGreaterThan(0);
     expect(worst).toBeLessThan(0.1);
-  });
-
-  it('keeps a star steady while flying right up to it', () => {
-    const galaxy = tree.get('galaxy');
-    const index = 1234;
-    const star = world.stars.position(index);
-    const { array } = world.stars.points.geometry.getAttribute('position');
-    for (const parsecs of [100, 1, 1e-2, 1e-4]) {
-      const position = star.clone().add(new Vector3(parsecs, 0, 0));
-      const orientation = new Quaternion().setFromRotationMatrix(new Matrix4().lookAt(new Vector3(1, 0.1, 0), new Vector3(), new Vector3(0, 0, 1)));
-      const pose: CameraPose = { frame: galaxy, position, orientation };
-      world.stars.follow(position);
-      const vertex = new Vector3().fromArray(array, index * 3);
-      const drawn = gpuProject(tree, pose, galaxy, galaxy, world.stars.points.position, vertex)!;
-      const exact = projectToScreen(tree, pose, VIEWPORT, galaxy, star)!;
-      expect(pixelGap(drawn, exact), `${parsecs} pc away`).toBeLessThan(0.1);
-    }
   });
 });

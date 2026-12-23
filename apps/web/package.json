@@ -9,5 +9,5 @@
     "preview": "vite preview",
     "test:e2e": "playwright test"
   },
-  "dependencies": { "@universe/engine": "*", "three": "^0.188.0" }
+  "dependencies": { "@universe/engine": "*", "@universe/layers": "*", "three": "^0.188.0" }
 }

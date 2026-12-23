@@ -17,8 +17,17 @@ const MOVES: Record<string, ['forward' | 'right' | 'up', number]> = {
   KeyQ: ['up', -1],
 };
 
+export interface InputOptions {
+  canvas: HTMLCanvasElement;
+  navigator: Navigator;
+  /** What is at a place on the canvas. */
+  pick: (x: number, y: number) => Focus | null;
+  /** Other keys, by position on the keyboard. */
+  keys: Record<string, () => void>;
+}
+
 /** Wheel, drag, pinch and keyboard control of the view. */
-export function attachInput(canvas: HTMLCanvasElement, navigator: Navigator, pick: (x: number, y: number) => Focus | null): void {
+export function attachInput({ canvas, navigator, pick, keys }: InputOptions): void {
   canvas.addEventListener(
     'wheel',
     (event) => {
@@ -86,6 +95,7 @@ export function attachInput(canvas: HTMLCanvasElement, navigator: Navigator, pic
     if (event.code in MOVES) held.add(event.code);
     else if (event.code === 'KeyH') navigator.goHome();
     else if (event.key === 'Escape') navigator.roam();
+    else if (!event.repeat) keys[event.code]?.();
     applyHeld(event.shiftKey);
   });
   window.addEventListener('keyup', (event) => {

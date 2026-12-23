@@ -6,3 +6,6 @@ playwright-report/
 *.local
 .vite/
 dist-e2e/
+
+pipeline/.venv/
+__pycache__/

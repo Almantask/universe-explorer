@@ -7,3 +7,4 @@ export * from './orbit';
 export * from './points';
 export * from './renderer';
 export * from './units';
+export * from './wgs84';

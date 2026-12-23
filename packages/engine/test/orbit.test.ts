@@ -1,11 +1,18 @@
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { chooseFrame, createCosmos, EARTH_RADIUS, houseFocus, Orbit, rebase, surfacePoint, type CameraPose, type Frame } from '../src';
+import {
+  chooseFrame, createCosmos, EARTH_RADIUS, levelAxes, locate, Orbit, placeFocus, rebase, surfaceNormal, surfacePoint, type CameraPose, type Focus, type Frame,
+} from '../src';
+import { daylightAt } from './places';
 import { exactProject, gpuProject, naiveProject, onScreen, pixelGap } from './gpu';
 
 const site = { latitude: 51.4779, longitude: -0.0015 };
-const tree = createCosmos(site);
-const house = houseFocus(tree);
+const tree = createCosmos(daylightAt(site));
+const level = levelAxes(surfaceNormal(site));
+const house: Focus = {
+  ...placeFocus(tree, 'the house', { frame: tree.get('planet'), position: surfacePoint(site, 1.5) }, level, EARTH_RADIUS),
+  minLog: 0,
+};
 
 function orbitAt(log: number, yaw = 0.4, pitch = 0.5): Orbit {
   const orbit = new Orbit(tree, house);
@@ -64,7 +71,7 @@ describe('zooming from the universe to a front door', () => {
       }
       return seen;
     };
-    const inward = ['universe', 'galaxy', 'system', 'planet', 'ground'];
+    const inward = ['universe', 'galaxy', 'system', 'planet'];
     expect(visit(27, 0)).toEqual(inward);
     expect(visit(0, 27)).toEqual([...inward].reverse());
   });
@@ -90,7 +97,7 @@ describe('zooming from the universe to a front door', () => {
         }
       }
     }
-    expect(switches).toBe(4 * 2 * 4);
+    expect(switches).toBe(3 * 2 * 4);
     console.info(`largest jump at a frame change: ${worst.toExponential(2)} px over ${switches} changes`);
     expect(worst).toBeLessThan(0.5);
   });
@@ -130,9 +137,26 @@ describe('zooming from the universe to a front door', () => {
       for (let yaw = 0; yaw < 6.3; yaw += 0.7) {
         for (const pitch of [0.06, 0.7, 1.5]) {
           const pose = orbitAt(log, yaw, pitch).poseIn(tree.get('planet'));
-          expect(pose.position.length()).toBeGreaterThan(EARTH_RADIUS);
+          expect(locate(pose.position).height).toBeGreaterThan(0);
         }
       }
+    }
+  });
+
+  it('stays above whatever is in the way, without any sudden moves', () => {
+    // A wall 40 degrees high, 20 m away, that only matters once the camera is that far out.
+    const lowestPitch = (_yaw: number, log: number) => 0.7 * Math.min(1, Math.max(0, (log - 1) / 0.3));
+    const orbit = new Orbit(tree, { ...house, lowestPitch });
+    orbit.pitch = 0.1;
+    let last = 0.1;
+    for (let log = 0; log < 3; log += 0.01) {
+      orbit.jumpTo(log);
+      const { position } = orbit.poseIn(tree.get('planet'));
+      const offset = position.clone().sub(house.anchor.position);
+      const pitch = Math.asin(offset.dot(surfaceNormal(site)) / offset.length());
+      expect(pitch).toBeGreaterThan(Math.max(0.1, lowestPitch(0, log)) - 1e-6);
+      expect(Math.abs(pitch - last)).toBeLessThan(0.05);
+      last = pitch;
     }
   });
 
@@ -153,9 +177,7 @@ describe('standing 2 m above the ground', () => {
   const vertices = Array.from({ length: 200 }, (_, i) => {
     const angle = i * 2.399963;
     const radius = 1 + (i / 200) ** 2 * 300;
-    return tree
-      .transformPoint(tree.get('ground'), planet, new Vector3(radius * Math.cos(angle), radius * Math.sin(angle), 0))
-      .sub(tileCentre);
+    return new Vector3(radius * Math.cos(angle), radius * Math.sin(angle), 0).applyQuaternion(level);
   });
 
   /** Largest error in how far each point moves between consecutive views, which is what jitter looks like. */

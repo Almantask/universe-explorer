@@ -1,8 +1,10 @@
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { AU, createCosmos, EARTH_RADIUS, formatLength, FrameTree, LIGHT_YEAR, MEGAPARSEC, PARSEC } from '../src';
+import { AU, createCosmos, formatLength, FrameTree, LIGHT_YEAR, MEGAPARSEC, PARSEC } from '../src';
+import { daylightAt } from './places';
 
-const tree = createCosmos({ latitude: 51.4779, longitude: -0.0015 });
+const site = { latitude: 51.4779, longitude: -0.0015 };
+const tree = createCosmos(daylightAt(site));
 const frame = (id: string) => tree.get(id);
 
 describe('FrameTree', () => {
@@ -14,9 +16,7 @@ describe('FrameTree', () => {
   it('returns a point to where it started after a round trip', () => {
     // Tolerance is what 64-bit numbers can hold in the outer frame.
     const cases: [string, string, number][] = [
-      ['ground', 'planet', 1e-8],
       ['planet', 'system', 1e-3],
-      ['ground', 'system', 1e-3],
       ['system', 'galaxy', 1e8],
       ['galaxy', 'universe', 1e6],
     ];
@@ -30,7 +30,7 @@ describe('FrameTree', () => {
 
   it('keeps directions consistent with positions', () => {
     const direction = new Vector3(0.2, 0.5, -0.8).normalize();
-    const [from, to] = [frame('ground'), frame('galaxy')];
+    const [from, to] = [frame('planet'), frame('galaxy')];
     const viaRotation = direction.clone().applyQuaternion(tree.rotation(from, to));
     const tip = tree.transformPoint(from, to, direction.clone().multiplyScalar(1e20));
     const viaPoints = tip.sub(tree.transformPoint(from, to, new Vector3())).normalize();
@@ -40,7 +40,6 @@ describe('FrameTree', () => {
   it('places the nested frames at their real separations', () => {
     const gap = (a: string, b: string) =>
       tree.transformPoint(frame(a), frame(b), new Vector3()).length() * frame(b).metresPerUnit;
-    expect(gap('ground', 'planet')).toBeCloseTo(EARTH_RADIUS, 3);
     expect(gap('planet', 'system') / AU).toBeCloseTo(1, 9);
     expect(gap('system', 'galaxy') / PARSEC).toBeCloseTo(8178, 0);
     expect(gap('galaxy', 'universe') / MEGAPARSEC).toBe(0);
@@ -50,11 +49,6 @@ describe('FrameTree', () => {
     const pole = new Vector3(0, 0, 1).applyQuaternion(tree.rotation(frame('galaxy'), frame('universe')));
     expect((Math.asin(pole.z) * 180) / Math.PI).toBeCloseTo(27.128, 2);
     expect(((Math.atan2(pole.y, pole.x) * 180) / Math.PI + 360) % 360).toBeCloseTo(192.859, 2);
-  });
-
-  it('puts the site in daylight', () => {
-    const sun = tree.transformPoint(frame('system'), frame('ground'), new Vector3()).normalize();
-    expect((Math.asin(sun.z) * 180) / Math.PI).toBeGreaterThan(20);
   });
 
   it('rejects malformed trees', () => {
@@ -70,7 +64,7 @@ describe('FrameTree', () => {
 
 describe('frames on demand', () => {
   it('adds a frame, converts through it, and removes it with everything inside', () => {
-    const own = createCosmos({ latitude: 0, longitude: 0 });
+    const own = createCosmos(daylightAt({ latitude: 0, longitude: 0 }));
     const size = own.all().length;
     const spec = { metresPerUnit: AU, contentRadiusMetres: 1e9, enterMetres: 1e15, exitMetres: 2e15, nearMetres: 1, farMetres: 1e17 };
     const star = own.add({ ...spec, id: 'star', parent: 'galaxy', originInParent: new Vector3(100, 0, 0) });
