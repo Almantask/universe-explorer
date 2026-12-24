@@ -1,13 +1,14 @@
-"""Makes the pictures on the walls of the openings in concrete, leaves and petals out of scans.
+"""Makes the pictures on the walls of the openings in concrete, leaves, blood, wood and soil out of scans.
 
-Usage: python pipeline/things.py [cement|leaf|grass|petal|hair ...]
+Usage: python pipeline/things.py [cement|leaf|grass|petal|hair|blood|white|barrel|fence|heap|panel ...]
 
 An opening is a pit that rises evenly from its middle, by 25 degrees. So its wall is a surface
 with only two dimensions, and one flat picture holds everything of a scan that can be seen in it.
 Each picture shows what a scan has at the wall, seen from straight above. The next, sharper one
 lies in its middle. Beside the edge of the pit, the picture goes on at the level of the edge.
 
-The scans go to data/phase8 by hand, because they are large. README.md says where they come from.
+The scans go to data/phase8 and data/phase9 by hand, because they are large. README.md says where they come from.
+How blood, wood, water, soil and the solar panel are made is in blood.py and garden.py.
 Writes apps/web/public/things/*.webp, and apps/web/src/pictures.json with how wide each one is.
 """
 
@@ -53,10 +54,10 @@ def tint(values, stops):
     return np.stack([np.interp(values, places, [color[i] for _, color in stops]) for i in range(3)], -1)
 
 
-def save(name, colors, there, width):
-    """Fades out where the scan ends, and says how wide the picture is, in micrometres."""
+def save(name, colors, there, width, fade=1):
+    """Fades out where the scan ends, or as `fade` says, and says how wide the picture is, in micrometres."""
     soft = ndimage.gaussian_filter(np.where(there, 1.0, 0.0), len(there) / 80)
-    alpha = np.where(there, np.clip(2 * soft - 1, 0, 1), 0)
+    alpha = np.where(there, np.clip(2 * soft - 1, 0, 1), 0) * fade
     picture = np.dstack([np.clip(colors, 0, 255), alpha * 255]).round().astype(np.uint8)
     OUT.mkdir(parents=True, exist_ok=True)
     path = OUT / f"{name}.webp"
@@ -341,9 +342,14 @@ JOBS = {"cement": cement, "leaf": leaf, "grass": grass, "petal": petal, "hair": 
 
 
 def main():
+    # They use what is in here.
+    import blood
+    import garden
+
+    jobs = {**JOBS, **blood.JOBS, **garden.JOBS}
     index = json.loads(INDEX.read_text(encoding="utf-8")) if INDEX.exists() else {}
-    for name in sys.argv[1:] or JOBS:
-        index.update(JOBS[name]())
+    for name in sys.argv[1:] or jobs:
+        index.update(jobs[name]())
     INDEX.write_text(json.dumps(dict(sorted(index.items())), indent=1) + "\n", encoding="utf-8", newline="\n")
 
 

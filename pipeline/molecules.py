@@ -1,8 +1,8 @@
-"""Packs what has thousands of atoms for the page: glass, sap, and the proteins of leaves and hair.
+"""Packs what has thousands of atoms for the page: glass, sap, water, and the large molecules of living things.
 
-Usage: python pipeline/molecules.py [glass|leaf|petal|hair ...]
+Usage: python pipeline/molecules.py [glass|leaf|petal|hair|blood|white|barrel|fence|heap ...]
 
-Run simulate.py first. Each file has three whole numbers for each atom, its place in thousandths of a
+Run simulate.py and arrange.py first. Each file has three whole numbers for each atom, its place in thousandths of a
 nanometre, and then one byte for each that says which kind it is. The first atom is the one the zoom ends at.
 Writes apps/web/public/things/*.bin, and apps/web/src/molecules.json with everything else there is to know.
 """
@@ -164,7 +164,50 @@ def hair():
     return pack("hair", np.array([atom["type_symbol"].capitalize() for atom in names]), parts, at, first, sides, 2.5)
 
 
-JOBS = {"glass": glass, "petal": petal, "leaf": leaf, "hair": hair}
+def near_surface(name, scene, depth):
+    """Large molecules as arrange.py laid them out. Only the atoms at the surface of the opening are kept."""
+    from closeups import surface
+
+    at, elements, parts = surface(scene, depth)
+    first = int(np.argmin(np.linalg.norm(at, axis=1)))
+    print(f"{scene}: the first atom was {np.linalg.norm(at[first]):.4f} nm from the middle")
+    # How crowded the most crowded part is, because the app decides by this how many to draw.
+    far = np.hypot(at[:, 0], at[:, 1])
+    density = max((far < reach).sum() / (np.pi * reach**2) for reach in (12, 16, 20, 25)) / depth
+    return pack(name, elements, parts, at, first, np.eye(3) * 40, depth, density=density, single=True)
+
+
+def blood():
+    """Haemoglobin as it is packed in a red cell (Park et al. 2006). Ends at the iron that holds the oxygen."""
+    return near_surface("blood", "haemoglobin", 2.6)
+
+
+def white():
+    """DNA wound around proteins (Davey et al. 2002), and between them (Drew et al. 1981)."""
+    return near_surface("white", "chromatin", 3.0)
+
+
+def fence():
+    """The ends of threads of cellulose (Nishiyama et al. 2002) in the wall of a wood cell."""
+    return near_surface("fence", "cellulose", 1.0)
+
+
+def heap():
+    """Ribosomes of a soil bacterium at work (Sohmen et al. 2015). Ends where the new protein grows."""
+    return near_surface("heap", "ribosomes", 1.6)
+
+
+def barrel():
+    block = np.load(DATA / "simulated/water.npz")
+    elements, at, side = block["elements"], block["at"], float(block["side"])
+    # An oxygen with four neighbours, as in ice. In water that is so for some at any moment.
+    oxygen = at[elements == "O"]
+    counts = np.array([len(near) - 1 for near in cKDTree(oxygen, boxsize=side).query_ball_point(oxygen, 0.33)])
+    first = int(np.flatnonzero(elements == "O")[np.flatnonzero(counts == 4)[0]])
+    return pack("barrel", elements, None, at, first, np.eye(3) * side, 0.6)
+
+
+JOBS = {"glass": glass, "petal": petal, "leaf": leaf, "hair": hair, "blood": blood, "white": white, "barrel": barrel, "fence": fence, "heap": heap}
 
 
 def main():

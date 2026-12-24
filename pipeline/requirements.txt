@@ -1,6 +1,7 @@
 astropy==6.1.7
 duckdb==1.5.6
 mapbox_earcut
+numcodecs==0.13.1
 numpy==2.2.6
 pillow
 pyproj

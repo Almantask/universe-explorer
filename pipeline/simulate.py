@@ -1,8 +1,8 @@
-"""Works out where the atoms are in things that have no repeating pattern to measure: glass and sap.
+"""Works out where the atoms are in things that have no repeating pattern to measure: glass, sap and water.
 
-Usage: python pipeline/simulate.py glass|sap
+Usage: python pipeline/simulate.py glass|sap|water
 
-Both are made the way they are in nature, only much faster and in a much smaller amount. Atoms
+All are made the way they are in nature, only much faster and in a much smaller amount. Atoms
 push and pull on each other, move accordingly, and cool down. The block that comes out repeats in
 all directions. The results go to data/simulated, for molecules.py to pack.
 
@@ -10,6 +10,7 @@ all directions. The results go to data/simulated, for molecules.py to pack.
   van Beest, Kramer and van Santen (1990), at the measured density of 2.20 g/cm3.
 - Sap: water around one molecule of the pigment cyanidin, with the SPC/Fw model of water
   (Wu, Tepper and Voth 2006). The pigment keeps the shape that was measured with X-rays.
+- Water: the same model with nothing in it, at 15 degrees Celsius.
 """
 
 import re
@@ -182,6 +183,64 @@ def lennard_jones(r, deep, wide):
     return 24 * deep / r * (2 * (wide / r) ** 12 - (wide / r) ** 6)
 
 
+def springs(first):
+    """What keeps each water molecule together. Its two hydrogens come right after its oxygen."""
+
+    def hold(box, total):
+        """The springs inside each water molecule."""
+        arms = [box.gap(box.at[first + n] - box.at[first]) for n in (1, 2)]
+        lengths = [np.linalg.norm(arm, axis=1, keepdims=True) for arm in arms]
+        for n in (1, 2):
+            pull = -443153.38 * (lengths[n - 1] - 0.1012) * arms[n - 1] / lengths[n - 1]
+            total[first + n] += pull
+            total[first] -= pull
+        units = [arm / length for arm, length in zip(arms, lengths)]
+        cosine = np.clip((units[0] * units[1]).sum(1, keepdims=True), -0.999999, 0.999999)
+        angle = np.arccos(cosine)
+        strength = 317.5656 * (angle - np.radians(113.24)) / np.sqrt(1 - cosine**2)
+        for n in (0, 1):
+            pull = strength * (units[1 - n] - cosine * units[n]) / lengths[n]
+            total[first + n + 1] += pull
+            total[first] -= pull
+
+    return hold
+
+
+def report(box, oxygen):
+    """How the water compares with what is known of it."""
+    oxygen = oxygen % box.side
+    gaps = np.linalg.norm(box.gap(oxygen[:, None] - oxygen[None]), axis=-1)
+    counts, edges = np.histogram(gaps[(gaps > 0.2) & (gaps < 0.6)], bins=40)
+    centres = (edges[1:] + edges[:-1]) / 2
+    print(f"oxygen to oxygen in water most often {centres[np.argmax((counts / centres**2)[:16])]:.3f} nm; "
+          f"{np.mean((gaps < 0.35).sum(1) - 1):.2f} neighbours within 0.35 nm", flush=True)
+
+
+def water():
+    side, count = 2.6, 9
+    random = np.random.default_rng(8)
+    grid = (np.stack(np.meshgrid(*[np.arange(count)] * 3, indexing="ij"), -1).reshape(-1, 3) + 0.5) * side / count
+    # Molecules in a cubic nanometre at 0.999 grams per cubic centimetre.
+    grid = random.permutation(grid)[: round(side**3 * 33.39)]
+    at = []
+    for place in grid:
+        turn = np.linalg.qr(random.normal(size=(3, 3)))[0]
+        at.append(place + np.array([[0, 0, 0], [0.0816, 0.0577, 0], [-0.0816, 0.0577, 0]]) @ turn)
+    elements = ["O", "H", "H"] * len(grid)
+    print(f"{len(grid)} water molecules in {side} nm", flush=True)
+    first = np.arange(0, len(elements), 3)
+    is_oxygen = np.array(elements) == "O"
+    box = Box(side, elements, np.concatenate(at), np.tile([-0.82, 0.41, 0.41], len(grid)), 0.9, seed=9)
+    box.tabulate(lennard_jones, [(0.0, 0.1), (0.0, 0.1), (0.650299, 0.3165492)], lambda a, b: is_oxygen[a].astype(int) + is_oxygen[b])
+    box.apart = np.sort(np.concatenate([np.stack([first, first + 1], 1), np.stack([first, first + 2], 1), np.stack([first + 1, first + 2], 1)]), axis=1)
+    box.bonds = springs(first)
+    box.run(1500, 0.0002, 50, 400, say=500)
+    box.run(7000, 0.0005, 400, 288, say=1000)
+    box.run(6000, 0.0005, 288, 288, say=1000)
+    report(box, box.at[is_oxygen])
+    return box, ["water"] * len(elements)
+
+
 def sap():
     pigment, bonds = cyanidin()
     side = 2.8
@@ -229,45 +288,23 @@ def sap():
     deep, wide = [0.0, 0.29288, 0.650299, 0.12552], [0.04, 0.355, 0.3165492, 0.242]
     constants = [(np.sqrt(deep[a] * deep[b]), (wide[a] + wide[b]) / 2) for a in range(4) for b in range(4)]
 
-    def hold(box, total):
-        """The springs inside each water molecule."""
-        arms = [box.gap(box.at[first + n] - box.at[first]) for n in (1, 2)]
-        lengths = [np.linalg.norm(arm, axis=1, keepdims=True) for arm in arms]
-        for n in (1, 2):
-            pull = -443153.38 * (lengths[n - 1] - 0.1012) * arms[n - 1] / lengths[n - 1]
-            total[first + n] += pull
-            total[first] -= pull
-        units = [arm / length for arm, length in zip(arms, lengths)]
-        cosine = np.clip((units[0] * units[1]).sum(1, keepdims=True), -0.999999, 0.999999)
-        angle = np.arccos(cosine)
-        strength = 317.5656 * (angle - np.radians(113.24)) / np.sqrt(1 - cosine**2)
-        for n in (0, 1):
-            pull = strength * (units[1 - n] - cosine * units[n]) / lengths[n]
-            total[first + n + 1] += pull
-            total[first] -= pull
-
     box = Box(side, elements, np.concatenate(at), charges, 0.9, seed=5)
     box.tabulate(lennard_jones, constants, lambda a, b: kinds[a] * 4 + kinds[b])
     box.held[:size] = True
     box.apart = np.sort(np.concatenate([np.stack([first, first + 1], 1), np.stack([first, first + 2], 1), np.stack([first + 1, first + 2], 1)]), axis=1)
-    box.bonds = hold
+    box.bonds = springs(first)
     box.run(1500, 0.0002, 50, 400, say=500)
     box.run(7000, 0.0005, 400, 300, say=1000)
     box.run(5000, 0.0005, 300, 300, say=1000)
     water = np.array(elements) == "O"
     water[:size] = False
-    oxygen = box.at[water] % side
-    gaps = np.linalg.norm(box.gap(oxygen[:, None] - oxygen[None]), axis=-1)
-    counts, edges = np.histogram(gaps[(gaps > 0.2) & (gaps < 0.6)], bins=40)
-    centres = (edges[1:] + edges[:-1]) / 2
-    print(f"oxygen to oxygen in water most often {centres[np.argmax((counts / centres**2)[:16])]:.3f} nm; "
-          f"{np.mean((gaps < 0.35).sum(1) - 1):.2f} neighbours within 0.35 nm", flush=True)
+    report(box, box.at[water])
     return box, ["pigment"] * size + ["water"] * (len(elements) - size)
 
 
 def main():
     name = sys.argv[1]
-    box, parts = {"glass": glass, "sap": sap}[name]()
+    box, parts = {"glass": glass, "sap": sap, "water": water}[name]()
     OUT.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(OUT / f"{name}.npz", side=box.side, elements=np.array(box.elements), parts=np.array(parts), at=box.at % box.side)
     print("saved", OUT / f"{name}.npz")
