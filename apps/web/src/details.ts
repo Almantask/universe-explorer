@@ -5,13 +5,17 @@ import { SOURCES, type Source, type SourceKey } from './credits';
 import { GALAXY_RADIUS, isCluster, type Body, type PlaceholderWorld } from './placeholder/world';
 import { buildingSource, heightSource, planetSource, reliefSource } from './sources';
 import type { Thing } from './garden';
+import { photosOf } from './landmarkPhotos';
 import type { Subject } from './subjects';
 import { ELEMENTS } from './things';
 
 /** How much of something is measured, and how much is drawn in. */
 export type Truth = 'real' | 'partly' | 'model' | 'stand-in' | 'simulated' | 'illustration';
 /** A model is of something real, and made by hand. A stand-in is measured, but in another one of its kind. What is simulated follows from the laws of nature, but nobody saw it. */
-export const TRUTHS: Record<Truth, string> = { real: 'Real', partly: 'Partly drawn in', model: 'Simple model', 'stand-in': 'Stand-in', simulated: 'Simulated', illustration: 'Illustration' };
+export const TRUTHS: Record<Truth, string> = { real: 'Real', partly: 'Partly drawn in', model: 'Model', 'stand-in': 'Stand-in', simulated: 'Simulated', illustration: 'Illustration' };
+
+/** Where somebody describes their data. */
+export type Page = Pick<Source, 'name' | 'url'>;
 
 /** What to say about something on the screen. */
 export interface Details {
@@ -21,7 +25,7 @@ export interface Details {
   about: string;
   facts: [name: string, value: string][];
   /** What came from where. Empty only for what this page made up. */
-  sources: [what: string, source: Source][];
+  sources: [what: string, from: Page, ...more: Page[]][];
 }
 
 /** What takes a moment to look up. */
@@ -231,26 +235,44 @@ function placeSource({ placedBy, town }: Landmark): SourceKey {
   return placedBy;
 }
 
+/** How tall a landmark is, and how sure that is. */
+function heightText(landmark: Landmark): string {
+  const { height } = landmark;
+  if (!height) return `about ${metres(shapeOf(landmark).height)}, a guess`;
+  const { metres: tall, mast } = height;
+  if (height.from === 'photos' || height.from === 'shadow') {
+    const [least, most] = height.range;
+    return `about ${metres(tall)}, an estimate from ${height.from === 'photos' ? 'photos' : 'its shadow'}: ${least} to ${most} m`;
+  }
+  const top = mast ? `, or ${Number((tall + mast).toFixed(1))} m to the very top` : '';
+  return `${tall} m${top}${height.from === 'published' ? '' : ', measured in photos and by its shadow'}`;
+}
+
 function aboutLandmark(earth: PlaceholderWorld['earth'], landmark: Landmark): Details {
-  const { name, localName, about, made, maker, height, site, replaces } = landmark;
+  const { id, name, localName, about, made, maker, height, site, replaces, turned, measured, guessed } = landmark;
+  const photos = photosOf(id);
   const facts: Details['facts'] = [['In Lithuanian', localName]];
   if (made) facts.push(['Dates from', made]);
   if (maker) facts.push(['By', maker]);
-  facts.push(
-    ['Height', height ? `${metres(height.metres)}${height.mast ? `, or ${metres(height.metres + height.mast)} with its mast` : ''}` : `about ${metres(shapeOf(landmark).height)}, a guess`],
-    ['Place', `${degrees(site.latitude, 'north', 'south')}, ${degrees(site.longitude, 'east', 'west')}`],
-    ['Ground', `${metres(earth.groundAt(site))} above sea level`],
-  );
+  const guesses = [...(!replaces && !turned ? ['which way it faces'] : []), ...(guessed ? [guessed] : [])];
+  facts.push(['Height', heightText(landmark)]);
+  if (measured) facts.push(['Also measured', measured]);
+  if (guesses.length) facts.push(['Guessed', guesses.join(', and ')]);
+  facts.push(['Place', `${degrees(site.latitude, 'north', 'south')}, ${degrees(site.longitude, 'east', 'west')}`], ['Ground', `${metres(earth.groundAt(site))} above sea level`]);
+  const real = replaces ? 'Its outline on the ground is real.' : turned === 'seen' ? 'Its place and the way it faces are real.' : `Its place is real${turned ? '' : ', but which way it faces is a guess'}.`;
+  const inShadow = height?.from === 'shadow' || height?.from === 'photos and shadow';
   return {
     title: name,
     truth: 'model',
-    about: `${about} This is a simple model, made by eye from photos. ${replaces ? 'Its outline on the ground is real.' : 'Its place is real, but which way it faces is a guess.'}`,
+    about: `${about} This is a model made by eye${photos.length ? ' from photos' : ''}. ${real}`,
     facts,
-    sources: cited([
-      [replaces ? 'Outline' : 'Place', placeSource(landmark)],
-      ...(height ? ([['Height', height.source]] as [string, SourceKey][]) : []),
-      ['Height of the ground', heightSource(site)],
-    ]),
+    sources: [
+      ...cited([[replaces ? 'Outline' : 'Place', placeSource(landmark)]]),
+      ...(height?.from === 'published' ? [['Height', { ...SOURCES[height.source], url: height.page }] as Details['sources'][number]] : []),
+      ...cited(inShadow || turned === 'seen' ? [[!inShadow ? 'Which way it faces' : turned === 'seen' ? 'Its shadow, and which way it faces' : 'Its shadow', 'geoportal']] : []),
+      ...(photos.length ? [['Photos it was made from', ...photos] as Details['sources'][number]] : []),
+      ...cited([['Surfaces up close', 'ambientcg'], ['Height of the ground', heightSource(site)]]),
+    ],
   };
 }
 

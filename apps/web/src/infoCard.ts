@@ -87,9 +87,9 @@ export class InfoCard {
     this.facts.replaceChildren(...facts.flatMap(([name, value]) => [create('dt', name), create('dd', value)]));
     this.facts.hidden = facts.length === 0;
     this.sources.replaceChildren(
-      ...sources.map(([what, { name, url }]) => {
+      ...sources.map(([what, ...from]) => {
         const item = create('li', `${what}: `);
-        item.append(linkTo(url, name));
+        item.append(...from.flatMap(({ name, url }, i) => [i > 0 ? ', ' : '', linkTo(url, name)]));
         return item;
       }),
       ...(sources.length === 0 ? [create('li', 'None. This page made it up.')] : []),

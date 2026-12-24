@@ -275,7 +275,7 @@ export const VILNIUS_DAWN: readonly Landmark[] = [
     distance: 26,
     made: '1503 to 1522, the chapel in 1671 and 1829',
     about: 'The last gate left of the city wall. Its chapel holds a painting of the Mother of God that pilgrims come to see from many countries.',
-    height: { metres: 17, source: 'photos', mast: 1 },
+    height: { metres: 17, mast: 1, from: 'photos', range: [15, 19] },
     measured: 'the height of its cornice, 14 m, from OpenStreetMap and photos',
     guessed: 'the side to the east, where the stairs are',
     replaces: [{ latitude: 54.6743079, longitude: 25.2895172 }],

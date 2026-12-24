@@ -147,7 +147,7 @@ function crosses(m: Model): void {
     });
     // The wing that sinks into the hill in a curve, with a block at its end.
     m.at(s * (out + 0.5), back + 0.5, s > 0 ? 38 : 142, () => {
-      const [long, steps] = [6.2, 14];
+      const [long, steps] = [5.1, 14];
       const top = (x: number) => 0.5 + 2.75 * Math.sqrt(Math.max(0, 1 - (x / long) ** 2));
       m.solid(rectangle(0, -0.45, long, 0.45), 2.2);
       for (let k = 0; k < steps; k++) {
@@ -253,7 +253,7 @@ function tvTower(m: Model): void {
   const mast = [[190, 205, 2.1, red], [205, 226.5, 2, white], [226.5, 238.5, 1.55, white], [238.5, 263, 1.5, red], [263, 289.5, 1.35, white], [289.5, 310, 0.65, red]] as const;
   for (const [low, high, r, look] of mast) m.lathe(cx, cy, [[r * 1.03, low], [r, high]], look, { sides: 20 });
   for (const [z, r] of [[205, 2.4], [226.5, 3.1], [263, 2.5], [289.5, 2.4], [310, 1.5]] as const) m.lathe(cx, cy, [[r * 0.6, z - 0.7], [r, z - 0.3], [r, z + 0.15], [0.3, z + 0.2]], dark, { sides: 20 });
-  m.lathe(cx, cy, [[0.9, 310], [0.9, 314.5], [0.25, 315.2], [0.2, 322], [0.1, 326.5]], red, { sides: 12 });
+  m.lathe(cx, cy, [[0.9, 310], [0.9, 314.5], [0.25, 315.2], [0.2, 322], [0.1, 326.4]], red, { sides: 12 });
   m.limb([cx - 1, cy, 321.5], [cx + 1, cy, 321.5], 0.07, 0.07, red, 6);
   m.fine(() => {
     for (let z = 210; z < 288; z += 2.6) {
@@ -281,7 +281,7 @@ export const VILNIUS_HILLS: readonly Landmark[] = [
     distance: 36,
     made: 'Early 15th century, its top floor rebuilt in the 1930s',
     about: 'The western tower of the Upper Castle, and the best-known sign of Vilnius. The flag of Lithuania flies on it.',
-    height: { metres: 20, source: 'openStreetMap', mast: 5 },
+    height: { metres: 20, mast: 5, from: 'published', source: 'openStreetMap', page: 'https://www.openstreetmap.org/way/24569542' },
     measured: 'the lines of the ruined castle walls beside it',
     guessed: 'how high each stretch of the ruined walls is',
     replaces: [{ latitude: 54.6867593, longitude: 25.2906848 }],
@@ -293,16 +293,17 @@ export const VILNIUS_HILLS: readonly Landmark[] = [
     localName: 'Trys kryžiai',
     also: ['Trijų Kryžių kalnas', 'Hill of Three Crosses', 'Trijų kryžių paminklas', 'Three Crosses Monument'],
     town: 'Vilnius',
-    site: { latitude: 54.686736, longitude: 25.297546 },
+    site: { latitude: 54.686731, longitude: 25.297543 },
     placedBy: 'openStreetMap',
-    axis: facing(220),
+    axis: facing(234),
+    turned: 'seen',
     front: -90,
     distance: 26,
     made: '1916, blown up in 1950 and built again in 1989',
     maker: 'Antoni Wiwulski',
     about: 'Three white crosses on a hill over the Old Town, in memory of Franciscan monks who, as a legend says, were killed here.',
-    height: { metres: 13, source: 'photos' },
-    guessed: 'the exact direction, and how deep the pillars are',
+    height: { metres: 13, from: 'photos', range: [12, 14] },
+    guessed: 'how deep the pillars are',
     build: crosses,
   },
   {
@@ -318,7 +319,7 @@ export const VILNIUS_HILLS: readonly Landmark[] = [
     distance: 330,
     made: '1974–1980',
     about: 'The tallest building in Lithuania, with a restaurant that slowly turns. On 13 January 1991, people who had come to protect it were killed here by the Soviet army.',
-    height: { metres: 326.5, source: 'vle' },
+    height: { metres: 326.4, from: 'published', source: 'vle', page: 'https://www.vle.lt/straipsnis/televizijos-ir-radijo-bokstas/' },
     measured: 'how wide the shaft is, and the heights of the shaft, the restaurant and the deck',
     guessed: 'the round hall at its foot',
     replaces: [{ latitude: 54.6871685, longitude: 25.2147074 }],

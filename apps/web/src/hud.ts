@@ -189,7 +189,7 @@ export class Hud {
     const [truth, note] = step ? [step.truth, step.note] : NOTES[low && this.world.earth.replaced ? 'google' : day ? (buildings ? street : 'day') : low ? (buildings ? nightStreet : 'night') : this.surroundings(pose)];
     setText(this.truth, TRUTHS[truth]);
     this.truth.dataset.truth = truth;
-    const more = this.models > 0 && !this.world.earth.replaced ? ' Named landmarks are simple models.' : this.world.nightBelow(pose) ? ' It is night here now. Move the clock on to see it by day.' : '';
+    const more = this.models > 0 && !this.world.earth.replaced ? ' Named landmarks are models made from photos.' : this.world.nightBelow(pose) ? ' It is night here now. Move the clock on to see it by day.' : '';
     setText(this.note, note + more);
     this.placeScale(pose);
     this.placeRing(pose);

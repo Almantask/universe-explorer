@@ -2,7 +2,7 @@ import { facing, type Landmark } from './landmark';
 import { plungeClockTower, plungePalace, plungeStables } from './plunge-palace';
 import { plungeBellTower, plungeChapel, plungeChurch } from './plunge-churches';
 import { CORNICE, circle, GLASS, profile, rectangle, shaded, skin, type Model, type Point, type Point3, type Skin } from './model';
-import { block, BRONZE, DARK_GRANITE, DARK_METAL, GRANITE, GRASS, PAVING, robed, steps } from './parts';
+import { block, BRONZE, DARK_GRANITE, DARK_METAL, floor, GRANITE, GRASS, PAVING, robed, steps } from './parts';
 
 /** Any fixed scatter from 0 to 1 will do. */
 const pick = (i: number, n: number): number => Math.abs(Math.sin(i * 12.9898 + n * 78.233) * 43758.5453) % 1;
@@ -42,9 +42,11 @@ function victory(m: Model, x: number, y: number, z: number, height: number, look
 }
 
 function freedom(m: Model): void {
+  // Its shadow says that it is 15 m tall. The 18 m that are published are those of the first monument.
+  m.size = 0.835;
   const white = skin(0xb9b6ad, 'concrete');
   const letters = skin(0x4a4744);
-  steps(m, 0, 0, 9.4, 9.4, 4, 0.2, 0.75, white);
+  steps(m, 0, 0, 7.6, 7.6, 4, 0.2, 0.5, white);
   const from = 0.8;
   // Every storey is narrower than the last, and ribs on its sides step up as well.
   const storeys = [[2, from, 6.2], [1.5, 6.2, 8.6], [1.2, 8.6, 11], [0.86, 11, 13.1], [0.57, 13.1, 14.9], [0.4, 14.9, 16.3], [0.25, 16.3, 17.2], [0.12, 17.2, 18]] as const;
@@ -77,15 +79,23 @@ function freedom(m: Model): void {
   m.lathe(0, -1.75, [[0.1, 5.75], [0.42, 6.2], [0.42, 6.35]], BRONZE, { sides: 12 });
   m.box(-0.36, -2.1, 0.36, -1.5, 6.35, 6.5, BRONZE);
   victory(m, 0, -1.8, 6.5, 3.5, BRONZE);
-  // Low stepped posts stand round it.
-  for (const s of [-1, 1]) for (const t of [-1, 1]) for (const [x, y, high] of [[6.6, 3.1, 1.75], [6.6, 6.6, 1.95], [3.1, 6.6, 1.75]] as const) {
-    block(m, s * x, t * y, 0.85, 0.85, 0, high - 0.45, white);
-    block(m, s * x, t * y, 0.6, 0.6, high - 0.45, high, white, false);
+  // Low stepped posts stand on the corners of a square platform, in a round of paving.
+  for (const s of [-1, 1]) for (const t of [-1, 1]) {
+    block(m, s * 4.6, t * 4.6, 0.85, 0.85, 0, 1.75, white);
+    block(m, s * 4.6, t * 4.6, 0.6, 0.6, 1.75, 2.2, white, false);
   }
-  m.walls(rectangle(-7.6, -7.6, 7.6, 7.6), 0, 0.05, PAVING, { stands: false });
+  m.walls(rectangle(-5.1, -5.1, 5.1, 5.1), 0, 0.12, shaded(white, 1.1), { stands: false });
+  floor(m, 0, 0, 7.4, 0.05, PAVING);
 }
 
 function ciurlionis(m: Model): void {
+  // The ring round it is 5.4 m from its middle in the aerial photo.
+  m.size = 0.74;
+  // As tall as its shadow says.
+  m.stretch(0.86, () => gate(m));
+}
+
+function gate(m: Model): void {
   const black = skin(0x26272a, 'rough');
   const polished = skin(0x3b3d42);
   const cobbles = skin(0x74716c, 'cobbles');
@@ -357,6 +367,8 @@ function florian(m: Model): void {
 }
 
 function deported(m: Model): void {
+  // As tall as its shadow says.
+  m.size = 0.78;
   const stone = skin(0x6d6458, 'rough');
   block(m, 0, 0, 2.1, 1.6, 0, 0.35, GRANITE);
   m.solid(circle(0, 0.05, 0.75, 10), 2.6);
@@ -415,7 +427,7 @@ export const PLUNGE: Landmark[] = [
     made: '1873–1879',
     maker: 'Karl Lorenz',
     about: 'The neo-Renaissance palace of Duke Mykolas Oginskis, now the Samogitian Art Museum. The composer Čiurlionis went to its orchestra school.',
-    height: { metres: 16.6, source: 'photos', mast: 3.9 },
+    height: { metres: 16.6, mast: 3.9, from: 'photos', range: [15.5, 17] },
     measured: 'the heights of its storeys and roofs, from photos',
     guessed: 'the sides of the end blocks, and the poses of the statues',
     replaces: [{ latitude: 55.918005, longitude: 21.844554 }],
@@ -434,7 +446,7 @@ export const PLUNGE: Landmark[] = [
     distance: 70,
     made: '1846',
     about: 'A brick clock tower modelled on the Palazzo Vecchio in Florence, with a glass house for exotic plants beside it. It is now the public library.',
-    height: { metres: 18, source: 'photos', mast: 3 },
+    height: { metres: 18, mast: 3, from: 'photos', range: [16.5, 19.5] },
     guessed: 'the glass roof, the cross wing at the far end and the time on the clock',
     replaces: [{ latitude: 55.916254, longitude: 21.846806 }, { latitude: 55.916127, longitude: 21.847332 }],
     build: plungeClockTower,
@@ -451,7 +463,7 @@ export const PLUNGE: Landmark[] = [
     distance: 100,
     made: '1879',
     about: 'The brick stables of the Oginski palace. Their gables are edged with many small steps.',
-    height: { metres: 15.7, source: 'photos', mast: 1.6 },
+    height: { metres: 15.7, mast: 1.6, from: 'photos', range: [14, 16] },
     guessed: 'the side to the yard',
     replaces: [{ latitude: 55.919523, longitude: 21.844155 }],
     build: plungeStables,
@@ -468,7 +480,7 @@ export const PLUNGE: Landmark[] = [
     distance: 110,
     made: '1933',
     about: 'A large neo-Romanesque church of red brick, with two towers and a rose window.',
-    height: { metres: 49, source: 'photos', mast: 5.5 },
+    height: { metres: 49, mast: 5.5, from: 'photos', range: [44, 54] },
     measured: 'the heights of its towers, gables and rose window, from photos',
     guessed: 'the back and the small windows',
     replaces: [{ latitude: 55.913756, longitude: 21.838583 }],
@@ -486,7 +498,7 @@ export const PLUNGE: Landmark[] = [
     distance: 50,
     made: '1850',
     about: 'The white bell tower beside the church, in three tiers. It is older than the church itself.',
-    height: { metres: 22.4, source: 'photos', mast: 1.4 },
+    height: { metres: 28.4, mast: 1.8, from: 'shadow', range: [27, 30] },
     measured: 'the heights of its three tiers, from a photo',
     replaces: [{ latitude: 55.913277, longitude: 21.839574 }],
     build: plungeBellTower,
@@ -503,7 +515,7 @@ export const PLUNGE: Landmark[] = [
     distance: 50,
     made: '1858',
     about: 'A white chapel with a red roof, in the old cemetery.',
-    height: { metres: 21, source: 'photos', mast: 2.9 },
+    height: { metres: 23.1, mast: 3.2, from: 'shadow', range: [21, 24] },
     guessed: 'the back',
     replaces: [{ latitude: 55.915509, longitude: 21.829357 }],
     build: plungeChapel,
@@ -514,15 +526,16 @@ export const PLUNGE: Landmark[] = [
     localName: 'Lietuvos nepriklausomybės paminklas',
     also: ['Laisvės paminklas', 'Independence Monument'],
     town,
-    site: { latitude: 55.9148074, longitude: 21.8444621 },
+    site: { latitude: 55.914798, longitude: 21.844466 },
     placedBy: 'openStreetMap',
-    axis: facing(180),
+    axis: facing(195),
+    turned: 'seen',
     front: -90,
     distance: 40,
     made: '1931, rebuilt in 1992',
     maker: 'Kleinauskas, rebuilt by Vilimas Ketvirtis',
     about: 'A pale stepped column with a winged figure of bronze on its front, for ten years of independence from 1918 to 1928. It was destroyed under the Soviet occupation and built again.',
-    height: { metres: 18, source: 'militaryHeritage' },
+    height: { metres: 15, from: 'shadow', range: [14, 16] },
     guessed: 'the sides and the back',
     build: freedom,
   },
@@ -532,13 +545,15 @@ export const PLUNGE: Landmark[] = [
     localName: 'Paminklas M. K. Čiurlioniui',
     also: ['Mikalojus Konstantinas Čiurlionis'],
     town,
-    site: { latitude: 55.917855, longitude: 21.846938 },
+    site: { latitude: 55.917854, longitude: 21.846943 },
     placedBy: 'visitTowns',
-    axis: facing(250),
+    axis: facing(234),
+    turned: 'seen',
     front: -90,
     distance: 17,
     maker: 'Dalia Matulaitė',
     about: 'A gate of black granite with a crown, for the painter and composer Čiurlionis, who learned music here.',
+    height: { metres: 3.5, from: 'shadow', range: [3, 4] },
     build: ciurlionis,
   },
   {
@@ -550,10 +565,11 @@ export const PLUNGE: Landmark[] = [
     site: { latitude: 55.91759, longitude: 21.8437 },
     placedBy: 'visitTowns',
     axis: 0,
+    turned: 'round',
     front: -90,
     distance: 55,
     about: 'An old oak in the palace park, named after the god of thunder.',
-    height: { metres: 26, source: 'wikipedia' },
+    height: { metres: 26, from: 'published', source: 'wikipedia', page: 'https://lt.wikipedia.org/wiki/Perk%C5%ABno_%C4%85%C5%BEuolas' },
     measured: 'how thick the trunk is and how wide the crown is, from Wikipedia',
     guessed: 'every branch and leaf',
     build: oak,
@@ -579,13 +595,15 @@ export const PLUNGE: Landmark[] = [
     name: 'St Florian',
     localName: 'Šv. Florijonas',
     town,
-    site: { latitude: 55.9131944, longitude: 21.8436313 },
+    site: { latitude: 55.913192, longitude: 21.843639 },
     placedBy: 'openStreetMap',
-    axis: facing(180),
+    axis: facing(194),
+    turned: 'seen',
     front: -90,
     distance: 17,
     made: '1894',
     about: 'The patron saint of firefighters, painted, on a white column.',
+    height: { metres: 9, from: 'shadow', range: [8.5, 9.5] },
     build: florian,
   },
   {
@@ -599,6 +617,7 @@ export const PLUNGE: Landmark[] = [
     front: -90,
     distance: 9,
     about: 'A praying figure in stone beside the church, for the people deported to Siberia.',
+    height: { metres: 2.2, from: 'shadow', range: [1.9, 2.6] },
     guessed: 'most of its shape, which can only be seen small in photos',
     build: deported,
   },

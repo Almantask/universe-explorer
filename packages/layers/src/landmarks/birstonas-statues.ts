@@ -140,7 +140,7 @@ export function basanavicius(m: Model): void {
 export function sruoga(m: Model): void {
   const dark = skin(0x4c4f4d, 'rough');
   const pillar = skin(0xa08a80, 'rough');
-  floor(m, 0, 0, 2, 0.08, PAVING);
+  floor(m, 0, 0, 2.75, 0.08, PAVING);
   m.solid(rectangle(-0.24, -0.2, 0.24, 0.2), 2.4);
   m.loft(rectangle(-0.22, -0.18, 0.22, 0.18), 0, rectangle(-0.25, -0.19, 0.25, 0.19), 1.5, pillar, { stands: false });
   const sign = rectangle(-0.32, -0.23, 0.32, 0.23);

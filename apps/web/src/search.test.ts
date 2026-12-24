@@ -87,7 +87,8 @@ describe('search', () => {
     expect(list('paris').slice(0, 2)).toEqual(['Paris (France)', 'Paris (TX, United States)']);
     expect(first('paris tx')).toMatchObject({ detail: 'TX, United States' });
     expect(first('Kaunas')).toMatchObject({ detail: 'Lithuania', target: { kind: 'spot', title: 'Kaunas' } });
-    expect(list('Vilnius')).toEqual(['Vilnius (City with real buildings)']);
+    // The city comes before what is named after it.
+    expect(list('Vilnius')[0]).toBe('Vilnius (City with real buildings)');
   });
 
   it('finds landmarks in English and in Lithuanian, with or without accents', () => {
@@ -96,6 +97,9 @@ describe('search', () => {
       for (const text of [name, name.toLowerCase(), localName, plain]) expect(first(text), text).toMatchObject({ name, target: { kind: 'spot', title: name, ...site, metres: distance } });
     }
     expect(first('apžvalgos bokštas')).toMatchObject({ name: 'Birštonas Observation Tower', detail: 'Landmark in Birštonas' });
+    expect(first('gedimino pilies bokstas')).toMatchObject({ detail: 'Landmark in Vilnius' });
+    expect(first('ausros vartai')).toMatchObject({ name: 'Gate of Dawn', detail: 'Landmark in Vilnius' });
+    expect(first('televizijos bokstas')).toMatchObject({ detail: 'Landmark in Vilnius' });
     expect(first('oginskio rumai')).toMatchObject({ name: 'Oginski Palace', detail: 'Landmark in Plungė' });
   });
 

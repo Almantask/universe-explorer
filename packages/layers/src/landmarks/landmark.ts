@@ -1,8 +1,16 @@
 import type { Site } from '@universe/engine';
 import type { Model } from './model';
 
-/** Who published a height. */
-export type HeightSource = 'vle' | 'openStreetMap' | 'wikipedia' | 'militaryHeritage' | 'photos';
+/**
+ * How tall something is, how much a mast, a cross or a flag adds to that, and how that is known.
+ * A height is measured if it was published, or if open photos and its shadow in the aerial photo
+ * agree within 5%. With only one of these it is an estimate, with the least and the most it can be.
+ */
+export type Height = { metres: number; mast?: number } & (
+  | { from: 'published'; source: 'vle' | 'openStreetMap' | 'wikipedia'; page: string }
+  | { from: 'photos and shadow' }
+  | { from: 'photos' | 'shadow'; range: readonly [least: number, most: number] }
+);
 
 /** A well-known building or monument, drawn as a model made from photos and, for buildings, its real outline. */
 export interface Landmark {
@@ -29,14 +37,13 @@ export interface Landmark {
   maker?: string;
   /** What it is, in a sentence or two. */
   about: string;
-  /**
-   * Its height, who says so, and how much a mast adds to that. `photos` is worked out from open photos, their
-   * lens and how far away they were taken. Without any of these, the height of the model is a guess.
-   */
-  height?: { metres: number; source: HeightSource; mast?: number };
+  /** Without this, the height of the model is a guess. */
+  height?: Height;
   /** What else is known from measurements, and what is only a guess, to say so on its card. */
   measured?: string;
   guessed?: string;
+  /** Which way something without a real outline faces: seen in the aerial photo, or no matter because it is round. Without this, it is a guess. */
+  turned?: 'seen' | 'round';
   /** Middles of the plain buildings that it takes the place of. Their outlines are real, and so is the way it faces. */
   replaces?: Site[];
   build: (model: Model) => void;

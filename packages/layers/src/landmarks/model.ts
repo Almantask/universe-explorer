@@ -86,6 +86,8 @@ export class Model {
   readonly detail: Detail;
   /** How brightly what is drawn next is lit by lamps at night, 0 to 1. */
   glow = 0;
+  /** Everything comes out this many times as large as told. Bricks and other surfaces keep their size. */
+  size = 1;
   /** Metres from the ground to the highest point so far. */
   height = 0;
   /** How far walls go below the ground, so that slopes leave no gap. */
@@ -201,13 +203,14 @@ export class Model {
 
   /** A triangle, anticlockwise from outside. With `roof`, it can be stood on. `normals` make it look rounded. */
   triangle(a: Point3, b: Point3, c: Point3, { colour, grain }: Skin, { roof = false, normals, pattern }: { roof?: boolean; normals?: [Point3, Point3, Point3]; pattern?: [Point, Point, Point] } = {}): void {
-    this.height = Math.max(this.height, this.origin.z + Math.max(a[2], b[2], c[2]) * this.origin.tall);
+    this.height = Math.max(this.height, (this.origin.z + Math.max(a[2], b[2], c[2]) * this.origin.tall) * this.size);
     if (this.detail === 'solid' && !roof) return;
     // Runs tens of thousands of times for a palace, so it avoids making small objects.
+    const { size: large } = this;
     const { x: ox, y: oy, z: oz, cos, sin, tall } = this.origin;
-    const [px, py, pz] = [ox + a[0] * cos - a[1] * sin, oy + a[0] * sin + a[1] * cos, oz + a[2] * tall];
-    const [qx, qy, qz] = [ox + b[0] * cos - b[1] * sin, oy + b[0] * sin + b[1] * cos, oz + b[2] * tall];
-    const [rx, ry, rz] = [ox + c[0] * cos - c[1] * sin, oy + c[0] * sin + c[1] * cos, oz + c[2] * tall];
+    const [px, py, pz] = [(ox + a[0] * cos - a[1] * sin) * large, (oy + a[0] * sin + a[1] * cos) * large, (oz + a[2] * tall) * large];
+    const [qx, qy, qz] = [(ox + b[0] * cos - b[1] * sin) * large, (oy + b[0] * sin + b[1] * cos) * large, (oz + b[2] * tall) * large];
+    const [rx, ry, rz] = [(ox + c[0] * cos - c[1] * sin) * large, (oy + c[0] * sin + c[1] * cos) * large, (oz + c[2] * tall) * large];
     let nx = (qy - py) * (rz - pz) - (qz - pz) * (ry - py);
     let ny = (qz - pz) * (rx - px) - (qx - px) * (rz - pz);
     let nz = (qx - px) * (ry - py) - (qy - py) * (rx - px);
@@ -227,7 +230,7 @@ export class Model {
     this.position.push(px, py, pz, qx, qy, qz, rx, ry, rz);
     this.colour.push(r, g, blue, r, g, blue, r, g, blue);
     const { glow } = this;
-    if (pattern) for (const [along, up] of pattern) this.pattern.push(along, up, grain, glow);
+    if (pattern) for (const [along, up] of pattern) this.pattern.push(along * large, up * large, grain, glow);
     else this.pattern.push(px * ax + py * ay, px * ux + py * uy + pz * uz, grain, glow, qx * ax + qy * ay, qx * ux + qy * uy + qz * uz, grain, glow, rx * ax + ry * ay, rx * ux + ry * uy + rz * uz, grain, glow);
     if (normals) for (const n of normals) this.normal.push(n[0] * cos - n[1] * sin, n[0] * sin + n[1] * cos, n[2]);
     else this.normal.push(nx, ny, nz, nx, ny, nz, nx, ny, nz);
@@ -245,7 +248,10 @@ export class Model {
 
   /** Something to bump into that is not drawn. */
   solid(ring: Point[], top: number): void {
-    const place = (point: Point, z: number) => this.place([point[0], point[1], z]);
+    const place = (point: Point, z: number): Point3 => {
+      const [px, py, pz] = this.place([point[0], point[1], z]);
+      return [px * this.size, py * this.size, pz * this.size];
+    };
     this.solids.push({ ring: ring.map((point) => place(point, 0).slice(0, 2) as unknown as Point), roof: cut(ring).map(([a, b, c]) => [place(a, top), place(b, top), place(c, top)]) });
   }
 

@@ -91,10 +91,10 @@ test('a monument is found in Lithuanian, has its name over it, and says that it 
   await expect(page.locator('#focus-name')).toHaveText('Freedom Monument');
   await settled(page);
   await expect(page.locator('.label.landmark', { hasText: 'Freedom Monument' })).toBeVisible();
-  await expect(page.locator('#note')).toContainText('Named landmarks are simple models.');
+  await expect(page.locator('#note')).toContainText('Named landmarks are models made from photos.');
   await page.locator('#focus-name').click();
   await expect(page.locator('#card-title')).toHaveText('Freedom Monument');
-  await expect(page.locator('#card-truth')).toHaveText('Simple model');
-  await expect(page.locator('#card-facts')).toContainText('18 m');
+  await expect(page.locator('#card-truth')).toHaveText('Model');
+  await expect(page.locator('#card-facts')).toContainText('14 to 16 m');
   expect(errors).toEqual([]);
 });

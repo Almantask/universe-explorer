@@ -324,7 +324,7 @@ export const VILNIUS_PALACE: readonly Landmark[] = [
     distance: 85,
     made: 'Built again from 2002 to 2018, after the palace of the 15th to 17th century',
     about: 'The home of the rulers of Lithuania, torn down around 1800 and built again on its old walls. It is now a museum.',
-    height: { metres: 34, source: 'openStreetMap' },
+    height: { metres: 34, from: 'published', source: 'openStreetMap', page: 'https://www.openstreetmap.org/way/531988263' },
     measured: 'the heights of its wings, towers, chimneys and obelisks, from OpenStreetMap',
     guessed: 'the south front and where some windows are',
     replaces: [{ latitude: 54.6862033, longitude: 25.2890479 }, { latitude: 54.6860628, longitude: 25.2890479 }],

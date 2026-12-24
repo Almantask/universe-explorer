@@ -371,7 +371,7 @@ export const VILNIUS_PETER_PAUL: readonly Landmark[] = [
     distance: 48,
     made: '1668 to 1676, the stucco inside until 1704',
     about: 'A Baroque church known for the two thousand white stucco figures inside it.',
-    height: { metres: 40, source: 'wikipedia', mast: 0 },
+    height: { metres: 40, from: 'published', source: 'wikipedia', page: 'https://lt.wikipedia.org/wiki/Vilniaus_%C5%A1v._apa%C5%A1tal%C5%B3_Petro_ir_Povilo_ba%C5%BEny%C4%8Dia' },
     measured: 'the heights of its front and towers, from photos',
     guessed: 'the back and the sides',
     replaces: [{ latitude: 54.6941135, longitude: 25.3061899 }],

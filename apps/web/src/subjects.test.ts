@@ -8,6 +8,7 @@ import { loadAround, testEarth, testGalaxies, testStars } from '../../../package
 import { describe as describeSubject, findOut, type Details } from './details';
 import { linkTo, NotHere, openLink, readLink, writeLink } from './link';
 import { exoplanetByName, travel } from './travel';
+import { PHOTOS } from './landmarkPhotos';
 import { readExoplanets } from './sources';
 import { Garden } from './garden';
 import { PlaceholderWorld } from './placeholder/world';
@@ -389,20 +390,55 @@ describe('details', () => {
     expect(sourcesOf(ground)).toEqual(['EOxCloudless 2016', 'AHN height model']);
   });
 
-  it('say that a landmark is a model, and whether its height was measured', async () => {
+  describe('of landmarks', () => {
     const about = async (id: string) => {
       const { site, name } = LANDMARKS.find((one) => one.id === id)!;
       await loadAround(earth, site, 1);
       return ask(app.world.placeOf(app.world.focusOn(earth.spotAt(site), name)));
     };
-    const tower = await about('birstonas-tower');
-    expect(tower).toMatchObject({ title: 'Birštonas Observation Tower', truth: 'model', about: expect.stringContaining('outline on the ground is real') });
-    expect(factsOf(tower)).toMatchObject({ 'In Lithuanian': 'Birštono apžvalgos bokštas', Height: '51 m, or 55 m with its mast' });
-    expect(sourcesOf(tower)).toEqual(['Overture Maps', 'Visuotinė lietuvių enciklopedija', 'Terrain Tiles']);
-    const monument = await about('plunge-florian');
-    expect(monument).toMatchObject({ truth: 'model', about: expect.stringContaining('which way it faces is a guess') });
-    expect(factsOf(monument).Height).toMatch(/^about \d+(\.\d)? m, a guess$/);
-    expect(sourcesOf(monument)).toEqual(['OpenStreetMap', 'Terrain Tiles']);
+
+    it('say that they are models, and how each height is known', async () => {
+      const tower = await about('birstonas-tower');
+      expect(tower).toMatchObject({ title: 'Birštonas Observation Tower', truth: 'model', about: expect.stringContaining('outline on the ground is real') });
+      expect(factsOf(tower)).toMatchObject({ 'In Lithuanian': 'Birštono apžvalgos bokštas', Height: '51 m, or 55 m to the very top' });
+      expect(sourcesOf(tower)).toEqual(['Overture Maps', 'Visuotinė lietuvių enciklopedija', 'ambientCG', 'Terrain Tiles']);
+      const cathedral = await about('vilnius-cathedral');
+      expect(factsOf(cathedral)).toMatchObject({ Height: '27.4 m, or 38.5 m to the very top, measured in photos and by its shadow', Guessed: expect.stringContaining('statues') });
+      const church = await about('vilnius-st-anne');
+      expect(factsOf(church).Height).toBe('about 39 m, an estimate from photos: 35 to 42 m');
+      expect(church.sources.find(([what]) => what.startsWith('Photos'))).toContainEqual({ name: 'John Samuel (CC BY-SA 4.0)', url: 'https://commons.wikimedia.org/wiki/File:Brick_facade_of_Church_In_Vilnius.jpg' });
+      const monument = await about('plunge-florian');
+      expect(monument.about).toContain('Its place and the way it faces are real.');
+      expect(factsOf(monument).Height).toBe('about 9 m, an estimate from its shadow: 8.5 to 9.5 m');
+      const column = await about('birstonas-chapel-column');
+      expect(column.about).toContain('which way it faces is a guess');
+      expect(factsOf(column)).toMatchObject({ Height: expect.stringMatching(/^about \d+(\.\d)? m, a guess$/), Guessed: 'which way it faces' });
+    });
+
+    it('can be shown for every one of them, with a page for each source', async () => {
+      for (const { id, name, height } of LANDMARKS) {
+        const card = await about(id);
+        expect(card.title).toBe(name);
+        expect(JSON.stringify(card), name).not.toMatch(/undefined|NaN|null,|Infinity/);
+        expect(card.about, name).toMatch(/^[A-Z].*\.$/);
+        for (const [what, ...from] of card.sources) {
+          expect(from.length, `${what} of ${name}`).toBeGreaterThan(0);
+          for (const page of from) expect(page, `${what} of ${name}`).toMatchObject({ name: expect.stringMatching(/\S/), url: expect.stringMatching(/^https:\/\/\S+$/) });
+        }
+        if (height?.from.startsWith('photos')) expect(PHOTOS[id]?.length, name).toBeGreaterThan(0);
+      }
+    }, 30_000);
+
+    it('credit every photo with its author and licence', () => {
+      for (const [id, photos] of Object.entries(PHOTOS)) {
+        expect(LANDMARKS.some((landmark) => landmark.id === id), id).toBe(true);
+        for (const [file, author, licence] of photos) {
+          expect(file).toMatch(/\.(jpe?g|png)$/i);
+          expect(author, file).toMatch(/\S/);
+          expect(licence, file).toMatch(/^(CC0|Public domain|GFDL|CC BY(-SA)? \d\.\d( [A-Z]{2})?)$/);
+        }
+      }
+    });
   });
 
   it('say what lies behind everything else', () => {

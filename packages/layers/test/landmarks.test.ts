@@ -58,9 +58,24 @@ describe('landmarks', () => {
     for (const key of ['id', 'name', 'localName'] as const) expect(new Set(LANDMARKS.map((landmark) => landmark[key])).size, key).toBe(LANDMARKS.length);
   });
 
-  it.each(LANDMARKS.filter(({ height }) => height).map((landmark) => [landmark.name, landmark] as const))('%s is as tall as published, within 5%%', (_, landmark) => {
+  it.each(LANDMARKS.filter(({ height }) => height).map((landmark) => [landmark.name, landmark] as const))('%s is as tall as its height says, within 5%%', (_, landmark) => {
     const { metres, mast = 0 } = landmark.height!;
     expect(Math.abs(shapeOf(landmark).height / (metres + mast) - 1)).toBeLessThan(0.05);
+  });
+
+  it('give an estimate only with a range around it, and name the page of what was published', () => {
+    for (const { name, height } of LANDMARKS) {
+      if (height?.from === 'published') expect(height.page, name).toMatch(/^https:\/\//);
+      if (height?.from !== 'photos' && height?.from !== 'shadow') continue;
+      const [least, most] = height.range;
+      expect(height.metres, name).toBeGreaterThanOrEqual(least);
+      expect(height.metres, name).toBeLessThanOrEqual(most);
+      expect(most, name).toBeLessThan(least * 1.5);
+    }
+  });
+
+  it('fit into the numbers that their walls are counted with', () => {
+    for (const { block, landmark } of earth.buildings.placed) expect(block.corners.length / 2, landmark.name).toBeLessThanOrEqual(65_535);
   });
 
   it('each take the place of a real building for every spot they name', async () => {

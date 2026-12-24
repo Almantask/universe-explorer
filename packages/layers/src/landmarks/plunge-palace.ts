@@ -510,15 +510,6 @@ export function plungeStables(m: Model): void {
     m.box(x - 1, -7.6, x + 1, -6.9, ridge - 0.6, 11.9, brick);
     m.fine(() => m.moulding(rectangle(x - 1, -7.6, x + 1, -6.9), [[0, 11.7], [0.08, 11.76], [0.08, 11.9], [0, 11.95]], dark));
   }
-  const rear = m.walls(rectangle(-10.4, 2.6, 9.5, 23), 0, eaves, brick, { cap: null });
-  rear.forEach((side, i) => {
-    if (!i) return;
-    side.trim(0, side.width, profile(PLINTH, 0.12, -2, 0.55), plinth, true);
-    frieze(side, eaves);
-    if (i === 2) side.door(side.width / 2, 0, 3, 3.7, skin(0x4b3c33, 'boards'), { top: 'low' });
-    side.row(4, (u, k) => (i !== 2 || k === 0 || k === 3) && pair(side, u, 2.1, 1.9));
-  });
-  m.gable(-10.4, -7, 9.5, 23, eaves, ridge, slate, { along: 'y', ends: brick, over: 0.35 });
   for (const [x0, x1] of [[-44.5, -39.7], [38.3, 42.2]] as const) {
     const room = rectangle(x0, -12, x1, -2.5);
     m.walls(room, 0, 4.4, brick, { cap: null }).forEach((side, i) => i !== (x0 < 0 ? 1 : 3) && pair(side, side.width / 2, 1.5, 1.7));
@@ -526,10 +517,10 @@ export function plungeStables(m: Model): void {
     m.hip(x0, -12, x1, -2.5, 4.4, 5.9, slate);
   }
   /** A gable wall that stands up over the roof, with small turrets at its corners and on its slopes. */
-  const gabled = (x: number, half: number, y0: number, y1: number, foot: number, peak: number, turrets: number[], steps: number) => {
+  const gabled = (x: number, half: number, y0: number, y1: number, foot: number, peak: number, turrets: number[], steps: number, ends: readonly (0 | 2)[] = [0, 2]) => {
     const ring = rectangle(x - half, y0, x + half, y1);
     m.solid(ring, foot);
-    const sides = [0, 2].map((i) => {
+    const sides = ends.map((i) => {
       const [a, b] = i ? [ring[2]!, ring[3]!] : [ring[0]!, ring[1]!];
       const side = m.wall(a, b, [[0, -2], [2 * half, -2], [2 * half, foot], [half, peak], [0, foot]], brick);
       side.trim(0, 2 * half, profile(PLINTH, 0.12, -2, 0.55), plinth);
@@ -552,13 +543,21 @@ export function plungeStables(m: Model): void {
       }
       return side;
     });
-    for (const i of [1, 3]) m.wall(ring[i]!, ring[(i + 1) % 4]!, [[0, -2], [y1 - y0, -2], [y1 - y0, foot], [0, foot]], brick).trim(0, y1 - y0, profile(PLINTH, 0.12, -2, 0.55), plinth);
+    const flanks = [1, 3].map((i) => m.wall(ring[i]!, ring[(i + 1) % 4]!, [[0, -2], [y1 - y0, -2], [y1 - y0, foot], [0, foot]], brick));
+    for (const side of flanks) side.trim(0, y1 - y0, profile(PLINTH, 0.12, -2, 0.55), plinth);
     m.gable(x - half, y0 + 0.4, x + half, y1 - 0.4, foot - 0.4, peak - 0.35, slate, { along: 'y', ends: null, over: 0 });
-    return sides;
+    return { sides, flanks };
   };
-  const middle = gabled(-0.8, 11.1, -19.8, 4, 10, 15.5, [-10.6, -4.3, 0, 4.3, 10.6], 26);
-  for (const [i, side] of middle.entries()) {
-    const u = 11.1;
+  // The middle block is as high at the back as at the front.
+  const front = gabled(-0.8, 11.1, -19.8, 4, 10, 15.5, [-10.6, -4.3, 0, 4.3, 10.6], 26, [0]);
+  const rear = gabled(-0.45, 9.95, 3.4, 23, 9.2, 13.9, [-9.45, -4.3, 0, 4.3, 9.45], 23, [2]);
+  for (const side of rear.flanks) {
+    frieze(side, 10);
+    side.row(4, (u) => pair(side, u, 2.1, 1.9));
+    side.row(4, (u) => side.window(u, 5.9, 0.9, 1.3, { panes: [2, 3], bars: white }));
+  }
+  for (const [i, side] of [front.sides[0]!, rear.sides[0]!].entries()) {
+    const u = i ? 9.95 : 11.1;
     for (const s of [-1, 1]) {
       pair(side, u + s * 6.6, 2.7, 2.2, 0.85, 1.45);
       side.recess(circle(u + s * 6.6, 7.9, 0.55, 20), 0.25, skin(0x22282c, 'glass'));
@@ -582,7 +581,7 @@ export function plungeStables(m: Model): void {
   cornice(m, rectangle(-4.2, -21.6, 2.5, -19.7), 5.7, 6.1, 0.22, stone);
   balustrade(m, [[-3.95, -19.9], [-3.95, -21.4], [2.25, -21.4], [2.25, -19.9]], 6.1, 0.85, stone, { spacing: 0.32 });
   for (const [x, half] of [[-34.2, 5.3], [33.15, 5.25]] as const) {
-    for (const side of gabled(x, half, -18.4 + (x > 0 ? 1.1 : 0), 4.95, 8.8, 12, [-half + 0.5, 0, half - 0.5], 12)) {
+    for (const side of gabled(x, half, -18.4 + (x > 0 ? 1.1 : 0), 4.95, 8.8, 12, [-half + 0.5, 0, half - 0.5], 12).sides) {
       for (const s of [-1, 1]) {
         pair(side, half + s * 2.6, 2.1, 2.1);
         side.window(half + s * 2.6, 5.7, 0.75, 1.2, { panes: [2, 3], bars: white });

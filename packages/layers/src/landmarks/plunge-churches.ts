@@ -224,6 +224,11 @@ export function plungeChurch(m: Model): void {
 
 /** The bell tower of the church, in three storeys. Its door looks along +y. */
 export function plungeBellTower(m: Model): void {
+  // Measured in a photo without a scale, and then made as tall as its shadow says. Its foot was measured on the map.
+  m.stretch(1.27, () => threeTiers(m));
+}
+
+function threeTiers(m: Model): void {
   const plaster = skin(0xe6e3da, 'plaster');
   const trim = skin(0xefede6, 'plaster');
   const roof = skin(0x6b6a68, 'seams');
@@ -302,6 +307,11 @@ export function plungeBellTower(m: Model): void {
 
 /** The chapel in the old cemetery. Its front looks along +x. */
 export function plungeChapel(m: Model): void {
+  // As tall as its shadow says.
+  m.stretch(1.1, () => chapel(m));
+}
+
+function chapel(m: Model): void {
   const plaster = skin(0xe2ded3, 'plaster');
   const trim = skin(0xefece4, 'plaster');
   const roof = skin(0xa64c35, 'seams');
