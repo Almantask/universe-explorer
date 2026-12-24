@@ -1,4 +1,4 @@
-import { DataTexture, DoubleSide, Matrix4, MeshLambertMaterial, RedIntegerFormat, UnsignedShortType, type DataArrayTexture, type IUniform } from 'three';
+import { DataTexture, DepthFormat, DoubleSide, GreaterEqualCompare, LinearFilter, Matrix4, MeshLambertMaterial, UnsignedShortType, type DataArrayTexture, type IUniform, type PixelFormat } from 'three';
 import { GRAIN } from './model';
 import type { ShadeMap } from './shade';
 import { AVERAGE, noSurfaces } from './surfaces';
@@ -29,11 +29,14 @@ const photoCode = Object.entries(PHOTOS)
   })
   .join('\n          else ');
 
-const noShade = (): DataTexture => {
-  const texture = new DataTexture(new Uint16Array(1), 1, 1, RedIntegerFormat, UnsignedShortType);
+/** As a depth texture, so that the graphics card itself compares the four nearest heights and blends the answers. */
+function shadeTexture(heights: Uint16Array, width: number, height: number): DataTexture {
+  const texture = new DataTexture(heights, width, height, DepthFormat as PixelFormat, UnsignedShortType);
+  texture.internalFormat = 'DEPTH_COMPONENT16';
+  texture.minFilter = texture.magFilter = LinearFilter;
   texture.needsUpdate = true;
-  return texture;
-};
+  return Object.assign(texture, { compareFunction: GreaterEqualCompare });
+}
 
 /** Shared by all landmarks: the photos of their surfaces, and whether it is night. */
 export interface LandmarkLook {
@@ -42,7 +45,7 @@ export interface LandmarkLook {
   /** Stand-ins for landmarks whose shade is not worked out. */
   none: DataTexture;
 }
-export const createLandmarkLook = (): LandmarkLook => ({ photos: { value: noSurfaces() }, night: { value: 0 }, none: noShade() });
+export const createLandmarkLook = (): LandmarkLook => ({ photos: { value: noSurfaces() }, night: { value: 0 }, none: shadeTexture(new Uint16Array(1), 1, 1) });
 
 /** Where the sun and the sky reach a landmark. */
 export interface Shade {
@@ -58,8 +61,7 @@ export function createLandmarkMaterial(look: LandmarkLook, shade: Shade | null =
     const map = shade?.[name];
     let texture = look.none;
     if (map) {
-      texture = new DataTexture(map.heights, map.width, map.height, RedIntegerFormat, UnsignedShortType);
-      texture.needsUpdate = true;
+      texture = shadeTexture(map.heights, map.width, map.height);
       material.addEventListener('dispose', () => texture.dispose());
     }
     uniforms[`${name}Map`] = { value: texture };
@@ -88,8 +90,8 @@ varying vec3 vPlace;
 varying vec3 vFacing;
 varying vec3 vToEye;
 uniform highp sampler2DArray photos;
-uniform highp usampler2D sunMap;
-uniform highp usampler2D skyMap;
+uniform highp sampler2DShadow sunMap;
+uniform highp sampler2DShadow skyMap;
 uniform mat4 sunMatrix;
 uniform mat4 skyMatrix;
 uniform float sunSpacing;
@@ -110,15 +112,9 @@ float joint(float at, float width) {
   float away = abs(fract(at + 0.5) - 0.5);
   return mix(1.0 - smoothstep(width - soft, width + soft, away), 2.0 * width, smoothstep(0.3, 0.8, soft));
 }
-// How much of the light gets to a spot on the grid, from 0 to 1.
-float reaches(highp usampler2D map, vec3 at) {
-  vec2 p = at.xy - 0.5;
-  ivec2 cell = ivec2(floor(p));
-  if (any(lessThan(cell, ivec2(0))) || any(greaterThanEqual(cell, textureSize(map, 0) - 1))) return 1.0;
-  vec2 f = fract(p);
-  vec4 heights = vec4(texelFetch(map, cell, 0).r, texelFetch(map, cell + ivec2(1, 0), 0).r, texelFetch(map, cell + ivec2(0, 1), 0).r, texelFetch(map, cell + ivec2(1, 1), 0).r);
-  vec4 lit = step(heights, vec4(at.z));
-  return mix(mix(lit.x, lit.y, f.x), mix(lit.z, lit.w, f.x), f.y);
+// How much of the light gets to a spot on the grid, from 0 to 1. There is nothing around the edge, so what is outside is lit.
+float reaches(highp sampler2DShadow map, vec3 at) {
+  return textureLod(map, vec3(at.xy / vec2(textureSize(map, 0)), at.z / 65535.0), 0.0);
 }
 // The sky as a window or gilding mirrors it: bright at the horizon, with the dark line of trees and houses under it.
 vec3 mirrored(vec3 way) {
