@@ -388,13 +388,21 @@ export class Earth {
 
   /** Whether nothing stands between a point and the top of a landmark. */
   sees(position: Vector3, { landmark, top, metres }: { landmark: Landmark; top: Vector3; metres: number }): boolean {
-    const [from, to] = [this.place(position).point, this.place(top).point];
-    const steps = Math.min(80, Math.ceil(metres / 2));
+    return this.isClear(position, top, Math.min(80, Math.ceil(metres / 2)), (at) => this.buildings.index.hides(at, landmark));
+  }
+
+  /** Whether nothing stands between a point and something small near the ground. Much quicker than `raycast`, which creeps along the ground. */
+  seesThing(position: Vector3, top: Vector3): boolean {
+    return this.isClear(position, top, Math.min(160, Math.ceil(position.distanceTo(top) * 2)), (at) => this.buildings.index.contains(at));
+  }
+
+  private isClear(position: Vector3, target: Vector3, steps: number, blocked: (at: MapPoint) => boolean): boolean {
+    const [from, to] = [this.place(position).point, this.place(target).point];
     for (let i = 1; i < steps; i++) {
       const t = i / steps;
       // Over a few kilometres, a straight line on the map is as good as a real one.
       const at = { u: from.u + (to.u - from.u) * t, v: from.v + (to.v - from.v) * t, height: from.height + (to.height - from.height) * t };
-      if (this.buildings.index.hides(at, landmark)) return false;
+      if (blocked(at)) return false;
       // The ground has no sharp edges, so it needs fewer looks.
       if (i % 4 === 0 && at.height < (this.elevation.atMap(at.u, at.v) ?? 0)) return false;
     }

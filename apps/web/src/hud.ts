@@ -347,7 +347,6 @@ export class Hud {
     const { world, renderer } = this;
     const { garden } = world;
     if (!garden || !world.inGarden(pose) || garden.around(pose.frame)) return;
-    const here = garden.locate(pose);
     const top = ({ at, spot, height }: Thing) => at.clone().add(new Vector3(spot.x, spot.y, height));
     const boxes: { x: number; y: number; width: number }[] = [];
     // The lowest first, so that names which have to make room keep their order.
@@ -355,7 +354,7 @@ export class Hud {
       .map((thing) => ({ thing, at: projectToScreen(world.tree, pose, renderer.view, garden.frame, top(thing)) }))
       .sort((a, b) => (b.at?.y ?? 0) - (a.at?.y ?? 0));
     for (const { thing, at } of named) {
-      if (!at || at.distanceMetres < THING_NAME_FROM || !world.canSee(pose, garden.frame, here, top(thing))) continue;
+      if (!at || at.distanceMetres < THING_NAME_FROM || !world.canSee(pose, garden.frame, top(thing))) continue;
       seen.add(thing.label);
       // Names that would run into each other go on top of each other.
       const width = thing.label.length * 7 + 34;

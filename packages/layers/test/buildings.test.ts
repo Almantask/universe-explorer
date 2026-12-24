@@ -120,6 +120,10 @@ describe('Amsterdam', () => {
     expect(street).toBeCloseTo(earth.below(eye).altitude, 0);
     expect(earth.spotHit(eye, down, street)).toMatchObject({ onWall: false, kind: 'ground' });
 
+    // From across the street to a spot just off the wall, and to one behind the house.
+    expect(earth.seesThing(eye, spot.position.clone().addScaledVector(outward, 1))).toBe(true);
+    expect(earth.seesThing(eye, spot.position.clone().addScaledVector(outward, -25))).toBe(false);
+
     const { latitude, longitude } = REMBRANDT;
     const high = surfacePoint({ latitude, longitude }, 5e6);
     const fall = earth.raycast(high, down)!;

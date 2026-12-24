@@ -904,12 +904,9 @@ export class PlaceholderWorld implements World {
     return garden !== null && garden.placed && pose.frame.isWithin(this.earthFrame) && garden.locate(pose).length() < SEEN_FROM;
   }
 
-  /** Whether no building stands between the camera and a point near it. Both in metres, in a frame on Earth. */
-  canSee(pose: CameraPose, frame: Frame, from: Vector3, to: Vector3): boolean {
-    const away = to.distanceTo(from);
-    const direction = to.clone().sub(from).normalize().applyQuaternion(this.tree.rotation(frame, this.earthFrame));
-    const reach = this.earth.raycast(this.onEarth(pose), direction);
-    return reach === null || reach > away - 0.5;
+  /** Whether no building stands between the camera and a point near it, in a frame on Earth. */
+  canSee(pose: CameraPose, frame: Frame, point: Vector3): boolean {
+    return this.earth.seesThing(this.onEarth(pose), this.tree.transformPoint(frame, this.earthFrame, point));
   }
 
   private get orbitsThing(): boolean {
