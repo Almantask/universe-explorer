@@ -398,14 +398,26 @@ The most famous buildings and monuments get their true shape, in place of a flat
 | | Monuments to Čiurlionis, the deported and St Florian, and the Lourdes grotto | Models, heights guessed |
 | | Kaušėnai Holocaust memorial, outside the town | Model, height guessed |
 
-For each one, first look for an open 3D model or scan whose licence allows it ◻. Failing that, build a simple model from published measurements and photos, and label it as a model.
+For each one, first look for an open 3D model or scan whose licence allows it. None was found that can be used, so each is a model built from published measurements and photos, and labelled as a model.
 
-**Birštonas and Plungė are built, as 33 simple models. Vilnius is still to do**, so the boxes below stay open. Two things are guesses, and the info cards say so: most heights, because no published ones were found, and which way the free-standing monuments face.
+**Where heights come from.** The most exact source would be Lithuania's national laser scans. They are free, but have to be ordered with an account, so they are not used. Everything below is public already:
+
+1. **Published figures**, each with its source.
+2. **Open photos** on Wikimedia Commons, given a scale by the real outline of the building.
+3. **Shadows** in the national aerial photos (ORT10LT, CC BY 4.0), as a second check that does not depend on the first. The day of each photo is published: 2025-06-15 in Vilnius, 2024-04-09 in Birštonas and 2023-05-09 in Plungė. The day and the direction of a shadow give how high the sun stood, and that turns the length of a shadow into a height. Landmarks with a published height show how exact this is. The slope of the ground has to be allowed for, and shadows that end in trees cannot be used.
+
+A height counts as **measured** only if it is published, or if a photo and a shadow agree within 5%. Any other is an **estimate**, shown with its range, or a **guess**. The card of each landmark says which.
+
+The same aerial photos show which way most of the free-standing monuments face.
+
+**Birštonas and Plungė are built as 33 models, and Vilnius as 13.** The boxes below stay open until each has been checked in the app.
 - [ ] Every landmark on the list is recognisable from the street and from the air
-- [ ] Heights are within 5% of published ones, and each names its source
+- [ ] Every model is within 5% of its height, published or measured, and the card names the source. Where there is only an estimate, the card gives its range, and where there is not even that, it says that the height is a guess
 - [ ] Each has a short name label, and search finds it in Lithuanian and in English
 - [ ] It replaces the block, with nothing sticking through, and you still cannot walk through its walls
 - [ ] Every licence is in DATA_LICENSES.md, and the frame rate stays on target
+
+Known limit: the laser scans would give heights to about 10 cm. If somebody orders them one day, they can replace the estimates and guesses without changing the models.
 
 ## 7. Targets and tests
 
