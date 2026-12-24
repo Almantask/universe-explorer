@@ -10,11 +10,13 @@ import PICTURES from './pictures.json';
  * Things to zoom into, that stand near the place the view starts from. The things are made up. What
  * they are made of was measured, as far as anybody has.
  */
-export type ThingName = 'salt' | 'sand' | 'iron' | 'rock' | 'glass' | 'concrete' | 'leaf' | 'grass' | 'petal' | 'hair';
+export type ThingName =
+  | 'salt' | 'sand' | 'iron' | 'rock' | 'glass' | 'concrete' | 'leaf' | 'grass' | 'petal' | 'hair'
+  | 'blood' | 'white' | 'barrel' | 'fence' | 'heap' | 'panel';
 
 /** What stands on one spot of the ground. Some carry more than one thing. */
-export type StandName = 'table' | 'sandpit' | 'gate' | 'path' | 'frame' | 'tree' | 'bed';
-export const STANDS: readonly StandName[] = ['table', 'sandpit', 'gate', 'path', 'frame', 'tree', 'bed'];
+export type StandName = 'table' | 'sandpit' | 'gate' | 'path' | 'frame' | 'tree' | 'bed' | 'tub' | 'posts' | 'bin' | 'rack';
+export const STANDS: readonly StandName[] = ['table', 'sandpit', 'gate', 'path', 'frame', 'tree', 'bed', 'tub', 'posts', 'bin', 'rack'];
 
 /** What there is to see from one distance to the next, on the way in. */
 export interface Step {
@@ -41,8 +43,12 @@ export interface ThingFacts {
   crystal: Crystal;
   /** The middle of the opening, from the spot on the ground where the thing stands, in metres. */
   spot: Vector3;
-  /** Which way out of the surface is, in the axes of the garden. */
-  outward: 'up' | 'front';
+  /** Which way out of the surface is, in the axes of the garden. What is slanted lies between the two. */
+  outward: 'up' | 'front' | 'slanted';
+  /** It is only millimetres away from this other thing, which has the same surroundings. That one has to come first. */
+  beside?: ThingName;
+  /** How near one has to be to be at this opening and not at the one beside it, as a share of the usual distance. */
+  close?: number;
   /** How far below the surface the middle of the opening is, in micrometres. */
   depth: number;
   skin?: Skin;
@@ -103,7 +109,10 @@ const LOOKS: Record<string, AtomLook> = {
   Mn: { element: 'Mn', radius: 0.139, color: 0xa56fd0 },
 };
 /** Carbon is in every part of a living thing, so there its colour says which part that is. */
-const CARBON: Record<string, number> = { chlorophyll: 0x4fa348, carotene: 0xe39b3a, fat: 0xb5ac92, 'carrier of electrons': 0xc67f5c, protein: 0x8b919b, pigment: 0xb14fc0, keratin: 0x9a7f68 };
+const CARBON: Record<string, number> = {
+  chlorophyll: 0x4fa348, carotene: 0xe39b3a, fat: 0xb5ac92, 'carrier of electrons': 0xc67f5c, protein: 0x8b919b, pigment: 0xb14fc0, keratin: 0x9a7f68,
+  haem: 0xb0503c, DNA: 0x6f63b8, 'DNA between': 0xa58fd8, cellulose: 0xa88b5e, 'RNA of the ribosome': 0xa08a55, 'RNA with the plan': 0x3f9f9a, 'new protein': 0xd4617c, 'protein of the ribosome': 0x6b8cab,
+};
 
 const crystal = (name: keyof typeof CRYSTALS, elements: string[], square = false) => new Crystal(CRYSTALS[name] as CrystalData, elements.map((element) => LOOKS[element]!), square);
 /** Something with so many atoms that they come in a file of their own. */
@@ -147,8 +156,8 @@ export const THINGS: readonly ThingFacts[] = [
     depth: 50,
     pictures: [],
     box: { half: new Vector3(0.6, 0.4, 0.42), middle: new Vector3(0, 0, 0.42) },
-    // The right side of the table. The left one belongs to the hair.
-    grab: { half: new Vector3(0.325, 0.4, 0.42), middle: new Vector3(0.275, 0, 0.42) },
+    // The right side of the table in front. The left one belongs to the hair, and what is behind to the blood.
+    grab: { half: new Vector3(0.325, 0.22, 0.42), middle: new Vector3(0.275, -0.18, 0.42) },
     height: 1.0,
     about: 'A salt shaker on a garden table, with some salt spilled beside it. The table, the shaker and the shape of the grain are made up.',
     facts: [['Atoms in this grain', 'about 1,200,000,000,000,000,000']],
@@ -433,7 +442,7 @@ export const THINGS: readonly ThingFacts[] = [
     ...pictures('hair'),
     beyondLight: true,
     box: null,
-    grab: { half: new Vector3(0.275, 0.4, 0.43), middle: new Vector3(-0.325, 0, 0.43) },
+    grab: { half: new Vector3(0.275, 0.22, 0.43), middle: new Vector3(-0.325, -0.18, 0.43) },
     height: 1.0,
     about: 'A hairbrush on the garden table, with one hair that stands up. Everything down to the threads inside the hair is drawn, in sizes that were measured by others. Only the atoms are real.',
     facts: [['Thickness', '0.07 mm'], ['Threads of keratin', 'about 7 nm thick']],
@@ -447,5 +456,213 @@ export const THINGS: readonly ThingFacts[] = [
       water: 'It belongs to a molecule of water in the crystal. Its two hydrogen atoms were not seen.',
     },
     also: ['hairbrush', 'brush', 'keratin', 'protein', 'sulphur', 'melanin'],
+  },
+  {
+    name: 'blood',
+    label: 'Red blood cell',
+    title: 'the red cells in the drop of blood',
+    stand: 'table',
+    places: ['On the plaster', 'Among red blood cells', 'Inside haemoglobin'],
+    steps: [
+      { from: Infinity, truth: 'illustration', note: MADE_UP, sources: [] },
+      { from: -0.6, truth: 'illustration', note: 'A plaster with a fresh drop of blood on it. All of it is drawn in, in the usual sizes.', sources: [] },
+      { from: -3.4, truth: 'partly', note: 'Every cell is a real one, out of a scan of a vessel in the kidney of a mouse. A computer put copies of them side by side, as close together as in human blood. Human ones are a little wider. The colours are added.', sources: ['bloodScan'] },
+      { from: -4.6, place: 'Inside a red blood cell', truth: 'stand-in', note: 'One cell of the mouse, in a real scan with an electron microscope. It has no nucleus. Nearly all that is in it is haemoglobin, so it looks the same everywhere. The colours are added.', sources: ['bloodScan'] },
+      { from: -5.9, place: 'In a crowd of haemoglobin', truth: 'simulated', note: 'Each red body is one molecule of human haemoglobin, in its measured shape. A computer packed them together, as many as there are in a red cell. The colours are added.', sources: ['proteinBank'] },
+      { from: -7.3, truth: 'simulated', note: `Within a molecule every atom is where X-rays found it, in haemoglobin of a human. How the molecules lie beside each other comes from a computer. Hydrogen and the water in between are left out. ${BALLS}`, sources: ['proteinBank'] },
+    ],
+    crystal: molecule('blood'),
+    spot: new Vector3(-0.0019, 0.24, 0.7634),
+    outward: 'up',
+    close: 0.34,
+    skin: 'blood',
+    ...pictures('blood'),
+    beyondLight: true,
+    box: null,
+    grab: { half: new Vector3(0.6, 0.18, 0.39), middle: new Vector3(0, 0.22, 0.39) },
+    height: 0.95,
+    about: 'A drop of blood on a plaster, on the garden table. The plaster and the drop are made up. In the drop are real red cells, out of a scan of a mouse, and in those is human haemoglobin, the protein that carries oxygen and makes blood red.',
+    facts: [['Red cells in a cubic millimetre', 'about 5 million'], ['Haemoglobin in one red cell', 'about 270 million molecules']],
+    pair: ['Iron to nitrogen', 0.2],
+    known: 'Its place in the molecule was measured with X-rays, in a crystal of human haemoglobin. Where the molecule lies comes from a computer.',
+    truth: 'simulated',
+    measured: protein('2DN1', 'Park et al. 2006'),
+    roles: {
+      'Fe haem': 'It sits in the middle of a haem, and can hold one molecule of oxygen from the air. This iron makes blood red.',
+      haem: 'It is part of a haem, the flat ring that holds the iron. Each haemoglobin has four of them.',
+      'oxygen it carries': 'It is part of a molecule of oxygen from the air, which holds on to the iron until the blood reaches a place that needs it.',
+      protein: 'It is part of the protein that folds around the haem, and lets go of the oxygen where there is little of it.',
+    },
+    also: ['blood', 'drop of blood', 'plaster', 'red cell', 'red blood cells', 'haemoglobin', 'hemoglobin', 'iron', 'oxygen', 'table'],
+  },
+  {
+    name: 'white',
+    label: 'White blood cell',
+    title: 'the white cell in the drop of blood',
+    stand: 'table',
+    places: ['On the plaster', 'A white cell among red ones', 'Inside DNA'],
+    steps: [
+      { from: Infinity, truth: 'illustration', note: MADE_UP, sources: [] },
+      { from: -0.6, truth: 'illustration', note: 'A plaster with a fresh drop of blood on it. All of it is drawn in, in the usual sizes.', sources: [] },
+      { from: -3.4, truth: 'partly', note: 'The pale cell is a real human T cell, cut open to its nucleus. The red ones are real cells of a mouse. A computer put them side by side. There are about 700 red cells for each white one. The colours are added.', sources: ['tCellScan', 'bloodScan'] },
+      { from: -4.4, place: 'A white blood cell', truth: 'stand-in', note: 'A real scan with an electron microscope, of a human T cell that was grown in a laboratory. T cells find other cells that are ill. The large round body is its nucleus. The colours are added.', sources: ['tCellScan'] },
+      { from: -5.2, place: 'Inside its nucleus', truth: 'stand-in', note: 'The same scan. Where it is dark, DNA is packed away tightly. Where it is pale, it lies open, and can be read. The colours are added.', sources: ['tCellScan'] },
+      { from: -6.0, place: 'In a tangle of DNA', truth: 'simulated', note: 'Beads of protein, each with DNA wound around it almost twice, and more DNA from one to the next. The shapes were measured. A computer laid out the string, as crowded as it is in a nucleus. The colours are added.', sources: ['proteinBank'] },
+      { from: -7.3, truth: 'simulated', note: `Within each bead every atom is where X-rays found it. The way of the DNA from one to the next comes from a computer. Hydrogen and the water in between are left out. ${BALLS}`, sources: ['proteinBank'] },
+    ],
+    crystal: molecule('white'),
+    spot: new Vector3(0.0019, 0.24, 0.7634),
+    outward: 'up',
+    beside: 'blood',
+    close: 0.34,
+    skin: 'blood',
+    ...pictures('white'),
+    beyondLight: true,
+    box: null,
+    grab: { half: new Vector3(0.6, 0.18, 0.39), middle: new Vector3(0, 0.22, 0.39) },
+    height: 1.05,
+    about: 'The same drop of blood on the plaster, at one of its white cells. The plaster and the drop are made up. The cell is a real scan of a human T cell, and zooming in leads into its nucleus, to the DNA.',
+    facts: [['DNA in one nucleus', 'about 2 metres, in 46 pieces'], ['Beads it is wound around', 'about 30 million, 0.000011 mm wide']],
+    pair: ['Carbon to oxygen', 0.142],
+    known: 'Its place in the bead was measured with X-rays, in a crystal of such beads. Where the bead lies comes from a computer.',
+    truth: 'simulated',
+    measured: protein('1KX5', 'Davey et al. 2002'),
+    roles: {
+      'P DNA': 'It links one sugar to the next in the backbone of DNA.',
+      DNA: 'It is part of DNA, wound around a bead of protein. The order of its four kinds of letters is the plan of the whole body.',
+      'P DNA between': 'It links one sugar to the next in the backbone of DNA.',
+      'DNA between': 'It is part of the DNA that leads from one bead to the next.',
+      protein: 'It is part of a histone. Eight of them make the bead that DNA is wound around.',
+    },
+    also: ['blood', 'drop of blood', 'plaster', 'white cell', 'white blood cells', 'T cell', 'lymphocyte', 'nucleus', 'DNA', 'gene', 'chromosome', 'nucleosome', 'histone', 'carbon', 'phosphorus', 'table'],
+  },
+  {
+    name: 'barrel',
+    label: 'Rain barrel',
+    title: 'the drop of rain on the leaf',
+    stand: 'tub',
+    places: ['In the rain barrel', 'Among algae in rain water', 'Inside water'],
+    steps: [
+      { from: Infinity, truth: 'illustration', note: MADE_UP, sources: [] },
+      { from: -0.6, truth: 'illustration', note: 'A barrel full of rain, and a drop of it on a leaf that floats there. All of it is drawn in.', sources: [] },
+      { from: -3.3, truth: 'partly', note: 'Each green body is an alga, a living thing of a single cell. They are copies of a real one, from the scan further in. A computer put them here, and the small bacteria are drawn in, more of each than there would be in clean rain. The colours are added.', sources: ['algaScan'] },
+      { from: -4.3, place: 'Beside an alga', truth: 'stand-in', note: 'A real scan of an alga that was frozen in water in an instant. The folded layers on the left catch light, as in a leaf. The colours are added, and the water around it is left plain.', sources: ['algaScan'] },
+      { from: -5.4, place: 'In the water', truth: 'illustration', note: 'From here on there is only water. The lines are drawn in, to show how far you are. Keep zooming in.', sources: [] },
+      { from: -7.3, truth: 'simulated', note: `Molecules of water, each with two atoms of hydrogen and one of oxygen. They never stay in place. A computer let them move, and this is a single moment of it, at 15 °C. ${BALLS}`, sources: ['waterForces'] },
+    ],
+    crystal: molecule('barrel'),
+    spot: new Vector3(0.05, -0.1, 0.915),
+    outward: 'up',
+    skin: 'bead',
+    ...pictures('barrel'),
+    box: { half: new Vector3(0.36, 0.36, 0.47), middle: new Vector3(0, 0, 0.47) },
+    height: 1.25,
+    about: 'An oak barrel that is full of rain. It is made up, and so are the leaves that float on it. In a drop on one of them are copies of a real alga, Chlamydomonas, which lives in ponds, puddles and barrels like this one. Zooming in leads into the water beside it.',
+    facts: [['Molecules in this drop', 'about 2,300,000,000,000,000,000,000'], ['Atoms in the simulation', '1,761, in a block that repeats']],
+    pair: ['Oxygen to hydrogen', 0.103],
+    known: 'Its place comes from a simulation of water at 15 °C, with forces that are known to give the right distances.',
+    truth: 'simulated',
+    measured: { source: 'waterForces' },
+    roles: { O: 'It holds two hydrogen atoms of its own, and pulls at those of the molecules around it.', H: 'It is bound to one oxygen atom, and leans towards that of another molecule. That holds water together.' },
+    also: ['rain', 'drop', 'drop of rain', 'water', 'barrel', 'alga', 'algae', 'microbes', 'chlamydomonas', 'bacteria', 'hydrogen', 'oxygen'],
+  },
+  {
+    name: 'fence',
+    label: 'Wood',
+    title: 'the wood of the fence',
+    stand: 'posts',
+    places: ['On the fence post', 'Among the cells of wood', 'Inside cellulose'],
+    steps: [
+      { from: Infinity, truth: 'illustration', note: MADE_UP, sources: [] },
+      { from: -0.6, truth: 'illustration', note: 'The sawn top of a fence post of pine. Each ring is a year. The post and its rings are drawn in.', sources: [] },
+      { from: -2.9, truth: 'stand-in', note: 'A real X-ray scan of pine wood, cut across. Each hollow was a cell, a tube that carried water up the tree. Wide ones grew in spring, and narrow ones with thick walls in late summer. The colours are added.', sources: ['woodScan'] },
+      { from: -4.2, place: 'The wall of a wood cell', truth: 'stand-in', note: 'One cell of a poplar, because no such picture of pine was found. A fine needle felt its way across it. The thick pale layer is nearly pure cellulose. The colours are added.', sources: ['wallMaps'] },
+      { from: -5.1, place: 'Inside the wall of a wood cell', truth: 'stand-in', note: 'The same wall of poplar from closer by, felt out with the same needle. The hollow of the cell is on the right. The colours are added.', sources: ['wallMaps'] },
+      { from: -6.4, place: 'Between threads of cellulose', truth: 'partly', note: 'The threads are too thin for this needle. The lines are drawn in, to show how far you are. Keep zooming in.', sources: ['wallMaps', 'crystallography'] },
+      { from: -7.3, truth: 'simulated', note: `The ends of threads of cellulose, 18 molecules each. Within a thread every atom is where it was measured, in cellulose of a sea animal. How many molecules make up a thread of wood is still argued about, and how the threads stand is made up. What fills the gaps is left out. ${BALLS}`, sources: ['crystallography'] },
+    ],
+    crystal: molecule('fence'),
+    spot: new Vector3(0.7, 0, 1.08),
+    outward: 'up',
+    skin: 'wood',
+    ...pictures('fence'),
+    beyondLight: true,
+    box: { half: new Vector3(0.75, 0.05, 0.54), middle: new Vector3(0, 0, 0.54) },
+    height: 1.4,
+    about: 'A fence of pine, grey from rain and sun. It is made up. In the top of one post are real pictures of wood: first cells of pine, then the wall of a cell of poplar. Zooming in leads to the cellulose that makes wood strong.',
+    facts: [['Threads of cellulose', 'about 3 nm thick'], ['Share of cellulose in wood', 'about 40 to 50%']],
+    pair: ['Carbon to carbon', 0.151],
+    known: 'Its place in the thread was measured with X-rays and neutrons, in a purer piece of cellulose. How the threads stand is made up.',
+    truth: 'simulated',
+    measured: entry('grass', 'Nishiyama et al. 2002'),
+    roles: { C: 'It is part of a ring of sugar. Many thousands of such rings in a row make one molecule of cellulose.', O: 'It is part of a sugar, or links one sugar to the next.', H: 'It is bound to a carbon atom of a sugar. Those that belong on oxygen were not listed.' },
+    also: ['fence', 'wooden fence', 'post', 'timber', 'pine', 'poplar', 'tree ring', 'cell wall', 'cellulose', 'sugar', 'carbon'],
+  },
+  {
+    name: 'heap',
+    label: 'Compost',
+    title: 'the crumb of soil in the compost',
+    stand: 'bin',
+    places: ['In the compost', 'Inside a crumb of soil', 'Inside a ribosome'],
+    steps: [
+      { from: Infinity, truth: 'illustration', note: MADE_UP, sources: [] },
+      { from: -0.6, truth: 'illustration', note: 'A box of compost: crumbs of soil, dead leaves, twigs and peel. All of it is drawn in.', sources: [] },
+      { from: -2.4, truth: 'stand-in', note: 'A real X-ray scan of a crumb of soil from a forest. The smooth bodies are grains of rock, and the dark gaps let air and water in. The one in the middle was left by a root. The colours are added.', sources: ['soilScan'] },
+      { from: -3.8, place: 'On a piece of a plant', truth: 'stand-in', note: 'A real X-ray scan of a splinter of charred walnut shell, with bacteria on it. The brightest spots in the middle are the bacteria. They are only just large enough to be seen like this. The colours are added.', sources: ['bacteriaScan'] },
+      { from: -5.3, place: 'Inside a bacterium', truth: 'stand-in', note: 'A real scan with an electron microscope, of Bacillus subtilis, which lives in soil and compost. The dark lines are its wall and its skin. The many dark dots inside are ribosomes. The colours are added.', sources: ['subtilisScan'] },
+      { from: -6.5, place: 'Between ribosomes', truth: 'partly', note: 'The scan gets too coarse here. The lines are drawn in, to show how far you are. Keep zooming in.', sources: ['subtilisScan', 'proteinBank'] },
+      { from: -7.3, truth: 'simulated', note: `A ribosome of the same kind of bacterium, a machine that builds proteins. Within it, atoms are where an electron microscope found them. Where each ribosome lies is made up. Hydrogen and all that swims in between are left out. ${BALLS}`, sources: ['proteinBank'] },
+    ],
+    crystal: molecule('heap'),
+    spot: new Vector3(0.06, -0.16, 0.706),
+    outward: 'up',
+    skin: 'soil',
+    ...pictures('heap'),
+    beyondLight: true,
+    box: { half: new Vector3(0.52, 0.52, 0.44), middle: new Vector3(0, 0, 0.44) },
+    height: 1.2,
+    about: 'A wooden box of compost, where bacteria and fungi turn what is left of plants into soil. It is made up. In one of its crumbs are real scans: of soil, of bacteria on a piece of a plant, and of a bacterium from inside. Zooming in leads to a protein while it is being built.',
+    facts: [['Bacteria in a gram of compost', 'up to about 1,000,000,000'], ['Ribosomes in one bacterium', 'thousands to tens of thousands']],
+    pair: ['Nitrogen to carbon', 0.133],
+    known: 'Its place in the ribosome was measured with an electron microscope. Where the ribosome lies is made up.',
+    truth: 'simulated',
+    measured: protein('3J9W', 'Sohmen et al. 2015'),
+    roles: {
+      'new protein': 'It is part of a protein that this ribosome was building. It leaves through a tunnel, as fast as it grows.',
+      'RNA with the plan': 'It is part of the copy of a gene that says which piece comes next, or of a carrier that brings that piece.',
+      'RNA of the ribosome': 'It is part of the RNA that makes up most of a ribosome, and links the pieces of a protein.',
+      'protein of the ribosome': 'It is part of one of the many small proteins that hold a ribosome in shape.',
+    },
+    also: ['compost', 'compost heap', 'soil', 'earth', 'crumb', 'bacterium', 'bacteria', 'bacillus', 'ribosome', 'RNA', 'protein', 'nitrogen'],
+  },
+  {
+    name: 'panel',
+    label: 'Solar panel',
+    title: 'the solar panel',
+    stand: 'rack',
+    places: ['On the solar panel', 'On a solar cell', 'Inside the silicon'],
+    steps: [
+      { from: Infinity, truth: 'illustration', note: MADE_UP, sources: [] },
+      { from: -0.6, truth: 'illustration', note: 'Cells of silicon behind glass. The thin lines are silver, and lead the current away. All of it is drawn, in the sizes of a common panel.', sources: [] },
+      { from: -3.4, truth: 'illustration', note: 'The bare surface of a cell, without the glass and plastic above it. It is etched into tiny pyramids, so that less light gets away. They are drawn, with the angle that such pyramids have, because no picture was found that may be used.', sources: [] },
+      { from: -4.7, place: 'Inside the silicon of the cell', truth: 'partly', note: 'An opening in the cell, which is a slice of one single crystal. The opening is made up. The atoms in it lie the way they were measured.', sources: ['crystallography'] },
+      { from: -6.3, truth: 'partly', note: SMOOTH, sources: ['crystallography'] },
+      { from: -7.3, truth: 'stand-in', note: `Every atom is where X-rays found it, in another crystal of silicon. In a cell about one in a million is another element. ${BALLS}`, sources: ['crystallography'] },
+    ],
+    crystal: crystal('panel', ['Si'], true),
+    spot: new Vector3(0.083, 0, 0.81),
+    outward: 'slanted',
+    skin: 'cells',
+    ...pictures('panel'),
+    box: { half: new Vector3(0.58, 0.72, 0.67), middle: new Vector3(0, 0.02, 0.67) },
+    height: 1.75,
+    about: 'A solar panel on a stand. The panel and the surface of its cells are drawn. Light that reaches the silicon knocks electrons loose, and they flow away as electric current. Zooming in leads into the crystal.',
+    facts: [['Size', '1.72 by 1.13 metres'], ['Thickness of a cell', 'about 0.16 mm'], ['Pyramids on it', 'a few thousandths of a millimetre wide']],
+    pair: ['Silicon to silicon'],
+    known: OTHER_CRYSTAL,
+    truth: 'stand-in',
+    measured: entry('panel', 'Hom et al. 1975'),
+    roles: { Si: 'It holds on to four other silicon atoms, as carbon does in a diamond. Light can knock one of the electrons between them loose.' },
+    also: ['solar cell', 'photovoltaic', 'silicon', 'electricity', 'sun', 'semiconductor'],
   },
 ];

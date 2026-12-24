@@ -1,10 +1,57 @@
 {
+ "barrel": {
+  "depth": 10.0,
+  "pictures": [
+   {
+    "file": "barrel-1.webp",
+    "width": 120.0
+   },
+   {
+    "file": "barrel-2.webp",
+    "width": 21.0
+   }
+  ]
+ },
+ "blood": {
+  "depth": 7.0,
+  "pictures": [
+   {
+    "file": "blood-1.webp",
+    "width": 90.0
+   },
+   {
+    "file": "blood-2.webp",
+    "width": 9.0
+   },
+   {
+    "file": "blood-3.webp",
+    "width": 0.42
+   }
+  ]
+ },
  "concrete": {
   "depth": 6.0,
   "pictures": [
    {
     "file": "concrete-1.webp",
     "width": 36.0
+   }
+  ]
+ },
+ "fence": {
+  "depth": 40.0,
+  "pictures": [
+   {
+    "file": "fence-1.webp",
+    "width": 440.0
+   },
+   {
+    "file": "fence-2.webp",
+    "width": 24.0
+   },
+   {
+    "file": "fence-3.webp",
+    "width": 3.4
    }
   ]
  },
@@ -42,6 +89,23 @@
    }
   ]
  },
+ "heap": {
+  "depth": 12.0,
+  "pictures": [
+   {
+    "file": "heap-1.webp",
+    "width": 1500.0
+   },
+   {
+    "file": "heap-2.webp",
+    "width": 58.0
+   },
+   {
+    "file": "heap-3.webp",
+    "width": 1.5
+   }
+  ]
+ },
  "leaf": {
   "depth": 45.0,
   "pictures": [
@@ -59,12 +123,42 @@
    }
   ]
  },
+ "panel": {
+  "depth": 10.0,
+  "pictures": [
+   {
+    "file": "panel-1.webp",
+    "width": 110.0
+   }
+  ]
+ },
  "petal": {
   "depth": 4.725,
   "pictures": [
    {
     "file": "petal-1.webp",
     "width": 120.0
+   }
+  ]
+ },
+ "white": {
+  "depth": 7.0,
+  "pictures": [
+   {
+    "file": "white-1.webp",
+    "width": 90.0
+   },
+   {
+    "file": "white-2.webp",
+    "width": 15.0
+   },
+   {
+    "file": "white-3.webp",
+    "width": 2.4
+   },
+   {
+    "file": "white-4.webp",
+    "width": 0.33
    }
   ]
  }

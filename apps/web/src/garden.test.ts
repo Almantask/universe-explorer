@@ -69,7 +69,8 @@ function landmarks(thing: string): { frame: Frame; point: Vector3 }[] {
   });
 }
 
-const inwards = (thing: string) => ['universe', 'galaxy', 'system', 'planet', 'garden', thing, `${thing}-grain`, `${thing}-atoms`];
+/** Two things may have their surroundings in common. */
+const inwards = (thing: string) => ['universe', 'galaxy', 'system', 'planet', 'garden', garden.get(thing)!.object.id, `${thing}-grain`, `${thing}-atoms`];
 
 describe('zooming from the universe to an atom', () => {
   it.each(THINGS.map(({ name }) => name))('passes through every frame of the %s in order, both ways, without a jump', (name) => {
@@ -173,7 +174,7 @@ describe('zooming from the universe to an atom', () => {
             const at = orbit.poseIn(thing.lattice).position;
             const top = Math.min(thing.depth * 1000, thing.crystal.surface(at.x, at.y));
             // Further out, one can walk round a gate.
-            if (thing.outward === 'up' || log < -0.5) expect(at.z, `${thing.name} 10^${log.toFixed(1)}`).toBeGreaterThan(top);
+            if (thing.outward !== 'front' || log < -0.5) expect(at.z, `${thing.name} 10^${log.toFixed(1)}`).toBeGreaterThan(top);
             if (log < -8) {
               const gap = Math.min(...atoms.map(({ centre, radius }) => at.distanceTo(centre) / radius));
               expect(gap, `${thing.name} 10^${log.toFixed(1)}`).toBeGreaterThan(1.02);
@@ -264,6 +265,13 @@ describe('the crystals', () => {
     ['grass', 'C', 'C', 0.15, 0.156, 1, 2],
     ['petal', 'O', 'C', 0.125, 0.14, 2, 2],
     ['hair', 'S', 'S', 0.2, 0.208, 1, 1],
+    // Four of the ring around it, and one of the protein below.
+    ['blood', 'Fe', 'N', 0.195, 0.215, 5, 5],
+    ['white', 'C', 'O', 0.138, 0.146, 1, 1],
+    ['barrel', 'O', 'H', 0.095, 0.112, 2, 2],
+    ['fence', 'C', 'C', 0.148, 0.156, 1, 2],
+    ['heap', 'N', 'C', 0.13, 0.155, 2, 2],
+    ['panel', 'Si', 'Si', 0.234, 0.236, 4, 4],
   ] as const)('ends in %s at %s, next to %s at the right distance', (name, element, other, from, to, least, most) => {
     const { crystal } = garden.get(name)!;
     const middle = crystal.atom([0, 0, 0], 0)!;
@@ -350,6 +358,20 @@ describe('the things near the house', () => {
       wait(1);
       const place = world.placeOf(world.pick(navigator.pose, { width: 1200, height: 800, fovY: Math.PI / 3 }, 600, 400)!);
       expect(place.kind === 'thing' && place.thing.name).toBe(thing.name);
+    }
+  });
+
+  it('can lie side by side in one drop, and the zoom ends in the one it was meant for', () => {
+    const [red, white] = [garden.get('blood')!, garden.get('white')!];
+    expect(white.object).toBe(red.object);
+    for (const thing of [red, white, red]) {
+      navigator.focusOn(world.focusOnThing(thing));
+      for (const log of [-1.5, -2.5, -4, -9]) {
+        navigator.jumpTo(log);
+        wait(1);
+        expect(garden.around(navigator.pose.frame, navigator.pose)?.name, `10^${log}`).toBe(thing.name);
+      }
+      expect(navigator.pose.frame.id).toBe(`${thing.name}-atoms`);
     }
   });
 

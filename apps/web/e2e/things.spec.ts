@@ -10,6 +10,12 @@ const WAYS = [
   { name: 'grass', typed: 'grass', focus: 'the blade of grass', place: 'Inside cellulose', truth: 'Stand-in', atom: 'Carbon', from: /crystallography\.net/ },
   { name: 'petal', typed: 'petal', focus: 'the petal of the flower', place: 'In the sap of a petal', truth: 'Simulated', atom: 'Oxygen', from: /doi\.org/ },
   { name: 'hair', typed: 'hair', focus: 'the hair in the brush', place: 'Inside keratin', truth: 'Stand-in', atom: 'Sulphur', from: /3TNU/ },
+  { name: 'blood', typed: 'drop of blood', focus: 'the red cells in the drop of blood', place: 'Inside haemoglobin', truth: 'Simulated', atom: 'Iron', from: /2DN1/ },
+  { name: 'white', typed: 'white blood cell', focus: 'the white cell in the drop of blood', place: 'Inside DNA', truth: 'Simulated', atom: 'Carbon', from: /1KX5/ },
+  { name: 'barrel', typed: 'rain barrel', focus: 'the drop of rain on the leaf', place: 'Inside water', truth: 'Simulated', atom: 'Oxygen', from: /doi\.org/ },
+  { name: 'fence', typed: 'wooden fence', focus: 'the wood of the fence', place: 'Inside cellulose', truth: 'Simulated', atom: 'Carbon', from: /crystallography\.net/ },
+  { name: 'heap', typed: 'compost', focus: 'the crumb of soil in the compost', place: 'Inside a ribosome', truth: 'Simulated', atom: 'Nitrogen', from: /3J9W/ },
+  { name: 'panel', typed: 'solar panel', focus: 'the solar panel', place: 'Inside the silicon', truth: 'Stand-in', atom: 'Silicon', from: /crystallography\.net/ },
 ];
 
 for (const { name, typed, focus, place, truth, atom, from } of WAYS) {
