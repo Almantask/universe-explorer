@@ -560,7 +560,7 @@ export const VILNIUS_UNIVERSITY: readonly Landmark[] = [
     site: { latitude: 54.6826859, longitude: 25.2885541 },
     placedBy: 'overture',
     axis: 4.6,
-    front: 200,
+    front: 172,
     distance: 48,
     made: 'Begun in 1387, its Baroque front 1738 to 1749',
     about: 'The church of the university. Its front is a wall of columns that seems to move in waves.',

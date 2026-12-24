@@ -7,7 +7,7 @@ export const METAL = skin(0x7c8589, 'seams');
 export const DARK_METAL = skin(0x3b3f42, 'seams');
 export const GOLD = skin(0xc79a3a, 'gold');
 export const PAVING = skin(0xa59c90, 'cobbles');
-export const GRASS = skin(0x5f7a3c, 'leaves');
+export const GRASS = skin(0x59634a, 'leaves');
 export const DARK = skin(0x1b1a19);
 export const WHITE = skin(0xe9e6de);
 

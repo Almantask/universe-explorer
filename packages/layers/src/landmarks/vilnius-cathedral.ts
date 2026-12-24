@@ -276,7 +276,7 @@ export const VILNIUS_CATHEDRAL: readonly Landmark[] = [
     site: { latitude: 54.6858898, longitude: 25.2877952 },
     placedBy: 'overture',
     axis: 0,
-    front: 180,
+    front: 205,
     distance: 62,
     made: '1783–1801, around older walls',
     maker: 'Laurynas Gucevičius',

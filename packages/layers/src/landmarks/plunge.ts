@@ -321,7 +321,7 @@ function florian(m: Model): void {
   const [cloak, armour, gold] = [skin(0x9c2f2a), skin(0x9fa58f), skin(0xb98d3c, 'gold')];
   const white = skin(0xe6e4dc, 'plaster');
   const face = skin(0xd3a98a);
-  m.walls(circle(0, 0, 2.6, 8, 22.5), 0, 0.12, skin(0x9a5340, 'brick'), { cap: GRASS, stands: false });
+  m.walls(circle(0, 0, 2.6, 8, 22.5), 0, 0.12, skin(0x9a5340, 'brick'), { cap: skin(0x5d5644, 'rough'), stands: false });
   block(m, 0, 0, 1.9, 1.9, 0, 0.75, skin(0x8b7f70, 'rough'));
   // A white column, slightly thinner at the top.
   m.box(-0.68, -0.68, 0.68, 0.68, 0.75, 1, white);
