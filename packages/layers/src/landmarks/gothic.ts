@@ -1,7 +1,7 @@
 import { topCross } from './classic';
-import { circle, opening, profile, rectangle, shaded, skin, type Face, type Model, type Point, type Skin } from './model';
+import { circle, GLASS, opening, profile, rectangle, shaded, skin, type Face, type Model, type Point, type Skin } from './model';
 
-/** Parts of brick Gothic churches: ribs, deep pointed windows, pinnacles and spires with crockets. */
+/** Parts of brick churches: ribs, deep pointed windows, pinnacles, spires with crockets, rows of little arches and round windows. */
 
 export const LEADED = skin(0x232b30, 'leaded');
 const LEAD = skin(0x45413d);
@@ -102,4 +102,89 @@ export function buttress(face: Face, u: number, low: number, step: number, high:
 export function ledge(m: Model, ring: Point[], z: number, out: number, look: Skin, top: Skin, closed = true): void {
   m.moulding(ring, profile([[0, 0], [0.4, 0.2], [0.45, 0.4], [1, 0.6], [1, 1]], out, z - out * 1.2, z), look, { closed });
   m.moulding(ring, [[out, z], [out + 0.03, z + 0.03], [-0.1, z + out * 0.8]], top, { closed });
+}
+
+/** A ledge carried by a row of little round arches. `open` is how much of each one is hollow, and `tall` how high it is. */
+export function corbels(m: Model, face: Face, low: number, high: number, pitch: number, out: number, look: Skin, { from = 0, to = face.width, open = 0.62, tall = pitch * 0.9, lining }: { from?: number; to?: number; open?: number; tall?: number; lining?: Skin } = {}): void {
+  if (m.detail !== 'near') return void face.block(from, low + tall * 0.6, to, high, Math.max(0.09, out), look);
+  const count = Math.max(1, Math.round((to - from) / pitch));
+  const step = (to - from) / count;
+  const r = (step * open) / 2;
+  const outline: Point[] = [[from, low]];
+  for (let i = 0; i < count; i++) {
+    const u = from + (i + 0.5) * step;
+    const spring = low + tall - r;
+    outline.push([u - r, low], [u - r, spring], [u - r * 0.71, spring + r * 0.71], [u, spring + r], [u + r * 0.71, spring + r * 0.71], [u + r, spring], [u + r, low]);
+    if (lining) face.shape([[u - r, low], [u + r, low], [u + r, spring], [u + r * 0.71, spring + r * 0.71], [u, spring + r], [u - r * 0.71, spring + r * 0.71], [u - r, spring]], 0.012, lining);
+  }
+  face.slab([...outline, [to, low], [to, high], [from, high]], out, look);
+}
+
+/** Hollow arches side by side with slim pale columns between them. `tops` gives how high each one is. */
+export function arcade(face: Face, from: number, to: number, low: number, tops: number[], look: Skin, column: Skin | null, depth = 0.25): void {
+  const step = (to - from) / tops.length;
+  const width = step * (column ? 0.74 : 0.62);
+  tops.forEach((top, i) => {
+    const u = from + (i + 0.5) * step;
+    face.recess(opening(u, low, width, top - low, 'round'), depth, look);
+    if (!column || i === 0) return;
+    const head = Math.min(top, tops[i - 1]!) - width / 2;
+    const [at, half] = [from + i * step, step * 0.11];
+    face.block(at - half, low + half, at + half, head, 0.05, column);
+    face.block(at - half * 1.7, head - half * 1.6, at + half * 1.7, head + half * 0.6, 0.09, column).block(at - half * 1.7, low, at + half * 1.7, low + half * 1.4, 0.08, column);
+  });
+}
+
+/** A round window in rings of brick, with a heavy cross and thin bars. */
+export function rose(m: Model, face: Face, u: number, z: number, radius: number, brick: Skin, bars: Skin): void {
+  const back = face.recess(circle(u, z, radius, 32), 0.4, GLASS);
+  face.slab(circle(u, z, radius * 1.18, 32), 0.1, brick, 0, [circle(u, z, radius, 32)]);
+  const thick = radius * 0.065;
+  back.block(u - thick, z - radius, u + thick, z + radius, 0.2, bars).block(u - radius, z - thick, u + radius, z + thick, 0.19, bars);
+  m.fine(() => {
+    back.slab(circle(u, z, radius * 0.56, 24), 0.08, bars, 0, [circle(u, z, radius * 0.52, 24)]);
+    for (const angle of [45, 135]) {
+      const [c, s] = [Math.cos((angle * Math.PI) / 180), Math.sin((angle * Math.PI) / 180)];
+      for (const end of [-1, 1]) m.limb(back.point(u + c * radius * 0.2 * end, z + s * radius * 0.2 * end, 0.05), back.point(u + c * radius * end, z + s * radius * end, 0.05), 0.03, 0.03, bars, 4);
+    }
+  });
+}
+
+/** Mouldings that follow the two slopes of a gable. */
+export function rake(face: Face, u0: number, u1: number, low: number, peak: number, thick: number, out: number, look: Skin): void {
+  const middle = (u0 + u1) / 2;
+  const rise = thick * Math.hypot(1, (peak - low) / (middle - u0));
+  face.slab([[u0, low - rise], [middle, peak - rise], [middle, peak], [u0, low]], out, look).slab([[middle, peak - rise], [u1, low - rise], [u1, low], [middle, peak]], out, look);
+}
+
+/** The roof of a square tower with a gable on every side. `half` is half as wide as the tower. */
+export function crossGables(m: Model, x: number, y: number, half: number, low: number, peak: number, look: Skin, over = 0.2): void {
+  const [h, foot] = [half + over, low - (over * (peak - low)) / half];
+  for (const turn of [0, 90, 180, 270]) {
+    m.at(x, y, turn, () => {
+      m.triangle([-h, -h, foot], [0, -h, peak], [0, 0, peak], look, { roof: true });
+      m.triangle([0, -h, peak], [h, -h, foot], [0, 0, peak], look, { roof: true });
+      m.fine(() => {
+        // Its edge has a thickness.
+        for (const s of [-1, 1]) {
+          const line = [[s * h, -h, foot], [0, -h, peak], [0, -h, peak - 0.2], [s * h, -h, foot - 0.2]] as const;
+          if (s < 0) m.quad(line[3], line[2], line[1], line[0], look);
+          else m.quad(line[2], line[3], line[0], line[1], look);
+        }
+      });
+    });
+  }
+}
+
+/** A gable whose top edge goes up in many small steps. The wall below it is drawn on its own. */
+export function crowSteps(m: Model, x: number, y0: number, y1: number, half: number, low: number, peak: number, count: number, rise: number, look: Skin, cap: Skin): void {
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < count; i++) {
+      const [a, b] = [half * (1 - i / count), half * (1 - (i + 1) / count)];
+      const z = low + ((peak - low) * (i + 1)) / count;
+      const [left, right] = [Math.min(side * a, side * b), Math.max(side * a, side * b)];
+      m.box(x + left, y0, x + right, y1, z - (peak - low) / count - 0.05, z + rise, look);
+      m.fine(() => m.box(x + left - 0.03, y0 - 0.05, x + right + 0.03, y1 + 0.05, z + rise, z + rise + 0.07, cap));
+    }
+  }
 }

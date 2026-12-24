@@ -146,11 +146,11 @@ export function lantern(m: Model, x: number, y: number, low: number, high: numbe
   topCross(m, x, y, high, cross);
 }
 
-/** A gold ball with a cross on it, whose arms end in small knobs. It is seen from the front along y, unless turned. */
-export function topCross(m: Model, x: number, y: number, z: number, height: number, look: Skin = GOLD, turn = 0): void {
+/** A ball with a cross on it, whose arms end in small knobs. It is seen from the front along y, unless turned. */
+export function topCross(m: Model, x: number, y: number, z: number, height: number, look: Skin = GOLD, turn = 0, knob = GOLD): void {
   if (height <= 0) return;
   const [ball, bar] = [height * 0.11, height * 0.022];
-  m.ball(x, y, z + ball * 0.8, ball, ball, ball, GOLD, { detail: 12 });
+  m.ball(x, y, z + ball * 0.8, ball, ball, ball, knob, { detail: 12 });
   m.at(x, y, turn, () => {
     m.limb([0, 0, z + ball], [0, 0, z + height], bar, bar, look, 6);
     const arm = height * 0.2;

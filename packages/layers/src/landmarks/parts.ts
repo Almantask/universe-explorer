@@ -95,8 +95,12 @@ export function balustrade(m: Model, line: Point[], z: number, height: number, l
       m.box(0, -0.12, length, 0.12, z, z + 0.12, look);
       m.box(-0.05, -0.14, length + 0.05, 0.14, z + height - 0.14, z + height, look);
       m.box(-0.2, -0.2, 0.2, 0.2, z, z + height + 0.12, look);
-      const posts = Math.floor(length / spacing);
-      for (let k = 1; k < posts; k++) m.lathe((k * length) / posts, 0, [[0.06, z + 0.12], [0.11, z + height * 0.35], [0.06, z + height - 0.14]], look, { sides: 4 });
+      const posts = Math.max(1, Math.round(length / spacing));
+      const [low, tall] = [z + 0.12, height - 0.26];
+      if (m.detail === 'far') m.box(0, -0.05, length, 0.05, low, low + tall, look);
+      m.fine(() => {
+        for (let k = 1; k < posts; k++) m.lathe((k * length) / posts, 0, ([[0.08, 0], [0.045, 0.12], [0.105, 0.34], [0.045, 0.74], [0.085, 1]] as const).map(([r, up]) => [r, low + up * tall] as const), look, { sides: 5 });
+      });
     });
   }
 }

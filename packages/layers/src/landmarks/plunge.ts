@@ -1,499 +1,399 @@
 import { facing, type Landmark } from './landmark';
-import { arc, circle, rectangle, skin, type Face, type Model, type Point, type Point3 } from './model';
-import { balustrade, block, BRONZE, column, DARK, DARK_GRANITE, DARK_METAL, floor, GOLD, GRANITE, GRASS, lines, METAL, mound, PAVING, robed, steeple, steps, steppedGable } from './parts';
+import { plungeClockTower, plungePalace, plungeStables } from './plunge-palace';
+import { plungeBellTower, plungeChapel, plungeChurch } from './plunge-churches';
+import { CORNICE, circle, GLASS, profile, rectangle, shaded, skin, type Model, type Point, type Point3, type Skin } from './model';
+import { block, BRONZE, DARK_GRANITE, DARK_METAL, GRANITE, GRASS, PAVING, robed, steps } from './parts';
 
-const WHITE = skin(0xe9e6de);
-const RED_ROOF = skin(0xa8453a, 'seams');
+/** Any fixed scatter from 0 to 1 will do. */
+const pick = (i: number, n: number): number => Math.abs(Math.sin(i * 12.9898 + n * 78.233) * 43758.5453) % 1;
 
-function palace(m: Model): void {
-  const wall = skin(0xb9bcbc);
-  const trim = skin(0xdadcda);
-  const base = skin(0xa7a39a, 'rough');
-  const roof = skin(0x7f878a, 'seams');
-  const ground = { top: 'round', frame: trim, panes: [2, 3] } as const;
-  const upper = { frame: trim, panes: [2, 3] } as const;
-  const attic = { frame: trim, panes: [2, 2] } as const;
-  /** Dresses one side: a high base, arched windows below, tall ones above, and perhaps a third row. */
-  const dress = (side: Face, count: number, top: number, { skip = -1, third = false, small = false } = {}) => {
-    side.band(0, 1.2, 0.15, base).band(6, 6.35, 0.2, trim).band(top - 0.6, top - 0.25, 0.25, trim).band(top - 0.25, top, 0.5, trim);
-    side.row(count, (u, i) => {
-      if (i !== skip) side.window(u, 2, 1.35, 3.1, ground);
-      side.window(u, 7.2, 1.3, 2.7, upper).block(u - 0.95, 10.15, u + 0.95, 10.35, 0.28, trim).block(u - 0.9, 6.85, u + 0.9, 7.05, 0.16, trim);
-      if (third) side.window(u, 11.6, 1.25, 2.3, ground);
-      if (small) side.window(u, 11.6, 1, 0.9, { frame: trim });
-    });
-    for (const u of [0.35, side.width - 0.35]) side.block(u - 0.35, 1.2, u + 0.35, top - 0.6, 0.12, trim);
-  };
-  const [low, high] = [11.4, 13.6];
-  const [left, right] = [-29.5, 30];
-
-  // The long middle part, then the blocks at both ends, then the taller centre.
-  const main = m.walls(rectangle(-9.5, -21, 7.15, 21), 0, low, wall, { cap: null });
-  for (const i of [1, 3]) {
-    // Only the parts beside the centre show.
-    const side = main[i]!;
-    side.band(0, 1.2, 0.15, base).band(6, 6.35, 0.2, trim).band(low - 0.6, low - 0.25, 0.25, trim).band(low - 0.25, low, 0.5, trim);
-    for (const [from, to] of [[0.6, 13.6], [28.4, 41.4]] as const) {
-      side.row(4, (u) => side.window(u, 2, 1.35, 3.1, ground).window(u, 7.2, 1.3, 2.7, upper).block(u - 0.95, 10.15, u + 0.95, 10.35, 0.28, trim), from, to);
-    }
-  }
-  m.hip(-9.5, -21, 7.15, 21, low, 13.4, roof, 0);
-  balustrade(m, [[7.1, -20.4], [7.1, -7]], low, 1, trim);
-  balustrade(m, [[7.1, 7], [7.1, 20.8]], low, 1, trim);
-  balustrade(m, [[-9.4, -20.4], [-9.4, -7.4]], low, 1, trim);
-  balustrade(m, [[-9.4, 7.2], [-9.4, 20.6]], low, 1, trim);
-  for (const [x0, y0, x1, y1] of [[-12.1, left, 9.9, -20.5], [-12, 20.9, 8.5, right]] as const) {
-    m.walls(rectangle(x0, y0, x1, y1), 0, high, wall, { cap: roof }).forEach((side, i) => dress(side, i % 2 ? 3 : 6, high, { small: true }));
-    balustrade(m, rectangle(x0 + 0.1, y0 + 0.1, x1 - 0.1, y1 - 0.1), high, 0.9, trim, { closed: true });
-    m.hip(x0 + 0.8, y0 + 0.8, x1 - 0.8, y1 - 0.8, high, high + 1.5, roof, 0);
-  }
-  const centre = m.walls(rectangle(-12.1, -7.3, 7.15, 7), 0, 15.4, wall, { cap: roof });
-  centre.forEach((side, i) => {
-    if (i === 1 || i === 3) dress(side, 5, 15.4, { third: true, skip: 2 });
-    else side.band(14.8, 15.15, 0.25, trim).band(15.15, 15.4, 0.5, trim).row(3, (u) => side.window(u, 12.8, 1.2, 1.5, attic));
+/** An angel with raised wings who holds up a wreath, facing -y. */
+function victory(m: Model, x: number, y: number, z: number, height: number, look: Skin): void {
+  const h = height;
+  m.sculpt(h / 34, h / 70, () => {
+    robed(m, x, y, z, h, look);
+    // Folds of her dress, blown to one side.
+    for (const [dx, lean] of [[-0.08, 0.02], [-0.02, 0], [0.05, -0.03], [0.1, -0.02]] as const) m.limb([x + dx * h * 0.8, y - 0.1 * h, z + 0.5 * h], [x + (dx + lean) * h * 1.4, y - 0.15 * h, z + 0.02 * h], 0.03 * h, 0.045 * h, look);
+    m.limb([x + 0.13 * h, y, z + 0.78 * h], [x + 0.2 * h, y - 0.05 * h, z + 0.98 * h], 0.035 * h, 0.028 * h, look);
+    m.limb([x + 0.2 * h, y - 0.05 * h, z + 0.98 * h], [x + 0.06 * h, y - 0.08 * h, z + 1.12 * h], 0.028 * h, 0.022 * h, look);
   });
-  balustrade(m, rectangle(-12, -7.2, 7.05, 6.9), 15.4, 1.05, trim, { closed: true });
-  m.hip(-11, -6.2, 6, 5.9, 15.4, 17, roof, 0);
-  // A crest in the middle of each front, and statues along the edge of the roof.
-  for (const x of [7.05, -12]) {
-    m.box(x - 0.25, -1.6, x + 0.25, 1.4, 15.4, 17.1, trim);
-    m.ball(x, -0.1, 17.1, 0.3, 1.1, 0.75, trim);
-  }
-  for (const x of [7.05, -12]) {
-    for (const y of [-7.2, -3.4, 3.2, 6.9]) m.at(x, y, x > 0 ? 90 : -90, () => robed(m, 0, 0, 16.55, 1.6, trim));
-  }
-
-  // The porch towards the town, with a balcony on it.
-  const stone = skin(0xbdb8ac);
-  for (const y of [-5.4, -1.9, 1.7, 5.2]) for (const x of [14.5, 10.9]) column(m, x, y, 0.75, 5.6, 0.36, trim);
-  for (const y of [-5.4, -1.9, 1.7, 5.2]) for (const x of [14.5, 10.9]) m.solid(circle(x, y, 0.42, 8), 5.6);
-  steps(m, 11.2, -0.1, 11, 14, 5, 0.15, 0.32, stone);
-  m.walls(rectangle(7.1, -6, 15.2, 5.8), 5.6, 6.5, trim, { stands: false });
-  balustrade(m, [[7.2, -5.85], [15.05, -5.85], [15.05, 5.65], [7.2, 5.65]], 6.5, 1, trim);
-  centre[1]!.window(centre[1]!.width / 2, 0.75, 2, 4.2, { top: 'round', frame: trim, glass: skin(0x4a3426, 'boards') });
-
-  // The double stairs down to the garden.
-  const terrace = rectangle(-15.6, -2.6, -12.1, 2.3);
-  m.walls(terrace, 0, 1.9, stone);
-  centre[3]!.window(centre[3]!.width / 2, 1.9, 1.9, 3.8, { top: 'round', frame: trim, glass: skin(0x4a3426, 'boards') });
-  balustrade(m, [[-15.5, -2.5], [-15.5, 2.2]], 1.9, 1, trim);
-  for (const side of [-1, 1]) {
-    const start = side < 0 ? -2.6 : 2.3;
-    for (let i = 0; i < 10; i++) m.box(-15.6, Math.min(start + side * i * 0.36, start + side * (i + 1) * 0.36), -13.2, Math.max(start + side * i * 0.36, start + side * (i + 1) * 0.36), -1, 1.9 - 0.19 * (i + 1) + 0.02, stone);
-    for (const y of [start, start + side * 3.6]) block(m, -15.45, y, 0.5, 0.5, 0, y === start ? 3.1 : 1.25, trim);
-  }
-}
-
-const BRICK = skin(0x9a4d36, 'brick');
-const PALE_BRICK = skin(0xb3654a, 'brick');
-
-function clockTower(m: Model): void {
-  const lining = skin(0xe2dccd);
-  const roof = skin(0x6f6a64, 'seams');
-  /** Little white-lined arches under a parapet, and battlements on it. */
-  const crown = (side: Face, z: number, out: number, tooth: number) => {
-    side.band(z, z + 0.9, out, BRICK);
-    const count = Math.max(3, Math.round(side.width / 0.95));
-    side.row(count, (u) => {
-      side.shape([[u - 0.33, z - 0.75], [u + 0.33, z - 0.75], [u + 0.33, z - 0.3], [u + 0.2, z - 0.06], [u, z], [u - 0.2, z - 0.06], [u - 0.33, z - 0.3]], 0.06, lining);
-      side.shape([[u - 0.22, z - 0.75], [u + 0.22, z - 0.75], [u + 0.22, z - 0.35], [u, z - 0.12], [u - 0.22, z - 0.35]], 0.1, DARK);
-    });
-    side.teeth(z + 0.9, z + 0.9 + tooth, 0.75, 0.6, out, BRICK, out - 0.4);
-  };
-  const arched = { top: 'round', frame: lining, panes: [2, 4] } as const;
-  const body = m.walls(rectangle(-7.4, -5.4, 7.4, 5.4), 0, 8.6, BRICK, { cap: roof });
-  body.forEach((side, i) => {
-    const count = i % 2 ? 3 : 5;
-    side.band(0, 0.7, 0.12, skin(0x9a9489, 'rough')).band(4.4, 4.65, 0.12, lining);
-    side.row(count, (u, k) => {
-      if (i === 2 && k === 2) side.window(u, 0, 1.7, 3.5, { top: 'round', frame: lining, glass: skin(0x4a3022, 'boards') });
-      else side.window(u, 1.2, 1.15, 2.6, arched);
-      side.window(u, 5.1, 1, 2.1, arched);
-    });
-    crown(side, 8.3, 0.4, 0.8);
-  });
-  const middle: Point = [0, 0.6];
-  const square = (half: number) => rectangle(middle[0] - half, middle[1] - half, middle[0] + half, middle[1] + half);
-  const face = (side: Face, z: number, r: number) => {
-    const u = side.width / 2;
-    side.disc(u, z, r + 0.14, 0.07, skin(0x3a332d)).disc(u, z, r, 0.1, WHITE);
-    for (let hour = 0; hour < 12; hour++) {
-      const angle = (hour / 12) * 2 * Math.PI;
-      side.disc(u + Math.sin(angle) * r * 0.82, z + Math.cos(angle) * r * 0.82, r * 0.06, 0.13, DARK, 6);
-    }
-    side.shape([[u - 0.05, z], [u + 0.05, z], [u + 0.03, z + r * 0.72], [u - 0.03, z + r * 0.72]], 0.14, DARK);
-    side.shape([[u, z - 0.06], [u + r * 0.5, z + r * 0.12], [u + r * 0.48, z + r * 0.2], [u - 0.02, z + 0.06]], 0.14, DARK);
-  };
-  m.walls(square(2.7), 8.6, 16.2, BRICK, { cap: roof, stands: false }).forEach((side) => {
-    side.row(2, (u) => side.window(u, 9.9, 0.8, 1.9, arched));
-    face(side, 13.9, 1.05);
-    crown(side, 16, 0.42, 0.75);
-  });
-  m.solid(square(2.7), 16.9);
-  m.walls(square(1.65), 16.2, 19.4, BRICK, { cap: roof, stands: false }).forEach((side) => {
-    side.window(side.width / 2, 17.1, 0.8, 1.7, arched);
-    crown(side, 19.2, 0.32, 0.6);
-  });
-  m.solid(square(1.65), 20.1);
-  m.limb([middle[0], middle[1], 19.4], [middle[0], middle[1], 23], 0.05, 0.03, DARK_METAL);
-
-  // The orangery, now the library: a long glass house with a brick wing at the far end.
-  const glass = skin(0x86a3a8);
-  const link = m.walls(rectangle(-10, -2.6, -7.4, 4.6), 0, 4, BRICK, { cap: roof });
-  link[2]!.window(1.3, 0.8, 1.2, 2.4, arched);
-  const house = m.walls(rectangle(-49.5, -2.9, -10, 4.9), 0, 4.6, BRICK, { cap: null });
-  for (const side of [house[0]!, house[2]!]) {
-    side.band(4.35, 4.6, 0.15, lining).row(14, (u) => side.window(u, 0.7, 2.3, 3.5, { frame: lining, glass, panes: [4, 5] }));
-  }
-  m.gable(-49.5, -2.9, -10, 4.9, 4.6, 7.4, skin(0x9db3b8, 'seams'), { along: 'x', ends: BRICK, over: 0.2 });
-  const wing = m.walls(rectangle(-58, -3.1, -49.5, 18.4), 0, 6.6, BRICK, { cap: null });
-  wing.forEach((side, i) => {
-    side.band(3.4, 3.6, 0.1, lining).row(i % 2 ? 6 : 2, (u) => side.window(u, 0.9, 1.15, 2, arched).window(u, 4, 1.15, 1.9, arched));
-    crown(side, 6.5, 0.3, 0.6);
-  });
-  m.hip(-58, -3.1, -49.5, 18.4, 6.6, 8.6, roof, -0.3);
-}
-
-function stables(m: Model): void {
-  const roof = skin(0x8a8f90, 'seams');
-  const stone = skin(0xcfc6b5);
-  const arched = { top: 'round', frame: PALE_BRICK, panes: [2, 3] } as const;
-  const dress = (side: Face, count: number) => {
-    side.band(0, 0.6, 0.12, skin(0x99938a, 'rough')).band(4.3, 4.55, 0.12, PALE_BRICK).band(7, 7.4, 0.22, PALE_BRICK);
-    side.row(count, (u) => {
-      side.window(u, 1.5, 1.35, 2.1, arched).window(u, 5, 1.1, 1.5, arched);
-      if (count > 2) side.block(u + side.width / count / 2 - 0.3, 0.6, u + side.width / count / 2 + 0.3, 7, 0.18, BRICK);
-    });
-  };
-  const bar = m.walls(rectangle(-39.7, -17.6, 38.3, 3), 0, 7.4, BRICK, { cap: null });
-  [18, 5, 18, 5].forEach((count, i) => dress(bar[i]!, count));
-  m.gable(-39.7, -17.6, 38.3, 3, 7.4, 13.2, roof, { along: 'x', ends: BRICK, over: 0.3 });
-  const rear = m.walls(rectangle(-10.4, 2.6, 9.5, 23.1), 0, 7.4, BRICK, { cap: null });
-  [0, 5, 5, 5].forEach((count, i) => count && dress(rear[i]!, count));
-  m.gable(-10.4, -7, 9.5, 23.1, 7.4, 12.6, roof, { along: 'y', ends: BRICK, over: 0.3 });
-  for (const [x0, x1] of [[-44.5, -39.7], [38.3, 42.1]] as const) {
-    m.walls(rectangle(x0, -12, x1, -2.5), 0, 4.4, BRICK, { cap: null }).forEach((side) => side.band(4.1, 4.4, 0.15, PALE_BRICK).row(2, (u) => side.window(u, 1.3, 1.1, 2, arched)));
-    m.hip(x0, -12, x1, -2.5, 4.4, 6.4, roof);
-  }
-
-  /** A part that comes forward, under a stepped gable. */
-  const front = (x: number, width: number, y: number, top: number, count: number) => {
-    const half = width / 2;
-    const sides = m.walls(rectangle(x - half, y, x + half, -7), 0, 7.6, BRICK, { cap: null });
-    m.gable(x - half, y + 0.3, x + half, -7, 7.6, top - 1.2, roof, { along: 'y', ends: null, over: 0 });
-    steppedGable(m, x, y, y + 0.55, width, 7.6, top, count, BRICK, stone);
-    const [face] = sides;
-    face!.band(0, 0.6, 0.12, skin(0x99938a, 'rough')).band(4.3, 4.55, 0.12, PALE_BRICK).band(7.2, 7.6, 0.2, PALE_BRICK);
-    for (const u of [0.4, width - 0.4]) face!.block(u - 0.4, 0, u + 0.4, 7.6, 0.3, BRICK);
-    return face!;
-  };
-  const middle = front(-0.8, 13, -21.7, 15.6, 7);
-  middle.window(6.5, 0, 3.6, 4.6, { top: 'round', frame: stone, glass: skin(0x46301f, 'boards') });
-  for (const u of [2.2, 10.8]) middle.window(u, 1.4, 1.4, 2.4, arched);
-  middle.row(5, (u) => middle.window(u, 5, 1.1, 1.7, arched), 1, 12);
-  middle.disc(6.5, 10.2, 1.25, 0.06, stone).disc(6.5, 10.2, 0.95, 0.1, DARK);
-  for (const u of [3.9, 9.1]) middle.window(u, 8.4, 0.9, 1.7, arched);
-  for (const x of [-34.2, 33]) {
-    const face = front(x, 10.6, -18.9, 14, 6);
-    face.row(3, (u) => face.window(u, 1.4, 1.5, 2.4, arched).window(u, 5, 1.2, 1.7, arched), 0.8, 9.8);
-    face.row(3, (u, i) => face.window(u, 8.3, 0.9, i === 1 ? 2.4 : 1.5, arched), 2.6, 8);
-  }
-}
-
-function church(m: Model): void {
-  const roof = METAL;
-  const stone = skin(0xcdbfa8);
-  const arched = { top: 'round', frame: PALE_BRICK, panes: [2, 4] } as const;
-  const louvre = { top: 'round', frame: PALE_BRICK, glass: skin(0x2c2624, 'boards') } as const;
-  /** Little round arches under the eaves. */
-  const frieze = (side: Face, z: number) => side.band(z - 0.3, z, 0.25, PALE_BRICK).teeth(z - 0.75, z - 0.3, 0.3, 0.4, 0.14, PALE_BRICK);
-
-  // Everything is even about a line through the middle of the nave.
-  m.at(0, 2.35, 0, () => {
-    // Low aisles on both sides of a tall nave.
-    const aisles = m.walls(rectangle(-26, -13.35, 0, 13.35), 0, 8.2, BRICK, { cap: null });
-    for (const side of [aisles[0]!, aisles[2]!]) {
-      frieze(side, 8.2).row(6, (u) => {
-        side.window(u, 2.6, 1.5, 4, arched);
-        side.block(u + 1.75, 0, u + 2.55, 7.4, 0.5, BRICK);
-      });
-    }
-    for (const s of [-1, 1]) {
-      const [low, high]: [Point3, Point3] = [[-26, s * 13.7, 8.1], [-26, s * 7, 11]];
-      const [low2, high2]: [Point3, Point3] = [[0, s * 13.7, 8.1], [0, s * 7, 11]];
-      if (s < 0) m.quad(low, low2, high2, high, roof, { roof: true });
-      else m.quad(low2, low, high, high2, roof, { roof: true });
-    }
-    const nave = m.walls(rectangle(-31, -7, 28, 7), 0, 15, BRICK, { cap: null });
-    for (const side of [nave[0]!, nave[2]!]) {
-      frieze(side, 15);
-      const reversed = side === nave[2];
-      for (let i = 0; i < 6; i++) {
-        const x = -26 + ((i + 0.5) * 26) / 6;
-        const u = reversed ? 28 - x : x + 31;
-        for (const d of [-0.75, 0.75]) side.window(u + d, 11.6, 0.95, 2.3, arched);
+  // Feathers in three rows on each wing.
+  for (const s of [-1, 1]) {
+    for (let row = 0; row < 3; row++) {
+      for (let k = 0; k < 7; k++) {
+        const t = k / 6;
+        const root: Point3 = [x + s * (0.1 + 0.2 * t) * h, y + 0.07 * h, z + (0.72 + 0.32 * t) * h];
+        const length = (0.5 - 0.13 * row) * (0.75 + 0.5 * t) * h;
+        const tip: Point3 = [root[0] + s * length * (0.28 + 0.2 * t), y + (0.09 - row * 0.018) * h, root[2] - length * (0.95 - 0.35 * t)];
+        const w = 0.036 * h;
+        const side: Point3[] = [[root[0] - w, root[1] - row * 0.012 * h, root[2]], [root[0] + w, root[1] - row * 0.012 * h, root[2]], tip];
+        m.triangle(side[0]!, side[2]!, side[1]!, look);
+        m.triangle(side[0]!, side[1]!, side[2]!, look);
       }
     }
-    m.gable(-31, -7, 28, 7, 15, 21.5, roof, { along: 'x', ends: BRICK, over: 0.3 });
-
-    // The arms, each with a round end, and lower corners between them and the choir.
-    m.walls(rectangle(0, -16.9, 26.5, 16.9), 0, 8.2, BRICK, { cap: roof }).forEach((side, i) => {
-      frieze(side, 8.2);
-      if (i % 2 === 0) for (const u of [2.2, 5.8, 20.6, 24.2]) side.window(u, 2.6, 1.4, 4, arched);
-      else for (const u of [3, 6.5, side.width - 6.5, side.width - 3]) side.window(u, 2.6, 1.3, 3.8, arched);
-    });
-    const arms = m.walls(rectangle(6.2, -16.9, 19.8, 16.9), 0, 15, BRICK, { cap: null });
-    for (const side of [arms[0]!, arms[2]!]) frieze(side, 15).disc(6.8, 17.3, 1.3, 0.06, PALE_BRICK).disc(6.8, 17.3, 1, 0.1, DARK);
-    for (const side of [arms[1]!, arms[3]!]) for (const u of [4.5, 29.3]) side.window(u, 9.6, 1.4, 3.4, arched);
-    m.gable(6.2, -16.9, 19.8, 16.9, 15, 21.5, roof, { along: 'y', ends: BRICK, over: 0.3 });
-    const apse = (x: number, y: number, radius: number, turn: number, top: number, peak: number, windows: number) => {
-      m.at(x, y, turn, () => {
-        const ring = arc(0, 0, radius, -90, 90, 12);
-        const sides = m.walls(ring, 0, top, BRICK, { cap: null });
-        sides.slice(0, 12).forEach((side, i) => {
-          side.band(top - 0.35, top, 0.2, PALE_BRICK);
-          if (windows && i % 2 === 1) side.window(side.width / 2, top * 0.38, Math.min(1.2, side.width * 0.75), top * 0.42, { ...arched, panes: [1, 1] });
-        });
-        const wide = arc(0, 0, radius + 0.3, -90, 90, 12);
-        for (let i = 0; i < 12; i++) m.triangle([...wide[i]!, top], [...wide[i + 1]!, top], [0, 0, peak], roof, { roof: true });
-      });
-    };
-    apse(13, -16.9, 4.7, -90, 9.5, 13, 5);
-    apse(13, 16.9, 4.7, 90, 9.5, 13, 5);
-    apse(28, 0, 6.6, 0, 13, 18, 5);
-    apse(26.5, -10, 2.5, 0, 6.4, 9, 0);
-    apse(26.5, 10, 2.5, 0, 6.4, 9, 0);
-    // A slim turret where the roofs cross.
-    m.walls(circle(13, 0, 1.2, 8, 22.5), 20, 24, roof, { stands: false }).forEach((side) => side.window(side.width / 2, 21.9, 0.45, 1.5, { top: 'round' }));
-    steeple(m, circle(13, 0, 1.45, 8, 22.5), 24, 29.5, roof, 1.4);
-
-    // Two towers, and the front between them.
-    for (const s of [-1, 1]) {
-      const tower = rectangle(-32.9, s * 9.85 - 3.5, -25.9, s * 9.85 + 3.5);
-      const walls = m.walls(tower, 0, 26, BRICK, { cap: null });
-      walls.forEach((side) => {
-        side.band(0, 1, 0.2, skin(0x99938a, 'rough')).band(8.6, 9, 0.2, PALE_BRICK).band(17.2, 17.6, 0.2, PALE_BRICK);
-        frieze(side, 26);
-        for (const u of [0.45, 6.55]) side.block(u - 0.45, 0, u + 0.45, 25.2, 0.22, BRICK);
-        side.window(3.5, 3, 1.4, 4, arched);
-        side.row(2, (u) => side.window(u, 11, 1, 4, arched), 1.2, 5.8);
-        side.row(3, (u) => side.window(u, 19, 1.05, 4.6, louvre), 1.1, 5.9);
-      });
-      // A gable on every side, and a slender spire out of the middle.
-      walls.forEach((side) => side.shape([[0.9, 26], [6.1, 26], [3.5, 29.4]], 0.02, BRICK).disc(3.5, 27.3, 0.55, 0.06, stone));
-      m.spire(tower, 26, 30.6, roof);
-      steeple(m, circle(-29.4, s * 9.85, 2.35, 8, 22.5), 27.6, 40, roof, 1.8);
-      for (const [x, y] of tower) {
-        m.walls(rectangle(x - 0.55, y - 0.55, x + 0.55, y + 0.55), 25.4, 27.4, BRICK, { stands: false });
-        m.spire(rectangle(x - 0.65, y - 0.65, x + 0.65, y + 0.65), 27.4, 29.6, roof);
-      }
-    }
-    const [, , , front] = m.walls(rectangle(-32.4, -6.35, -30, 6.35), 0, 16, BRICK, { cap: null });
-    front!.shape([[0, 16], [12.7, 16], [6.35, 22]], 0, BRICK);
-    m.gable(-32.3, -6.35, -30, 6.35, 16, 22, roof, { along: 'x', ends: null, over: 0 });
-    front!.band(8.6, 9, 0.2, PALE_BRICK).disc(6.35, 13, 2.7, 0.06, PALE_BRICK).disc(6.35, 13, 2.25, 0.1, skin(0x23303a));
-    for (let i = 0; i < 12; i++) {
-      const angle = (i / 12) * 2 * Math.PI;
-      const [c, s] = [Math.cos(angle), Math.sin(angle)];
-      front!.shape([[6.35 - s * 0.06, 13 + c * 0.06], [6.35 + s * 0.06, 13 - c * 0.06], [6.35 + s * 0.06 + c * 2.25, 13 - c * 0.06 + s * 2.25], [6.35 - s * 0.06 + c * 2.25, 13 + c * 0.06 + s * 2.25]], 0.13, stone);
-    }
-    front!.disc(6.35, 13, 0.5, 0.16, stone, 12);
-    for (const [u, width, height] of [[2.2, 1.7, 3.8], [6.35, 2.5, 5], [10.5, 1.7, 3.8]] as const) {
-      front!.window(u, 0.5, width + 1, height + 0.7, { top: 'round', frame: PALE_BRICK, glass: skin(0x7d4031, 'brick') });
-      front!.shape([[u - width / 2, 0.5], [u + width / 2, 0.5], ...arc(u, 0.5 + height - width / 2, width / 2, 0, 180, 10)], 0.12, skin(0x452d20, 'boards'));
-    }
-    m.cross(-31.4, 0, 21.9, 1.8, GOLD, 0.06);
-    for (let i = 0; i < 3; i++) m.box(-35.2 + i * 0.5, -7 + i * 0.4, -32, 7 - i * 0.4, -1, 0.17 * (i + 1), GRANITE);
-  });
-}
-
-function bellTower(m: Model): void {
-  const plaster = skin(0xe4e0d5, 'rough');
-  const trim = skin(0xf1eee6);
-  const roof = skin(0x3f3c3a, 'slats');
-  const tiers = [[4.3, 0, 9.2], [3.8, 9.2, 15], [3.4, 15, 19.4]] as const;
-  tiers.forEach(([half, low, high], tier) => {
-    const ring = rectangle(-half, -half, half, half);
-    if (tier) m.solid(ring, high);
-    m.walls(ring, low, high, plaster, { cap: tier === 2 ? null : roof, stands: tier === 0 }).forEach((side, i) => {
-      side.band(high - 0.55, high - 0.3, 0.2, trim).band(high - 0.3, high, 0.4, trim);
-      for (const u of [0.45, side.width - 0.45]) side.block(u - 0.45, low, u + 0.45, high - 0.55, 0.14, trim);
-      const u = side.width / 2;
-      const shut = skin(0x37302b, 'boards');
-      if (tier === 0) {
-        side.band(0, 1, 0.2, skin(0x9a8f80, 'cobbles'));
-        side.window(u, i === 0 ? 0.6 : 1.4, 1.5, 2.6, { frame: trim, glass: skin(0x4b3527, 'boards') });
-        side.window(u, 5, 1.3, 2.2, { top: 'round', frame: trim, glass: shut });
-      } else if (tier === 1) side.window(u, low + 1.3, 1.5, 2.8, { top: 'round', frame: trim, glass: shut });
-      else side.window(u, low + 1.4, 0.95, 0.95, { frame: trim, glass: shut });
-    });
-  });
-  const eaves = rectangle(-3.9, -3.9, 3.9, 3.9);
-  m.flat(eaves, 19.4, trim);
-  m.spire(eaves, 19.4, 22.8, roof);
-  steeple(m, circle(0, 0, 0.35, 8), 22.3, 24.4, roof, 1);
-}
-
-function chapel(m: Model): void {
-  const base = skin(0x9b948a, 'cobbles');
-  const trim = skin(0xf4f2ec);
-  const arched = { top: 'round', frame: trim, panes: [2, 4] } as const;
-  const shut = skin(0x4a423b, 'boards');
-  const [left, right, middle] = [-5.8, 6.2, 0.2];
-  const eaves = 9.6;
-  const hall = m.walls(rectangle(-6.8, left, 10.9, right), 0, eaves, WHITE, { cap: null });
-  const end: Point[] = arc(-7, middle, 4, 90, 270, 10);
-  const apse = m.walls(end, 0, 8, WHITE, { cap: null });
-  hall.forEach((side) => side.band(0, 1.7, 0.18, base).band(eaves - 0.6, eaves - 0.3, 0.2, trim).band(eaves - 0.3, eaves, 0.4, trim));
-  apse.slice(0, 10).forEach((side, i) => {
-    side.band(0, 1.7, 0.15, base).band(7.7, 8, 0.25, trim);
-    if (i % 3 === 1) side.window(side.width / 2, 3.9, 0.8, 2.6, arched);
-  });
-  for (let i = 0; i < 10; i++) m.triangle([...end[i]!, 8], [...end[i + 1]!, 8], [-6.8, middle, 11], RED_ROOF, { roof: true });
-  for (const side of [hall[0]!, hall[2]!]) {
-    side.row(4, (u) => side.window(u, 2.3, 1.1, 1.3, { frame: trim, panes: [2, 1] }).window(u, 4.5, 1.35, 3.4, arched));
-    for (let i = 0; i <= 4; i++) side.block(Math.min(side.width - 0.6, (side.width * i) / 4), 1.7, Math.min(side.width, (side.width * i) / 4 + 0.6), eaves - 0.6, 0.14, trim);
+    m.limb([x + s * 0.09 * h, y + 0.07 * h, z + 0.74 * h], [x + s * 0.31 * h, y + 0.08 * h, z + 1.05 * h], 0.03 * h, 0.016 * h, look, 8);
   }
-  m.gable(-6.8, left, 10.9, right, eaves, 13, RED_ROOF, { along: 'x', ends: WHITE, over: 0.45 });
-  const front = hall[1]!;
-  for (const u of [0.5, 3.6, 8.4, 11.5]) front.block(u - 0.35, 1.7, u + 0.35, eaves - 0.6, 0.25, trim);
-  front.window(6, 1.2, 1.9, 3, { top: 'round', frame: trim, glass: skin(0x5a3b2a, 'boards') }).window(6, 5, 2, 3.2, { top: 'round', frame: trim, panes: [2, 3] });
-  for (const u of [2, 10]) front.window(u, 2.3, 1.1, 1.5, { frame: trim, panes: [2, 2] }).window(u, 4.9, 1.1, 2.9, arched);
-  front.shape([[5, 10.1], [7, 10.1], ...arc(6, 10.1, 1, 0, 180, 10)], 0.06, trim).shape([[5.2, 10.2], [6.8, 10.2], ...arc(6, 10.2, 0.8, 0, 180, 10)], 0.1, DARK);
-  m.at(10.9, middle, 90, () => balustrade(m, [[-1.5, 0.05], [-1.5, -0.9], [1.5, -0.9], [1.5, 0.05]], 4.6, 0.95, trim));
-  m.box(10.9, middle - 1.6, 11.95, middle + 1.6, 4.4, 4.62, trim);
-  for (let i = 0; i < 6; i++) m.box(10.9, middle - 2 - 0.1 * (6 - i), 10.9 + (6 - i) * 0.36, middle + 2 + 0.1 * (6 - i), -1, 0.2 * (i + 1), GRANITE);
-  // The turret over the front, in two tiers, and a small one over the altar.
-  const lower = rectangle(6.6, middle - 1.5, 9.6, middle + 1.5);
-  m.walls(lower, 11, 16, WHITE, { stands: false }).forEach((side) => side.window(side.width / 2, 13.5, 0.95, 1.7, { top: 'round', frame: trim, glass: shut }).band(15.7, 16, 0.3, trim));
-  m.walls(circle(8.1, middle, 1.2, 8, 22.5), 16, 18.8, WHITE, { stands: false }).forEach((side) => side.window(side.width / 2, 16.5, 0.5, 1.6, { top: 'round' }).band(18.55, 18.8, 0.18, trim));
-  steeple(m, circle(8.1, middle, 1.5, 8, 22.5), 18.8, 21.5, RED_ROOF, 1.5);
-  m.walls(circle(-5.6, middle, 0.65, 8, 22.5), 12, 14.4, WHITE, { stands: false }).forEach((side) => side.window(side.width / 2, 13.1, 0.25, 0.8, { top: 'round' }));
-  steeple(m, circle(-5.6, middle, 0.9, 8, 22.5), 14.4, 16.2, RED_ROOF, 0.8);
+  // The wreath.
+  const [cx, cz, r] = [x + 0.03 * h, z + 1.21 * h, 0.075 * h];
+  for (let k = 0; k < 14; k++) {
+    const [a, b] = [(k / 14) * 2 * Math.PI, ((k + 1) / 14) * 2 * Math.PI];
+    m.limb([cx + r * Math.cos(a), y - 0.08 * h, cz + r * Math.sin(a)], [cx + r * Math.cos(b), y - 0.08 * h, cz + r * Math.sin(b)], 0.022 * h, 0.022 * h, look, 6);
+  }
 }
 
 function freedom(m: Model): void {
-  const white = skin(0xdedbd2, 'rough');
-  steps(m, 0, 0, 7, 7, 4, 0.2, 0.55, skin(0xc4c0b6, 'rough'));
-  const base = m.walls(rectangle(-1.7, -1.7, 1.7, 1.7), 0, 3.4, white);
-  base[0]!.block(0.8, 1.5, 2.6, 2.6, 0.06, GRANITE);
-  lines(base[0]!, 2.3, 3, 0.26, GOLD);
-  m.box(-1.9, -1.9, 1.9, 1.9, 3.4, 3.65, white);
-  // Each step of the shaft is narrower than the last.
-  for (const [half, low, high] of [[1.35, 3.65, 6.4], [1.1, 6.4, 9.4], [0.86, 9.4, 12.2], [0.62, 12.2, 14.3]] as const) {
-    m.box(-half, -half, half, half, low, high, white);
-    m.box(-half * 0.55, -half - 0.12, half * 0.55, half + 0.12, low, high - 0.3, white);
+  const white = skin(0xb9b6ad, 'concrete');
+  const letters = skin(0x4a4744);
+  steps(m, 0, 0, 9.4, 9.4, 4, 0.2, 0.75, white);
+  const from = 0.8;
+  // Every storey is narrower than the last, and ribs on its sides step up as well.
+  const storeys = [[2, from, 6.2], [1.5, 6.2, 8.6], [1.2, 8.6, 11], [0.86, 11, 13.1], [0.57, 13.1, 14.9], [0.4, 14.9, 16.3], [0.25, 16.3, 17.2], [0.12, 17.2, 18]] as const;
+  for (const [half, low, high] of storeys) m.box(-half, -half, half, half, low, high, white);
+  m.solid(rectangle(-2, -2, 2, 2), 6.2);
+  for (const face of m.faces(rectangle(-2, -2, 2, 2))) {
+    for (const [u0, u1, top] of [[0, 0.42, 5.8], [0.42, 0.78, 5.2], [3.22, 3.58, 5.2], [3.58, 4, 5.8], [1.62, 2.38, 5.9], [1.3, 1.62, 5.2], [2.38, 2.7, 5.2]] as const) face.block(u0, from, u1, top, 0.22, white);
+    face.block(0, from, 4, 2.7, 0.22, white);
+    face.block(0.42, 2.7, 3.58, 3, 0.22, white);
   }
-  m.solid(rectangle(-1.35, -1.35, 1.35, 1.35), 14.3);
-  // A winged figure with a sword and a crown.
-  robed(m, 0, 0, 14.3, 2.7, BRONZE, { arms: 'raised' });
-  for (const side of [-1, 1]) {
-    const wing: Point3[] = [[side * 0.2, 0.18, 16.6], [side * 1.5, 0.35, 17.7], [side * 1.35, 0.35, 16.4], [side * 0.75, 0.3, 15.1], [side * 0.2, 0.18, 15.6]];
-    for (let i = 1; i + 1 < wing.length; i++) m.triangle(wing[0]!, wing[i]!, wing[i + 1]!, BRONZE);
+  for (const face of m.faces(rectangle(-1.5, -1.5, 1.5, 1.5))) face.block(0.75, 6.2, 2.25, 8.1, 0.22, white);
+  // 1918-1928, in raised numbers.
+  const front = m.faces(rectangle(-2, -2, 2, 2))[0]!;
+  const digits: Record<string, readonly Point[]> = {
+    1: [[1, 5], [2.4, 6], [2.4, 0]],
+    2: [[0, 5], [1, 6], [3, 6], [4, 5], [4, 4], [0, 0], [4, 0]],
+    8: [[1, 3.1], [0, 4], [0, 5], [1, 6], [3, 6], [4, 5], [4, 4], [3, 3.1], [1, 3.1], [0, 2.2], [0, 1], [1, 0], [3, 0], [4, 1], [4, 2.2], [3, 3.1]],
+    9: [[4, 3.6], [3, 2.8], [1, 2.8], [0, 3.8], [0, 5], [1, 6], [3, 6], [4, 5], [4, 1.4], [3, 0], [1, 0]],
+    '-': [[0.5, 3], [3.5, 3]],
+  };
+  m.fine(() => {
+    const unit = 0.6 / 6;
+    [...'1918-1928'].forEach((sign, k) => {
+      const line = digits[sign]!;
+      const u = 2 + (k - 4) * 0.4 - 2 * unit * 0.72;
+      for (let i = 0; i + 1 < line.length; i++) m.limb(front.point(u + line[i]![0] * unit * 0.72, 1.6 + line[i]![1] * unit, 0.25), front.point(u + line[i + 1]![0] * unit * 0.72, 1.6 + line[i + 1]![1] * unit, 0.25), 0.03, 0.03, letters, 4);
+    });
+  });
+  // The bronze figure stands on a small ledge high up on the front.
+  m.lathe(0, -1.75, [[0.1, 5.75], [0.42, 6.2], [0.42, 6.35]], BRONZE, { sides: 12 });
+  m.box(-0.36, -2.1, 0.36, -1.5, 6.35, 6.5, BRONZE);
+  victory(m, 0, -1.8, 6.5, 3.5, BRONZE);
+  // Low stepped posts stand round it.
+  for (const s of [-1, 1]) for (const t of [-1, 1]) for (const [x, y, high] of [[6.6, 3.1, 1.75], [6.6, 6.6, 1.95], [3.1, 6.6, 1.75]] as const) {
+    block(m, s * x, t * y, 0.85, 0.85, 0, high - 0.45, white);
+    block(m, s * x, t * y, 0.6, 0.6, high - 0.45, high, white, false);
   }
-  m.limb([-0.54, -0.16, 17.1], [-0.56, -0.2, 18], 0.05, 0.02, BRONZE);
-  m.lathe(0.54, -0.16, [[0.14, 17.2], [0.2, 17.45], [0.17, 17.4]], GOLD, { sides: 8 });
-  floor(m, 0, 0, 6, 0.06, PAVING);
+  m.walls(rectangle(-7.6, -7.6, 7.6, 7.6), 0, 0.05, PAVING, { stands: false });
 }
 
 function ciurlionis(m: Model): void {
-  const black = skin(0x1d1e21);
-  mound(m, 0, 0, 5.2, 0.9, PAVING);
-  m.lathe(0, 0, [[3.1, 0.62], [2.75, 0.68]], skin(0x3a4a50), { sides: 28 });
-  for (const x of [-1.15, 1.15]) {
-    block(m, x, 0, 0.75, 0.7, 0, 3.5, black);
-    // The gate ends in points, like a crown.
-    for (const [dx, top] of [[-0.25, 5], [0.12, 4.7]] as const) m.spire(rectangle(x + dx * Math.sign(-x) - 0.17, -0.3, x + dx * Math.sign(-x) + 0.17, 0.3), 4.1, top, black);
+  const black = skin(0x26272a, 'rough');
+  const polished = skin(0x3b3d42);
+  const cobbles = skin(0x74716c, 'cobbles');
+  // A dome of cobbles, with a ring of water round it.
+  const [radius, high] = [6.3, 0.95];
+  const dome = (r: number) => high * Math.cos((Math.min(1, r / radius) * Math.PI) / 2) ** 0.9;
+  m.lathe(0, 0, [[7.25, -0.3], [7.25, 0.14], [6.85, 0.14], [6.85, -0.1]], skin(0x7d7973, 'concrete'), { sides: 48 });
+  m.lathe(0, 0, [[6.85, -0.02], [6.2, -0.02]], GLASS, { sides: 48 });
+  m.lathe(0, 0, [1, 0.94, 0.85, 0.72, 0.55, 0.36, 0.18, 0.001].map((r) => [r * radius, r === 1 ? -0.05 : dome(r * radius)] as const), cobbles, { sides: 48, roof: false });
+  // A channel leads from the gate down to the ring.
+  for (let k = 0; k < 9; k++) {
+    const [a, b] = [1.2 + k * 0.6, 1.2 + (k + 1) * 0.6];
+    const z = [dome(a) + 0.05, dome(b) + 0.05] as const;
+    for (const x of [-0.34, 0.22]) m.quad([x, -a, z[0]], [x, -b, z[1]], [x + 0.12, -b, z[1]], [x + 0.12, -a, z[0]], black);
+    m.quad([-0.22, -a, z[0] - 0.035], [-0.22, -b, z[1] - 0.035], [0.22, -b, z[1] - 0.035], [0.22, -a, z[0] - 0.035], GLASS);
   }
-  m.box(-1.55, -0.38, 1.55, 0.38, 3.5, 4.15, black);
-  for (const x of [-0.6, 0, 0.6]) m.spire(rectangle(x - 0.22, -0.3, x + 0.22, 0.3), 4.15, x === 0 ? 5.4 : 4.9, black);
-  for (const y of [-0.41, 0.41]) m.ball(0, y, 3.82, 0.2, 0.04, 0.2, skin(0x5a5d62), { detail: 12 });
+  // The gate: wide at the foot, narrow at the top, with a deep hollow in front and a window through it.
+  const foot = high - 0.1;
+  m.solid(rectangle(-1.55, -1.1, 1.55, 1.1), foot + 4.4);
+  m.box(-1.6, -1.15, 1.6, 1.15, 0, foot + 0.55, black);
+  const at = (t: number) => ({ w: 1.42 - 0.42 * t, d: 0.95 - 0.3 * t, z: foot + 0.55 + t * 3.3 });
+  const slab = (x0: (w: number) => number, x1: (w: number) => number, t0: number, t1: number, deep = 1) => {
+    const [a, b] = [at(t0), at(t1)];
+    const ring = (o: typeof a) => rectangle(x0(o.w), -o.d * deep, x1(o.w), o.d);
+    m.loft(ring(a), a.z, ring(b), b.z, black, { stands: false });
+  };
+  for (const s of [-1, 1]) slab((w) => (s < 0 ? -w : 0.4), (w) => (s < 0 ? -0.4 : w), 0, 1);
+  slab(() => -0.41, () => 0.41, 0, 0.52, 0.45);
+  slab((w) => -w, (w) => w, 0.86, 1);
+  // Its crown has many points, and signs are cut into its sides.
+  const top = at(1);
+  m.loft(rectangle(-top.w, -top.d, top.w, top.d), top.z, rectangle(-top.w - 0.16, -top.d - 0.14, top.w + 0.16, top.d + 0.14), top.z + 0.42, black, { stands: false });
+  const [w, d] = [top.w + 0.16, top.d + 0.14];
+  for (const face of m.faces(rectangle(-w, -d, w, d))) {
+    face.row(Math.round(face.width / 0.33), (u) => {
+      const h = 0.33 + 0.12 * pick(Math.round(u * 10), 3);
+      face.slab([[u - 0.165, top.z + 0.4], [u + 0.165, top.z + 0.4], [u + 0.02, top.z + 0.42 + h]], 0, black, -0.14);
+    });
+  }
+  m.fine(() => {
+    for (const s of [-1, 1]) {
+      const [face] = m.faces(s > 0 ? [[1.3, -0.8], [1.3, 0.8]] : [[-1.3, 0.8], [-1.3, -0.8]]);
+      face!.slab(circle(0.8, 3.2, 0.24, 20), 0.06, polished, -0.1).slab(circle(0.8, 2.3, 0.15, 16), 0.12, polished, -0.1);
+    }
+    const [front] = m.faces([[-1.6, -1.15], [1.6, -1.15]]);
+    front!.block(2.2, foot + 0.12, 3, foot + 0.42, 0.02, polished);
+  });
 }
 
 function oak(m: Model): void {
-  const bark = skin(0x5f5548, 'slats');
-  const green = skin(0x55752f, 'leaves');
-  const light = skin(0x67873a, 'leaves');
-  m.solid(circle(0, 0, 0.85, 12), 7);
-  m.lathe(0, 0, [[1.7, -0.3], [1.1, 0.25], [0.83, 1.3], [0.76, 4], [0.7, 7], [0.3, 13]], bark, { sides: 14 });
-  const crown: [number, number, number, number][] = [[0, 0, 19.5, 5.5], [5, 1, 15.6, 4.6], [-4.6, 2.2, 16.2, 4.8], [1, 5.2, 15, 4.5], [-1.5, -5, 15.6, 4.7], [4, -4.2, 12.2, 3.7], [-5.6, -2.4, 11.8, 3.8], [-3, 5.4, 11.4, 3.4], [5.4, 4, 11.4, 3.4], [0, 0, 14, 5.4]];
-  crown.forEach(([x, y, z, r], i) => {
-    m.limb([0, 0, Math.max(5.5, z - 7)], [x * 0.8, y * 0.8, z - 0.5], 0.34, 0.12, bark);
-    m.ball(x, y, z, r, r * 0.94, r * (i === 0 ? 1 : 0.8), i % 2 ? green : light, { detail: 16, turn: i * 47 });
+  const bark = skin(0x6a6050, 'rough');
+  const moss = skin(0x6d7440, 'rough');
+  const greens = [skin(0x4f6b2c, 'leaves'), skin(0x5c7a33, 'leaves'), skin(0x6b8a3c, 'leaves')];
+  // The trunk is 4.9 m round. It spreads into roots below, and splits into heavy limbs at 4 m.
+  m.solid(circle(0, 0, 0.85, 12), 5);
+  const limbs: { to: Point3; mid: Point3; thick: number }[] = [
+    { mid: [-2.6, 0.4, 7], to: [-7.6, 1.6, 12.5], thick: 0.46 },
+    { mid: [1, 0.8, 8.6], to: [2.2, 2, 18], thick: 0.5 },
+    { mid: [2.4, -1.2, 7], to: [7, -3.2, 12.8], thick: 0.44 },
+    { mid: [-0.9, 1.8, 8.4], to: [-2.6, 5.6, 16.5], thick: 0.4 },
+    { mid: [-0.8, -1.8, 7.8], to: [-2.2, -6, 15.5], thick: 0.4 },
+    { mid: [2.9, 1.9, 6.2], to: [7.4, 5.2, 10.5], thick: 0.34 },
+    { mid: [-3.1, -1.2, 5.6], to: [-7.8, -4, 8.6], thick: 0.32 },
+    { mid: [0, 0, 9], to: [-0.6, -0.4, 21], thick: 0.42 },
+  ];
+  m.sculpt(0.17, 0.22, () => {
+    m.lathe(0, 0, [[1.05, -0.4], [0.92, 0.5], [0.76, 1.5], [0.74, 2.8], [0.9, 3.9], [0.7, 4.8]], bark);
+    for (let k = 0; k < 7; k++) {
+      const angle = (k / 7) * 2 * Math.PI + 0.3;
+      const reach = 1.35 + pick(k, 1) * 0.6;
+      m.limb([0.62 * Math.cos(angle), 0.62 * Math.sin(angle), 1.1], [reach * Math.cos(angle), reach * Math.sin(angle), -0.2], 0.26, 0.2, bark);
+    }
+    for (let k = 0; k < 6; k++) m.ball(0.8 * Math.cos(k * 2.1), 0.8 * Math.sin(k * 2.1), 1.2 + pick(k, 2) * 2.8, 0.22, 0.22, 0.3, bark);
+    for (const { mid, thick } of limbs) {
+      const near: Point3 = [mid[0] * 0.35, mid[1] * 0.35, 4.1];
+      m.limb([0, 0, 3.4], near, 0.6, thick * 1.25, bark);
+      m.limb(near, mid, thick * 1.25, thick, mid[2] > 7.5 ? moss : bark);
+    }
+  });
+  const tips: Point3[] = [];
+  limbs.forEach(({ mid, to, thick }, i) => {
+    // Each limb goes on with a bend, and divides three times.
+    const bend: Point3 = [(mid[0] + to[0]) / 2 + pick(i, 4) - 0.5, (mid[1] + to[1]) / 2 + pick(i, 5) - 0.5, (mid[2] + to[2]) / 2 + 0.5];
+    m.limb(mid, bend, thick, thick * 0.72, bark);
+    m.limb(bend, to, thick * 0.72, thick * 0.4, bark);
+    tips.push(to);
+    for (let k = 0; k < 4; k++) {
+      const t = 0.25 + k * 0.22;
+      const start: Point3 = [bend[0] + (to[0] - bend[0]) * t, bend[1] + (to[1] - bend[1]) * t, bend[2] + (to[2] - bend[2]) * t];
+      const angle = pick(i * 7 + k, 6) * 2 * Math.PI;
+      const end: Point3 = [start[0] + 3 * Math.cos(angle), start[1] + 3 * Math.sin(angle), start[2] + 1 + pick(i * 7 + k, 7) * 2.2];
+      m.fine(() => m.limb(start, end, thick * 0.32, 0.05, bark, 6));
+      tips.push(end);
+    }
+  });
+  // Leaves in loose clouds round the ends of the branches, the highest at 26 m.
+  const clouds: [number, number, number, number][] = tips.map(([x, y, z], i) => [x, y, z + 0.6, 2.1 + pick(i, 8) * 1.1]);
+  clouds.push([-0.4, 0, 23, 3], [1.8, 1.6, 21, 3], [-2.6, -1, 20.5, 2.9]);
+  // More between them, so that they join into one crown of 25 m across.
+  for (let i = 0; i < 26; i++) {
+    const [angle, t] = [i * 2.4, Math.sqrt((i + 0.5) / 26)];
+    clouds.push([Math.cos(angle) * t * 10.2, Math.sin(angle) * t * 10.2, 21.5 - 9.5 * t * t + (pick(i, 14) - 0.5) * 2, 2.2 + pick(i, 15) * 0.9]);
+  }
+  clouds.forEach(([x, y, z, r], i) => {
+    const look = greens[i % 3]!;
+    if (m.detail !== 'near') return m.ball(x, y, z, r * 1.06, r * 1.06, Math.min(r, 26 - z), look, { detail: 9 });
+    m.ball(x, y, z, r * 0.72, r * 0.72, r * 0.62, shaded(look, 0.62), { detail: 9 });
+    for (let k = 0; k < 170; k++) {
+      const [u, turn, spin] = [pick(i * 991 + k, 9) * 2 - 1, pick(i * 991 + k, 10) * 2 * Math.PI, pick(i * 991 + k, 11) * 2 * Math.PI];
+      const flat = Math.sqrt(1 - u * u);
+      const n: Point3 = [flat * Math.cos(turn), flat * Math.sin(turn), u];
+      const out = r * (0.68 + 0.34 * pick(i * 991 + k, 12));
+      const c: Point3 = [x + n[0] * out, y + n[1] * out, z + n[2] * out * 0.86];
+      const size = 0.3 + 0.24 * pick(i * 991 + k, 13);
+      // Any two directions across n.
+      const e: Point3 = flat > 0.1 ? [-n[1] / flat, n[0] / flat, 0] : [1, 0, 0];
+      const f: Point3 = [n[1] * e[2] - n[2] * e[1], n[2] * e[0] - n[0] * e[2], n[0] * e[1] - n[1] * e[0]];
+      const corner = (angle: number, lift: number): Point3 => [0, 1, 2].map((a) => c[a]! + size * (Math.cos(angle) * e[a]! + Math.sin(angle) * f[a]! + lift * n[a]!)) as unknown as Point3;
+      const [p, q, s] = [corner(spin, 0.35), corner(spin + 2.1, -0.2), corner(spin + 4.2, -0.1)];
+      m.triangle(p, q, s, look, { normals: [n, n, n] });
+      m.triangle(p, s, q, look, { normals: [n, n, n] });
+    }
   });
 }
 
 function lourdes(m: Model): void {
-  const rock = skin(0x7a786c, 'rough');
-  const moss = skin(0x66703f, 'rough');
-  const blue = skin(0x6f97bd);
-  // Boulders piled up round a hollow.
-  m.solid([[-3.9, -0.6], [-1.5, -1.1], [-1.4, 1.1], [1.4, 1.1], [1.5, -1.1], [3.9, -0.6], [4, 2.4], [2, 3.6], [-2, 3.6], [-4, 2.4]], 3.8);
-  for (let i = 0; i < 46; i++) {
-    // Any fixed scatter will do.
-    const pick = (n: number) => Math.abs(Math.sin(i * 12.9898 + n * 78.233) * 43758.5453) % 1;
-    const angle = (i / 46) * Math.PI;
-    const ring = i % 2;
-    const r = ring ? 3 : 2.05;
-    const size = 0.62 + pick(1) * 0.42;
-    m.ball(-r * Math.cos(angle) * 1.15, ring * 0.5 + (pick(2) - 0.5) * 0.7, 0.25 + r * Math.sin(angle) * 1.28, size, size * 0.95, size * 0.8, pick(3) > 0.55 ? moss : rock, { detail: 7, turn: pick(4) * 180, lean: pick(5) * 40 });
+  const rock = skin(0x7f7a70, 'rough');
+  const brown = skin(0x86705f, 'rough');
+  const moss = skin(0x5b6a2c, 'leaves');
+  const iron = skin(0x343230);
+  const [half, spring] = [1.75, 2];
+  // What can be walked into: the two sides and the back of the hollow.
+  m.solid([[-6.5, -1.9], [-3.4, -0.7], [-half, -0.4], [-half, 1.7], [half, 1.7], [half, -0.4], [3.4, -0.7], [6.5, -1.9], [6.7, 0], [3.4, 3.2], [-3.4, 3.2], [-6.7, 0]], 2.4);
+  const stone = (x: number, y: number, z: number, size: number, i: number, look?: Skin) => m.ball(x, y, z, size * (0.85 + 0.5 * pick(i, 1)), size * (0.8 + 0.3 * pick(i, 2)), size * (0.65 + 0.3 * pick(i, 3)), look ?? (pick(i, 4) > 0.62 ? moss : pick(i, 5) > 0.5 ? brown : rock), { detail: 7, turn: pick(i, 6) * 180, lean: (pick(i, 7) - 0.5) * 50 });
+  m.sculpt(0.16, 0.05, () => {
+    // Stones in a half circle point to the middle of the arch.
+    for (let k = 0; k <= 16; k++) {
+      const angle = (k / 16) * Math.PI;
+      const [c, s] = [Math.cos(angle), Math.sin(angle)];
+      const [r0, r1] = [half, half + 0.62 + 0.25 * pick(k, 8)];
+      m.limb([c * r0, -0.35 + 0.15 * pick(k, 9), spring + s * r0], [c * r1, -0.3, spring + s * r1], 0.14, 0.2, pick(k, 10) > 0.5 ? brown : rock);
+    }
+    // Smaller stones fill the gaps behind them.
+    for (let k = 0; k <= 26; k++) {
+      const angle = (k / 26) * Math.PI;
+      const r = half + 0.42;
+      m.ball(Math.cos(angle) * r, 0.05, spring + Math.sin(angle) * r, 0.36, 0.34, 0.36, k % 3 ? rock : brown, { detail: 7 });
+      m.ball(Math.cos(angle) * (r + 0.4), 0.3, spring + Math.sin(angle) * (r + 0.35), 0.42, 0.4, 0.42, k % 4 ? moss : rock, { detail: 7 });
+    }
+    for (const s of [-1, 1]) for (let row = 0; row < 5; row++) for (let k = 0; k < 2; k++) stone(s * (half + 0.3 + k * 0.6), -0.35, 0.2 + row * 0.45, 0.36, 40 + row * 4 + k + (s + 1) * 30, pick(row * 3 + k, 11) > 0.5 ? brown : rock);
+    // A bank of mossy boulders over it and beside it.
+    for (let i = 0; i < 120; i++) {
+      const x = (pick(i, 12) * 2 - 1) * 5.2;
+      const y = 0.1 + pick(i, 13) * 2.6;
+      const top = 4.75 - Math.max(0, Math.abs(x) - 1.6) * 0.95 - y * 0.1;
+      if (Math.abs(x) < half + 0.75 && top > 0) stone(x, y * 0.9 + 0.2, top - 0.15, 0.5, i, pick(i, 14) > 0.35 ? moss : undefined);
+      else if (top > 0.2) stone(x, y, top * (0.35 + 0.65 * pick(i, 15)), 0.52, i, pick(i, 14) > 0.4 ? moss : undefined);
+    }
+  });
+  // The inside of the hollow, rough and dark.
+  const line = Array.from({ length: 13 }, (_, k): Point => [half * Math.cos((k / 12) * Math.PI), spring + half * Math.sin((k / 12) * Math.PI)]);
+  const inside: Point[] = [[half, 0], ...line, [-half, 0]];
+  for (let i = 0; i + 1 < inside.length; i++) m.quad([inside[i + 1]![0], -0.3, inside[i + 1]![1]], [inside[i]![0], -0.3, inside[i]![1]], [inside[i]![0], 1.5, inside[i]![1]], [inside[i + 1]![0], 1.5, inside[i + 1]![1]], skin(0x5a4c40, 'boulders'));
+  for (let i = 1; i + 1 < inside.length; i++) m.triangle([inside[0]![0], 1.45, inside[0]![1]], [inside[i]![0], 1.45, inside[i]![1]], [inside[i + 1]![0], 1.45, inside[i + 1]![1]], skin(0x584d44, 'boulders'));
+  // Dry walls go down along the path on both sides.
+  const wall = skin(0x847d72, 'boulders');
+  for (const s of [-1, 1]) {
+    const path: Point[] = [[2.7, -0.55], [3.8, -0.95], [5.2, -1.9], [6.3, -3.2]];
+    for (let k = 0; k + 1 < path.length; k++) {
+      const [a, b] = [path[k]!, path[k + 1]!];
+      const high = 1.15 - k * 0.18;
+      const ring: Point[] = [[s * a[0], a[1]], [s * b[0], b[1]], [s * (b[0] + 0.4), b[1] + 0.35], [s * (a[0] + 0.3), a[1] + 0.45]];
+      m.walls(s > 0 ? ring : [...ring].reverse(), 0, high, wall, { cap: moss });
+    }
+    for (let k = 0; k < 12; k++) stone(s * (2.8 + k * 0.32), -0.45 - Math.max(0, k - 3) * 0.27, 1.12 - k * 0.045, 0.24, 300 + k + s * 20, moss);
   }
-  for (const [x, y, z, r] of [[-2.8, 2, 0.9, 1.7], [2.8, 2, 0.9, 1.7], [0, 2.7, 1.8, 2.3], [-1.6, 2, 2.6, 1.5], [1.7, 2, 2.5, 1.5]] as const) m.ball(x, y, z, r, r * 0.8, r * 0.9, x > 0 ? rock : moss, { detail: 8 });
-  m.box(-1.6, 1, 1.6, 1.2, 0, 2.7, skin(0x26241f, 'rough'));
-  block(m, 0, 0.6, 1.1, 0.7, 0, 1, rock);
-  robed(m, 0, 0.55, 1, 1.45, WHITE, { arms: 'folded', head: skin(0xe6d3c3), hood: true });
-  m.box(-0.1, 0.36, 0.06, 0.38, 1.35, 2, blue);
-  // An iron gate, and steps up to it.
-  for (let x = -1.35; x <= 1.36; x += 0.27) m.limb([x, -0.95, 0.1], [x, -0.95, 1.25], 0.018, 0.018, DARK_METAL, 5);
-  for (const z of [0.2, 1.1]) m.limb([-1.4, -0.95, z], [1.4, -0.95, z], 0.022, 0.022, DARK_METAL, 5);
-  for (let i = 0; i < 4; i++) m.box(-1.9 - i * 0.15, -1.3 - i * 0.4, 1.9 + i * 0.15, -0.9, -1, 0.1 - i * 0.12 + 0.24, GRANITE);
+  // Mary in white with a blue sash, on a shelf with flowers.
+  block(m, 0, 0.75, 1.3, 0.8, 0, 0.75, rock, false);
+  const white = skin(0xeceae4);
+  m.sculpt(0.045, 0.02, () => {
+    robed(m, 0, 0.75, 0.75, 1.5, white, { arms: 'folded', head: skin(0xe2c8b5), hood: true });
+    m.limb([-0.03, 0.55, 1.65], [-0.08, 0.5, 0.95], 0.045, 0.05, skin(0x4f9cc6));
+    for (const s of [-1, 1]) m.limb([s * 0.12, 0.72, 2.15], [s * 0.2, 0.68, 0.95], 0.07, 0.09, white);
+  });
+  m.fine(() => {
+    const petals = [0xd2574f, 0xe6e2da, 0xd98aa0, 0xe0b04c].map((colour) => skin(colour));
+    for (let i = 0; i < 46; i++) m.ball((pick(i, 16) * 2 - 1) * 1.1, 0.25 + pick(i, 17) * 0.5, 0.2 + pick(i, 18) * 0.6, 0.06, 0.06, 0.05, i % 3 ? petals[i % 4]! : skin(0x3f6b33), { detail: 5 });
+    // An iron gate with scrolls on top.
+    const [y, low, high] = [-0.55, 0.32, 2];
+    for (let k = 0; k <= 20; k++) {
+      const x = -1.6 + k * 0.16;
+      const open = Math.abs(x) < 0.45 ? 0.5 : 0;
+      m.limb([x, y, low], [x, y, high + open * Math.cos((x / 0.45) * 1.5)], k % 10 ? 0.011 : 0.024, k % 10 ? 0.011 : 0.024, iron, 5);
+    }
+    for (const z of [low + 0.06, 1.05, high]) m.limb([-1.6, y, z], [1.6, y, z], 0.018, 0.018, iron, 5);
+    for (const s of [-1, 1]) {
+      for (const [cx, cz, r] of [[0.5, 2.28, 0.26], [0.95, 2.2, 0.18], [1.3, 2.12, 0.11], [0.24, 2.72, 0.16]] as const) {
+        for (let k = 0; k < 11; k++) {
+          const [a, b] = [k * 0.5, (k + 1) * 0.5];
+          const [ra, rb] = [r * (1 - k / 16), r * (1 - (k + 1) / 16)];
+          m.limb([s * (cx + ra * Math.cos(a)), y, cz + ra * Math.sin(a)], [s * (cx + rb * Math.cos(b)), y, cz + rb * Math.sin(b)], 0.012, 0.012, iron, 4);
+        }
+      }
+    }
+    m.limb([0, y, 2.5], [0, y, 3.1], 0.014, 0.014, iron, 4);
+  });
+  for (let i = 0; i < 2; i++) m.box(-2.3 - i * 0.35, -1.25 - i * 0.55, 2.3 + i * 0.35, -0.3, -1, 0.3 - i * 0.15, skin(0x8d877e, 'concrete'));
+  m.flat([[-2.6, -1.2], [-6, -4], [-4.5, -7], [4.5, -7], [6, -4], [2.6, -1.2]], 0.04, PAVING);
+  // A green bench, and a green stand for prayer books.
+  const green = skin(0x1f9468, 'boards');
+  for (const [x, y, turn] of [[-4.3, -3.9, 62], [4.3, -4.2, -62]] as const) {
+    m.at(x, y, turn, () => {
+      for (const d of [-0.16, 0, 0.16]) m.box(-1.1, d - 0.07, 1.1, d + 0.07, 0.42, 0.46, green);
+      for (const dx of [-0.8, 0.8]) m.box(dx - 0.05, -0.18, dx + 0.05, 0.18, 0, 0.42, DARK_METAL);
+    });
+  }
+  m.box(-0.55, -2.35, 0.55, -2.05, 0.95, 1, green);
+  m.box(-0.55, -2.75, 0.55, -2.5, 0.25, 0.3, green);
+  for (const x of [-0.5, 0.5]) for (const [y0, y1] of [[-2.6, -2.1], [-2.3, -2.3]] as const) m.limb([x, y0, 0.05], [x, y1, 0.95], 0.02, 0.02, DARK_METAL, 5);
 }
 
 function florian(m: Model): void {
-  const [cloak, armour] = [skin(0xa83a32), skin(0x8a8f94)];
-  floor(m, 0, 0, 2, 0.1, PAVING);
-  block(m, 0, 0, 1.5, 1.5, 0, 0.35, WHITE);
-  block(m, 0, 0, 1.15, 1.15, 0, 1.5, WHITE);
-  m.box(-0.68, -0.68, 0.68, 0.68, 1.5, 1.65, WHITE);
-  column(m, 0, 0, 1.65, 5, 0.32, WHITE);
-  robed(m, 0, 0, 5, 1.6, armour, { head: skin(0xd9b79a) });
-  m.lathe(0, 0.08, [[0.32, 5.1], [0.28, 5.7], [0.2, 6.25]], cloak, { sides: 10 });
-  m.limb([0.42, -0.1, 5], [0.42, -0.1, 7.1], 0.025, 0.02, GOLD);
-  m.quad([0.42, -0.1, 6.5], [1, -0.05, 6.45], [1, -0.05, 6.95], [0.42, -0.1, 7.05], cloak);
-  m.lathe(0, 0, [[0.13, 6.55], [0.12, 6.68], [0.02, 6.8]], GOLD, { sides: 10 });
+  const [cloak, armour, gold] = [skin(0x9c2f2a), skin(0x9fa58f), skin(0xb98d3c, 'gold')];
+  const white = skin(0xe6e4dc, 'plaster');
+  const face = skin(0xd3a98a);
+  m.walls(circle(0, 0, 2.6, 8, 22.5), 0, 0.12, skin(0x9a5340, 'brick'), { cap: GRASS, stands: false });
+  block(m, 0, 0, 1.9, 1.9, 0, 0.75, skin(0x8b7f70, 'rough'));
+  // A white column, slightly thinner at the top.
+  m.box(-0.68, -0.68, 0.68, 0.68, 0.75, 1, white);
+  m.moulding(rectangle(-0.62, -0.62, 0.62, 0.62), [[0, 1], [0, 1.2], [0.1, 1.25], [0.1, 1.38], [-0.1, 1.42]], white);
+  m.lathe(0, 0, [[0.52, 1.4], [0.55, 1.5], [0.46, 1.62], [0.45, 3], [0.41, 6.1], [0.45, 6.14], [0.45, 6.24], [0.41, 6.28], [0.41, 6.45], [0.56, 6.65], [0.56, 6.75]], white, { sides: 28 });
+  m.solid(rectangle(-0.62, -0.62, 0.62, 0.62), 6.75);
+  m.lathe(0, 0, [[0.6, 6.75], [0.6, 6.85], [0.01, 6.86]], skin(0x3a3532), { sides: 24 });
+  // He pours water on a small burning house at his feet.
+  const house = skin(0x8d3f34);
+  m.box(-0.42, -0.44, -0.04, -0.14, 6.85, 7.12, house);
+  m.gable(-0.42, -0.44, -0.04, -0.14, 7.12, 7.26, skin(0x5c3a30), { along: 'x', ends: house, over: 0.03 });
+  m.fine(() => {
+    for (const x of [-0.33, -0.13]) m.box(x - 0.045, -0.452, x + 0.045, -0.44, 6.93, 7.05, skin(0xe8e2d2));
+    // Flames come out of its roof.
+    for (const x of [-0.32, -0.2, -0.12]) m.lathe(x, -0.29, [[0.05, 7.16], [0.035, 7.26], [0.001, 7.4]], skin(0xd9822b), { sides: 6 });
+  });
+  m.sculpt(0.045, 0.02, () => {
+    const z = 6.86;
+    for (const s of [-1, 1]) {
+      m.limb([s * 0.12, 0.12, z + 0.05], [s * 0.12, 0.1, z + 0.45], 0.08, 0.08, skin(0x5a4030));
+      m.limb([s * 0.12, 0.1, z + 0.45], [s * 0.1, 0.08, z + 0.85], 0.09, 0.12, armour);
+    }
+    // A skirt of leather strips, armour, and a red cloak on his back.
+    m.lathe(0, 0.08, [[0.27, z + 0.62], [0.22, z + 0.95]], cloak);
+    m.lathe(0, 0.08, [[0.2, z + 0.92], [0.25, z + 1.2], [0.23, z + 1.38], [0.09, z + 1.48]], armour);
+    m.limb([-0.18, 0.26, z + 1.4], [-0.22, 0.34, z + 0.2], 0.09, 0.16, cloak);
+    m.limb([0.18, 0.26, z + 1.4], [0.16, 0.34, z + 0.2], 0.09, 0.16, cloak);
+    m.limb([-0.25, 0.05, z + 1.36], [0.25, 0.05, z + 1.36], 0.1, 0.1, cloak);
+    m.ball(0, 0.04, z + 1.64, 0.105, 0.115, 0.14, face);
+    m.lathe(0, 0.06, [[0.13, z + 1.68], [0.135, z + 1.78], [0.02, z + 1.88]], gold);
+    m.limb([0, -0.04, z + 1.86], [0, 0.22, z + 1.72], 0.04, 0.05, skin(0xe9e4d4));
+    m.limb([0.26, 0.05, z + 1.34], [0.36, -0.06, z + 1.08], 0.07, 0.06, armour);
+    m.limb([0.36, -0.06, z + 1.08], [0.52, -0.24, z + 1.12], 0.055, 0.045, face);
+    m.limb([-0.26, 0.05, z + 1.34], [-0.34, -0.1, z + 1.06], 0.07, 0.06, armour);
+    m.limb([-0.34, -0.1, z + 1.06], [-0.2, -0.3, z + 0.95], 0.055, 0.045, face);
+    m.lathe(-0.16, -0.34, [[0.07, z + 0.84], [0.1, z + 1.02]], skin(0x6d4a30));
+  });
+  // His spear with a red flag.
+  m.limb([0.42, -0.2, 7.3], [0.78, -0.3, 9.05], 0.018, 0.014, gold, 6);
+  const [a, b, c, d]: [Point3, Point3, Point3, Point3] = [[0.7, -0.28, 8.62], [1.12, -0.3, 8.6], [1.16, -0.32, 8.86], [0.75, -0.29, 8.9]];
+  m.quad(a, b, c, d, cloak);
+  m.quad(d, c, b, a, cloak);
 }
 
 function deported(m: Model): void {
-  const stone = skin(0x9d9a90, 'rough');
-  block(m, 0, 0, 1.7, 1.3, 0, 0.85, GRANITE);
-  m.box(-0.62, -0.7, 0.62, -0.62, 0.25, 0.7, DARK_GRANITE);
-  // The figure sits in the stone that it is carved from.
-  m.lathe(0, 0.15, [[0.7, 0.85], [0.66, 1.5], [0.5, 2.3], [0.3, 2.8], [0.02, 2.95]], stone, { sides: 10 });
-  m.ball(0, -0.22, 1.2, 0.5, 0.42, 0.4, stone);
-  m.ball(0, -0.05, 1.8, 0.4, 0.34, 0.45, stone);
-  m.ball(0, -0.2, 2.38, 0.23, 0.25, 0.3, stone);
-  m.ball(0, -0.36, 2.34, 0.13, 0.12, 0.18, skin(0xb5b1a6, 'rough'));
-  for (const side of [-1, 1]) m.limb([side * 0.36, -0.15, 1.95], [side * 0.05, -0.5, 1.6], 0.12, 0.08, stone);
+  const stone = skin(0x6d6458, 'rough');
+  block(m, 0, 0, 2.1, 1.6, 0, 0.35, GRANITE);
+  m.solid(circle(0, 0.05, 0.75, 10), 2.6);
+  // One boulder, cut only as far as it takes to see somebody on their knees under a heavy cloak.
+  m.sculpt(0.07, 0.16, () => {
+    m.limb([0, 0.3, 0.45], [0, 0.18, 1.7], 0.62, 0.42, stone);
+    m.limb([0, 0.18, 1.7], [0, -0.08, 2.5], 0.4, 0.23, stone);
+    m.ball(0, -0.12, 2.55, 0.25, 0.27, 0.32, stone);
+    m.limb([-0.26, -0.35, 0.55], [0.26, -0.35, 0.55], 0.3, 0.3, stone);
+    m.ball(0, -0.42, 0.95, 0.42, 0.3, 0.32, stone);
+    for (const s of [-1, 1]) m.limb([s * 0.34, 0, 1.75], [s * 0.08, -0.46, 1.5], 0.15, 0.1, stone);
+    m.limb([0, -0.46, 1.42], [0, -0.44, 1.75], 0.09, 0.07, stone);
+  });
+  m.fine(() => m.ball(0, -0.31, 2.52, 0.13, 0.07, 0.18, shaded(stone, 1.2), { detail: 12 }));
+  m.box(-0.62, -0.82, 0.62, -0.8, 0.08, 0.28, DARK_GRANITE);
 }
 
 function kausenai(m: Model): void {
-  const concrete = skin(0xa7a59f, 'rough');
-  const oakWood = skin(0x6d543c, 'slats');
+  const concrete = skin(0xa7a59f, 'concrete');
+  const brick = skin(0x9f5a44, 'brick');
+  const oakWood = skin(0x6d543c, 'rough');
   m.box(-7.6, -1.1, 7.6, 1.1, -1, 0.45, concrete);
   // A brick wall with empty windows, like what is left of a house.
   const piers = [-7, -4.2, -1.4, 1.4, 4.2, 7];
   m.solid(rectangle(-7, -0.3, 7, 0.3), 3.6);
   piers.forEach((x, i) => {
-    m.box(x - 0.55, -0.28, x + 0.55, 0.28, 0.4, 3, BRICK);
+    m.box(x - 0.55, -0.28, x + 0.55, 0.28, 0.4, 3, brick);
     if (i === piers.length - 1) return;
-    m.box(x + 0.5, -0.28, x + 2.3, 0.28, 0.4, 1.25, BRICK);
+    m.box(x + 0.5, -0.28, x + 2.3, 0.28, 0.4, 1.25, brick);
     m.faces(rectangle(x + 0.5, -0.28, x + 2.3, 0.28))[0]!.block(0.3, 0.5, 1.5, 1.15, 0.05, DARK_GRANITE);
   });
-  m.box(-7.55, -0.28, 7.55, 0.28, 2.75, 3.6, BRICK);
+  m.box(-7.55, -0.28, 7.55, 0.28, 2.75, 3.6, brick);
+  m.moulding(rectangle(-7.55, -0.28, 7.55, 0.28), profile(CORNICE, 0.1, 3.4, 3.62), concrete);
   // Carved oak figures stand beside it.
   for (const [x, y, height, hood] of [[-9.6, -1.6, 2.6, true], [-11.2, -2.6, 2.3, false], [9.6, -1.6, 2.6, true], [11.3, -2.7, 2.4, false]] as const) {
     block(m, x, y, 0.8, 0.8, 0, 0.5, oakWood);
-    robed(m, x, y, 0.5, height, oakWood, { arms: 'folded', hood });
+    m.sculpt(0.07, 0.05, () => robed(m, x, y, 0.5, height, oakWood, { arms: 'folded', hood }));
   }
   m.flat(rectangle(-6, -5, 6, -1.1), 0.05, GRASS);
 }
@@ -515,8 +415,11 @@ export const PLUNGE: Landmark[] = [
     made: '1873–1879',
     maker: 'Karl Lorenz',
     about: 'The neo-Renaissance palace of Duke Mykolas Oginskis, now the Samogitian Art Museum. The composer Čiurlionis went to its orchestra school.',
+    height: { metres: 16.6, source: 'photos', mast: 3.9 },
+    measured: 'the heights of its storeys and roofs, from photos',
+    guessed: 'the sides of the end blocks, and the poses of the statues',
     replaces: [{ latitude: 55.918005, longitude: 21.844554 }],
-    build: palace,
+    build: plungePalace,
   },
   {
     id: 'plunge-clock-tower',
@@ -531,8 +434,10 @@ export const PLUNGE: Landmark[] = [
     distance: 70,
     made: '1846',
     about: 'A brick clock tower modelled on the Palazzo Vecchio in Florence, with a glass house for exotic plants beside it. It is now the public library.',
+    height: { metres: 18, source: 'photos', mast: 3 },
+    guessed: 'the glass roof, the cross wing at the far end and the time on the clock',
     replaces: [{ latitude: 55.916254, longitude: 21.846806 }, { latitude: 55.916127, longitude: 21.847332 }],
-    build: clockTower,
+    build: plungeClockTower,
   },
   {
     id: 'plunge-stables',
@@ -545,9 +450,11 @@ export const PLUNGE: Landmark[] = [
     front: -90,
     distance: 100,
     made: '1879',
-    about: 'The brick stables of the Oginski palace, with stepped gables.',
+    about: 'The brick stables of the Oginski palace. Their gables are edged with many small steps.',
+    height: { metres: 15.7, source: 'photos', mast: 1.6 },
+    guessed: 'the side to the yard',
     replaces: [{ latitude: 55.919523, longitude: 21.844155 }],
-    build: stables,
+    build: plungeStables,
   },
   {
     id: 'plunge-church',
@@ -561,8 +468,11 @@ export const PLUNGE: Landmark[] = [
     distance: 110,
     made: '1933',
     about: 'A large neo-Romanesque church of red brick, with two towers and a rose window.',
+    height: { metres: 49, source: 'photos', mast: 5.5 },
+    measured: 'the heights of its towers, gables and rose window, from photos',
+    guessed: 'the back and the small windows',
     replaces: [{ latitude: 55.913756, longitude: 21.838583 }],
-    build: church,
+    build: plungeChurch,
   },
   {
     id: 'plunge-bell-tower',
@@ -576,8 +486,10 @@ export const PLUNGE: Landmark[] = [
     distance: 50,
     made: '1850',
     about: 'The white bell tower beside the church, in three tiers. It is older than the church itself.',
+    height: { metres: 22.4, source: 'photos', mast: 1.4 },
+    measured: 'the heights of its three tiers, from a photo',
     replaces: [{ latitude: 55.913277, longitude: 21.839574 }],
-    build: bellTower,
+    build: plungeBellTower,
   },
   {
     id: 'plunge-chapel',
@@ -591,8 +503,10 @@ export const PLUNGE: Landmark[] = [
     distance: 50,
     made: '1858',
     about: 'A white chapel with a red roof, in the old cemetery.',
+    height: { metres: 21, source: 'photos', mast: 2.9 },
+    guessed: 'the back',
     replaces: [{ latitude: 55.915509, longitude: 21.829357 }],
-    build: chapel,
+    build: plungeChapel,
   },
   {
     id: 'plunge-freedom',
@@ -607,8 +521,9 @@ export const PLUNGE: Landmark[] = [
     distance: 40,
     made: '1931, rebuilt in 1992',
     maker: 'Kleinauskas, rebuilt by Vilimas Ketvirtis',
-    about: 'A white column with a winged figure on top, for ten years of independence from 1918 to 1928. It was destroyed under the Soviet occupation and built again.',
+    about: 'A pale stepped column with a winged figure of bronze on its front, for ten years of independence from 1918 to 1928. It was destroyed under the Soviet occupation and built again.',
     height: { metres: 18, source: 'militaryHeritage' },
+    guessed: 'the sides and the back',
     build: freedom,
   },
   {
@@ -638,7 +553,9 @@ export const PLUNGE: Landmark[] = [
     front: -90,
     distance: 55,
     about: 'An old oak in the palace park, named after the god of thunder.',
-    height: { metres: 25, source: 'wikipedia' },
+    height: { metres: 26, source: 'wikipedia' },
+    measured: 'how thick the trunk is and how wide the crown is, from Wikipedia',
+    guessed: 'every branch and leaf',
     build: oak,
   },
   {
@@ -654,6 +571,7 @@ export const PLUNGE: Landmark[] = [
     distance: 16,
     made: '1905–1906',
     about: 'A grotto of boulders with a statue of Mary, after the one at Lourdes in France.',
+    guessed: 'how each stone lies',
     build: lourdes,
   },
   {
@@ -681,6 +599,7 @@ export const PLUNGE: Landmark[] = [
     front: -90,
     distance: 9,
     about: 'A praying figure in stone beside the church, for the people deported to Siberia.',
+    guessed: 'most of its shape, which can only be seen small in photos',
     build: deported,
   },
   {
@@ -695,6 +614,7 @@ export const PLUNGE: Landmark[] = [
     distance: 32,
     maker: 'Jakovas Bunka',
     about: 'In July 1941 the Jews of Plungė were murdered here. The brick wall and the carved oak figures remember them.',
+    guessed: 'most sizes and the figures',
     build: kausenai,
   },
 ];
