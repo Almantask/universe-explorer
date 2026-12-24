@@ -1,22 +1,27 @@
 import { Quaternion, Vector3 } from 'three';
 import { MAX_LOG, type Angle, type Focus, type Navigator, type SavedView } from '@universe/engine';
-import type { PlacedSpot, StarNumber } from '@universe/layers';
+import { straightUp, type PlacedSpot, type StarNumber } from '@universe/layers';
 import { decoded } from './place';
 import type { PlaceholderWorld } from './placeholder/world';
+import { NEAREST_LOG, THINGS, type ThingName } from './garden';
 import type { Place } from './subjects';
-import { starByNumber } from './travel';
+import { exoplanetByName, starByNumber } from './travel';
 
 /** What a link says about where something is. It uses names and numbers from the catalogues, which outlive the files of this app. */
 export type Reference =
   | { kind: 'body'; name: string }
-  | { kind: 'ground'; name: string; latitude: number; longitude: number }
+  | { kind: 'ground'; name: string; latitude: number; longitude: number; title: string | null }
   | { kind: 'spot'; placed: PlacedSpot; title: string }
   | ({ kind: 'star' } & StarNumber)
+  /** By its name in the NASA Exoplanet Archive. */
+  | { kind: 'exoplanet'; name: string }
   | { kind: 'milky way' }
   /** In megaparsecs from the Sun. Most galaxies have no other name than their place. */
   | { kind: 'galaxy'; from: [number, number, number] }
   | { kind: 'cluster'; name: string }
-  | { kind: 'imagined star'; from: [number, number, number]; index: number };
+  | { kind: 'imagined star'; from: [number, number, number]; index: number }
+  /** Something to zoom into, where it stands, and which atom: its block and its number in the block. */
+  | { kind: 'thing'; name: ThingName; placed: PlacedSpot; atom: [number, number, number, number] | null };
 
 /** A view as a link describes it. */
 export interface Link {
@@ -57,13 +62,15 @@ function write(reference: Reference): string {
     case 'body':
       return reference.name;
     case 'ground':
-      return `${reference.name}:${reference.latitude.toFixed(9)},${reference.longitude.toFixed(9)}`;
+      return `${reference.name}:${reference.latitude.toFixed(9)},${reference.longitude.toFixed(9)}${reference.title ? `,${quoted(reference.title)}` : ''}`;
     case 'spot': {
       const { latitude, longitude, height, facing } = reference.placed;
       return `earth:${latitude.toFixed(9)},${longitude.toFixed(9)},${height.toFixed(4)},${facing === null ? '' : facing.toFixed(5)},${quoted(reference.title)}`;
     }
     case 'star':
       return `${reference.catalogue === 'Gaia' ? 'gaia' : 'hip'}:${reference.number}`;
+    case 'exoplanet':
+      return `exoplanet:${quoted(reference.name)}`;
     case 'milky way':
       return 'milkyway';
     case 'galaxy':
@@ -72,6 +79,10 @@ function write(reference: Reference): string {
       return `cluster:${quoted(reference.name)}`;
     case 'imagined star':
       return `imagined:${numbers(reference.from, 9)},${reference.index}`;
+    case 'thing': {
+      const { latitude, longitude, height, facing } = reference.placed;
+      return `${reference.name}:${latitude.toFixed(9)},${longitude.toFixed(9)},${height.toFixed(4)},${(facing ?? 0).toFixed(5)}${reference.atom ? `,${reference.atom.join(',')}` : ''}`;
+    }
   }
 }
 
@@ -97,7 +108,7 @@ export function readLink(hash: string): Link | null {
   if (look) {
     const [yaw, pitch, metres] = look as [number, number, number];
     const logDistance = Math.log10(metres);
-    if (!(logDistance >= 0 && logDistance <= MAX_LOG + 1e-6) || Math.abs(pitch) > Math.PI / 2) return null;
+    if (!(logDistance >= (focus.kind === 'thing' ? NEAREST_LOG - 1e-6 : 0) && logDistance <= MAX_LOG + 1e-6) || Math.abs(pitch) > Math.PI / 2) return null;
     return { ...common, focus, view: { mode: 'orbit', yaw, pitch, logDistance }, near: null };
   }
   const near = readReference(parts.get('near'));
@@ -113,6 +124,7 @@ function readReference(text: string | undefined): Reference | null {
   const colon = text.indexOf(':');
   const [kind, rest] = colon < 0 ? [text, ''] : [text.slice(0, colon), text.slice(colon + 1)];
   if (kind === 'milkyway') return { kind: 'milky way' };
+  if (kind === 'exoplanet') return rest ? { kind, name: rest } : null;
   if (kind === 'cluster') return rest ? { kind: 'cluster', name: rest } : null;
   if (Object.hasOwn(CATALOGUES, kind)) return /^\d{1,19}$/.test(rest) ? { kind: 'star', catalogue: CATALOGUES[kind]!, number: BigInt(rest) } : null;
   if (kind === 'galaxy') {
@@ -123,19 +135,31 @@ function readReference(text: string | undefined): Reference | null {
     const [x, y, z, index] = readNumbers(rest, 4) ?? [];
     return index !== undefined && Number.isInteger(index) && index >= 0 ? { kind: 'imagined star', from: [x!, y!, z!], index } : null;
   }
+  const thing = THINGS.find(({ name }) => name === kind);
+  if (thing) return readThing(thing.name, rest);
   if (!BODIES.includes(kind)) return null;
   if (colon < 0) return { kind: 'body', name: kind };
-  const [latitude, longitude, height, facing, ...title] = rest.split(',');
+  const [latitude, longitude, ...others] = rest.split(',');
   const place = readNumbers(`${latitude},${longitude}`, 2);
   if (!place || Math.abs(place[0]!) > 90 || Math.abs(place[1]!) > 180) return null;
   const site = { latitude: place[0]!, longitude: place[1]! };
-  if (kind !== 'earth') return { kind: 'ground', name: kind, ...site };
+  // Anyone can write anything in a link, so keep names to one short line.
+  const oneLine = (parts: string[]) => parts.join(',').replace(/[\p{C}\s]+/gu, ' ').trim().slice(0, LONGEST_TITLE);
+  if (kind !== 'earth') return { kind: 'ground', name: kind, ...site, title: oneLine(others) || null };
+  const [height, facing, ...title] = others;
   const [up] = readNumbers(height, 1) ?? [];
   const wall = facing ? readNumbers(facing, 1) : [null];
   if (up === undefined || Math.abs(up) > 20_000 || !wall) return null;
-  // Anyone can write anything in a link, so keep it to one short line.
-  const name = title.join(',').replace(/[\p{C}\s]+/gu, ' ').trim().slice(0, LONGEST_TITLE);
-  return { kind: 'spot', placed: { ...site, height: up, facing: wall[0]! }, title: name || 'a spot on Earth' };
+  return { kind: 'spot', placed: { ...site, height: up, facing: wall[0]! }, title: oneLine(title) || 'a spot on Earth' };
+}
+
+function readThing(name: ThingName, text: string): Reference | null {
+  const values = readNumbers(text, 4) ?? readNumbers(text, 8);
+  if (!values) return null;
+  const [latitude, longitude, height, facing, ...atom] = values as [number, number, number, number, ...number[]];
+  if (Math.abs(latitude) > 90 || Math.abs(longitude) > 180 || Math.abs(height) > 20_000) return null;
+  if (!atom.every((value) => Number.isInteger(value) && Math.abs(value) < 1e5)) return null;
+  return { kind: 'thing', name, placed: { latitude, longitude, height, facing }, atom: atom.length ? (atom as [number, number, number, number]) : null };
 }
 
 /** Exactly so many numbers, or null. */
@@ -159,19 +183,22 @@ export async function linkTo({ world, navigator }: { world: PlaceholderWorld; na
   return { focus: await refer(world, place), view, near: beside && (await refer(world, beside)), ...settings };
 }
 
-async function refer({ stars, galaxies, earth }: PlaceholderWorld, place: Place): Promise<Reference> {
+async function refer({ stars, galaxies, earth, garden }: PlaceholderWorld, place: Place): Promise<Reference> {
   const from = (position: Vector3) => galaxies.fromSun(position).toArray() as [number, number, number];
   switch (place.kind) {
     case 'body':
       return { kind: 'body', name: place.body.name.toLowerCase() };
     case 'ground': {
       const { x, y, z } = place.up;
-      return { kind: 'ground', name: place.body.name.toLowerCase(), latitude: (Math.asin(z) * 180) / Math.PI, longitude: (Math.atan2(y, x) * 180) / Math.PI };
+      const title = place.title === `a spot on ${place.body.title}` ? null : place.title;
+      return { kind: 'ground', name: place.body.name.toLowerCase(), latitude: (Math.asin(z) * 180) / Math.PI, longitude: (Math.atan2(y, x) * 180) / Math.PI, title };
     }
     case 'spot':
       return { kind: 'spot', placed: earth.placeSpot(place.spot), title: place.title };
     case 'star':
       return { kind: 'star', ...(await stars.numberOf(place.star)) };
+    case 'exoplanet':
+      return { kind: 'exoplanet', name: place.planet.name };
     case 'milky way':
       return { kind: 'milky way' };
     case 'galaxy':
@@ -180,6 +207,8 @@ async function refer({ stars, galaxies, earth }: PlaceholderWorld, place: Place)
       return { kind: 'cluster', name: place.cluster.name };
     case 'imagined star':
       return { kind: 'imagined star', from: from(place.galaxy.position), index: place.index };
+    case 'thing':
+      return { kind: 'thing', name: place.thing.name, placed: garden!.placeOf(place.thing), atom: place.atom && [...place.atom.block, place.atom.index] };
   }
 }
 
@@ -225,9 +254,10 @@ async function find(world: PlaceholderWorld, ready: LinkTools['ready'], referenc
     case 'body':
       return () => world.focusOnBody(body(reference.name));
     case 'ground': {
-      const [latitude, longitude] = [(reference.latitude * Math.PI) / 180, (reference.longitude * Math.PI) / 180];
-      const up = new Vector3(Math.cos(latitude) * Math.cos(longitude), Math.cos(latitude) * Math.sin(longitude), Math.sin(latitude));
-      return () => world.focusOnGround(body(reference.name), up);
+      const up = straightUp(reference);
+      const there = body(reference.name);
+      await there.relief?.ready(up);
+      return () => world.focusOnGround(there, up, reference.title ?? undefined);
     }
     case 'spot':
       earth.preload(reference.placed);
@@ -237,6 +267,12 @@ async function find(world: PlaceholderWorld, ready: LinkTools['ready'], referenc
       const star = await starByNumber(stars, reference);
       if (!star) throw missing('The star');
       return () => world.focusOnStar(star);
+    }
+    case 'exoplanet': {
+      await ready.stars;
+      const found = await exoplanetByName(world, reference.name);
+      if (!found) throw missing('The planet');
+      return () => world.focusOnPlace(found);
     }
     case 'milky way':
       return () => world.focusOnMilkyWay();
@@ -253,6 +289,16 @@ async function find(world: PlaceholderWorld, ready: LinkTools['ready'], referenc
     case 'imagined star': {
       const galaxy = await galaxyAt(reference.from);
       return () => world.focusOnImaginedStar(galaxy, reference.index);
+    }
+    case 'thing': {
+      const garden = world.garden!;
+      if (reference.atom) await garden.complete(garden.get(reference.name)!);
+      const { crystal } = garden.get(reference.name)!;
+      const [i, j, k, index] = reference.atom ?? [];
+      const atom = index === undefined ? null : crystal.atom([i!, j!, k!], index);
+      if (index !== undefined && !(atom && crystal.has(atom.position))) throw missing('The atom');
+      earth.preload(reference.placed);
+      return () => world.focusOnThing(garden.bring(reference.name, reference.placed), atom);
     }
   }
 }

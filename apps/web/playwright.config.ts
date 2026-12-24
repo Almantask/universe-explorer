@@ -6,6 +6,8 @@ export default defineConfig({
   testDir: 'e2e',
   outputDir: 'test-results',
   timeout: 55_000,
+  // A laptop that has slowed itself down needs more than the usual 5 seconds.
+  expect: { timeout: 10_000 },
   fullyParallel: true,
   workers: 2,
   reporter: 'list',

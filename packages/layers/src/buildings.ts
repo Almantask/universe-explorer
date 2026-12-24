@@ -1,3 +1,4 @@
+import type { Landmark } from './landmarks/landmark';
 import { idOf, metresPerMap, fromMap, type Tile } from './mercator';
 
 /** One file covers a map tile of this level. */
@@ -11,7 +12,9 @@ const CELLS_PER_BLOCK = 2 ** (CELL_LEVEL - BLOCK_LEVEL);
 const MAGIC = 0x31444c42;
 const OWNED = 1;
 const ESTIMATED = 2;
-/** Nothing in either city is farther than this from its own block's corner. */
+/** It starts above the ground, like a bridge between two towers. Its year is then that height instead, in decimetres. */
+const RAISED = 4;
+/** Buildings farther than this do not matter to whoever is walking or flying. */
 const MAX_REACH = 150;
 
 /**
@@ -40,7 +43,11 @@ export interface Building {
   /** The height is a guess. */
   estimated: boolean;
   year: number;
+  /** Metres from the ground to its underside: 0 for nearly all. */
+  raised: number;
   name: string;
+  /** What it is part of, if it is drawn as a model of its own. */
+  landmark?: Landmark;
   /** Metres above sea level of the ground it stands on. */
   base: number;
   /** Metres above sea level of the lowest ground around it. */
@@ -129,7 +136,8 @@ export function decodeBlock(buffer: ArrayBuffer, start: number, tile: Tile, grou
       block,
       owned: (flags[i]! & OWNED) !== 0,
       estimated: (flags[i]! & ESTIMATED) !== 0,
-      year: years[i]!,
+      year: flags[i]! & RAISED ? 0 : years[i]!,
+      raised: flags[i]! & RAISED ? years[i]! / 10 : 0,
       name: names[i] ?? '',
       base: 0,
       foot: Infinity,
@@ -169,6 +177,89 @@ export function decodeBlock(buffer: ArrayBuffer, start: number, tile: Tile, grou
 }
 
 const toFraction = (value: number): number => value / 32768 + 0.5;
+const fromFraction = (value: number): number => Math.min(32767, Math.max(-32768, Math.round((value - 0.5) * 32768)));
+
+/** A building with a flat roof, to be written to a building file. */
+export interface PackedBuilding {
+  owned: boolean;
+  estimated: boolean;
+  name: string;
+  /** Metres above the ground of its roof and of its underside. */
+  height: number;
+  raised: number;
+  /** Outlines as fractions of the block, y pointing south. Seen from above, the first runs anticlockwise and holes run clockwise. */
+  rings: number[][];
+  /** Three corners per roof triangle, counted through all rings. */
+  triangles: number[];
+  /** Two corners per wall. */
+  edges: number[];
+}
+
+/** Makes a building file, still unzipped, the same way as pipeline/pack.py. */
+export function writeFile(blocks: { tile: Tile; buildings: PackedBuilding[] }[]): ArrayBuffer {
+  const bodies = blocks.map(({ buildings }) => writeBlock(buildings));
+  const start = 8 + blocks.length * 12;
+  const out = new Uint8Array(start + bodies.reduce((sum, { length }) => sum + length, 0));
+  const head = new Uint32Array(out.buffer, 0, start / 4);
+  head.set([MAGIC, blocks.length]);
+  let at = start;
+  blocks.forEach(({ tile }, i) => {
+    head.set([tile.x, tile.y, at], 2 + i * 3);
+    out.set(bodies[i]!, at);
+    at += bodies[i]!.length;
+  });
+  return out.buffer;
+}
+
+function writeBlock(all: PackedBuilding[]): Uint8Array {
+  const [corners, heights, triangles, edges, outline, ringEnds]: number[][] = [[], [], [], [], [], []];
+  const [ends, years, flags]: number[][] = [[], [], []];
+  const names: Record<string, string> = {};
+  let count = 0;
+  for (const { owned, estimated, name, height, raised, rings, triangles: cut, edges: walls } of all) {
+    const base = heights!.length;
+    const size = rings.reduce((sum, ring) => sum + ring.length / 2, 0);
+    // Corners are numbered with 16 bits.
+    if (base + size > 65535) break;
+    for (const ring of rings) for (const value of ring) corners!.push(fromFraction(value));
+    for (let i = 0; i < size; i++) heights!.push(Math.min(65535, Math.round(height * 20) * 5));
+    for (const corner of cut) triangles!.push(corner + base);
+    if (owned) {
+      for (const corner of walls) edges!.push(corner + base);
+      for (const ring of rings) {
+        for (const value of ring) outline!.push(fromFraction(value));
+        ringEnds!.push(outline!.length / 2);
+      }
+      if (name) names[count] = name;
+    }
+    ends!.push(heights!.length, triangles!.length / 3, edges!.length / 2, ringEnds!.length);
+    years!.push(Math.round(raised * 10));
+    flags!.push((owned ? OWNED : 0) + (estimated ? ESTIMATED : 0) + (raised > 0 ? RAISED : 0));
+    count++;
+  }
+  const text = new TextEncoder().encode(JSON.stringify(names));
+  const parts = [
+    new Uint32Array([count, heights!.length, triangles!.length / 3, edges!.length / 2, outline!.length / 2, ringEnds!.length, text.length]),
+    new Uint32Array(ends!),
+    new Uint32Array(ringEnds!),
+    new Int16Array(corners!),
+    new Uint16Array(heights!),
+    new Uint16Array(triangles!),
+    new Uint16Array(edges!),
+    new Int16Array(outline!),
+    new Uint16Array(years!),
+    new Uint8Array(flags!),
+    text,
+  ];
+  const length = parts.reduce((sum, { byteLength }) => sum + byteLength, 0);
+  const out = new Uint8Array(Math.ceil(length / 4) * 4);
+  let at = 0;
+  for (const part of parts) {
+    out.set(new Uint8Array(part.buffer, part.byteOffset, part.byteLength), at);
+    at += part.byteLength;
+  }
+  return out;
+}
 
 /** All loaded buildings, for questions about what is where. */
 export class BuildingIndex {
@@ -226,16 +317,35 @@ export class BuildingIndex {
     return this.highest(u, v)?.roof ?? null;
   }
 
-  private highest(u: number, v: number): { building: Building; roof: number } | null {
+  /** Whether a point is inside a building, or on its roof. */
+  contains({ u, v, height }: MapPoint): boolean {
+    return this.over(u, v).some(({ building, roof }) => height <= roof && height >= undersideOf(building));
+  }
+
+  /** Roughly the same, taking roofs as flat, and leaving one landmark out of it. Quick enough to follow many lines of sight. */
+  hides({ u, v, height }: MapPoint, except: Landmark): boolean {
     const cells = 2 ** CELL_LEVEL;
-    let best: { building: Building; roof: number } | null = null;
+    for (const building of this.cells.get(idOf(CELL_LEVEL, Math.floor(u * cells), Math.floor(v * cells))) ?? []) {
+      if (height > building.top || height < undersideOf(building) || building.landmark === except) continue;
+      const { x, y } = localPoint(building.block, u, v);
+      if (isInside(building, x, y)) return true;
+    }
+    return false;
+  }
+
+  private highest(u: number, v: number): { building: Building; roof: number } | null {
+    return this.over(u, v).reduce<{ building: Building; roof: number } | null>((best, one) => (best && best.roof >= one.roof ? best : one), null);
+  }
+
+  /** Every building over a place on the map, and how high its roof is there. */
+  private over(u: number, v: number): { building: Building; roof: number }[] {
+    const cells = 2 ** CELL_LEVEL;
+    const found: { building: Building; roof: number }[] = [];
     for (const building of this.cells.get(idOf(CELL_LEVEL, Math.floor(u * cells), Math.floor(v * cells))) ?? []) {
       const p = localPoint(building.block, u, v);
-      if (!isInside(building, p.x, p.y)) continue;
-      const roof = roofHeight(building, u, v) ?? building.top;
-      if (!best || roof > best.roof) best = { building, roof };
+      if (isInside(building, p.x, p.y)) found.push({ building, roof: roofHeight(building, u, v) ?? building.top });
     }
-    return best;
+    return found;
   }
 
   /** Metres to the nearest building, or `reach` if there is none that close. */
@@ -249,7 +359,7 @@ export class BuildingIndex {
         const rough = Math.hypot(Math.max(minX - p.x, 0, p.x - maxX), Math.max(minY - p.y, 0, p.y - maxY));
         if (rough >= best) continue;
         const inside = isInside(building, p.x, p.y);
-        const above = Math.max(0, height - (inside ? (roofHeight(building, u, v) ?? building.top) : building.top));
+        const above = Math.max(0, undersideOf(building) - height, height - (inside ? (roofHeight(building, u, v) ?? building.top) : building.top));
         const away = inside ? 0 : nearestOnOutline(building, p.x, p.y).distance;
         best = Math.min(best, Math.hypot(above, away));
       }
@@ -270,7 +380,7 @@ export class BuildingIndex {
       let needed: number | null = null;
       // Look around the point itself: a way out of one building must not lead into another.
       for (const building of this.near(atU, atV, margin)) {
-        if (height >= building.top + margin) continue;
+        if (height >= building.top + margin || height <= undersideOf(building) - margin) continue;
         const { x, y } = localPoint(building.block, atU, atV);
         if (isInside(building, x, y)) {
           const roof = roofHeight(building, atU, atV) ?? building.top;
@@ -421,6 +531,9 @@ function nearestOnOutline(building: Building, x: number, y: number): WallPoint &
   });
   return best;
 }
+
+/** Metres above sea level of the lowest part of a building that can be bumped into. */
+const undersideOf = ({ base, raised }: Building): number => (raised > 0 ? base + raised : -Infinity);
 
 /** The side of a wall that is not inside its own building. */
 function outward(building: Building, { x, y, ax, ay, bx, by }: WallPoint): { east: number; south: number } {

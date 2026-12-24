@@ -11,6 +11,9 @@ const LINE_PIXELS = 33;
 const CLICK_PIXELS = 6;
 /** How long to wait for the second half of a double-click before taking a click as a single one. */
 const SECOND_CLICK_MS = 250;
+/** The same for taps, which may also land this many pixels apart. Not every phone reports them as a double-click. */
+const SECOND_TAP_MS = 320;
+const SECOND_TAP_PIXELS = 30;
 
 /** Named by position on the keyboard, so they work on any layout. */
 const MOVES: Record<string, ['forward' | 'right' | 'up', number]> = {
@@ -61,21 +64,35 @@ export function attachInput({ canvas, navigator, pick, ask, answer, onFocus, esc
 
   let dragged = false;
   let waiting = 0;
+  let finger = false;
+  let tapped = { at: -Infinity, x: 0, y: 0 };
   canvas.addEventListener('click', (event) => {
     window.clearTimeout(waiting);
-    if (dragged || event.detail > 1) return;
+    if (dragged) return;
+    if (finger) {
+      const { timeStamp: at, offsetX: x, offsetY: y } = event;
+      if (at - tapped.at < SECOND_TAP_MS && Math.hypot(x - tapped.x, y - tapped.y) < SECOND_TAP_PIXELS) {
+        tapped.at = -Infinity;
+        goRound(x, y);
+        return;
+      }
+      tapped = { at, x, y };
+    } else if (event.detail > 1) return;
     // Ask now, because the view may be moving.
     const subject = ask(event.offsetX, event.offsetY);
-    waiting = window.setTimeout(() => answer(subject), SECOND_CLICK_MS);
+    waiting = window.setTimeout(() => answer(subject), finger ? SECOND_TAP_MS : SECOND_CLICK_MS);
   });
   canvas.addEventListener('dblclick', (event) => {
     window.clearTimeout(waiting);
-    const focus = pick(event.offsetX, event.offsetY);
+    if (!finger) goRound(event.offsetX, event.offsetY);
+  });
+  const goRound = (x: number, y: number) => {
+    const focus = pick(x, y);
     if (!focus) return;
     onMove();
     navigator.focusOn(focus);
     onFocus();
-  });
+  };
 
   const pointers = new Map<number, { x: number; y: number }>();
   let pressed = { x: 0, y: 0 };
@@ -86,6 +103,7 @@ export function attachInput({ canvas, navigator, pick, ask, answer, onFocus, esc
   canvas.addEventListener('pointerdown', (event) => {
     canvas.setPointerCapture(event.pointerId);
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    finger = event.pointerType === 'touch';
     if (pointers.size === 1) pressed = { x: event.clientX, y: event.clientY };
     dragged = pointers.size > 1;
   });
@@ -109,9 +127,9 @@ export function attachInput({ canvas, navigator, pick, ask, answer, onFocus, esc
     canvas.addEventListener(type, (event) => pointers.delete(event.pointerId));
   }
 
-  // Movement works wherever the focus is, except in the search box, since these keys do nothing on the page's other controls.
+  // Movement works wherever the focus is, except where something can be typed, since these keys do nothing on the page's other controls.
   // The same goes for a window on top of the view, which also has its own use for Escape.
-  const typing = ({ target }: Event) => (target instanceof HTMLInputElement && target.type === 'search') || document.querySelector('dialog[open]') !== null;
+  const typing = ({ target }: Event) => (target instanceof HTMLInputElement && target.type !== 'range') || document.querySelector('dialog[open]') !== null;
   const held = new Set<string>();
   const applyHeld = (fast: boolean) => {
     const { movement } = navigator;

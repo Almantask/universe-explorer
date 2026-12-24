@@ -4,6 +4,8 @@ import { Flight, type Movement, type World } from './flight';
 import type { Frame, FrameTree } from './frames';
 import { MAX_LOG, Orbit, smoothstep, type Anchor, type Focus } from './orbit';
 
+/** How fast movement keys back away from something too small to walk away from, in decades per second. */
+const BACK_OUT_RATE = 7;
 /** Seconds taken to turn towards a new focus. */
 const TURN_SECONDS = 0.7;
 
@@ -122,9 +124,21 @@ export class Navigator {
     this.orbit.zoomTo(logDistance);
   }
 
-  /** Let go of the focus and move freely. */
+  /** Starts moving, once there is room to: from inside a grain of salt, that means backing out of it first. */
+  private leave(seconds: number): void {
+    const { roamFrom } = this.focus;
+    if (this.roaming || roamFrom === undefined || this.orbit.logDistance > roamFrom - 0.01) this.roam();
+    else this.orbit.zoomTo(Math.min(roamFrom, this.orbit.logDistance + Math.max(0.6, BACK_OUT_RATE * seconds)));
+  }
+
+  /** Let go of the focus and move freely. Something very small is backed out of instead. */
   roam(): void {
     if (this.roaming) return;
+    const { roamFrom } = this.focus;
+    if (roamFrom !== undefined && this.orbit.logDistance < roamFrom - 0.01) {
+      this.orbit.zoomTo(roamFrom);
+      return;
+    }
     this.flight.begin({ ...this.current, position: this.current.position.clone(), orientation: this.current.orientation.clone() });
     this.turn = null;
     this.roaming = true;
@@ -200,6 +214,14 @@ export class Navigator {
     this.current = pose;
   }
 
+  /** Move frames around without taking along a camera that is in one of them. `frame` is one that stays. */
+  stayIn(frame: Frame, move: () => void): void {
+    const pose = rebase(this.tree, this.current, frame);
+    move();
+    this.current = settle(this.tree, pose);
+    if (this.roaming) this.flight.pose = this.current;
+  }
+
   /** Switch to orbiting without a visible jump. */
   private easeIn(): void {
     const { tree, current } = this;
@@ -216,7 +238,7 @@ export class Navigator {
 
   update(seconds: number): CameraPose {
     const { forward, right, up } = this.movement;
-    if (forward || right || up) this.roam();
+    if (forward || right || up) this.leave(seconds);
     this.step(seconds);
     // New surroundings can mean a better frame, so place the camera again.
     if (this.world.prepare(this.current, this.roaming ? null : this.focus)) this.step(0);

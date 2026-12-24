@@ -50,6 +50,15 @@ export class PointField {
     return out.fromArray(this.positions, index * 3);
   }
 
+  /** Moves one point. */
+  move(index: number, to: Vector3): void {
+    to.toArray(this.positions, index * 3);
+    const { x, y, z } = this.points.position;
+    this.uploaded.set([to.x - x, to.y - y, to.z - z], index * 3);
+    this.cache.at.x = Infinity;
+    this.points.geometry.getAttribute('position').needsUpdate = true;
+  }
+
   /** The closest point, to within 1% of its distance. */
   nearest(to: Vector3): { index: number; distance: number } {
     const { cache, positions } = this;

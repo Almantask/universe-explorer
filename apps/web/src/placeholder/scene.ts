@@ -1,11 +1,15 @@
 import { BufferAttribute, BufferGeometry, Color, LineBasicMaterial, LineLoop, Mesh, MeshBasicMaterial, SphereGeometry, Vector3 } from 'three';
-import { PARSEC, pixelsFromLine, pixelsPerRadian, PointField, rebase, smoothstep, type CameraPose, type LayeredRenderer } from '@universe/engine';
-import { Background, Globe, PLANETS, RequestQueue, Rings, type Ephemeris } from '@universe/layers';
+import { PARSEC, pixelsPerRadian, PointField, rebase, smoothstep, type CameraPose, type LayeredRenderer } from '@universe/engine';
+import { Background, Globe, PLANETS, Rings, type Ephemeris, type RequestQueue } from '@universe/layers';
 import { BACKGROUND_URL, PLANET_MAPS, SATURN_RINGS } from '../sources';
+import type { Subject } from '../subjects';
+import { FarPlanetScene, nearestLine } from './farPlanets';
 import { addScaleRings, ringOpacity, type ScaleRing } from './rings';
-import { GALAXY_RADIUS, LINE_PIXELS, type Body, type PlaceholderWorld } from './world';
+import { GALAXY_RADIUS, type Body, type PlaceholderWorld } from './world';
 
 const ORBIT_POINTS = 1024;
+/** The path of a planet is worked out again after this many years, or a quarter of its own year if that is longer. */
+const ORBIT_LASTS_YEARS = 2;
 /** By day, stars start loading at this many metres, well before the sky is thin enough to see them. */
 const STARS_FROM = 2000;
 /** Below this many pixels across, the Milky Way is marked with a dot so that it can still be found. */
@@ -21,10 +25,12 @@ export interface PlaceholderScene {
   rings: ScaleRing[];
   /** Whether pictures of the planets or the sky are still on their way. */
   readonly busy: boolean;
+  /** Adjust anything that depends on the moment being shown. Call after moving the planets. */
+  setTime(): void;
   /** Adjust anything that depends on where the camera is. */
   update(pose: CameraPose): void;
-  /** The planet whose path runs through a place on the screen, if one does. */
-  pathAt(pose: CameraPose, x: number, y: number): string | null;
+  /** The path of a planet that runs through a place on the screen, if one does. */
+  pathAt(pose: CameraPose, x: number, y: number): Subject | null;
   /** Call after drawing, to start loading what was found missing. */
   flush(): void;
   /** Get ready in the background for what comes into view later. */
@@ -35,16 +41,17 @@ export interface SceneOptions {
   world: PlaceholderWorld;
   renderer: LayeredRenderer;
   ephemeris: Ephemeris;
+  /** Fetches everything about the planets. */
+  queue: RequestQueue;
   pointScale: number;
   /** Something has arrived, so the view needs drawing again. */
   onChange: () => void;
 }
 
 /** Draws everything. All of it is measured, except the far side of the Milky Way and the insides of other galaxies. */
-export function buildPlaceholderScene({ world, renderer, ephemeris, pointScale, onChange }: SceneOptions): PlaceholderScene {
+export function buildPlaceholderScene({ world, renderer, ephemeris, queue, pointScale, onChange }: SceneOptions): PlaceholderScene {
   const { tree } = world;
   const root = (id: string) => renderer.rootOf(tree.get(id));
-  const queue = new RequestQueue();
   queue.onDone = onChange;
 
   const background = new Background(BACKGROUND_URL, onChange);
@@ -70,16 +77,21 @@ export function buildPlaceholderScene({ world, renderer, ephemeris, pointScale, 
 
   const orbits = new LineBasicMaterial({ color: 0x8a7bd1, transparent: true, depthWrite: false });
   const markers = planetMarkers(world, pointScale);
-  const paths = ['Earth', ...PLANETS.map(({ name }) => name)].map((name) => ({ name, line: new LineLoop(orbitLine(ephemeris, name), orbits) }));
+  const paths = ['Earth', ...PLANETS.map(({ name }) => name)].map((name) => ({
+    name,
+    line: new LineLoop(orbitLine(ephemeris, name), orbits),
+    drawnAt: ephemeris.date.getTime(),
+    lasts: Math.max(ORBIT_LASTS_YEARS * 365, ephemeris.yearOf(name) / 4) * 86_400_000,
+  }));
   root('system').add(...paths.map(({ line }) => line), markers.points);
 
   for (const body of world.bodies) {
-    const { frame, planet } = body;
+    const { frame, planet, relief } = body;
     if (body.name === 'Earth') {
       renderer.rootOf(frame).add(world.earth.group);
       renderer.onBeforeRender(frame, (view) => world.earth.update(view));
     } else if (planet) {
-      const globe = new Globe({ name: planet.name, radius: planet.radiusMetres, flattening: planet.flattening, color: planet.color, map: PLANET_MAPS[planet.name]!, queue });
+      const globe = new Globe({ name: planet.name, radius: planet.radiusMetres, flattening: planet.flattening, color: planet.color, map: PLANET_MAPS[planet.name]!, queue, relief });
       renderer.rootOf(frame).add(globe.group);
       renderer.onBeforeRender(frame, (view) => globe.update(view));
     } else {
@@ -89,11 +101,17 @@ export function buildPlaceholderScene({ world, renderer, ephemeris, pointScale, 
 
   const saturn = tree.get('saturn');
   const rings = new Rings({ ...SATURN_RINGS, planetRadius: PLANETS.find(({ name }) => name === 'Saturn')!.radiusMetres, queue });
-  const sunFromSaturn = tree.transformPoint(tree.get('system'), saturn, new Vector3()).normalize();
   renderer.rootOf(saturn).add(rings.mesh);
-  renderer.onBeforeRender(saturn, () => rings.update(sunFromSaturn));
+  renderer.onBeforeRender(saturn, () => rings.update(tree.transformPoint(tree.get('system'), saturn, new Vector3()).normalize()));
 
+  /** The planets of the star that is near. */
+  let far: FarPlanetScene | null = null;
   world.onAdd = (item) => {
+    if ('planets' in item) {
+      far = new FarPlanetScene({ ...item, tree, renderer, queue, pointScale });
+      onChange();
+      return;
+    }
     if ('star' in item) {
       renderer.rootOf(item.star.frame).add(starBall(item.star));
       return;
@@ -103,6 +121,10 @@ export function buildPlaceholderScene({ world, renderer, ephemeris, pointScale, 
     renderer.onBeforeRender(frame, ({ local }) => stars.follow(local.position));
   };
   world.onRemove = (frame) => {
+    if (frame === far?.star) {
+      far.dispose();
+      far = null;
+    }
     for (const object of renderer.rootOf(frame).children) {
       if (!(object instanceof Mesh)) continue;
       object.geometry.dispose();
@@ -111,7 +133,7 @@ export function buildPlaceholderScene({ world, renderer, ephemeris, pointScale, 
     renderer.release(frame);
   };
 
-  const scale = addScaleRings(tree, renderer);
+  const { rings: scale, followEarth } = addScaleRings(tree, renderer);
   /** How solid to draw a galaxy of dots, for its size on the screen. */
   const solid = (field: PointField, radiusMetres: number, metres: number) => {
     const across = (2 * radiusMetres * pixelsPerRadian(renderer.view)) / metres;
@@ -123,8 +145,21 @@ export function buildPlaceholderScene({ world, renderer, ephemeris, pointScale, 
     get busy() {
       return queue.busy || background.busy;
     },
+    setTime() {
+      world.bodies.filter(isMarked).forEach(({ frame }, i) => markers.move(i, tree.transformPoint(frame, tree.get('system'), new Vector3())));
+      followEarth();
+      far?.setTime();
+      background.mesh.position.copy(tree.transformPoint(tree.get('system'), tree.get('universe'), new Vector3()));
+      // The planets pull on each other, so their paths change slowly. One at a time, because it takes a few milliseconds.
+      const now = ephemeris.date.getTime();
+      const old = paths.find(({ drawnAt, lasts }) => Math.abs(now - drawnAt) > lasts);
+      if (!old) return;
+      old.line.geometry.dispose();
+      old.line.geometry = orbitLine(ephemeris, old.name);
+      old.drawnAt = now;
+    },
     update(pose) {
-      const height = world.heightOverEarth(pose);
+      const height = world.ringsFrom(pose);
       for (const ring of scale) {
         ring.material.opacity = ringOpacity(ring.radiusMetres, height);
         ring.material.visible = ring.material.opacity > 0.01;
@@ -159,37 +194,28 @@ export function buildPlaceholderScene({ world, renderer, ephemeris, pointScale, 
       const nearest = Math.min(Infinity, ...bodies.map((body) => world.metresTo(pose, body.frame) - body.radiusMetres));
       orbits.opacity = 0.7 * smoothstep((Math.log10(Math.max(nearest, 1)) - 9.3) / 0.8) * smoothstep(15 - Math.log10(sun));
       orbits.visible = orbits.opacity > 0.01;
+      far?.update(pose);
     },
     pathAt(pose, x, y) {
+      const near = far?.pathAt(pose, x, y);
+      if (near) return { kind: 'path', name: near.planet.name, system: near.planet.place.system };
       if (!orbits.visible) return null;
-      const camera = rebase(tree, pose, tree.get('system'));
-      const [from, to] = [new Vector3(), new Vector3()];
-      let best = LINE_PIXELS;
-      let found: string | null = null;
-      for (const { name, line } of paths) {
-        const points = line.geometry.getAttribute('position');
-        for (let i = 0; i < points.count; i++) {
-          from.fromBufferAttribute(points, i);
-          to.fromBufferAttribute(points, (i + 1) % points.count);
-          const gap = pixelsFromLine(camera, renderer.view, from, to, x, y);
-          if (gap >= best) continue;
-          best = gap;
-          found = name;
-        }
-      }
-      return found;
+      const found = nearestLine(rebase(tree, pose, tree.get('system')), renderer, paths.map(({ line }) => line), x, y);
+      return found && { kind: 'path', name: paths[found.line]!.name };
     },
     flush: () => queue.flush(),
     prepare: () => renderer.precompile(tree.get('planet'), (scene) => world.earth.prepare(scene)),
   };
 }
 
+const isMarked = (body: Body) => body.name !== 'Moon';
+
 /** Dots that keep the Sun and planets visible when their discs are too small to see. */
 function planetMarkers(world: PlaceholderWorld, pointScale: number): PointField {
   const system = world.tree.get('system');
   const positions: number[] = [];
   const colors: number[] = [];
-  for (const { frame, color } of world.bodies.filter((body) => body.name !== 'Moon')) {
+  for (const { frame, color } of world.bodies.filter(isMarked)) {
     const at = world.tree.transformPoint(frame, system, new Vector3());
     const tint = new Color(color).offsetHSL(0, 0, 0.15);
     positions.push(at.x, at.y, at.z);

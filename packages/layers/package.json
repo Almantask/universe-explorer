@@ -3,9 +3,13 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "exports": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./google": "./src/googleTiles.ts"
+  },
   "dependencies": {
     "@universe/engine": "*",
+    "3d-tiles-renderer": "^0.5.5",
     "astronomy-engine": "^2.1.19",
     "three": "^0.188.0"
   }

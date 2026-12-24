@@ -147,8 +147,8 @@ describe('Vilnius', () => {
 
 describe('Birštonas and Plungė', () => {
   it.each([
-    ["St Anthony's Church", { latitude: 54.60155, longitude: 24.03394 }, 'Birštono Šv. Antano Paduviečio bažnyčia'],
-    ['the Oginski Palace', { latitude: 55.91801, longitude: 21.84455 }, 'Plungės dvaro sodybos Mykolo Oginskio rūmai'],
+    ["St Anthony's Church", { latitude: 54.60155, longitude: 24.03394 }, "St Anthony's Church"],
+    ['the Oginski Palace', { latitude: 55.91801, longitude: 21.84455 }, 'Oginski Palace'],
   ])('starts at %s, among plausible buildings', async (_, site, name) => {
     const earth = testEarth(() => 100);
     const buildings = await loadAround(earth, site, 2);

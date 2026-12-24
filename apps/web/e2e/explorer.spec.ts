@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { SOURCES } from '../src/credits';
 import { open, settled, TIME } from './helpers';
 
 /** Where an object with a name on the screen is drawn. */
@@ -177,7 +178,7 @@ test('the page credits what is in view, and lists all credits in a window', asyn
 
   await page.getByRole('button', { name: 'All credits' }).click();
   const all = page.getByRole('dialog', { name: 'Credits and licences' });
-  await expect(all.getByRole('listitem')).toHaveCount(23);
+  await expect(all.getByRole('listitem')).toHaveCount(Object.keys(SOURCES).length);
   await expect(all.getByRole('button', { name: 'Close' })).toBeFocused();
   await page.screenshot({ path: 'test-results/stations/credits.png' });
   // Keys for the view do nothing behind the window.
@@ -194,7 +195,7 @@ test('everything fits on a phone', async ({ page }) => {
   await page.evaluate(() => window.universe!.navigator.jumpTo(1.5));
   await settled(page);
   const boxes = async (...names: string[]) => Promise.all(names.map(async (name) => ({ name, ...(await page.locator(name).boundingBox())! })));
-  const parts = await boxes('footer', '#top', '#tools', '#bar');
+  const parts = await boxes('#top', 'footer', '#tools', '#bar');
   await page.screenshot({ path: 'test-results/stations/phone.png' });
   for (const { name, x, y, width, height } of parts) {
     expect(x, name).toBeGreaterThanOrEqual(0);

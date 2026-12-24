@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="dark" />
     <title>Universe Explorer</title>
     <link
@@ -21,10 +21,32 @@
         <ul id="search-results" role="listbox" aria-label="Search results" hidden></ul>
         <p id="search-note" role="status" hidden></p>
       </search>
+      <button type="button" id="menu" aria-label="Places, time and switches" aria-expanded="false" aria-controls="more">☰</button>
+      <div id="more">
       <nav aria-label="Cities"><a href="#amsterdam">Amsterdam</a> <a href="#vilnius">Vilnius</a> <a href="#birstonas">Birštonas</a> <a href="#plunge">Plungė</a></nav>
-      <span id="time"></span>
+      <div id="clock" role="group" aria-label="Time">
+        <button type="button" id="time-back" aria-label="Slower, then backwards" title="Slower, then backwards">◂◂</button>
+        <button type="button" id="time-play" aria-label="Let time run" title="Let time run (T)">▸</button>
+        <button type="button" id="time-forward" aria-label="Faster" title="Faster">▸▸</button>
+        <input id="time" type="datetime-local" aria-label="Moment shown" min="1700-01-02T00:00" max="2200-12-31T00:00" />
+        <button type="button" id="time-now">Now</button>
+        <span id="time-speed" role="status"></span>
+      </div>
+      <div id="switches" role="group" aria-label="Switches">
+        <button type="button" id="switch-home">Back to the start</button>
+        <button type="button" id="switch-night">Day or night</button>
+        <button type="button" id="switch-lines">Constellations</button>
+      </div>
+      </div>
     </div>
     <main id="panel">
+      <div id="touch">
+        <div id="stick" aria-hidden="true"><span id="knob"></span></div>
+        <div id="lift">
+          <button type="button" id="go-up" aria-label="Up">▲</button>
+          <button type="button" id="go-down" aria-label="Down">▼</button>
+        </div>
+      </div>
       <div id="tools">
         <p class="chip"><span id="scale" aria-hidden="true"></span><span id="scale-text"></span></p>
         <p><span id="message" class="chip" role="status"></span> <button type="button" id="copy-link" class="chip" title="Copy a link to exactly this view (L)">Copy link</button></p>
@@ -41,7 +63,7 @@
     <div id="side">
       <footer>
         <p><strong id="truth" class="badge"></strong> <span id="note"></span></p>
-        <p>Data: <span id="credits"></span>. <button type="button" id="all-credits" command="show-modal" commandfor="credits-window">All credits</button></p>
+        <p>Data: <span id="credits"></span>. <button type="button" id="all-credits" command="show-modal" commandfor="credits-window">All credits</button> · <button type="button" id="google-open" command="show-modal" commandfor="google-window">Google 3D</button></p>
       </footer>
       <aside id="card" aria-labelledby="card-title" hidden>
         <button type="button" id="card-close" aria-label="Close">×</button>
@@ -53,11 +75,28 @@
         <button type="button" id="card-go">Go there</button>
       </aside>
     </div>
-    <dialog id="credits-window" aria-labelledby="credits-title" closedby="any">
+    <dialog id="credits-window" class="window" aria-labelledby="credits-title" closedby="any">
       <form method="dialog"><button aria-label="Close" autofocus>×</button></form>
       <h1 id="credits-title">Credits and licences</h1>
       <p>Everything measured on this page comes from these people. The <a href="https://github.com/Almantask/universe-explorer/blob/main/DATA_LICENSES.md" target="_blank" rel="noopener">full list</a> says what was changed, and has the wording that some of them ask for.</p>
       <ul></ul>
+    </dialog>
+    <dialog id="google-window" class="window" aria-labelledby="google-title" closedby="any">
+      <form method="dialog"><button aria-label="Close">×</button></form>
+      <h1 id="google-title">Google's cities in 3D</h1>
+      <p>Google has scanned many cities, with photos on every wall. If you have a key for its Map Tiles API, they can take the place of the ground and buildings here.</p>
+      <ul>
+        <li>Google counts and may <a href="https://developers.google.com/maps/billing-and-pricing/pricing" target="_blank" rel="noopener">charge for</a> every visit to a place on Earth with your key.</li>
+        <li>It <a href="https://developers.google.com/maps/comms/eea/map-tiles" target="_blank" rel="noopener">does not send these tiles</a> to keys with a billing address in the European Economic Area.</li>
+        <li>The key stays in this browser and goes only to Google. Google's <a href="https://cloud.google.com/maps-platform/terms" target="_blank" rel="noopener">terms</a> and <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">privacy policy</a> apply.</li>
+      </ul>
+      <form id="google-form" autocomplete="off">
+        <label for="google-key">Your key</label>
+        <input id="google-key" type="text" required autocomplete="off" autocapitalize="off" spellcheck="false" />
+        <button type="submit">Use it</button>
+        <button type="button" id="google-forget" hidden>Forget it</button>
+      </form>
+      <p id="google-status" role="status"></p>
     </dialog>
     <script type="module" src="/src/main.ts"></script>
   </body>

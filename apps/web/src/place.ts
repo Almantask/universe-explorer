@@ -29,11 +29,14 @@ export function decoded(text: string): string {
   }
 }
 
+/** The planet positions are good for the years 1700 to 2200. */
+export const FIRST_MOMENT = Date.UTC(1700, 0, 1);
+export const LAST_MOMENT = Date.UTC(2201, 0, 1) - 1;
+
 /** The moment to show, from "?time=2027-01-01T00:00Z" in the address, or else now. */
 export function readTime(search: string): Date {
   const time = new Date(new URLSearchParams(search).get('time') ?? NaN);
-  // The planet positions are good for this range.
-  return valid(time.getUTCFullYear(), 1700, 2200) ? time : new Date();
+  return valid(time.getTime(), FIRST_MOMENT, LAST_MOMENT) ? time : new Date();
 }
 
 function valid(value: number | undefined, low: number, high: number): boolean {

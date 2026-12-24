@@ -14,28 +14,44 @@ import {
   type Navigator,
   type Site,
 } from '@universe/engine';
-import { creditsInView, type SourceKey } from './credits';
+import { creditsInView, SOURCES, type SourceKey } from './credits';
 import { TRUTHS, type Truth } from './details';
+import { NEAREST_LOG, type Thing } from './garden';
 import { linkTo } from './infoCard';
 import { ringOpacity, type ScaleRing } from './placeholder/rings';
 import { GALAXY_RADIUS, isCluster, SPIRAL_FROM, type Landmark, type PlaceholderWorld } from './placeholder/world';
 import { scaleBar } from './scaleBar';
-import { buildingSource, heightSource, planetSource } from './sources';
+import { buildingSource, heightSource, planetSource, reliefSource } from './sources';
 import { isPlace, type Place, type Subject } from './subjects';
+import { stepAt, type Step } from './things';
+import { usesFingers } from './touch';
 
 const HINTS = {
   orbit: 'Drag to turn, scroll to zoom, W A S D to fly off. Click anything to see what it is, double-click to go round it.',
   fly: 'Drag to look, W A S D to move, Q and E for down and up, Shift to go faster, H to return.',
   walk: 'Walking. Drag to look, W A S D to move, E to take off, H to return.',
+  inside: 'Drag to turn, scroll to zoom. Double-click an atom to go to it. W A S D backs out and walks on.',
+};
+
+/** The same for fingers. */
+const TOUCH_HINTS: typeof HINTS = {
+  orbit: 'Drag to turn, pinch to zoom. Tap anything to see what it is, double-tap to go round it. The stick flies off.',
+  fly: 'Drag to look, use the stick to move, and ▲ and ▼ for up and down.',
+  walk: 'Walking. Drag to look, use the stick to move, and ▲ to take off.',
+  inside: 'Drag to turn, pinch to zoom. Double-tap an atom to go to it. The stick backs out and walks on.',
 };
 
 /** What is real in the current view, and what is not. */
 const NOTES = {
   street: ['partly', 'Photos, heights and buildings are real. Windows, wall colours and daylight are drawn in.'],
+  guessedStreet: ['partly', 'Photos and buildings are real, but many buildings have a guessed height. Windows, wall colours and daylight are drawn in.'],
+  google: ['real', 'Photos by Google, draped over a 3D scan of the ground, buildings and trees. Up close they look melted. Clicks and walls go by our own map.'],
   day: ['partly', 'Photos and heights are real. The daylight is drawn in.'],
   night: ['real', 'The real sky, without the light bending in the air near the horizon.'],
   nightStreet: ['partly', 'The sky is real, without the light bending in the air near the horizon. Windows and wall colours are drawn in.'],
+  nightGuessedStreet: ['partly', 'The sky is real, without the light bending in the air near the horizon. Many buildings have a guessed height. Windows and wall colours are drawn in.'],
   near: ['real', 'Planets and stars are real.'],
+  farPlanets: ['partly', 'These planets and their orbits are real. Nobody has seen their faces, so those are made up, and so is how the orbits are turned.'],
   far: ['partly', 'The stars around the Sun are real. The rest of the Milky Way is an illustration, with its arms where they have been measured.'],
   inGalaxy: ['partly', 'This galaxy is real, and so is its place. Its stars are an illustration.'],
   galaxies: ['real', 'Every dot is a real galaxy. Where it is empty, nobody has mapped them yet.'],
@@ -73,6 +89,12 @@ const FIGURE_DISTANCE = 1000;
 const SCALE_BAR = 110;
 /** While roaming, the scale bar is for whatever is nearest, but not for anything nearer than this many metres. */
 const SCALE_NEAREST = 10;
+/** Closer than this many metres, the name of a thing would be in the way. */
+const THING_NAME_FROM = 0.9;
+/** At most this many buildings and monuments are named at once. */
+const LANDMARK_NAMES = 8;
+/** Landmarks are looked for from below this many metres. */
+const LANDMARKS_BELOW = 5000;
 /** Buildings can be made out from below this many metres, and the shape of the ground from below the second. */
 const BUILDINGS_BELOW = 20_000;
 const HEIGHTS_BELOW = 1_000_000;
@@ -82,23 +104,26 @@ const MILKY_WAY_BELOW = 50 * 2 * GALAXY_RADIUS;
 const MAP_PIXELS = 6;
 
 export interface HudOptions {
+  /** Whose data Google's tiles are made of, if they are drawn. */
+  makers: () => string;
   navigator: Navigator;
   renderer: LayeredRenderer;
   world: PlaceholderWorld;
   rings: ScaleRing[];
-  /** The moment being shown. */
-  time: Date;
 }
 
 /** On-screen readouts, labels and the zoom slider. */
 export class Hud {
   private readonly navigator: Navigator;
+  private readonly makers: () => string;
   private readonly renderer: LayeredRenderer;
   private readonly world: PlaceholderWorld;
   private readonly rings: { ring: ScaleRing; label: HTMLElement }[];
   private readonly names = new Map<string, HTMLElement>();
   /** Where names have been put in the current picture. */
   private taken: { x: number; y: number; width: number }[] = [];
+  /** How many models of buildings and monuments are named now. */
+  private models = 0;
   /** Names of constellations, and where to show them, in parsecs from the Sun. */
   private figures: { name: string; middle: Vector3 }[] = [];
   private readonly slider = element<HTMLInputElement>('zoom');
@@ -117,56 +142,74 @@ export class Hud {
   private readonly ring = addLabel('', 'picked');
   /** Where that is, and how large it is. */
   private picked: Picked | null = null;
+  /** The same if it only has a frame of its own while it is near. */
+  private following: Place | null = null;
 
-  constructor({ navigator, renderer, world, rings, time }: HudOptions) {
+  constructor({ navigator, renderer, world, rings, makers }: HudOptions) {
+    this.makers = makers;
     this.navigator = navigator;
     this.renderer = renderer;
     this.world = world;
-    element('time').textContent = `Sky of ${time.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}`;
     this.rings = rings.map((ring) => ({ ring, label: addLabel(ring.label, 'ring') }));
 
     // Left is far away, right is close: dragging right zooms in.
     this.slider.min = '0';
-    this.slider.max = String(MAX_LOG);
+    this.slider.max = String(MAX_LOG - NEAREST_LOG);
     this.slider.addEventListener('input', () => navigator.zoomTo(MAX_LOG - this.slider.valueAsNumber));
   }
 
   update(pose: CameraPose): void {
-    const { navigator, slider } = this;
+    const { navigator, slider, renderer } = this;
     const log = navigator.logDistance;
     const text = formatLength(10 ** log);
     setText(this.distance, text);
     setText(this.focusName, navigator.focus.name);
-    setText(this.place, pose.frame.name);
+    const inside = this.world.garden?.around(pose.frame) ?? null;
+    // Things to zoom into say for themselves what there is to see at each step.
+    const step = inside ? stepAt(inside, log) : this.lookingAtThing(log);
+    setText(this.place, (inside && step?.place) ?? pose.frame.name);
     // While the slider is being dragged the view is catching up with it, not the reverse.
     if (!slider.matches(':active')) slider.value = String(MAX_LOG - log);
     slider.setAttribute('aria-valuetext', `${text} from ${navigator.focus.name}`);
 
     const height = this.world.heightOverEarth(pose);
-    for (const { ring, label } of this.rings) this.placeRingLabel(ring, label, pose, height);
+    const away = this.world.ringsFrom(pose);
+    for (const { ring, label } of this.rings) this.placeRingLabel(ring, label, pose, away);
     const low = height < DAYLIGHT_BELOW;
     const day = low && this.world.earth.daylight;
-    this.placeNames(pose, day);
+    this.placeNames(pose, day, height);
     const { figures, group } = this.world.stars;
     const keys = [low && `N for ${day ? 'night' : 'day'}.`, !day && group.visible && figures.material.opacity > 0.05 && 'C for constellations.'];
-    setText(this.hint, [HINTS[navigator.mode], ...keys].filter(Boolean).join(' '));
-    const site = height < HEIGHTS_BELOW ? locate(this.world.tree.transformPoint(pose.frame, this.world.tree.get('planet'), pose.position)) : null;
-    const buildings = site && height < BUILDINGS_BELOW ? buildingSource(site) : null;
-    const [truth, note] = NOTES[day ? (buildings ? 'street' : 'day') : low ? (buildings ? 'nightStreet' : 'night') : this.surroundings(pose)];
+    const touch = usesFingers();
+    setText(this.hint, [(touch ? TOUCH_HINTS : HINTS)[inside ? 'inside' : navigator.mode], ...(inside || touch ? [] : keys)].filter(Boolean).join(' '));
+    const site = height < HEIGHTS_BELOW && !renderer.outermost ? locate(this.world.tree.transformPoint(pose.frame, this.world.tree.get('planet'), pose.position)) : null;
+    const buildings = site && height < BUILDINGS_BELOW ? buildingSource(site, this.world.earth) : null;
+    // Only the buildings of Amsterdam have all been measured.
+    const [street, nightStreet] = buildings === 'overture' ? (['guessedStreet', 'nightGuessedStreet'] as const) : (['street', 'nightStreet'] as const);
+    const [truth, note] = step ? [step.truth, step.note] : NOTES[low && this.world.earth.replaced ? 'google' : day ? (buildings ? street : 'day') : low ? (buildings ? nightStreet : 'night') : this.surroundings(pose)];
     setText(this.truth, TRUTHS[truth]);
     this.truth.dataset.truth = truth;
-    setText(this.note, note);
+    const more = this.models > 0 && !this.world.earth.replaced ? ' Named landmarks are simple models.' : this.world.nightBelow(pose) ? ' It is night here now. Move the clock on to see it by day.' : '';
+    setText(this.note, note + more);
     this.placeScale(pose);
     this.placeRing(pose);
     this.showCredits(pose, day, site, buildings);
   }
 
+  /** What to say if the view is close to something to zoom into. */
+  private lookingAtThing(log: number): Step | null {
+    const place = this.world.placeOf(this.navigator.focus);
+    return log < 0.9 && place.kind === 'thing' ? stepAt(place.thing, log) : null;
+  }
+
   /** Marks something on the screen, or nothing. */
   mark(subject: Subject | null): void {
     this.picked = subject && isPlace(subject) ? sizeUp(this.world, subject) : null;
+    this.following = subject?.kind === 'exoplanet' ? subject : null;
   }
 
   private placeRing(pose: CameraPose): void {
+    if (this.following) this.picked = sizeUp(this.world, this.following);
     const { picked, renderer, world } = this;
     const at = picked && projectToScreen(world.tree, pose, renderer.view, picked.frame, picked.position);
     const shown = at && (2 * picked.radiusMetres * pixelsPerRadian(renderer.view)) / at.distanceMetres < LABEL_MAX_SIZE && !this.behind(pose, picked);
@@ -192,16 +235,23 @@ export class Hud {
   /** Names whoever supplied what can be seen now. The rest are a click away. */
   private showCredits(pose: CameraPose, day: boolean, site: Site | null, buildings: SourceKey | null): void {
     const { world, renderer } = this;
-    const { terrain } = world.earth;
-    const ground: SourceKey[] = terrain.visible ? ([...terrain.pictures] as SourceKey[]) : [];
-    if (buildings) ground.push(buildings);
-    if (site) ground.push(heightSource(site));
+    const { terrain, replaced } = world.earth;
+    const ground: SourceKey[] = replaced ? ['google'] : terrain.visible ? ([...terrain.pictures] as SourceKey[]) : [];
+    if (buildings && !replaced) ground.push(buildings);
+    if (site && !replaced) ground.push(heightSource(site));
     const scale = pixelsPerRadian(renderer.view);
     if (!day && world.galaxyAround(pose.frame) === world.tree.get('galaxy')) {
       for (const { name, planet, frame, radiusMetres } of world.bodies) {
-        if (planet && (2 * radiusMetres * scale) / world.metresTo(pose, frame) > MAP_PIXELS) ground.push(planetSource(name));
+        if (planet && (2 * radiusMetres * scale) / world.metresTo(pose, frame) > MAP_PIXELS) {
+          const heights = reliefSource(name);
+          ground.push(planetSource(name), ...(heights ? [heights] : []));
+        }
       }
     }
+    const inside = world.garden?.around(pose.frame);
+    if (world.farPlanets.length > 0 && pose.frame.isWithin(world.star!.frame)) ground.unshift('exoplanets');
+    if (inside) ground.unshift(...stepAt(inside, this.navigator.logDistance).sources);
+    if (inside && renderer.outermost) ground.length = stepAt(inside, this.navigator.logDistance).sources.length;
     const { group, figures } = world.stars;
     // From further away, our whole galaxy is a dot.
     const near = !day && world.metresTo(pose, world.tree.get('galaxy')) < MILKY_WAY_BELOW;
@@ -212,16 +262,19 @@ export class Hud {
       milkyWay: near && world.spiral.points.material.visible,
       galaxies: !day && world.galaxiesShown(pose) > 0.01,
     });
-    const names = sources.map(({ name }) => name).join();
+    // Whoever made what Google shows here, which has to stand next to its own name.
+    const makers = replaced && ground.includes('google') ? this.makers() : '';
+    const names = sources.map(({ name }) => name).join() + makers;
     if (names === this.credited) return;
     this.credited = names;
-    this.credits.replaceChildren(...sources.flatMap(({ url, credit }, i) => [i > 0 ? ', ' : '', linkTo(url, credit)]));
+    this.credits.replaceChildren(...sources.flatMap(({ url, credit }, i) => [i > 0 ? ', ' : '', linkTo(url, credit), credit === SOURCES.google.credit && makers ? ` (Map data: ${makers})` : '']));
   }
 
   private surroundings(pose: CameraPose): keyof typeof NOTES {
     const { tree } = this.navigator;
     const away = this.world.metresTo(pose, tree.get('system'));
     const galaxy = this.world.galaxyAround(pose.frame);
+    if (this.world.farPlanets.length > 0 && pose.frame.isWithin(this.world.star!.frame)) return 'farPlanets';
     if (galaxy === tree.get('galaxy')) return away > SPIRAL_FROM ? 'far' : 'near';
     if (this.world.otherGalaxyShown(pose) > 0.5) return 'inGalaxy';
     return away > ALL_FROM ? 'oldest' : away > STREAKS_FROM ? 'streaks' : 'galaxies';
@@ -242,7 +295,7 @@ export class Hud {
   }
 
   /** The daytime sky hides the stars and planets, so their names go too. */
-  private placeNames(pose: CameraPose, daylight: boolean): void {
+  private placeNames(pose: CameraPose, daylight: boolean, height: number): void {
     const { tree } = this.navigator;
     const { view } = this.renderer;
     const scale = pixelsPerRadian(view);
@@ -254,16 +307,63 @@ export class Hud {
       const at = projectToScreen(tree, pose, view, mark.frame, centre);
       if (!at || !this.worthNaming(mark, pose, at.distanceMetres, scale)) continue;
       const box = boxOf(mark.name, 'object', at);
-      if (mark.galaxy && this.overlaps(box)) continue;
+      if ((mark.galaxy || mark.crowded) && this.overlaps(box)) continue;
       seen.add(mark.name);
       this.put(this.nameLabel(mark.name, 'object'), at, 1);
       this.taken.push(box);
     }
+    this.placeThings(pose, seen);
+    this.models = height < LANDMARKS_BELOW && !this.world.garden?.around(pose.frame) ? this.placeLandmarks(pose, seen) : 0;
     if (!daylight) {
       this.placeStarNames(pose, seen);
       this.placeGalaxyNames(pose, seen);
     }
     for (const [name, label] of this.names) if (!seen.has(name)) label.hidden = true;
+  }
+
+  /** Names the buildings and monuments that have a model, as far as they are in view. Returns how many. */
+  private placeLandmarks(pose: CameraPose, seen: Set<string>): number {
+    const { tree, earth } = this.world;
+    const planet = tree.get('planet');
+    const eye = tree.transformPoint(pose.frame, planet, pose.position);
+    let count = 0;
+    for (const near of earth.landmarksNear(eye)) {
+      if (count === LANDMARK_NAMES) break;
+      const { name } = near.landmark;
+      const at = projectToScreen(tree, pose, this.renderer.view, planet, near.top);
+      if (!at || !this.onScreen(at) || seen.has(name)) continue;
+      const box = boxOf(name, 'landmark', at);
+      if (this.overlaps(box) || !earth.sees(eye, near)) continue;
+      this.taken.push(box);
+      seen.add(name);
+      this.put(this.nameLabel(name, 'landmark'), at, 1);
+      count++;
+    }
+    return count;
+  }
+
+  /** Says which things near the house open up. */
+  private placeThings(pose: CameraPose, seen: Set<string>): void {
+    const { world, renderer } = this;
+    const { garden } = world;
+    if (!garden || !world.inGarden(pose) || garden.around(pose.frame)) return;
+    const here = garden.locate(pose);
+    const top = ({ at, spot, height }: Thing) => at.clone().add(new Vector3(spot.x, spot.y, height));
+    const boxes: { x: number; y: number; width: number }[] = [];
+    // The lowest first, so that names which have to make room keep their order.
+    const named = garden.things
+      .map((thing) => ({ thing, at: projectToScreen(world.tree, pose, renderer.view, garden.frame, top(thing)) }))
+      .sort((a, b) => (b.at?.y ?? 0) - (a.at?.y ?? 0));
+    for (const { thing, at } of named) {
+      if (!at || at.distanceMetres < THING_NAME_FROM || !world.canSee(pose, garden.frame, here, top(thing))) continue;
+      seen.add(thing.label);
+      // Names that would run into each other go on top of each other.
+      const width = thing.label.length * 7 + 34;
+      const box = { x: at.x - width / 2, y: at.y, width };
+      while (boxes.some((other) => Math.abs(other.y - box.y) < 24 && box.x < other.x + other.width && other.x < box.x + box.width)) box.y -= 4;
+      boxes.push(box);
+      this.put(this.nameLabel(thing.label, 'thing'), { x: at.x, y: box.y }, 1);
+    }
   }
 
   private overlaps(box: { x: number; y: number; width: number }): boolean {
@@ -377,11 +477,12 @@ interface Picked {
 
 function sizeUp(world: PlaceholderWorld, place: Place): Picked | null {
   // Too large to go round: the ring would only be in the way.
-  if (place.kind === 'milky way') return null;
+  if (place.kind === 'milky way' || place.kind === 'thing') return null;
   const { frame, position } = world.focusOnPlace(place).anchor;
   const onGround = place.kind === 'spot' || place.kind === 'ground';
   const radiusMetres =
     place.kind === 'body' ? place.body.radiusMetres
+    : place.kind === 'exoplanet' ? place.planet.radiusMetres
     : place.kind === 'star' ? world.stars.facts(place.star).radiusMetres
     : place.kind === 'galaxy' ? (place.galaxy.diameter / 2) * PARSEC
     : 0;
@@ -390,8 +491,10 @@ function sizeUp(world: PlaceholderWorld, place: Place): Picked | null {
 
 /** Roughly the room a name takes up, with the shift that style.css gives it. */
 function boxOf(name: string, kind: string, { x, y }: { x: number; y: number }): { x: number; y: number; width: number } {
+  const width = name.length * 7 + 8;
+  if (kind === 'landmark') return { x: x - width / 2, y: y - 20, width };
   const [right, down] = kind === 'object' ? [10, -30] : kind === 'cluster' ? [8, 6] : [8, -20];
-  return { x: x + right, y: y + down, width: name.length * 7 + 8 };
+  return { x: x + right, y: y + down, width };
 }
 
 /** Avoids re-announcing text that has not changed. */

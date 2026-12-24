@@ -14,8 +14,10 @@ export interface Anchor {
  * the plane of the Solar System further out, then the plane of the galaxy.
  */
 export interface HorizonStop {
-  /** Rotates level axes (z up) into the root frame. */
-  axes: Quaternion;
+  /** What it holds still against. It may turn, as planets do. */
+  frame: Frame;
+  /** Rotates level axes (z up) into that frame. Without it, the frame's own axes are level. */
+  axes?: Quaternion;
   /** Range of log10(distance in metres) over which this horizon applies fully. */
   from: number;
   to: number;
@@ -45,6 +47,10 @@ export interface Focus {
   front?: FrontOptions;
   /** The lowest pitch from which nothing nearby is in the way, for a yaw and a log distance. */
   lowestPitch?: (yaw: number, log: number) => number;
+  /** The same for the highest. */
+  highestPitch?: (yaw: number, log: number) => number;
+  /** Too small to walk away from. Movement keys first back away to this log distance. */
+  roamFrom?: number;
 }
 
 export const MAX_LOG = 27;
@@ -83,7 +89,7 @@ export class Orbit {
 
   /** The angles in use, after keeping clear of walls and the ground. */
   get angles(): { yaw: number; pitch: number } {
-    return { yaw: this.limitedYaw(), pitch: Math.max(this.lowestPitch(), this.pitch) };
+    return { yaw: this.limitedYaw(), pitch: this.limitedPitch(this.pitch) };
   }
 
   /** Zoom by a number of decades; negative moves closer. */
@@ -103,8 +109,7 @@ export class Orbit {
 
   turnBy(yaw: number, pitch: number): void {
     this.yaw = wrapAngle(this.yaw + yaw);
-    const lowest = this.lowestPitch();
-    this.pitch = Math.min(MAX_PITCH, Math.max(lowest, Math.max(lowest, this.pitch) + pitch));
+    this.pitch = this.limitedPitch(this.limitedPitch(this.pitch) + pitch);
   }
 
   /** Start orbiting a new focus from wherever the camera is now. */
@@ -172,6 +177,11 @@ export class Orbit {
     return { frame, position, orientation };
   }
 
+  private limitedPitch(pitch: number): number {
+    const highest = Math.min(MAX_PITCH, this.focus.highestPitch?.(this.limitedYaw(), this.log) ?? MAX_PITCH);
+    return Math.min(highest, Math.max(this.lowestPitch(), pitch));
+  }
+
   private lowestPitch(): number {
     const { aboveGround, horizons } = this.focus;
     if (!aboveGround) return -MAX_PITCH;
@@ -195,12 +205,18 @@ export class Orbit {
       if (log <= next.from) {
         if (next === previous) break;
         const t = (log - previous.to) / (next.from - previous.to);
-        return previous.axes.clone().slerp(next.axes, smoothstep(t));
+        return this.axesOf(previous).slerp(this.axesOf(next), smoothstep(t));
       }
       previous = next;
       if (log <= next.to) break;
     }
-    return previous.axes.clone();
+    return this.axesOf(previous);
+  }
+
+  /** Turns level axes into the root frame's, as things stand now. */
+  private axesOf({ frame, axes }: HorizonStop): Quaternion {
+    const turn = this.tree.rotation(frame, this.tree.root);
+    return axes ? turn.multiply(axes) : turn;
   }
 }
 

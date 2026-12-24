@@ -2,13 +2,16 @@ import { readFileSync } from 'node:fs';
 import { Vector3 } from 'three';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createCosmos, locate, Navigator, pixelsPerRadian, projectToScreen, rebase, SUN_IN_GALAXY, type Focus, type ViewState } from '@universe/engine';
-import { Ephemeris, type Earth, type Galaxies, type Galaxy, type Stars } from '@universe/layers';
+import { Ephemeris, Exoplanets, LANDMARKS, type Earth, type Galaxies, type Galaxy, type Stars } from '@universe/layers';
 import { VIEWPORT } from '../../../packages/engine/test/gpu';
 import { loadAround, testEarth, testGalaxies, testStars } from '../../../packages/layers/test/support';
 import { describe as describeSubject, findOut, type Details } from './details';
 import { linkTo, NotHere, openLink, readLink, writeLink } from './link';
+import { exoplanetByName, travel } from './travel';
+import { readExoplanets } from './sources';
+import { Garden } from './garden';
 import { PlaceholderWorld } from './placeholder/world';
-import type { Subject } from './subjects';
+import type { Place, Subject } from './subjects';
 
 /** The Rembrandt House in Amsterdam. */
 const SITE = { latitude: 52.36936, longitude: 4.90122 };
@@ -17,6 +20,8 @@ const TIME = new Date('2027-06-01T10:00:12.345Z');
 let earth: Earth;
 let stars: Stars;
 let galaxies: Galaxies;
+const exoplanets = new Exoplanets(readExoplanets);
+let farPlanet: Place;
 
 interface App {
   world: PlaceholderWorld;
@@ -28,7 +33,9 @@ interface App {
 function openApp(ground: Earth): App {
   const ephemeris = new Ephemeris(TIME);
   const tree = createCosmos(ephemeris.earth());
-  const world = new PlaceholderWorld({ tree, earth: ground, stars, galaxies, ephemeris });
+  const world = new PlaceholderWorld({ tree, earth: ground, stars, galaxies, ephemeris, exoplanets });
+  world.garden = new Garden(tree, ground, ground.spotAt(SITE));
+  world.garden.settle();
   const navigator = new Navigator({ tree, world, home: { focus: world.focusOn(ground.spotAt(SITE), 'the Rembrandt House'), logDistance: 25.1, yaw: 0.45, pitch: 0.42 } });
   return { world, navigator, ready: { stars: Promise.resolve(), galaxies: Promise.resolve() } };
 }
@@ -40,12 +47,13 @@ beforeAll(async () => {
   [stars, galaxies] = await Promise.all([testStars(), testGalaxies((key) => 'r07070707070707'.startsWith(key.slice(0, 5))), loadAround(earth, SITE, 2)]);
 }, 60_000);
 
-beforeEach(() => {
+beforeEach(async () => {
   // The app asks for its own files by their address.
   vi.stubGlobal('fetch', async (path: string) => new Response(readFileSync(new URL(`../public${path}`, import.meta.url))));
   app = openApp(earth);
   earth.daylight = true;
   stars.showFigures = true;
+  farPlanet = (await exoplanetByName(app.world, 'TRAPPIST-1 e'))!;
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -54,7 +62,9 @@ const famous = (name: string): Galaxy => galaxies.famous.find((one) => one.name 
 
 /** How far things nearby move on the screen between two views, in pixels. The two need not share any objects. */
 function shift(a: App, b: App): number {
-  const [before, after] = [a.navigator.pose, b.navigator.pose];
+  // The things near the house may stand elsewhere, and their frame with them, so measure from the Earth.
+  const seen = ({ world, navigator: { pose } }: App) => (pose.frame.isWithin(world.garden!.frame) ? rebase(world.tree, pose, world.tree.get('planet')) : pose);
+  const [before, after] = [seen(a), seen(b)];
   expect(after.frame.id).toBe(before.frame.id);
   const scale = pixelsPerRadian(VIEWPORT);
   const moved = (after.position.distanceTo(before.position) * before.frame.metresPerUnit) / a.world.clearance(before);
@@ -85,6 +95,9 @@ function places(): Record<string, [Focus, number]> {
     'the Moon': [world.focusOnBody(body('Moon')), 7.1],
     Saturn: [world.focusOnBody(body('Saturn')), 9],
     'a spot on Mars': [world.focusOnGround(body('Mars'), new Vector3(0.3, -0.5, 0.6).normalize()), 4.4],
+    'a crater': [world.focusOnGround(body('Moon'), new Vector3(0.7, -0.14, -0.69).normalize(), 'Tycho'), 5],
+    'a planet of another star': [world.focusOnPlace(farPlanet), 7.6],
+    'a planet of another star, from far away': [world.focusOnPlace(farPlanet), 10.5],
     'a building': [world.focusOn(wall), 1.3],
     'a named building': [world.focusOn(wall, 'Žvėrynas, 5 & co (100%) #1'), 2.2],
     'a street': [world.focusOn(street), 0.9],
@@ -229,6 +242,7 @@ describe('links', () => {
       ['#at=hip:9999999&look=0,0,1e12', 'star'],
       ['#at=galaxy:1.5,2.5,3.5&look=0,0,1e22', 'galaxy'],
       ['#at=cluster:Nowhere%20Cluster&look=0,0,1e24', 'cluster'],
+      ['#at=exoplanet:TRAPPIST-1%20z&look=0,0,1e9', 'planet'],
     ] as const) {
       const failed = openLink(app, readLink(hash)!);
       await expect(failed, hash).rejects.toThrow(NotHere);
@@ -241,6 +255,71 @@ const nameOf = async (focus: Focus): Promise<string> => {
   await new Promise((resolve) => setTimeout(resolve, 0));
   return focus.name;
 };
+
+describe('planets of other stars', () => {
+  const wait = (seconds: number) => {
+    for (let t = 0; t < seconds; t += 1 / 30) app.navigator.update(1 / 30);
+  };
+  const go = async (target: Parameters<ReturnType<typeof travel>>[0]['target']) => {
+    expect(await travel({ navigator: app.navigator, world: app.world, visit: () => {} })({ name: '', detail: '', target })).toBeNull();
+    wait(20);
+  };
+
+  it('are there once their star is near, and gone when it is far', async () => {
+    const { world, navigator } = app;
+    await go({ kind: 'exoplanet', planet: 'TRAPPIST-1 e' });
+    expect(navigator.focus.name).toBe('TRAPPIST-1 e');
+    expect(world.star!.name).toBe('TRAPPIST-1');
+    expect(world.farPlanets.map(({ name }) => name.slice(-1)).join('')).toBe('bcdefgh');
+    const { frame, radiusMetres } = world.farPlanets.find(({ name }) => name === 'TRAPPIST-1 e')!;
+    expect(navigator.pose.frame).toBe(frame);
+    expect(world.metresTo(navigator.pose, frame) / radiusMetres).toBeCloseTo(4, 1);
+    // Lit from one side, by its own star.
+    expect(world.lightOf(frame)).toBe(world.star!.frame);
+    const towardsStar = world.tree.transformPoint(world.star!.frame, frame, new Vector3()).normalize();
+    expect(navigator.pose.position.clone().normalize().dot(towardsStar)).toBeGreaterThan(0.5);
+    // What is under the middle of the screen is the planet itself.
+    const middle = world.pick(navigator.pose, VIEWPORT, VIEWPORT.width / 2, VIEWPORT.height / 2)!;
+    expect(world.placeOf(middle)).toMatchObject({ kind: 'exoplanet', planet: { name: 'TRAPPIST-1 e' } });
+
+    navigator.zoomTo(17.5);
+    wait(5);
+    expect(world.farPlanets).toEqual([]);
+    expect(world.star).toBeNull();
+    navigator.zoomTo(8);
+    wait(5);
+    expect(world.farPlanets).toHaveLength(7);
+    expect(navigator.pose.frame.name).toBe('TRAPPIST-1 e');
+  });
+
+  it('stay in the middle of the view while time passes', async () => {
+    const { world, navigator } = app;
+    await go({ kind: 'exoplanet', planet: '51 Peg b' });
+    const { frame } = world.farPlanets[0]!;
+    const before = frame.originInParent.clone();
+    for (let hour = 1; hour <= 48; hour++) {
+      world.setTime(new Ephemeris(new Date(TIME.getTime() + hour * 3_600_000)));
+      navigator.update(1 / 60);
+      const at = projectToScreen(world.tree, navigator.pose, VIEWPORT, frame, new Vector3())!;
+      expect(Math.hypot(at.x - VIEWPORT.width / 2, at.y - VIEWPORT.height / 2)).toBeLessThan(0.01);
+    }
+    // Two days are nearly half its year.
+    expect(frame.originInParent.angleTo(before)).toBeGreaterThan(2.5);
+  });
+
+  it('show around their star, which is found by its name too', async () => {
+    const { world, navigator } = app;
+    await go({ kind: 'planet system', planet: 'TRAPPIST-1 b' });
+    await vi.waitFor(() => {
+      navigator.update(1 / 30);
+      expect(world.farPlanets).toHaveLength(7);
+    });
+    expect(world.placeOf(navigator.focus).kind).toBe('star');
+    expect(navigator.focus.name).toBe('TRAPPIST-1');
+    const seen = world.farPlanets.map(({ frame }) => projectToScreen(world.tree, navigator.pose, VIEWPORT, frame, new Vector3())!);
+    for (const { x, y } of seen) expect(x > 0 && x < VIEWPORT.width && y > 0 && y < VIEWPORT.height).toBe(true);
+  });
+});
 
 describe('details', () => {
   const ask = async (subject: Subject): Promise<Details> => describeSubject(app.world, subject, await findOut(app.world, subject));
@@ -286,6 +365,19 @@ describe('details', () => {
     expect(sourcesOf(andromeda)).toEqual(['Cosmicflows-4', 'OpenNGC']);
   });
 
+  it('tell what is known about a planet of another star, and what is not', async () => {
+    const planet = await ask(farPlanet);
+    expect(planet).toMatchObject({ title: 'TRAPPIST-1 e', truth: 'partly', about: expect.stringContaining('its colours are made up') });
+    expect(factsOf(planet)).toMatchObject({ Size: '0.92 times as wide as Earth', Weight: '0.69 times as heavy as Earth', Year: '6.1 days', 'Distance from the Sun': '40.7 light-years', Found: expect.stringContaining('2017') });
+    expect(sourcesOf(planet)).toEqual(['NASA Exoplanet Archive', 'Gaia DR4']);
+    const star = await ask({ kind: 'star', star: (farPlanet as Place & { kind: 'exoplanet' }).star });
+    expect(star.title).toBe('TRAPPIST-1');
+    expect(factsOf(star)).toMatchObject({ 'Known planets': '7' });
+    expect(sourcesOf(star)).toContain('NASA Exoplanet Archive');
+    const path = await ask({ kind: 'path', name: 'TRAPPIST-1 e', system: (farPlanet as Place & { kind: 'exoplanet' }).system });
+    expect(path).toMatchObject({ title: 'Path of TRAPPIST-1 e', truth: 'partly' });
+  });
+
   it('know a building from the street in front of it', async () => {
     const { 'a building': house, 'a street': street } = places();
     const building = await ask(app.world.placeOf(house![0]));
@@ -295,6 +387,22 @@ describe('details', () => {
     expect(ground.truth).toBe('real');
     expect(factsOf(ground)).toMatchObject({ Ground: '1.5 m above sea level', Place: expect.stringMatching(/^52\.369\d\d° north, 4\.901\d\d° east$/) });
     expect(sourcesOf(ground)).toEqual(['EOxCloudless 2016', 'AHN height model']);
+  });
+
+  it('say that a landmark is a model, and whether its height was measured', async () => {
+    const about = async (id: string) => {
+      const { site, name } = LANDMARKS.find((one) => one.id === id)!;
+      await loadAround(earth, site, 1);
+      return ask(app.world.placeOf(app.world.focusOn(earth.spotAt(site), name)));
+    };
+    const tower = await about('birstonas-tower');
+    expect(tower).toMatchObject({ title: 'Birštonas Observation Tower', truth: 'model', about: expect.stringContaining('outline on the ground is real') });
+    expect(factsOf(tower)).toMatchObject({ 'In Lithuanian': 'Birštono apžvalgos bokštas', Height: '51 m, or 55 m with its mast' });
+    expect(sourcesOf(tower)).toEqual(['Overture Maps', 'Visuotinė lietuvių enciklopedija', 'Terrain Tiles']);
+    const monument = await about('plunge-florian');
+    expect(monument).toMatchObject({ truth: 'model', about: expect.stringContaining('which way it faces is a guess') });
+    expect(factsOf(monument).Height).toMatch(/^about \d+(\.\d)? m, a guess$/);
+    expect(sourcesOf(monument)).toEqual(['OpenStreetMap', 'Terrain Tiles']);
   });
 
   it('say what lies behind everything else', () => {

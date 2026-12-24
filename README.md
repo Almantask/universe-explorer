@@ -1,8 +1,8 @@
 # universe-explorer
 
-Zoom from the whole observable universe down to a front door, in the browser, without a cut.
+Zoom from the whole observable universe down to a front door, and on into a grain of salt, a leaf or a hair until a single atom fills the screen, in the browser, without a cut.
 
-**Status: Phase 4.** Everything along the way is real: eleven million galaxies and quasars, ten million stars, the planets and the Moon, each where it has been measured to be, and Earth with its terrain and imagery, and buildings in Amsterdam, Vilnius, Birštonas and Plungė. Two things are illustrations, and say so: the Milky Way beyond the stars around us, and the stars inside other galaxies. See [PLAN.md](PLAN.md).
+**Status: Phase 8.** Everything along the way is real: eleven million galaxies and quasars, ten million stars (or 257 million, see [below](#rebuild-the-star-and-planet-data)) and 6,127 planets that go round them, our own planets and the Moon, each where it has been measured to be, and Earth with its terrain, imagery and buildings. The Moon and Mars have their measured mountains and craters. The best known buildings and monuments of Birštonas and Plungė are simple models. Some things are illustrations, and say so: the Milky Way beyond the stars around us, the stars inside other galaxies, what planets of other stars look like, and the things in the garden beside the house. Inside those are real scans, and atoms that lie where they were measured in something else of the same kind. See [PLAN.md](PLAN.md).
 
 ## Run it
 
@@ -22,19 +22,41 @@ npm run dev        # http://localhost:5180
 | `Q` / `E` | Down / up. Touch the ground to walk, press `E` to take off |
 | `Shift` | Go faster |
 | Click | Ask what something is, how much of it is real and who measured it |
-| Double-click | Focus on a planet, star, galaxy, building or spot on the ground |
+| Double-click | Focus on a planet, star, galaxy, building, spot on the ground or atom |
 | `I` | Ask about the focus. Its name in the panel does the same |
 | `L` or *Copy link* | Copy a link to exactly this view |
 | `Esc` | Close the card about something, or else let go of the focus |
 | `H` | Return to the starting view |
 | `N` | Near the ground, switch between day and night. Night shows the real sky |
 | `C` | Show or hide the constellations |
+| `T` or ▸ at the top | Let time run, or stop it. ◂◂ and ▸▸ change the speed, also backwards |
 
 With the view focused, `+` and `-` also zoom and the arrow keys turn.
 
+On a phone or tablet, drag to turn, pinch to zoom, tap to ask and double-tap to focus. A stick at the bottom left moves, the arrows at the bottom right go up and down, and the ☰ button holds the rest.
+
+### Down to an atom
+
+Near the Rembrandt House, or wherever you start, is a garden with ten things that open up. Each has its name above it. Double-click one, or search for it, and keep zooming in, all the way to its atoms:
+
+| Name | Where | Ends at | On the way |
+|---|---|---|---|
+| `Salt` | On the table | Sodium | A grain |
+| `Sand` | In the sandpit | Silicon | A grain |
+| `Iron` | The gate | Iron | The crystals in the metal |
+| `Rock` | A boulder on the path | Potassium | Grains of granite, drawn in |
+| `Concrete` | A slab of the path | Calcium | A real scan of cement |
+| `Glass` | A cold frame | Silicon | Nothing: glass is the same all through |
+| `Leaf` | A young maple | Magnesium | Real scans of a leaf, its cells and a chloroplast |
+| `Grass` | The flower bed | Carbon | Real scans of a blade, and of the cells and a cell wall of another plant |
+| `Flower petal` | The flower bed | Oxygen | A real scan of the cells of a petal |
+| `Hair` | A brush on the table | Sulphur | Its cells and threads, drawn in |
+
+Click an atom to see its element and who found out where it is. Zoom out again, or hold `S` to back out and walk on. The badge says at each step whether that is a real measurement of another specimen (*stand-in*), worked out by a computer (*simulated*) or drawn in.
+
 ### Search
 
-Type the name of a planet, star, constellation, galaxy or town, or coordinates such as `54.6, 24.03`. Stars also go by their other names and numbers: `Alpha Centauri`, `61 Cygni`, `HD 10700`, `HIP 8102` or `Gaia DR4 5853498713190525696`. So do galaxies: `Andromeda`, `M31` or `NGC 224`. There are ten great clusters and groups too, such as the `Virgo Cluster`. The arrow keys move through the list, `Enter` goes there and `Esc` closes it. A constellation is shown behind Earth, as it looks from here. Nothing you type leaves the browser.
+Type the name of a planet, star, constellation, galaxy or town, or coordinates such as `54.6, 24.03`. Planets of other stars are in there too, such as `TRAPPIST-1 e`, and so are places on the Moon, Mars, Venus and Mercury, such as `Olympus Mons`. Stars also go by their other names and numbers: `Alpha Centauri`, `61 Cygni`, `HD 10700`, `HIP 8102` or `Gaia DR4 5853498713190525696`. So do galaxies: `Andromeda`, `M31` or `NGC 224`. There are ten great clusters and groups too, such as the `Virgo Cluster`. The arrow keys move through the list, `Enter` goes there and `Esc` closes it. A constellation is shown behind Earth, as it looks from here. Nothing you type leaves the browser.
 
 ### What is real
 
@@ -60,7 +82,11 @@ Put a place at the end of the address. No API keys are needed, but the map pictu
 
 ### Pick a moment
 
-The Sun, Moon and planets stand where they are when you open the page. To see another moment, put it before the place. `?time=2027-08-02T08:50Z#36.72,-4.42,30` is Málaga during the total solar eclipse of 2027: press `N` and look east. Any time from 1700 to 2200 works. The stars are shown as they are in 2027 and always stay put.
+The Sun, Moon and planets stand where they are when you open the page. Choose another date and time at the top, or let time run. A link can hold a moment too: put it before the place. `?time=2027-08-02T08:50Z#36.72,-4.42,30` is Málaga during the total solar eclipse of 2027: press `N` and look east. Any time from 1700 to 2200 works. The stars are shown as they are in 2027 and always stay put.
+
+### Use Google's 3D tiles
+
+Google has photographed many cities in 3D, trees and all. *Google 3D* at the top right swaps our own ground for theirs, if you have a key of your own for the [Map Tiles API](https://developers.google.com/maps/documentation/tile/3d-tiles). Google gives no such access to accounts with a billing address in the European Economic Area, and charges for heavy use. The key stays in your browser and is sent only to Google. This was tested with a stand-in for Google's server, not yet with a real key.
 
 ## Check it
 
@@ -74,14 +100,35 @@ Set `BROWSER_CHANNEL=chrome` to use Chrome for the browser tests. They answer al
 
 ## Rebuild the city data
 
-The building and terrain files are already in `apps/web/public/cities/` (32 MB). You need this only to change the cities or update their data. It needs Python 3.10+ and downloads about 200 MB into `data/`.
+The building and terrain files of the four towns are already in `apps/web/public/cities/` (32 MB). Buildings elsewhere come from Overture as you look around. You need this only to change the cities or update their data. It needs Python 3.10+ and downloads about 200 MB into `data/`.
 
 ```sh
 python -m venv pipeline/.venv
 pipeline/.venv/Scripts/python -m pip install -r pipeline/requirements.txt   # bin/python on Mac and Linux
 ```
 
-Then run `amsterdam.py`, `lithuania.py`, `terrain.py` and `index.py` from `pipeline/`, in that order, with the same Python.
+Then run `amsterdam.py`, `lithuania.py`, `terrain.py` and `index.py` from `pipeline/`, in that order, with the same Python. `photo_regions.py` prepares the outlines of the countries whose own photos are used, and `sea_level.py` the height of the sea that Google's tiles need.
+
+## Rebuild what is inside the things
+
+The files are already in `apps/web/public/things/` (2 MB). Nothing of them loads before somebody comes near. To rebuild them, use the same Python and run these from the main folder, in this order:
+
+| Script | Does | Takes |
+|---|---|---|
+| `pipeline/crystals.py` | Works out where the atoms are in salt, sand, iron, feldspar, calcium hydroxide and cellulose, and checks their distances and weight | Seconds |
+| `pipeline/simulate.py glass`, and again with `sap` | Melts and cools a tiny block of glass, and lets a molecule of pigment float in water | 10 to 15 minutes each |
+| `pipeline/molecules.py` | Packs the glass and the sap, and downloads and packs the proteins of leaf and hair | Seconds |
+| `pipeline/things.py cement`, and again with `leaf`, `grass`, `petal` and `hair` | Cuts the openings out of the scans, and draws the inside of the hair | 1 to 3 minutes each |
+
+The last one needs scans that take up 9 GB. Put them here by hand:
+
+| Folder in `data/phase8/` | What goes there |
+|---|---|
+| `cement/out/` | Slices 0300 to 0599 out of `PC.rar` from [Zenodo 2533863](https://zenodo.org/records/2533863), with the folder they are in |
+| `leaf/out/` | `A_Acer-monspessulanum.zip` and `A_Calamagrostis-arundinacea.zip` from [Zenodo 3606064](https://zenodo.org/records/3606064), each unpacked into a folder of its name |
+| `petal/` | [`Gilia_stellata.zip`](https://doi.org/10.6084/m9.figshare.5258662), as it is |
+| `plant-cell/` | Every eighth slice from 1001 to 1817 of the low resolution images of [EMPIAR-12659](https://www.ebi.ac.uk/empiar/EMPIAR-12659/), named `1001.tif` and so on. One at a time: the archive turns away several at once |
+| `chloroplast/` | Slices 64 to 66 of [EMPIAR-11831](https://www.ebi.ac.uk/empiar/EMPIAR-11831/) |
 
 ## Rebuild the star and planet data
 
@@ -93,7 +140,21 @@ The files are already in `apps/web/public/stars/` (198 MB, of which a visit to t
 | `stars.py` | Turns that into tiles, after checking 21 known distances. Stop the development server first | About 3 minutes |
 | `search.py` | Prepares the towns and star names for the search box, in `apps/web/public/search/` (2 MB). Run it after `stars.py` | Under a minute |
 | `planets.py` | Downloads the planet maps | Seconds |
+| `exoplanets.py` | Prepares the planets of other stars. Run it after `stars.py` and `search.py` | Under a minute |
+| `planet_names.py` | Prepares the names of places on the Moon, Mars, Venus and Mercury for the search box | Seconds |
+| `relief.py` | Downloads the measured heights of the Moon and Mars and cuts them into `apps/web/public/relief/` (61 MB) | Depends on your connection |
 | `reference.py` | Works out with astropy where 183 stars, the Sun, Moon and planets stand in the sky, for the tests to compare with | Seconds |
+
+### All 257 million stars
+
+The app comes with the brightest 10 million stars. The other 247 million with a good distance take up 5 GB, too much for this repository or for GitHub Pages. To have them on your own machine, run these from `pipeline/` after the scripts above:
+
+| Script | Does | Takes |
+|---|---|---|
+| `stars_all_fetch.py` | Reads about 96 GB from ESA, only the columns needed, and keeps 7 GB in `data/stars-all/` | Depends on your connection |
+| `stars_all.py` | Packs them into `data/stars-deep/` (5 GB) | About 4 minutes, and 20 GB of free space |
+
+`npm run dev` finds them there by itself. For a published copy, put the three files of `data/stars-deep/` on any host that allows other sites to read them and answers range requests, and build with its address: `VITE_STARS_URL=https://…/stars-deep/`. The app reads only the pieces it needs.
 
 ## Rebuild the galaxy data
 
@@ -115,8 +176,8 @@ This needs one setting, once: **Settings → Pages → Source → GitHub Actions
 
 | Folder | Contents |
 |---|---|
-| `packages/engine/` | Nested frames, orbiting, flying, walking, layered renderer. No interface code |
-| `packages/layers/` | Real things. Earth: map tiles, terrain, photos, buildings, collisions, sky. Space: planet positions and maps, star tiles, galaxy tiles, the microwave background |
+| `packages/engine/` | Nested frames from the universe to an atom, orbiting, flying, walking, layered renderer. No interface code |
+| `packages/layers/` | Real things. Earth: map tiles, terrain, photos, buildings, collisions, sky. Space: planet positions, maps and heights, planets of other stars, star tiles, galaxy tiles, the microwave background. Below a metre: crystals and their atoms |
 | `apps/web/` | The page, controls, data sources, and the scene with its illustrated galaxies |
 | `pipeline/` | Python scripts that turn open city, star and galaxy data into the files the app loads |
 

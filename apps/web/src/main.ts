@@ -7,42 +7,54 @@ import {
   type CameraPose,
   type Frame,
 } from '@universe/engine';
-import { Earth, Ephemeris, Galaxies, Stars } from '@universe/layers';
+import { Earth, Ephemeris, Exoplanets, Galaxies, Relief, RequestQueue, Stars } from '@universe/layers';
+import { attachTimeControls, Clock } from './clock';
 import { attachCredits } from './creditsWindow';
+import { attachGoogle } from './google';
 import { Hud } from './hud';
 import { InfoCard } from './infoCard';
 import { attachInput } from './input';
 import { holdsView } from './link';
+import { Garden } from './garden';
+import { buildGardenScene } from './placeholder/gardenScene';
 import { buildPlaceholderScene } from './placeholder/scene';
 import { PlaceholderWorld } from './placeholder/world';
 import { readPlace, readTime, type Place } from './place';
 import { Catalogue } from './search';
 import { attachSearch } from './searchBox';
 import { Sharing } from './sharing';
-import { CITIES, EARTH_SOURCES, GALAXY_SOURCE, STAR_SOURCE } from './sources';
+import { CITIES, EARTH_SOURCES, GALAXY_SOURCE, readExoplanets, RELIEF_SOURCES, STAR_SOURCE } from './sources';
 import type { Subject } from './subjects';
-import { goTo, loadDesignations, loadHipparcos, loadTowns, STREET_VIEW, travel } from './travel';
+import { attachTouch, isPhone } from './touch';
+import { goTo, loadDesignations, loadHipparcos, loadPlanetPlaces, loadTowns, STREET_VIEW, travel } from './travel';
 import './style.css';
 
 const FOV = Math.PI / 3;
+/** This many metres around the things to zoom into, Google's ground does not take the place of ours. */
+const OWN_GROUND = 15;
 /** The first view is from 1.3 billion light-years away, where the web that the galaxies form shows best. */
 const OPENING_LOG = 25.1;
 /** Where to stop when sent to a place without a distance: near enough to see the building and its street. */
 const ARRIVAL_LOG = Math.log10(STREET_VIEW);
 
 function start(canvas: HTMLCanvasElement): void {
-  const pixelRatio = Math.min(window.devicePixelRatio, 2);
+  // Four samples a pixel make up for some of the sharpness that phones do without.
+  const pixelRatio = Math.min(window.devicePixelRatio, isPhone() ? 1.5 : 2);
   let place = readPlace(location.hash);
-  const time = readTime(location.search);
-  const ephemeris = new Ephemeris(time);
+  const clock = new Clock(readTime(location.search));
+  const ephemeris = new Ephemeris(clock.date);
   const tree = createCosmos(ephemeris.earth());
   const earth = new Earth(EARTH_SOURCES);
   const stars = new Stars(STAR_SOURCE, SUN_IN_GALAXY, pixelRatio);
+  if (isPhone()) stars.goEasy();
   const galaxies = new Galaxies(GALAXY_SOURCE, tree.transformPoint(tree.get('galaxy'), tree.get('universe'), SUN_IN_GALAXY), pixelRatio);
-  const world = new PlaceholderWorld({ tree, earth, stars, galaxies, ephemeris, pointScale: pixelRatio });
-  const renderer = new LayeredRenderer({ canvas, tree, sun: { frame: tree.get('system'), position: new Vector3() } });
+  const queue = new RequestQueue();
+  const reliefs = Object.fromEntries(Object.entries(RELIEF_SOURCES).map(([name, source]) => [name, new Relief({ name, source, queue })]));
+  const exoplanets = new Exoplanets(readExoplanets);
+  const world = new PlaceholderWorld({ tree, earth, stars, galaxies, ephemeris, reliefs, exoplanets, pointScale: pixelRatio });
+  const renderer = new LayeredRenderer({ canvas, tree, sun: (frame) => ({ frame: world.lightOf(frame), position: new Vector3() }) });
   let arrived = false;
-  const scene = buildPlaceholderScene({ world, renderer, ephemeris, pointScale: pixelRatio, onChange: () => (arrived = true) });
+  const scene = buildPlaceholderScene({ world, renderer, ephemeris, queue, pointScale: pixelRatio, onChange: () => (arrived = true) });
   stars.onChange = galaxies.onChange = () => (arrived = true);
   // The first view needs these most.
   const galaxiesLoaded = galaxies.load();
@@ -56,13 +68,23 @@ function start(canvas: HTMLCanvasElement): void {
     const spot = earth.spotAt(place.site);
     return world.focusOn(spot, place.title ?? (spot.name || `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`));
   };
+  /** A garden full of things to zoom into would be out of place at a grave or a memorial, so in a town with landmarks they stay at its main building. */
+  const gardenSpot = () => {
+    const landmark = earth.landmarkAt(place.site);
+    const town = landmark && Object.values(CITIES).find(({ name }) => name === landmark.town);
+    return earth.spotAt(town ? town.home : place.site);
+  };
+  const garden = (world.garden = new Garden(tree, earth, gardenSpot()));
+  const gardenScene = buildGardenScene(garden, renderer, () => earth.daylight);
   const navigator = new Navigator({ tree, world, home: { focus: homeFocus(), logDistance: OPENING_LOG, yaw: 0.45, pitch: 0.42 } });
+  garden.shift = (move) => navigator.stayIn(tree.get('planet'), move);
   if (place.metres !== null) navigator.jumpTo(Math.log10(place.metres));
   earth.preload(place.site);
-  const sharing = new Sharing({ world, navigator, ready: { stars: starsLoaded, galaxies: galaxiesLoaded } }, time);
+  const sharing = new Sharing({ world, navigator, ready: { stars: starsLoaded, galaxies: galaxiesLoaded } }, () => clock.date);
   const visit = (next: Place) => {
     sharing.interrupt();
     place = next;
+    garden.moveTo(gardenSpot());
     navigator.moveHome(homeFocus(), place.metres === null ? ARRIVAL_LOG : Math.log10(place.metres));
     earth.preload(place.site);
   };
@@ -93,6 +115,8 @@ function start(canvas: HTMLCanvasElement): void {
         galaxiesLoaded.then(() => catalogue.addGalaxies(galaxies.famousRows, galaxies.clusters.map(({ name }) => name))),
         Promise.all([galaxiesLoaded, galaxies.loadMore()]).then(([, rows]) => catalogue.addMoreGalaxies(rows)),
         towns.then((list) => catalogue.addTowns(list, (code) => countries.of(code) ?? code)),
+        loadPlanetPlaces().then((list) => catalogue.addPlanetPlaces(list)),
+        exoplanets.load().then(() => catalogue.addExoplanets(exoplanets.systems)),
         Promise.all([designations, codes, named]).then(([list, places]) => catalogue.addDesignations(list, places, (code) => stars.fromCode(code))),
       ];
       for (const part of await Promise.allSettled(parts.map((part) => part.then(more)))) {
@@ -106,7 +130,11 @@ function start(canvas: HTMLCanvasElement): void {
     after: canvas,
   });
 
-  const hud = new Hud({ navigator, renderer, world, rings: scene.rings, time });
+  // The things to zoom into stand on our own ground.
+  earth.keepsOwn = (position) => garden.placed && garden.apart(position) < OWN_GROUND;
+  const google = attachGoogle(earth);
+  const hud = new Hud({ navigator, renderer, world, rings: scene.rings, makers: () => google.credits });
+  const timeControls = attachTimeControls(clock);
   const card = new InfoCard({
     world,
     go: (somewhere) => {
@@ -126,7 +154,7 @@ function start(canvas: HTMLCanvasElement): void {
     const focus = pick(x, y);
     if (focus) return world.placeOf(focus);
     const path = scene.pathAt(navigator.pose, x, y);
-    return path ? { kind: 'path', name: path } : world.backdrop(navigator.pose, renderer.view, x, y);
+    return path ?? world.backdrop(navigator.pose, renderer.view, x, y);
   };
   /** Says what the view turns around, or stops saying it. */
   const askAboutFocus = () => {
@@ -137,6 +165,23 @@ function start(canvas: HTMLCanvasElement): void {
   document.querySelector('#focus-name')!.addEventListener('click', askAboutFocus);
   document.querySelector('#zoom')!.addEventListener('input', () => sharing.interrupt());
 
+  const showFigures = () => {
+    stars.showFigures = !stars.showFigures;
+    arrived = true;
+  };
+  const showNight = () => (earth.daylight = !earth.daylight);
+  attachTouch({
+    navigator,
+    onMove: () => sharing.interrupt(),
+    switches: {
+      home: () => {
+        sharing.interrupt();
+        navigator.goHome();
+      },
+      night: showNight,
+      lines: showFigures,
+    },
+  });
   attachInput({
     canvas,
     navigator,
@@ -154,24 +199,28 @@ function start(canvas: HTMLCanvasElement): void {
     onMove: () => sharing.interrupt(),
     keys: {
       KeyI: askAboutFocus,
+      KeyT: () => clock.toggle(),
       KeyL: () => void sharing.copy(),
-      KeyN: () => (earth.daylight = !earth.daylight),
-      KeyC: () => {
-        stars.showFigures = !stars.showFigures;
-        arrived = true;
-      },
+      KeyN: showNight,
+      KeyC: showFigures,
     },
   });
   let resized = true;
   let prepared = false;
+  garden.onChange = () => (arrived = true);
   earth.onChange = () => {
     arrived = true;
-    if (!settled && earth.knows(place.site)) navigator.refineHome(homeFocus());
+    if (!settled && earth.knows(place.site)) {
+      navigator.refineHome(homeFocus());
+      if (!garden.fixed) garden.moveTo(gardenSpot());
+    }
+    garden.settle();
   };
   new ResizeObserver(() => (resized = true)).observe(canvas);
 
   const draw = (pose: CameraPose) => {
     scene.update(pose);
+    gardenScene.update(pose);
     renderer.render(pose);
     scene.flush();
   };
@@ -196,8 +245,16 @@ function start(canvas: HTMLCanvasElement): void {
 
   let last = performance.now();
   const tick = (now: number) => {
-    const pose = navigator.update(Math.min(0.1, (now - last) / 1000));
+    const seconds = Math.min(0.1, (now - last) / 1000);
     last = now;
+    if (clock.advance(seconds)) {
+      ephemeris.date = clock.date;
+      world.setTime(ephemeris);
+      scene.setTime();
+      timeControls.update();
+      arrived = true;
+    }
+    const pose = navigator.update(seconds);
     if (resized) renderer.resize(canvas.clientWidth, canvas.clientHeight, pixelRatio, FOV);
     if (changed(pose) || resized || arrived) {
       if (arrived) card.refresh();
@@ -215,7 +272,7 @@ function start(canvas: HTMLCanvasElement): void {
   requestAnimationFrame(tick);
 
   if (import.meta.env.MODE !== 'production') {
-    window.universe = { tree, world, earth, stars, galaxies, ephemeris, renderer, navigator, draw, isBusy: () => earth.busy || stars.busy || galaxies.busy || scene.busy };
+    window.universe = { tree, clock, world, earth, stars, galaxies, ephemeris, renderer, navigator, draw, isBusy: () => earth.busy || stars.busy || galaxies.busy || scene.busy || garden.busy };
   }
 }
 
@@ -224,6 +281,7 @@ declare global {
     /** Absent from production builds: lets the browser tests drive the engine directly. */
     universe?: {
       tree: ReturnType<typeof createCosmos>;
+      clock: Clock;
       world: PlaceholderWorld;
       earth: Earth;
       stars: Stars;

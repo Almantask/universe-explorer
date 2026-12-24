@@ -29,6 +29,11 @@ export interface FrameSpec {
   farMetres: number;
   /** Share the parent's depth layer, so objects in both hide each other correctly. */
   sharesParentLayer?: boolean;
+  /**
+   * While the camera is in this frame, things in the frames around it can come as near
+   * as `nearMetres` too, the way a table is right beside a grain of salt on it.
+   */
+  touchesParent?: boolean;
 }
 
 export class Frame {
@@ -65,6 +70,12 @@ export class Frame {
     let f: Frame | null = this;
     while (f && f !== other) f = f.parent;
     return f === other;
+  }
+
+  /** Move and turn this frame within its parent, as a planet does when time passes. Everything in it comes along. */
+  place(origin: Vector3, orientation: Quaternion): void {
+    this.originInParent.copy(origin);
+    this.orientationInParent.copy(orientation).normalize();
   }
 
   /** This frame and its ancestors, root first. */

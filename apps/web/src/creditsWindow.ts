@@ -14,6 +14,11 @@ export function attachCredits(): void {
       return item;
     }),
   );
+  openDialogs(dialog, button);
+}
+
+/** Makes a button open a window, and a click outside close it, where the browser does not do so itself. */
+export function openDialogs(dialog: HTMLDialogElement, button: HTMLButtonElement): void {
   // Older browsers do not open windows from the page itself, or close them with a click outside.
   if (!('commandForElement' in HTMLButtonElement.prototype)) button.addEventListener('click', () => dialog.showModal());
   if ('closedBy' in HTMLDialogElement.prototype) return;

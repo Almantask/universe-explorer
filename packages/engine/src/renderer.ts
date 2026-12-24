@@ -49,8 +49,8 @@ interface FrameScene {
 export interface RendererOptions {
   canvas: HTMLCanvasElement;
   tree: FrameTree;
-  /** Lights every frame from this point. */
-  sun?: Anchor;
+  /** Where the light in a frame comes from. */
+  sun?: (frame: Frame) => Anchor;
 }
 
 /**
@@ -65,7 +65,7 @@ export class LayeredRenderer {
   readonly gl: WebGLRenderer;
   readonly reversedDepth: boolean;
   private readonly tree: FrameTree;
-  private readonly sunAnchor: Anchor | undefined;
+  private readonly sunOf: ((frame: Frame) => Anchor) | undefined;
   private readonly scenes = new Map<Frame, FrameScene>();
   private readonly camera = new PerspectiveCamera();
   private readonly target: WebGLRenderTarget;
@@ -73,10 +73,12 @@ export class LayeredRenderer {
   private readonly outputCamera = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
   private viewport: Viewport = { width: 1, height: 1, fovY: Math.PI / 3 };
   private lastLayers: string[][] = [];
+  /** Draw only this frame and what is in it, because it fills the whole view. */
+  outermost: Frame | null = null;
 
   constructor({ canvas, tree, sun }: RendererOptions) {
     this.tree = tree;
-    this.sunAnchor = sun;
+    this.sunOf = sun;
     this.reversedDepth = supportsReversedDepth();
     this.gl = new WebGLRenderer({
       canvas,
@@ -94,7 +96,7 @@ export class LayeredRenderer {
 
   }
 
-  /** The container for a frame's objects, in that frame's units and axes. */
+  /** The container for a frame's objects, in that frame's units and axes. While it is not visible, its frame takes no time at all. */
   rootOf(frame: Frame): Group {
     return this.sceneOf(frame).root;
   }
@@ -118,6 +120,16 @@ export class LayeredRenderer {
     const done = this.gl.compileAsync(scene, this.camera);
     this.gl.setRenderTarget(before);
     await done;
+  }
+
+  /** The camera in another frame's units and axes. */
+  positionIn(frame: Frame, pose: CameraPose): Vector3 {
+    return this.tree.transformPoint(pose.frame, frame, pose.position);
+  }
+
+  /** The turn that takes a direction from one frame's axes to another's. */
+  treeRotation(from: Frame, to: Frame): Quaternion {
+    return this.tree.rotation(from, to);
   }
 
   /** Frame ids drawn last time, grouped by depth layer, farthest first. */
@@ -146,7 +158,7 @@ export class LayeredRenderer {
     this.lastLayers = [];
     for (const { owner, frames } of this.planLayers(pose)) {
       gl.clearDepth();
-      this.setProjection(owner);
+      this.setProjection(owner, pose);
       for (const frame of frames) this.renderFrame(frame, owner, pose);
       this.lastLayers.push(frames.map((f) => f.id));
     }
@@ -172,7 +184,10 @@ export class LayeredRenderer {
       if (ownsLayer) layers.set(frame, []);
       if (inside.has(frame) || this.isLargeEnough(frame, pose)) layers.get(owner)!.push(frame);
     }
-    return [...layers].map(([owner, frames]) => ({ owner, frames }));
+    const { outermost } = this;
+    const all = [...layers].map(([owner, frames]) => ({ owner, frames }));
+    if (!outermost || !inside.has(outermost)) return all;
+    return all.map(({ owner, frames }) => ({ owner, frames: frames.filter((frame) => frame.isWithin(outermost)) })).filter(({ frames }) => frames.length > 0);
   }
 
   private isLargeEnough(frame: Frame, pose: CameraPose): boolean {
@@ -181,23 +196,25 @@ export class LayeredRenderer {
     return metres <= radius || (radius / metres) * pixelsPerRadian(this.viewport) >= MIN_CONTENT_PIXELS;
   }
 
-  private setProjection(owner: Frame): void {
+  private setProjection(owner: Frame, pose: CameraPose): void {
     const { camera, viewport } = this;
     camera.fov = (viewport.fovY * 180) / Math.PI;
     camera.aspect = viewport.width / viewport.height;
-    camera.near = owner.spec.nearMetres / owner.metresPerUnit;
+    const near = Math.min(owner.spec.nearMetres, ...pose.frame.chain().map(({ spec }) => (spec.touchesParent ? spec.nearMetres : Infinity)));
+    camera.near = near / owner.metresPerUnit;
     camera.far = owner.spec.farMetres / owner.metresPerUnit;
     camera.updateProjectionMatrix();
   }
 
   private renderFrame(frame: Frame, owner: Frame, pose: CameraPose): void {
     const entry = this.sceneOf(frame);
+    if (!entry.root.visible) return;
     const local = rebase(this.tree, pose, frame);
     frameToView(local, frame.metresPerUnit / owner.metresPerUnit, entry.root.matrix);
     entry.root.matrixWorldNeedsUpdate = true;
 
-    if (this.sunAnchor) {
-      const { frame: sunFrame, position } = this.sunAnchor;
+    if (this.sunOf) {
+      const { frame: sunFrame, position } = this.sunOf(frame);
       const camera = rebase(this.tree, pose, sunFrame);
       entry.sun.position.copy(position).sub(camera.position).applyQuaternion(camera.orientation.conjugate()).normalize();
     }

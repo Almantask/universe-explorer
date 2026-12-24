@@ -1,9 +1,9 @@
 import { Matrix4, Quaternion, Vector3, type Points } from 'three';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { pixelsPerRadian, SUN_IN_GALAXY, type CameraPose, type Frame, type ViewState } from '@universe/engine';
 import { VIEWPORT } from '../../engine/test/gpu';
 import { seededRandom } from '../../../apps/web/src/placeholder/clouds';
-import { STEPS, Stars, SUN_RADIUS, type StarNode, type StarRef, type StarSource } from '../src';
+import { packedStars, STEPS, Stars, SUN_RADIUS, type StarNode, type StarRef, type StarSource } from '../src';
 import { readIds, readSearch, testStars } from './support';
 
 let stars: Stars;
@@ -19,6 +19,17 @@ function viewFrom(position: Vector3, orientation = new Quaternion()): ViewState 
   return { pose: local, local, viewport: VIEWPORT, pixelsPerRadian: pixelsPerRadian(VIEWPORT) } as ViewState;
 }
 
+/** Draws until everything has been sorted, as the app does over a few frames. Returns how many that took. */
+function settle(view: ViewState): number {
+  let [frames, limit, sent] = [0, NaN, NaN];
+  for (let quiet = 0; quiet < 3 && frames < 1500; frames++) {
+    stars.update(view);
+    quiet = !stars.busy && stars.faintest === limit && stars.drawnCount === sent ? quiet + 1 : 0;
+    [limit, sent] = [stars.faintest, stars.drawnCount];
+  }
+  return frames;
+}
+
 function lookingAlong(direction: Vector3): Quaternion {
   return new Quaternion().setFromRotationMatrix(new Matrix4().lookAt(new Vector3(), direction, new Vector3(0, 0, 1)));
 }
@@ -26,8 +37,11 @@ function lookingAlong(direction: Vector3): Quaternion {
 describe('the star catalogue', () => {
   it('has ten million stars, brightest first, each inside its own cube', () => {
     let count = 0;
+    let added = 0;
     for (const node of nodes().values()) {
-      count += node.count;
+      // Faint ones that are only here for their planets.
+      if (node.key.startsWith('x')) added += node.count;
+      else count += node.count;
       expect(node.words!.length, node.key).toBe(node.count * 3);
       const sample = node.count ? [0, node.count >> 1, node.count - 1] : [];
       const magnitudes = sample.map((i) => node.magnitude(i));
@@ -36,6 +50,8 @@ describe('the star catalogue', () => {
     }
     expect(count).toBeGreaterThan(9.99e6);
     expect(count).toBeLessThanOrEqual(1e7);
+    expect(added).toBeGreaterThan(1500);
+    expect(added).toBeLessThan(5000);
   });
 
   it('puts well-known stars at their measured distances', () => {
@@ -145,7 +161,7 @@ describe('finding stars', () => {
       for (const direction of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0.01, 0, 1], [0.01, 0, -1]] as const) {
         const view = viewFrom(SUN_IN_GALAXY.clone().add(eye), lookingAlong(new Vector3(...direction)));
         // Wide enough for six views to cover the whole sky.
-        stars.update({ ...view, viewport: { width: 2000, height: 2000, fovY: Math.PI / 2 }, pixelsPerRadian: 1000 });
+        settle({ ...view, viewport: { width: 2000, height: 2000, fovY: Math.PI / 2 }, pixelsPerRadian: 1000 });
         sent = Math.max(sent, stars.drawnCount);
         const { tiles } = stars as unknown as { tiles: Map<StarNode, { points: Points }> };
         for (const [node, { points }] of tiles) {
@@ -159,23 +175,29 @@ describe('finding stars', () => {
       }
       return { shown: shown.size, sent };
     };
-    // At the Sun, at the edge of its region, and just outside, where every star is sent.
-    const [at, edge, outside] = [0, 0.019, 0.021].map((parsecs) => new Vector3(parsecs, 0, 0));
-    const results = [at!, edge!, outside!].map((eye) => ({ visible: visible(eye), ...drawn(eye) }));
+    // At the Sun, and further and further away.
+    const results = [0, 0.03, 1, 20].map((parsecs) => new Vector3(parsecs, 0, 0)).map((eye) => ({ visible: visible(eye), ...drawn(eye) }));
     console.info(results.map(({ shown, sent }) => `${shown} stars visible, up to ${sent} sent`).join('; '));
-    for (const { visible: expected, shown } of results) expect(shown).toBe(expected);
-    expect(results[0]!.sent).toBeLessThan(results[2]!.sent / 3);
+    for (const { visible: expected, shown, sent } of results) {
+      expect(shown).toBe(expected);
+      // Hardly any are sent for nothing.
+      expect(sent).toBeLessThan(1.6 * expected);
+    }
   });
 
   it('never draws more stars than the graphics card can take', () => {
+    const settled: number[] = [];
     for (const parsecs of [0, 10, 300, 1000, 3000, 1e4, 5e4]) {
       for (const direction of [new Vector3(1, 0, 0), new Vector3(0, 0, 1)]) {
         const view = viewFrom(SUN_IN_GALAXY.clone().addScaledVector(direction, parsecs), lookingAlong(direction.clone().negate()));
-        stars.update(view);
+        const frames = settle(view);
+        expect(frames, `${parsecs} pc away`).toBeLessThan(300);
+        settled.push(frames);
         expect(stars.drawnCount, `${parsecs} pc away`).toBeGreaterThan(1000);
         expect(stars.drawnCount, `${parsecs} pc away`).toBeLessThanOrEqual(600_000);
       }
     }
+    console.info(`Frames until everything is sorted: ${settled.join(' ')}`);
   });
 });
 
@@ -265,4 +287,78 @@ it('carries on without stars when their files are missing', async () => {
   expect(none.nearest(SUN_IN_GALAXY)).toEqual({ star: null, distance: Infinity, starDistance: Infinity });
   expect(warn).toHaveBeenCalled();
   warn.mockRestore();
+});
+
+describe('the fainter stars', () => {
+  /** Three tiles of made-up stars right around the Sun, the way pipeline/stars_all.py packs them. */
+  const index = { epoch: 2027, corner: [-32000, -32000, -32000] as [number, number, number], size: 96000, nodes: { d: [0, 65, 9], d0: [40, 65, 9], d07: [25, 25, 10] } };
+  const words = Uint32Array.from({ length: 65 * 3 }, (_, i) => {
+    const [star, part] = [Math.floor(i / 3), i % 3];
+    // Magnitudes rise within a tile.
+    const extra = part === 0 ? (21 + (star % 40) / 20) * 64 : part === 1 ? 700 : 0;
+    return ((Math.floor(extra) << 21) | (1_000_000 + 1000 * star + part)) >>> 0;
+  });
+  const ids = BigInt64Array.from({ length: 65 }, (_, i) => 5853498713190520000n + BigInt(i));
+  const asked: string[] = [];
+  const serve = async (url: string, options: RequestInit = {}) => {
+    const name = url.replace('/far/', '');
+    if (name === 'index.json') return new Response(JSON.stringify(index), { headers: { 'content-type': 'application/json' } });
+    const range = (options.headers as Record<string, string>).Range!;
+    asked.push(`${name} ${range}`);
+    const [first, last] = /(\d+)-(\d+)/.exec(range)!.slice(1).map(Number);
+    return new Response((name === 'stars.bin' ? words : ids).buffer.slice(first!, last! + 1), { status: 206 });
+  };
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('are read a piece at a time, each from its own place in the file', async () => {
+    vi.stubGlobal('fetch', serve);
+    asked.length = 0;
+    const deep = (await packedStars('/far/'))!;
+    expect(new Uint32Array(await deep.tile('d07', AbortSignal.timeout(1000)))).toEqual(words.slice(40 * 3));
+    expect(new BigInt64Array(await deep.ids('d0'))).toEqual(ids.slice(0, 40));
+    expect(asked).toEqual(['stars.bin bytes=480-779', 'ids.bin bytes=0-319']);
+  });
+
+  it('are left alone if a server would send everything, or has nothing', async () => {
+    vi.stubGlobal('fetch', async (url: string) => (url.endsWith('json') ? serve(url) : new Response('all of it')));
+    await expect((await packedStars('/far/'))!.tile('d0', AbortSignal.timeout(1000))).rejects.toThrow('200 instead of a part');
+    vi.stubGlobal('fetch', async () => new Response('<html>', { headers: { 'content-type': 'text/html' } }));
+    expect(await packedStars('/far/')).toBeNull();
+  });
+
+  it('join the others, and can be found by number', async () => {
+    vi.stubGlobal('fetch', serve);
+    const more = new Stars({ ...(stars as unknown as { source: StarSource }).source, deep: () => packedStars('/far/') }, SUN_IN_GALAXY);
+    await more.load();
+    const before = more.total;
+    await more.deepen();
+    expect(more.total).toBe(before + 65);
+    // Its number says where on the sky it is, but these are made up, so search as if every tile lay that way.
+    const every = [...(more as unknown as { byKey: Map<string, StarNode> }).byKey.values()].filter(({ key, count }) => key.startsWith('d') && count > 0);
+    vi.spyOn(more, 'along').mockReturnValue(every);
+    const star = (await more.withGaiaNumber(ids[52]!))!;
+    expect(star).toEqual({ key: 'd07', index: 12 });
+    expect(await more.ready(star)).toBe(true);
+    expect(await more.nameOf(star)).toBe(`Gaia DR4 ${ids[52]}`);
+    expect(more.facts(star).absoluteMagnitude).toBeCloseTo(9.6, 1);
+  });
+
+  it('make room for each other, and a star stays known after its tile is gone', async () => {
+    const few = await testStars();
+    few.mostTiles = 1100;
+    const inside = few as unknown as { loaded: Map<StarNode, number>; tiles: Map<StarNode, unknown>; evict(most?: number): void; clock: number };
+    const sirius = few.named('Sirius')!;
+    const [place, facts] = [few.position(sirius), few.facts(sirius)];
+    few.update(viewFrom(SUN_IN_GALAXY.clone(), lookingAlong(few.fromSun(sirius))));
+    const inUse = [...inside.loaded].filter(([, used]) => used === inside.clock).length;
+    // As if hundreds more had been visited since.
+    for (let i = 0; i < 600; i++) inside.loaded.set({ key: `d${i}`, words: new Uint32Array(3) } as unknown as StarNode, 0);
+    inside.evict();
+    expect(inside.loaded.size).toBeLessThanOrEqual(1100);
+    expect([...inside.loaded].filter(([, used]) => used === inside.clock)).toHaveLength(inUse);
+    for (const node of (few as unknown as { byKey: Map<string, StarNode> }).byKey.values()) node.words = null;
+    expect(few.position(sirius)).toEqual(place);
+    expect(few.facts(sirius)).toEqual(facts);
+    expect(few.catalogueOf(sirius)).toBe('Hipparcos');
+  });
 });

@@ -37,9 +37,10 @@ export interface Placement {
  *   universe (Mpc) > galaxy (pc) > system (AU) > planet (m)
  *
  * In 64-bit metres from the Earth's centre, a front door is placed to within a
- * millionth of a millimetre, so nothing smaller is needed yet.
+ * millionth of a millimetre. Things to zoom into below a millimetre bring smaller
+ * frames of their own.
  *
- * Earth stays where it was at the moment the page was opened.
+ * `Frame.place` moves Earth when time passes.
  */
 export function createCosmos(earth: Placement): FrameTree {
   return new FrameTree([
@@ -105,9 +106,9 @@ export function placeFocus(tree: FrameTree, name: string, anchor: Anchor, axes: 
     aboveGround: true,
     horizons: [
       // Held until well clear of the planet, so the camera can never swing through it.
-      { axes: tree.rotation(anchor.frame, tree.root).multiply(axes), from: 0, to: size + 0.8 },
-      { axes: tree.rotation(tree.get('system'), tree.root), from: size + 3, to: Math.max(14, size + 4) },
-      { axes: tree.rotation(tree.get('galaxy'), tree.root), from: 17, to: 28 },
+      { frame: anchor.frame, axes, from: -Infinity, to: size + 0.8 },
+      { frame: tree.get('system'), from: size + 3, to: Math.max(14, size + 4) },
+      { frame: tree.get('galaxy'), from: 17, to: 28 },
     ],
   };
 }
@@ -115,12 +116,12 @@ export function placeFocus(tree: FrameTree, name: string, anchor: Anchor, axes: 
 /** A whole planet, star or galaxy, seen from outside. */
 export function bodyFocus(tree: FrameTree, name: string, anchor: Anchor, closestMetres: number): Focus {
   const inSystem = anchor.frame.isWithin(tree.get('system'));
-  const galactic = { axes: tree.rotation(tree.get('galaxy'), tree.root), from: 17, to: 28 };
+  const galactic = { frame: tree.get('galaxy'), from: 17, to: 28 };
   return {
     name,
     anchor,
     minLog: Math.log10(closestMetres),
-    horizons: inSystem ? [{ axes: tree.rotation(tree.get('system'), tree.root), from: 0, to: 14 }, galactic] : [galactic],
+    horizons: inSystem ? [{ frame: tree.get('system'), from: -Infinity, to: 14 }, galactic] : [galactic],
   };
 }
 

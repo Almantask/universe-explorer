@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { GalaxyNames, GalaxyRow, StarNames, StarRef } from '@universe/layers';
+import { Exoplanets, LANDMARKS, type GalaxyNames, type GalaxyRow, type StarNames, type StarRef } from '@universe/layers';
 import { readGalaxies, readSearch, readStarList } from '../../../packages/layers/test/support';
-import { Catalogue, simplify, type Designations, type Town } from './search';
+import { Catalogue, simplify, type Designations, type PlanetPlace, type Town } from './search';
 import { CITIES } from './sources';
 
 const json = <T>(bytes: ArrayBuffer) => JSON.parse(new TextDecoder().decode(bytes)) as T;
@@ -13,7 +13,7 @@ const catalogue = new Catalogue(BODIES, CITIES);
 const first = (text: string) => catalogue.search(text)[0];
 const list = (text: string) => catalogue.search(text).map(({ name, detail }) => `${name} (${detail})`);
 
-beforeAll(() => {
+beforeAll(async () => {
   names = json(readStarList('names.json'));
   keys = Object.keys(json<{ nodes: object }>(readStarList('index.json')).nodes);
   const find = (code: number): StarRef | null => (code ? { key: keys[Math.floor((code - 1) / 32768)]!, index: (code - 1) % 32768 } : null);
@@ -24,6 +24,10 @@ beforeAll(() => {
   catalogue.addMoreGalaxies(json<GalaxyRow[]>(readSearch('galaxies.json')));
   const countries = new Intl.DisplayNames('en', { type: 'region' });
   catalogue.addTowns(json<Town[]>(readSearch('towns.json')), (code) => countries.of(code) ?? code);
+  catalogue.addPlanetPlaces(json<PlanetPlace[]>(readSearch('planets.json')));
+  const exoplanets = new Exoplanets(async () => json(readStarList('planets.json')));
+  await exoplanets.load();
+  catalogue.addExoplanets(exoplanets.systems);
 });
 
 describe('search', () => {
@@ -36,7 +40,7 @@ describe('search', () => {
     const wrong: string[] = [];
     for (const [key, index, , , , , name] of names.stars) {
       if (!name) continue;
-      const found = catalogue.search(name).some(({ target }) => target.kind === 'star' && target.star.key === key && target.star.index === index);
+      const found = catalogue.search(name).some(({ target }) => (target.kind === 'star' && target.star.key === key && target.star.index === index) || target.kind === 'planet system');
       if (!found) wrong.push(name);
     }
     for (const name of Object.keys(names.figures)) if (!catalogue.search(name).some(({ target }) => target.kind === 'constellation' && target.name === name)) wrong.push(name);
@@ -84,6 +88,32 @@ describe('search', () => {
     expect(first('paris tx')).toMatchObject({ detail: 'TX, United States' });
     expect(first('Kaunas')).toMatchObject({ detail: 'Lithuania', target: { kind: 'spot', title: 'Kaunas' } });
     expect(list('Vilnius')).toEqual(['Vilnius (City with real buildings)']);
+  });
+
+  it('finds landmarks in English and in Lithuanian, with or without accents', () => {
+    for (const { name, localName, site, distance } of LANDMARKS) {
+      const plain = localName.normalize('NFD').replace(/\p{M}/gu, '');
+      for (const text of [name, name.toLowerCase(), localName, plain]) expect(first(text), text).toMatchObject({ name, target: { kind: 'spot', title: name, ...site, metres: distance } });
+    }
+    expect(first('apžvalgos bokštas')).toMatchObject({ name: 'Birštonas Observation Tower', detail: 'Landmark in Birštonas' });
+    expect(first('oginskio rumai')).toMatchObject({ name: 'Oginski Palace', detail: 'Landmark in Plungė' });
+  });
+
+  it('finds places on the Moon and planets, also by what they are famous for', () => {
+    expect(first('tycho')).toMatchObject({ name: 'Tycho', detail: 'Crater on the Moon, 85.3 km across', target: { kind: 'ground', body: 'Moon', title: 'Tycho' } });
+    expect(first('olympus mons')).toMatchObject({ name: 'Olympus Mons', target: { kind: 'ground', body: 'Mars' } });
+    expect(first('sea of tranquility')).toMatchObject({ name: 'Mare Tranquillitatis' });
+    expect(first('apollo 11')).toMatchObject({ name: 'Statio Tranquillitatis' });
+    expect(first('hadley rille')).toMatchObject({ target: { body: 'Moon', latitude: expect.closeTo(25.7, 0), longitude: expect.closeTo(3.2, 0) } });
+  });
+
+  it('finds planets of other stars and their stars, by every way of writing them', () => {
+    expect(first('trappist-1 e')).toMatchObject({ name: 'TRAPPIST-1 e', target: { kind: 'exoplanet', planet: 'TRAPPIST-1 e' } });
+    expect(first('trappist')).toMatchObject({ name: 'TRAPPIST-1', detail: 'Star with 7 known planets', target: { kind: 'planet system' } });
+    for (const text of ['51 peg b', '51 Pegasi b']) expect(first(text), text).toMatchObject({ name: '51 Pegasi b', target: { planet: '51 Peg b' } });
+    // One entry for a star that is in the list already.
+    expect(list('proxima centauri').filter((name) => name.startsWith('Proxima Centauri ('))).toEqual(['Proxima Centauri (Star, with 2 known planets)']);
+    expect(first('epsilon eridani')).toMatchObject({ name: 'Ran', target: { kind: 'planet system' } });
   });
 
   it('takes coordinates', () => {

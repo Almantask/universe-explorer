@@ -21,6 +21,39 @@ export interface StarSource {
   tile(key: string, signal: AbortSignal): Promise<ArrayBuffer>;
   /** Their catalogue numbers, 8 bytes each. */
   ids(key: string): Promise<ArrayBuffer>;
+  /** Many more, if they are to be had. */
+  deep?(): Promise<DeepStars | null>;
+}
+
+/** Fainter stars, in an octree of their own with keys that start with d. */
+export interface DeepStars extends Pick<StarSource, 'tile' | 'ids'> {
+  index: StarIndex;
+}
+
+/** Reads the files made by pipeline/stars_all.py, a piece at a time, from any server that can send parts of files. Null if they are not there. */
+export async function packedStars(folder: string): Promise<DeepStars | null> {
+  const response = await fetch(`${folder}index.json`);
+  // A development server answers with the page itself when a file is missing.
+  if (!response.ok || response.headers.get('content-type')?.startsWith('text/html')) return null;
+  const index = (await response.json()) as StarIndex;
+  // One tile after another, in the order of the index.
+  const starts = new Map<string, number>();
+  let stars = 0;
+  for (const [key, [count]] of Object.entries(index.nodes)) {
+    starts.set(key, stars);
+    stars += count;
+  }
+  const part = async (file: string, width: number, key: string, options: RequestInit) => {
+    const [first, bytes] = [starts.get(key)! * width, index.nodes[key]![0] * width];
+    const piece = await fetch(`${folder}${file}`, { ...options, headers: { Range: `bytes=${first}-${first + bytes - 1}` } });
+    // Anything else would be all of it, which is gigabytes.
+    if (piece.status !== 206) {
+      void piece.body?.cancel();
+      throw new Error(`${file}: ${piece.status} instead of a part`);
+    }
+    return piece.arrayBuffer();
+  };
+  return { index, tile: (key, signal) => part('stars.bin', 12, key, { signal }), ids: (key) => part('ids.bin', 8, key, { priority: 'high' }) };
 }
 
 /** Which star: its tile, and its place in it. */
@@ -36,8 +69,8 @@ export class StarNode extends TileNode {
     this.brightest = index.nodes[key]![2];
   }
 
-  static tree(index: StarIndex): { root: StarNode; byKey: Map<string, StarNode> } {
-    return growTree(index, (key, corner, size) => new StarNode(key, corner, size, index));
+  static tree(index: StarIndex, outermost = 'r'): { root: StarNode; byKey: Map<string, StarNode> } {
+    return growTree(index, (key, corner, size) => new StarNode(key, corner, size, index), outermost);
   }
 
   magnitude(index: number): number {

@@ -85,8 +85,8 @@ export class TileNode {
   }
 }
 
-/** Builds all cubes. `make` creates one of them. */
-export function growTree<Node extends TileNode>(index: TreeIndex, make: (key: string, corner: Vector3, size: number) => Node): { root: Node; byKey: Map<string, Node> } {
+/** Builds all cubes under the outermost one, whose key is `outermost`. `make` creates one of them. */
+export function growTree<Node extends TileNode>(index: TreeIndex, make: (key: string, corner: Vector3, size: number) => Node, outermost = 'r'): { root: Node; byKey: Map<string, Node> } {
   const byKey = new Map<string, Node>();
   const grow = (key: string, corner: Vector3, size: number): Node => {
     const node = make(key, corner, size);
@@ -99,7 +99,10 @@ export function growTree<Node extends TileNode>(index: TreeIndex, make: (key: st
     }
     return node;
   };
-  return { root: grow('r', new Vector3(...index.corner), index.size), byKey };
+  const root = grow(outermost, new Vector3(...index.corner), index.size);
+  // Points that were added later have cubes of their own, in the same places.
+  if (outermost === 'r' && 'x' in index.nodes) (root.children as TileNode[]).push(grow('x', new Vector3(...index.corner), index.size));
+  return { root, byKey };
 }
 
 /**

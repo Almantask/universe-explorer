@@ -1,0 +1,53 @@
+import { expect, test } from '@playwright/test';
+import { open, settled } from './helpers';
+
+/** What to type, which of the results that is, and what is at the very end of the way in. */
+const WAYS = [
+  { name: 'rock', typed: 'granite', focus: 'the granite boulder', place: 'Inside the feldspar', truth: 'Stand-in', atom: 'Potassium', from: /crystallography\.net/ },
+  { name: 'glass', typed: 'glass', focus: 'the glass of the cold frame', place: 'Inside the glass', truth: 'Simulated', atom: 'Silicon', from: /PhysRevLett/ },
+  { name: 'concrete', typed: 'concrete', focus: 'the concrete of the path', place: 'Inside calcium hydroxide', truth: 'Stand-in', atom: 'Calcium', from: /crystallography\.net/ },
+  { name: 'leaf', typed: 'leaf', focus: 'the leaf of the maple', place: 'Photosystem II', truth: 'Stand-in', atom: 'Magnesium', from: /5XNL/ },
+  { name: 'grass', typed: 'grass', focus: 'the blade of grass', place: 'Inside cellulose', truth: 'Stand-in', atom: 'Carbon', from: /crystallography\.net/ },
+  { name: 'petal', typed: 'petal', focus: 'the petal of the flower', place: 'In the sap of a petal', truth: 'Simulated', atom: 'Oxygen', from: /doi\.org/ },
+  { name: 'hair', typed: 'hair', focus: 'the hair in the brush', place: 'Inside keratin', truth: 'Stand-in', atom: 'Sulphur', from: /3TNU/ },
+];
+
+for (const { name, typed, focus, place, truth, atom, from } of WAYS) {
+  test(`search leads to ${name}, and from there all the way in to one atom`, async ({ page }) => {
+    /** Bytes of everything that belongs to one of the things. */
+    const fetched = new Map<string, number>();
+    page.on('response', async (response) => {
+      const [, file] = /\/things\/([^?]+)/.exec(response.url()) ?? [];
+      if (file) fetched.set(file, Number(response.headers()['content-length'] ?? (await response.body()).length));
+    });
+    const errors = await open(page);
+    await settled(page);
+    expect([...fetched.keys()], 'nothing is fetched before somebody comes near').toEqual([]);
+
+    const box = page.getByRole('combobox', { name: 'Search' });
+    await box.fill(typed);
+    await expect(page.getByRole('option').first()).toBeVisible();
+    await box.press('Enter');
+    await expect(page.locator('#focus-name')).toHaveText(focus);
+
+    // From the whole universe, without a stop.
+    await page.evaluate(() => window.universe!.navigator.jumpTo(26));
+    await page.locator('#view').focus();
+    await page.evaluate(() => window.universe!.navigator.zoomTo(-9.4));
+    await expect.poll(() => page.evaluate(() => window.universe!.navigator.logDistance), { timeout: 25_000 }).toBeLessThan(-9.3);
+    await settled(page);
+    await expect(page.locator('#place')).toHaveText(place);
+    await expect(page.locator('#truth')).toHaveText(truth);
+
+    // The atom in the middle says what it is, and who found out where it is.
+    await page.mouse.click(640, 360);
+    await expect(page.locator('#card-title')).toHaveText(`${atom} atom`);
+    await expect(page.locator('#card').getByRole('link').first()).toHaveAttribute('href', from);
+    await page.screenshot({ path: `test-results/stations/way-${name}.png` });
+
+    const total = [...fetched.values()].reduce((sum, size) => sum + size, 0);
+    console.log(`${name}: ${fetched.size} files, ${(total / 1e6).toFixed(2)} MB`);
+    expect(total).toBeLessThan(50e6);
+    expect(errors).toEqual([]);
+  });
+}

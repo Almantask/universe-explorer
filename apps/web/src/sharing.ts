@@ -7,15 +7,15 @@ const LONG = 10;
 /** Makes links to the current view, and opens the one in the address. */
 export class Sharing {
   private readonly tools: LinkTools;
-  /** The moment being shown. The sky and the planets depend on it, so every link holds it. */
-  private readonly time: Date;
+  /** Tells which moment is being shown. The sky and the planets depend on it, so every link holds it. */
+  private readonly time: () => Date;
   private readonly message = document.querySelector<HTMLElement>('#message')!;
   private timer = 0;
   /** Counts journeys, so that a link that took long to look up does not undo a later one. */
   private journey = 0;
   private opening = false;
 
-  constructor(tools: LinkTools, time: Date) {
+  constructor(tools: LinkTools, time: () => Date) {
     this.tools = tools;
     this.time = time;
     document.querySelector('#copy-link')!.addEventListener('click', () => void this.copy());
@@ -26,7 +26,7 @@ export class Sharing {
     let url: string;
     try {
       const link = writeLink(await linkTo(this.tools));
-      url = `${location.origin}${location.pathname}?time=${this.time.toISOString()}#${link}`;
+      url = `${location.origin}${location.pathname}?time=${this.time().toISOString()}#${link}`;
       history.replaceState(null, '', url);
     } catch (error) {
       console.warn('Could not make a link', error);

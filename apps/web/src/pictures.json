@@ -1,0 +1,71 @@
+{
+ "concrete": {
+  "depth": 6.0,
+  "pictures": [
+   {
+    "file": "concrete-1.webp",
+    "width": 36.0
+   }
+  ]
+ },
+ "grass": {
+  "depth": 40.0,
+  "pictures": [
+   {
+    "file": "grass-1.webp",
+    "width": 220.0
+   },
+   {
+    "file": "grass-2.webp",
+    "width": 20.0
+   },
+   {
+    "file": "grass-3.webp",
+    "width": 2.7892
+   }
+  ]
+ },
+ "hair": {
+  "depth": 12.0,
+  "pictures": [
+   {
+    "file": "hair-1.webp",
+    "width": 84.0
+   },
+   {
+    "file": "hair-2.webp",
+    "width": 7.0
+   },
+   {
+    "file": "hair-3.webp",
+    "width": 0.6
+   }
+  ]
+ },
+ "leaf": {
+  "depth": 45.0,
+  "pictures": [
+   {
+    "file": "leaf-1.webp",
+    "width": 260.0
+   },
+   {
+    "file": "leaf-2.webp",
+    "width": 19.0
+   },
+   {
+    "file": "leaf-3.webp",
+    "width": 3.67
+   }
+  ]
+ },
+ "petal": {
+  "depth": 4.725,
+  "pictures": [
+   {
+    "file": "petal-1.webp",
+    "width": 120.0
+   }
+  ]
+ }
+}

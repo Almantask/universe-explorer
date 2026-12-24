@@ -15,7 +15,7 @@ export const realBuildings: BuildingLoader = async ({ x, y }) => {
 };
 
 /** The real buildings, on ground with a shape that is easy to work out, and no pictures. */
-export function testEarth(groundAt: (latitude: number, longitude: number) => number = () => 0): Earth {
+export function testEarth(groundAt: (latitude: number, longitude: number) => number = () => 0, sharpest = 14): Earth {
   return new Earth({
     heights: async ({ z, x, y }) => {
       const cells = 2 ** z * ELEVATION_SIZE;
@@ -24,7 +24,7 @@ export function testEarth(groundAt: (latitude: number, longitude: number) => num
         return groundAt(site.latitude, site.longitude);
       });
     },
-    images: [{ source: 'eox', minLevel: 0, maxLevel: 14, regions: null, load: async () => ({ width: 1, height: 1, close() {} }) as ImageBitmap }],
+    images: [{ source: 'eox', minLevel: 0, maxLevel: sharpest, regions: null, load: async () => ({ width: 1, height: 1, close() {} }) as ImageBitmap }],
     buildings: realBuildings,
   });
 }
@@ -61,6 +61,7 @@ export const readSearch = (name: string) => buffer(readStars(`../search/${name}`
 /** All ten million stars, already loaded. */
 export async function testStars(): Promise<Stars> {
   const stars = new Stars(realStars, SUN_IN_GALAXY);
+  stars.mostTiles = Infinity;
   await stars.load();
   await stars.loadTiles(() => true);
   return stars;

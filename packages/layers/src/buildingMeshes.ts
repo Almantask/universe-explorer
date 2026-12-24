@@ -45,11 +45,13 @@ export function assembleShape({ centre, reach, roofs, walls }: BlockArrays, wall
 
 export function disposeShape({ walls, roofs }: BlockShape): void {
   walls.geometry.dispose();
+  // Landmarks. They can be sent to the graphics card again when needed.
+  for (const child of walls.children) if (child instanceof Mesh) child.geometry.dispose();
   for (const geometry of roofs) geometry.dispose();
 }
 
 /** Never drawn: one of each material, so their programs can be prepared in advance. */
-export function sampleMeshes(wallMaterial: MeshLambertMaterial): Mesh[] {
+export function sampleMeshes(wallMaterial: MeshLambertMaterial, landmarkMaterial: MeshLambertMaterial): Mesh[] {
   const nothing = { position: new Float32Array(9), normal: new Int8Array(12) };
   const { walls, roofs } = assembleShape(
     {
@@ -63,8 +65,10 @@ export function sampleMeshes(wallMaterial: MeshLambertMaterial): Mesh[] {
   const tile = { z: 0, x: 0, y: 0 };
   const roof = new Mesh(roofs[0], createRoofMaterial(new Texture(), tile, tile, tile));
   const ground = new Mesh(new PlaneGeometry(), new MeshLambertMaterial({ map: new Texture() }));
-  for (const mesh of [walls, roof, ground]) mesh.visible = false;
-  return [walls, roof, ground];
+  const landmark = new Mesh(new PlaneGeometry(), landmarkMaterial);
+  for (const name of ['color', 'pattern']) landmark.geometry.setAttribute(name, new BufferAttribute(new Float32Array(12), 3));
+  for (const mesh of [walls, roof, ground, landmark]) mesh.visible = false;
+  return [walls, roof, ground, landmark];
 }
 
 /** Place a mesh once and for all. */

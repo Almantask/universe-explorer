@@ -1,4 +1,4 @@
-import { Group, Mesh, MeshLambertMaterial, Quaternion, SphereGeometry, Vector3, type Scene } from 'three';
+import { Group, Mesh, MeshLambertMaterial, Quaternion, SphereGeometry, Vector3, type Object3D, type Scene } from 'three';
 import {
   EQUATOR_RADIUS,
   facingAxes,
@@ -10,12 +10,14 @@ import {
   type Site,
   type ViewState,
 } from '@universe/engine';
-import { BLOCK_LEVEL, type Building, type MapPoint } from './buildings';
+import { BLOCK_LEVEL, FILE_LEVEL, type Building, type MapPoint } from './buildings';
 import { sampleMeshes } from './buildingMeshes';
 import { BuildingStore, type BuildingLoader } from './buildingStore';
 import { Elevation, type HeightLoader } from './elevation';
 import { Imagery, type ImageLayer } from './imagery';
-import { fromMap, tileAt, toMap, type Tile } from './mercator';
+import type { Landmark } from './landmarks/landmark';
+import { frontOf, LANDMARKS, shapeOf } from './landmarks/place';
+import { fromMap, metresPerMap, tileAt, toMap, type Tile } from './mercator';
 import { RequestQueue } from './queue';
 import { Sky } from './sky';
 import { skyline } from './skyline';
@@ -27,6 +29,9 @@ const WALL_MARGIN = 0.35;
 const LOOK_HEIGHT = 1.6;
 /** Buildings matter below this height above the ground, in metres. */
 const BUILDING_REACH = 400;
+/** Landmarks are named from where they are at least this tall for their distance, this many metres above their tops. */
+const NAMED_FROM = 1 / 60;
+const NAME_GAP = 0.6;
 /** Below this size on screen, one plain ball is enough. */
 const BALL_PIXELS = 40;
 
@@ -57,6 +62,16 @@ export interface PlacedSpot extends Site {
   facing: number | null;
 }
 
+/** Draws the ground and buildings in place of our own. */
+export interface StandIn {
+  readonly group: Object3D;
+  /** Whether it is still loading. */
+  readonly busy: boolean;
+  onChange: () => void;
+  /** Whether it has enough to show here. If not, our own are drawn. */
+  update(view: ViewState, site: Site & { height: number }, daylight: boolean): boolean;
+}
+
 /** The real Earth: terrain, photos and buildings, and answers about where they are. */
 export class Earth {
   readonly group = new Group();
@@ -66,6 +81,11 @@ export class Earth {
   private readonly queue = new RequestQueue();
   private readonly sky = new Sky();
   private readonly ball: Mesh;
+  private stand: StandIn | null = null;
+  /** Whether the stand-in was drawn last time. Clicks and walls still go by our own data. */
+  replaced = false;
+  /** Places, in the planet frame, where our own ground is always drawn. */
+  keepsOwn: (position: Vector3) => boolean = () => false;
   /** Something new has arrived, so the view needs drawing again. */
   onChange: () => void = () => {};
 
@@ -78,7 +98,7 @@ export class Earth {
     this.ball = new Mesh(new SphereGeometry(1, 64, 48), new MeshLambertMaterial({ color: 0x24404f }));
     // Just inside the ground, so it never shows through.
     this.ball.scale.set(EQUATOR_RADIUS, EQUATOR_RADIUS, POLE_RADIUS).multiplyScalar(0.995);
-    this.group.add(this.ball, this.terrain.group, this.sky.mesh, this.sky.glow, ...sampleMeshes(this.buildings.walls));
+    this.group.add(this.ball, this.terrain.group, this.sky.mesh, this.sky.glow, ...sampleMeshes(this.buildings.walls, this.buildings.landmarks));
   }
 
   /** Always day near the ground, or a clear night with the stars out. */
@@ -91,13 +111,28 @@ export class Earth {
     this.onChange();
   }
 
+  /** Something to draw the ground and buildings in place of our own, or null. */
+  get standIn(): StandIn | null {
+    return this.stand;
+  }
+
+  set standIn(next: StandIn | null) {
+    if (this.stand) this.group.remove(this.stand.group);
+    this.stand = next;
+    if (next) {
+      this.group.add(next.group);
+      next.onChange = () => this.onChange();
+    }
+    this.onChange();
+  }
+
   /** Whether nothing beyond the air can be seen from this many metres up. */
   hidesStars(height: number): boolean {
     return this.sky.hidesStars(height);
   }
 
   get busy(): boolean {
-    return this.queue.busy || this.buildings.busy;
+    return this.queue.busy || this.buildings.busy || (this.stand?.busy ?? false);
   }
 
   /** Set a scene up the way it is when seen from the ground. */
@@ -111,6 +146,11 @@ export class Earth {
     const block = tileAt(site, BLOCK_LEVEL);
     this.buildings.request(block, 900, true);
     this.queue.flush();
+  }
+
+  /** Whether any buildings are known to stand within about 2 km of a place. */
+  hasBuildingsNear(site: Site): boolean {
+    return this.buildings.anyNear(tileAt(site, FILE_LEVEL));
   }
 
   /** Whether everything is known about the ground and buildings at a place. */
@@ -130,6 +170,10 @@ export class Earth {
     }
     this.ball.visible = small || !this.terrain.visible;
     const site = locate(position);
+    const loaded = !small && this.stand?.update(view, site, this.daylight) === true;
+    this.replaced = loaded && !this.keepsOwn(position);
+    if (this.stand) this.stand.group.visible = this.replaced;
+    this.terrain.group.visible = !this.replaced;
     this.sky.update(view, surfaceNormal(site), site.height);
     this.queue.flush();
     if (unfinished) this.onChange();
@@ -192,6 +236,12 @@ export class Earth {
     return altitude > BUILDING_REACH ? altitude : this.buildings.index.distance(point, Math.max(0.5, altitude));
   }
 
+  /** Metres from a place on the ground to the nearest building, up to `reach`, or 0 inside one. */
+  roomAt(site: Site, reach: number): number {
+    const { u, v } = toMap(site);
+    return this.buildings.index.at(u, v) ? 0 : this.buildings.index.distance({ u, v, height: this.groundAt(site) }, reach);
+  }
+
   /** The nearest point that is not inside a building or right up against one. */
   keepOut(position: Vector3): Vector3 {
     let at = position;
@@ -241,9 +291,7 @@ export class Earth {
   }
 
   private inside(position: Vector3): boolean {
-    const { point } = this.place(position);
-    const roof = this.buildings.index.roofAt(point.u, point.v);
-    return roof !== null && point.height <= roof;
+    return this.buildings.index.contains(this.place(position).point);
   }
 
   private place(position: Vector3): { site: Site; point: MapPoint; ground: number } {
@@ -268,6 +316,8 @@ export class Earth {
     const block = tileAt(site, BLOCK_LEVEL);
     this.loadAround(block);
     const { u, v } = toMap(site);
+    const landmark = this.landmarkAt(site);
+    if (landmark) return this.onLandmark(landmark);
     const building = this.buildings.index.at(u, v);
     const front = building && this.buildings.index.frontOf(building);
     if (building && front) return this.onWall(front.u, front.v, LOOK_HEIGHT, front.facing, building.name);
@@ -310,6 +360,49 @@ export class Earth {
       return this.onWall(point.u + wall.east / scale, point.v + wall.south / scale, Math.max(LOOK_HEIGHT, point.height - ground), wall.facing, name);
     }
     return this.onSurface(site, name);
+  }
+
+  /** The landmark at a place, as far as is known. */
+  landmarkAt(site: Site): Landmark | null {
+    const named = LANDMARKS.find(({ site: { latitude, longitude } }) => latitude === site.latitude && longitude === site.longitude);
+    const { u, v } = toMap(site);
+    return named ?? this.buildings.index.at(u, v)?.landmark ?? null;
+  }
+
+  /** The landmarks drawn around, the most striking first, with a point just above each and how far away that is. */
+  landmarksNear(position: Vector3): { landmark: Landmark; top: Vector3; metres: number }[] {
+    return [...this.buildings.placed]
+      .filter(({ mesh }) => mesh?.parent?.visible)
+      .map(({ landmark, base }) => {
+        const top = surfacePoint(landmark.site, base + shapeOf(landmark).height + NAME_GAP);
+        const metres = top.distanceTo(position);
+        return { landmark, top, metres, size: shapeOf(landmark).height / metres };
+      })
+      .filter(({ size }) => size > NAMED_FROM)
+      .sort((a, b) => b.size - a.size);
+  }
+
+  /** Whether nothing stands between a point and the top of a landmark. */
+  sees(position: Vector3, { landmark, top, metres }: { landmark: Landmark; top: Vector3; metres: number }): boolean {
+    const [from, to] = [this.place(position).point, this.place(top).point];
+    const steps = Math.min(80, Math.ceil(metres / 2));
+    for (let i = 1; i < steps; i++) {
+      const t = i / steps;
+      // Over a few kilometres, a straight line on the map is as good as a real one.
+      const at = { u: from.u + (to.u - from.u) * t, v: from.v + (to.v - from.v) * t, height: from.height + (to.height - from.height) * t };
+      if (this.buildings.index.hides(at, landmark)) return false;
+      // The ground has no sharp edges, so it needs fewer looks.
+      if (i % 4 === 0 && at.height < (this.elevation.atMap(at.u, at.v) ?? 0)) return false;
+    }
+    return true;
+  }
+
+  /** In front of a landmark, halfway up, so that all of it is in view. */
+  private onLandmark(landmark: Landmark): Spot {
+    const { u, v } = toMap(landmark.site);
+    const { east, north, facing } = frontOf(landmark);
+    const scale = metresPerMap(landmark.site.latitude);
+    return this.onWall(u + east / scale, v - north / scale, Math.max(LOOK_HEIGHT, shapeOf(landmark).height * 0.45), facing, landmark.name);
   }
 
   private loadAround(block: Tile): void {

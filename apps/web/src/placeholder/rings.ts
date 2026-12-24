@@ -24,10 +24,12 @@ export interface ScaleRing {
  * A circle at every round distance from Earth, a factor of ten apart, so there
  * is something to judge motion by even in empty space.
  */
-export function addScaleRings(tree: FrameTree, renderer: LayeredRenderer): ScaleRing[] {
+export function addScaleRings(tree: FrameTree, renderer: LayeredRenderer): { rings: ScaleRing[]; followEarth: () => void } {
   const [universe, galaxy, system, planet] = ['universe', 'galaxy', 'system', 'planet'].map((id) => tree.get(id)) as [Frame, Frame, Frame, Frame];
   const flat = new Quaternion();
-  const earth = tree.transformPoint(planet, system, new Vector3());
+  // Shared by all rings around it, so that they come along when it moves.
+  const earth = new Vector3();
+  const around: LineLoop[] = [];
   const sun = tree.transformPoint(galaxy, universe, SUN_IN_GALAXY);
   const galacticPlane = tree.rotation(galaxy, universe);
 
@@ -45,13 +47,19 @@ export function addScaleRings(tree: FrameTree, renderer: LayeredRenderer): Scale
     const [frame, centre, tilt] = placement(radiusMetres);
     const material = new LineBasicMaterial({ color: 0x7fb4d8, transparent: true, depthWrite: false });
     const line = new LineLoop(circle, material);
+    if (centre === earth) around.push(line);
     line.position.copy(centre);
     line.quaternion.copy(tilt);
     line.scale.setScalar(radiusMetres / frame.metresPerUnit);
     renderer.rootOf(frame).add(line);
     rings.push({ frame, centre, tilt, radiusMetres, label: formatLength(radiusMetres), material });
   }
-  return rings;
+  const followEarth = () => {
+    tree.transformPoint(planet, system, earth.set(0, 0, 0), earth);
+    for (const line of around) line.position.copy(earth);
+  };
+  followEarth();
+  return { rings, followEarth };
 }
 
 function powersOfTen(from: number, to: number, unit: number): number[] {

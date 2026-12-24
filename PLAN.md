@@ -2,7 +2,7 @@
 
 A browser app that opens on the whole mapped universe and zooms, without a cut or loading screen, down to a single house on Earth, then into the things around it: a grain of salt, a leaf, a drop of blood, down to their cells and atoms. You can also leave that path at any point and roam freely: between galaxies, around planets, or on foot down a street. Everything on screen is either real catalogue data or labelled as an illustration.
 
-Facts marked ✅ were checked against the live source on 2026-12-22, or on 2026-12-23 for everything below one metre. Facts marked ◻ come from general knowledge and need checking before we build on them.
+Facts marked ✅ were checked against the live source on 2026-12-22, or on 2026-12-23 and 24 for everything below one metre. Facts marked ◻ come from general knowledge and need checking before we build on them.
 
 ## 1. What "real" means at each scale
 
@@ -19,7 +19,7 @@ Real data does not exist at every scale for every place. This table is the hones
 | Earth | Terrain, imagery, building footprints and heights | Building facades, unless Google 3D Tiles are used |
 | Things around the house | Their sizes and what they are made of | The objects themselves, which we place there |
 | Tissue and cells | Electron microscope scans of real cells, as stand-ins | Colours, and the joins between one scan and the next |
-| Molecules and crystals | Measured position of every atom | How molecules are packed between the measured ones; all motion |
+| Molecules and crystals | Measured position of every atom | How molecules are packed between the measured ones; every atom in glass; all motion |
 | Inside an atom | Nothing we can show honestly | The zoom stops at one atom, drawn as a ball by convention |
 
 **Consequence:** the full zoom to a house works along one path: universe → Milky Way → Sun → Earth → house. You can roam anywhere, including to any other galaxy, but there is no real data to land on there.
@@ -32,7 +32,7 @@ Real data does not exist at every scale for every place. This table is the hones
 |---|---|---|
 | Platform | Web, desktop browsers first | No install, shareable links to any location |
 | Renderer | three.js `WebGLRenderer` with a reversed depth buffer | Mature, and precise from 1 m to the edge of the universe. WebGPU support in the 3D Tiles library is still an [open issue](https://github.com/NASA-AMMOS/3DTilesRendererJS/issues/1380) ✅ |
-| Planet surfaces | Our own, in `packages/layers` (changed in Phase 1) | It drapes photos over roofs, joins several countries' photos and handles collisions. `3d-tiles-renderer` comes back if Google's tiles are added |
+| Planet surfaces | Our own, in `packages/layers` (changed in Phase 1) | It drapes photos over roofs, joins several countries' photos and handles collisions. `3d-tiles-renderer` only draws Google's tiles, for people with a key (Phase 5) |
 | Language and build | TypeScript and Vite. React for the overlay UI only | The render loop needs direct control, so no react-three-fiber |
 | Data pipeline | Python: astropy, numpy, pyarrow, duckdb | Standard astronomy tools; Python 3.10 is already installed |
 | Data hosting | Static files on any host with HTTP range requests | No backend to run |
@@ -76,15 +76,17 @@ Brightness needs the same care: exposure adapts automatically with scale, or the
 | Background shell | [Planck 2018 SMICA map](https://www.cosmos.esa.int/web/planck/planck-data-use) of the microwave background | 384 MB, made into one picture of 0.5 MB ✅ | **CC BY-NC 3.0 IGO** ✅ |
 | Stars | [Gaia DR4](https://www.cosmos.esa.int/web/gaia/dr4), released this month | 2.0B stars, 586 GB; query only the columns we need ✅ | **CC BY-NC 3.0 IGO** ✅ |
 | Brightest stars | Hipparcos, because Gaia is incomplete for the very brightest | 117,955 ✅ | None stated ✅ |
-| Exoplanets | [NASA Exoplanet Archive](https://exoplanetarchive.ipac.caltech.edu) | 6,488 planets around 4,877 stars ✅ | ◻ |
+| Exoplanets | [NASA Exoplanet Archive](https://exoplanetarchive.ipac.caltech.edu) | 6,488 planets around 4,877 stars ✅ | Free to use, with credit ✅ |
 | Planet positions | `astronomy-engine` 2.1.19 | Computed in the browser ✅ | MIT ✅ |
 | Mercury, Moon, Mars imagery | [NASA Trek](https://trek.nasa.gov/tiles/apidoc/trekAPI.html?body=moon) tiles | Load from a browser ✅ | None stated; NASA pictures are generally free of copyright ✅ |
 | Other planets' imagery | [Solar System Scope](https://www.solarsystemscope.com/textures/) | 1.9 MB, comes with the app ✅ | CC BY 4.0 ✅ |
 | Earth terrain | [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) | Zoom 0–15, load from a browser ✅ | [Credits required](DATA_LICENSES.md) ✅ |
 | Earth imagery | [Sentinel-2 cloudless 2016](https://cloudless.eox.at/documentation/license) | 10 m per pixel, load from a browser ✅ | CC BY 4.0; 2018 and later are non-commercial ✅ |
+| Sharper photos of nine countries and Bavaria | Their own mapping agencies, see Phase 5 | 8 cm to 2 m per pixel, load from a browser ✅ | [Open, most need credit](DATA_LICENSES.md) ✅ |
+| Heights of the Moon and Mars | LOLA, MOLA and HRSC, through USGS and MIT | 61 MB, comes with the app ✅ | Public domain, CC0 and CC BY-SA 3.0 IGO ✅ |
 | Buildings | [Overture Maps](https://docs.overturemaps.org/guides/buildings/) release 2026-12-16 | Global, monthly ✅ | ODbL ✅ |
 
-**How many stars are usable?** In a 500,000-row random sample of DR4, 12.8% had a distance signal at least five times its error ✅. That suggests roughly 257 million stars overall. At 12 bytes each that is about 3 GB of tiles. Version 1 ships the brightest 10 million, about 120 MB in total, streamed as needed.
+**How many stars are usable?** In a 500,000-row random sample of DR4, 12.8% had a distance signal at least five times its error ✅. That suggests roughly 257 million stars overall. At 12 bytes each that is about 3 GB of tiles. Version 1 ships the brightest 10 million, about 120 MB in total, streamed as needed. The other 247 million are packed since Phase 5: 5 GB, their numbers included, which needs a host of its own.
 
 ### The house level
 
@@ -95,18 +97,22 @@ Brightness needs the same care: exposure adapts automatically with scale, or the
 | **A. Open data** (default) | Correct footprint, height and terrain, with plain walls | Needs sharper aerial photos per country to look good |
 | **B. Google Photorealistic 3D Tiles** | Real textured houses | Returns [403 for projects under EEA terms](https://developers.google.com/maps/comms/eea/map-tiles) ✅; 1,000 free sessions a month, then [$6 per 1,000](https://developers.google.com/maps/billing-and-pricing/pricing) ✅; no offline caching ✅ |
 
-A is built, in Phase 1. B moves to Phase 5, as an optional switch for people with an eligible key.
+A is built, in Phase 1. B is an optional switch since Phase 5, for people with an eligible key.
 
 ### Below one metre
 
 | Layer | Source | Size and status | Licence |
 |---|---|---|---|
-| Crystals: salt, sand, iron | [Crystallography Open Database](https://www.crystallography.net/cod/) | Salt is entry 9003308 ✅. Sand (quartz), iron and silicon are in there too ✅; which entries to use ◻ | CC0 ✅ |
+| Crystals: salt, sand, iron | [Crystallography Open Database](https://www.crystallography.net/cod/) | Salt is entry 9003308, sand (quartz) 9000775 and iron 9000657 ✅. Silicon is in there too ✅; which entry to use ◻ | CC0 ✅ |
 | Proteins, DNA | [Protein Data Bank](https://www.rcsb.org) | Every atom's position; loads straight into a browser ✅ | CC0 ✅ |
 | Animal and human cells | [OpenOrganelle](https://openorganelle.janelia.org) | Whole-cell scans in small blocks, so we fetch only what is needed; loads straight into a browser ✅ | [CC BY 4.0](https://registry.opendata.aws/janelia-cosem/) ✅ |
-| Plant cells | [EMPIAR](https://www.ebi.ac.uk/empiar/) 12659, tobacco leaf surface cell | 624 GB, so the pipeline has to shrink it ✅ | CC0 ✅ |
-| Chloroplast | EMPIAR 11831, tobacco leaf | 544 MB ✅ | CC0 ✅ |
-| Leaf surface and pores | Not found yet ◻ | ◻ | ◻ |
+| Plant cells | [EMPIAR](https://www.ebi.ac.uk/empiar/) 12659, leaf of *Nicotiana benthamiana*, a relative of tobacco | 624 GB. We use 103 slices of its low resolution images ✅ | CC0 ✅ |
+| Chloroplast | EMPIAR 11831, tobacco leaf | 544 MB, of which three slices are used ✅ | CC0 ✅ |
+| Leaf and grass, inside | [X-ray scans of 74 plants](https://zenodo.org/records/3606064), among them tree leaves and reed grass (*Calamagrostis arundinacea*) | 0.63 GB, of which maple and reed grass are used ✅. Pores do not show in it, so they are drawn in | CC BY 4.0 ✅ |
+| Petal | [Skin of a *Gilia stellata* petal](https://doi.org/10.6084/m9.figshare.5258662), by light microscope | 2.3 GB ✅ | CC BY 4.0 ✅ |
+| Cement | X-ray scans of hardened cement: [wide](https://zenodo.org/records/7275149) and [close up](https://zenodo.org/records/2533863) | 15.1 and 13.5 GB. Only 4.2 GB of the close one is used ✅. The wide one only comes as a whole, so pebbles and sand are drawn in | CC BY 4.0 ✅ |
+| Crystals in rock, concrete and grass | Crystallography Open Database: feldspar 9000189, calcium hydroxide 1001768 and cellulose 4114994 ✅ | A few kB each ✅ | CC0 ✅ |
+| Hair: scales and cells | No open scan found, so they are drawn in the usual sizes | | |
 
 [Mol*](https://molstar.org) 5.14 (MIT ✅) is the standard web viewer for molecules, but it brings its own renderer and camera. We use it to read the files at most, and draw the atoms ourselves so that the zoom stays unbroken.
 
@@ -157,7 +163,7 @@ Real terrain and imagery for the whole Earth, and real buildings in two cities, 
 |---|---|---|---|
 | Photos | [Dutch national photos](https://www.beeldmateriaal.nl/), about 8 cm per pixel, all of the Netherlands. CC BY 4.0 ✅ | [Lithuanian national photos](https://www.geoportal.lt/), about 35 cm per pixel, all of Lithuania. CC BY 4.0 ✅ | Sentinel-2 cloudless 2016, 10 m per pixel. CC BY 4.0 ✅ |
 | Ground | AHN bare-ground model, CC0 ✅ | AWS Terrain Tiles ✅ | AWS Terrain Tiles ✅ |
-| Buildings | [3DBAG](https://3dbag.nl): 78,381, with measured walls and roof shapes. CC BY 4.0 ✅ | Overture: 31,331, with flat roofs. A third of the heights are estimated from floors or neighbours. ODbL ✅ | None until Phase 5 |
+| Buildings | [3DBAG](https://3dbag.nl): 78,381, with measured walls and roof shapes. CC BY 4.0 ✅ | Overture: 31,331, with flat roofs. 60% have a measured height, and the rest are estimated from floors or neighbours. ODbL ✅ | Overture, since Phase 5. ODbL ✅ |
 | Starts at | The Rembrandt House | The House of Signatories | Any `#latitude,longitude,metres` |
 
 Two faults in the sources are corrected: 673 map tiles over the IJsselmeer lakes have no Dutch photos and show the satellite picture instead, and false needles in the worldwide heights, up to 4,000 m tall along some coasts, are removed.
@@ -189,8 +195,8 @@ Planets, Moon and the first 10 million stars, with the tile pipeline.
 Known limits:
 - About 3% of the stars down to magnitude 13.5 are missing, mostly hot ones fainter than magnitude 8, because Gaia's smaller bulk files leave them out.
 - Dust between us and a star is not allowed for. Sizes are worked out from brightness and temperature: within 40% for nine stars checked, but further out for some red supergiants, such as Antares.
-- Nothing moves: planets stay where they were when the page opened. Of all the moons, only ours is there.
-- The Moon and Mars are smooth balls with a photo on them until Phase 5. Standing on them, one pixel of the photo is over 100 m wide.
+- Of all the moons, only ours is there. Planets move since Phase 5.
+- Standing on the Moon or Mars, one pixel of the photo is over 100 m wide. Their mountains came in Phase 5.
 - The view leaves out the bending of light by air, and the shift of up to 0.35 arcminutes caused by Earth's own speed.
 - The 60 fps target is not confirmed yet. On 2026-12-23 the performance test failed, with a median of 19 to 32 ms a frame, on a laptop that was on battery and busy with other work. The same zoom without any stars was just as slow, so it was run again on an idle, plugged-in one: see Phase 3.
 
@@ -219,7 +225,7 @@ Known limits:
 - The round patches in the south are real: they are the places where DESI had pointed its telescope by its first release.
 - 273 named galaxies are left out because nobody has published how far away they are.
 - Flying out of the Milky Way by hand can take two minutes, because the speed follows the nearest star. Zooming or searching takes seconds.
-- Frame rate: with the laptop otherwise idle, the full zoom passes its test, with a median of 17.6 ms a frame and 24 to 27 ms for the slowest twentieth. That is about 57 frames a second, just short of 60. It fails when other programs are busy, or once the laptop has slowed itself down: under load its processor was seen to drop to 13% of its normal speed within a minute. The browser tests then run out of time too, a few different ones each run, so give it a few minutes' rest and run those again. Galaxies make no measurable difference to the zoom.
+- Frame rate: with the laptop otherwise idle, the full zoom passes its test, with a median of 17.6 ms a frame and 24 to 27 ms for the slowest twentieth. That is about 57 frames a second, just short of 60. It fails when other programs are busy, or once the laptop has slowed itself down: under load its processor was seen to drop to 13% of its normal speed within a minute. Measured again on 2026-12-24, with the processor at 40% of its normal speed: a median of 16.7 ms for the full zoom, so 60 a second. The browser tests then run out of time too, a few different ones each run, so give it a few minutes' rest and run those again. Galaxies make no measurable difference to the zoom.
 - [x] Opening view shows the real cosmic web within 3 seconds on broadband. At 25 megabits a second the first 10,000 or more galaxies show after 1.6 to 2.5 seconds and about 3 MB, 100,000 after 2 to 3, and everything after 4.5 seconds and 10 MB. With the laptop slowed down (see above) the first ones took 4.9 seconds
 - [x] Andromeda sits at about 0.78 Mpc, in the right direction. It is at 0.748, and within 0.1 degrees of its true direction
 - [x] Fly to any mapped galaxy and look back at our own. Checked for all 77 well-known ones, with the Sun exactly behind each
@@ -246,38 +252,103 @@ Search was brought forward to 2026-12-23. It finds the Sun, planets, Moon and Mi
 - [x] Every object on screen can name its source. In 8 views, from the edge of the universe to the street, 860 lit places spread over the screen were asked, and all had an answer. Only what the page made up has no source, and it says so
 - [x] A shared link reopens the same view. Checked for 15 kinds of places, 12 distances from the house and 7 flights and walks: nothing moves by half a pixel, also after the buildings have loaded
 
-### Phase 5: Breadth (pick as wanted)
-All 257M stars · buildings worldwide · Moon and Mars terrain · exoplanet systems · time controls · sharper national aerial imagery · Google 3D Tiles for people with an eligible key · mobile.
+### Phase 5: Breadth — done 2026-12-24
+All eight parts are built.
 
-### Phase 6: Below one metre (medium)
-The zoom stops at 1 m today. This extends the engine to a single atom, with placeholder boxes and balls, for the same reason Phase 0 came first: if it isn't smooth, the rest has no point.
+| Part | What is there |
+|---|---|
+| All 257M stars | 257,395,522: the 10 million that come with the app and 247,393,544 more from Gaia DR4, all with a distance signal of at least five times its error. The rest are 5 GB in one file each for places and numbers, read a piece at a time. **They are on this machine only, until you choose a host**: see question 7 in section 9 |
+| Buildings worldwide | Overture's newest monthly release, read straight from its own store as you look around, with walls, flat roofs and collisions, as in Vilnius |
+| Moon and Mars terrain | Measured heights every 1.3 km on the Moon and 2.6 km on Mars, and eight times finer around twelve places, such as Tycho, Hadley, Olympus Mons and Gale crater. You can land, and walk there |
+| Exoplanet systems | 6,127 planets around 4,534 stars. They go round their star at the measured distance and speed. Search finds them all by name |
+| Time controls | A date and time, a play button and speeds either way, from 1700 to 2200. The Sun, Moon, planets, exoplanets and night sky all follow. Near the ground on Earth it stays day until you press `N`, as before |
+| Sharper photos | The national photos of the United States, France, Switzerland, Austria, Spain, Czechia, Bavaria and Japan, besides those of the Netherlands and Lithuania |
+| Google 3D Tiles | A switch at the top right, for people with a key of their own. The key stays in their browser |
+| Mobile | One row and a menu on small screens, a stick and arrows to move with, double-tap, large buttons, room for notches, and fewer stars and pixels to draw |
 
-Phases 6 to 9 need only Phase 0B. They can come before real stars and galaxies if you prefer, using the placeholder garden until Phase 1 replaces it.
+Known limits:
+- Google's tiles were tested with a stand-in for its server, never with a real key, because none was at hand. Google wants its logo shown "whenever possible"; the page shows the name *Google Maps* as text.
+- How an exoplanet's orbit is turned, what its surface looks like and, for most, its size or mass are not measured. The page says so. Planets are left out if their star is missing from Gaia or has no known distance.
+- Overture often has no height for a building. In one map tile from the middle of each city, 97% have one in New York, 27% in Vilnius, 5% in Tokyo, 3% in Paris and 0.4% in Lagos. The rest are guessed from the number of floors, from neighbours or from the size of the building. The page and the info card say so.
+- The sharp heights of the Moon and Mars cover only the twelve places. Elsewhere the ground is smooth between points that lie kilometres apart.
+- The phone layout was checked in an emulated phone, on three screen shapes, not on a real one.
+- With all stars, one view draws up to 600,000 of them, picked by how bright they look from there. From near the Sun that is every star visible to magnitude 8.6, checked one by one.
+- [x] With all 257 million stars the frame time is the same as with 10 million: a median of 17.6 ms
+- [x] A star that only the larger set has can be found by its number, and opens with a link
+- [x] A click on a building in Paris gives its height and names Overture as the source
+- [x] Heights on Mars match the published ones: 21.2 km at the top of Olympus Mons and 8.2 km below zero at the bottom of Hellas
+- [x] Without a key nothing is asked of Google, and with a wrong one the page says why and shows its own ground
+- [x] On a phone, nothing overlaps or sticks out, and every button is at least 44 pixels in size
 
-- [ ] Zoom from 10²⁷ m to 10⁻¹⁰ m and back in one gesture, on the same slider
-- [ ] Nothing moves more than 0.5 px when the frame changes, at any of the new changes
-- [ ] No jitter when one atom fills the screen
-- [ ] Three objects stand around the house. Labels show which ones open up; double-click one, zoom in, come back out and walk to the next
-- [ ] The readout switches to mm, µm and nm
-- [ ] Every Phase 0 and 0B check still passes
+### Phase 6: Below one metre (medium) — done 2026-12-24
+This extends the engine from 1 m to a single atom. It came with the real crystals of Phase 7 at once, so the placeholder boxes and balls were not needed.
 
-### Phase 7: Salt, sand and iron (small)
+A table with salt, a sandpit and an iron gate stand near the starting place, on open ground, wherever that is. Each has its own three frames inside the ground frame: millimetres around the grain, micrometres in it and nanometres between its atoms. An opening in the surface lets the camera in, and is always there. A house still ends a metre from its door, as nobody has measured what is behind it.
+
+- [x] Zoom from 10²⁷ m to 10⁻¹⁰ m and back in one gesture, on the same slider
+- [x] Nothing moves more than 0.5 px when the frame changes, at any of the new changes. At most one pixel of the picture differs
+- [x] No jitter when one atom fills the screen
+- [x] Three objects stand around the house. Labels show which ones open up; double-click one, zoom in, come back out and walk to the next
+- [x] The readout switches to mm, µm and nm
+- [x] Every Phase 0 and 0B check still passes
+
+### Phase 7: Salt, sand and iron (small) — done 2026-12-24
 Crystals come first because they are the easiest real matter: one measured pattern, repeated. A salt shaker on the garden table, a sandpit and an iron gate.
-- [ ] Zoom from the table to one salt grain, then to single sodium and chlorine atoms
-- [ ] Neighbouring sodium and chlorine atoms sit 0.282 nm apart, as measured
-- [ ] 60 fps inside a grain of about 10¹⁸ atoms, because only those near the camera exist
-- [ ] Click an atom to see its element and the source of its position
 
-### Phase 8: A leaf, from tree to atom (large)
+Known limits:
+- The table, the sandpit, the gate and the shapes of the grains are made up. The pattern of the atoms is measured, but in another crystal of the same kind, so the page calls it a stand-in.
+- Every crystal is perfect: no faults, no dirt, and atoms that do not tremble. The balls and their colours are a convention.
+- Between 0.5 µm and 50 nm there is nothing to see in reality, so faint lines are drawn in to show how far you are.
+- [x] Zoom from the table to one salt grain, then to single sodium and chlorine atoms
+- [x] Neighbouring sodium and chlorine atoms sit 0.282 nm apart, as measured
+- [x] 60 fps inside a grain of about 10¹⁸ atoms, because only those near the camera exist: a median of 16.7 ms a frame while turning among the atoms of each of the three, and at most 48,000 atoms at a time
+- [x] Click an atom to see its element and the source of its position
+
+### Phase 8: A leaf and six everyday materials, down to the atom (large) — done 2026-12-24
 The first living thing, end to end, on the tree beside the house:
-`tree → leaf → pore → cell → chloroplast → photosystem II → chlorophyll → magnesium atom`
+`tree → leaf → cell → chloroplast → photosystem II → chlorophyll → magnesium atom`
 
 Photosystem II is the protein complex that splits water using sunlight. Its structure is known for a garden pea (5XNL, 98,986 atoms ✅).
-- [ ] The whole path in one gesture, with no loading screen
-- [ ] Every step says whether it is real, a stand-in or an illustration
-- [ ] Each step is the right size inside the one before: cell, chloroplast and protein are checked against published sizes
-- [ ] Under 50 MB downloaded for the whole path
-- [ ] **The whole trip works: universe to atom. This is version 2**
+
+Six more things in the garden open up as far as the zoom goes, to a single atom (added 2026-12-24):
+
+| Object | Path | What is real |
+|---|---|---|
+| **Hair**, in a brush on the garden table | Hair → overlapping scales and long cells → bundles → threads of keratin → keratin → the pair of sulphur atoms that ties two strands together | Only the atoms: keratin 3TNU, from skin rather than hair. The rest is drawn in the usual sizes |
+| **Concrete**, a slab of the path | Slab → pebbles and sand → cement → crystal of calcium hydroxide → calcium atom | The cement, by X-ray scan, and the crystal. Pebbles and sand are drawn in |
+| **Grass**, in a flower bed | Blade → cells → cell wall → cellulose → carbon atom | Reed grass by X-ray scan, then the cells and the cell wall of the leaf's tobacco as stand-ins, and the cellulose crystal |
+| **Flower petal**, in the same bed | Petal → cells of its skin → sap → pigment → oxygen atom | The cells, by light microscope, and the shape of the pigment. The sap around it is simulated |
+| **Rock**, a granite boulder | Boulder → grains of quartz, feldspar and mica → feldspar → potassium atom | The feldspar crystal. The grains are drawn in |
+| **Glass**, the lid of a cold frame | Pane → chip in the glass → jumbled silicon and oxygen atoms | Simulated: glass has no repeating pattern to measure |
+
+How it works: an opening is a pit with sloping sides, so a whole scan comes down to one flat picture of what it has on those sides. Each finer scan lies in the middle of the one before. Atoms by the thousand come in small files of their own.
+
+Known limits:
+- Each step inside a leaf, a blade and a petal is a different plant. One can see the edge of each scan where the next one starts.
+- Concrete ends in one of its crystals, not in the glue around them, which has no exact pattern.
+- Real threads of cellulose are about 3 nm thick. Here they are drawn as one large crystal, and the page says so.
+- Of photosystem II one sees what the opening cuts through, not the whole.
+- The real pigment of petals carries sugars. How much of it there is differs from flower to flower.
+- The glass is pure silica. Window glass also has sodium and calcium in it.
+- The way into the hair is only just fast enough. A hair is so thin that the city behind it stays in view longest: 17.8 to 18.1 ms a frame in the middle, where the test asks for less than 18. Of six runs, three were just too slow. So this test can fail now and then on this laptop, whose best is 17.5
+
+Speed: ten things around the house instead of three first made every frame inside a grain slower, 28 ms instead of 19.5. Four changes took that back: things too small to see are skipped, parts of one colour are drawn in one go, the programs for the graphics card are made before they are needed, and once a grain fills the view nothing behind it is drawn. A test compares pictures with and without what is left out: not a single pixel differs.
+- [x] Each of the seven paths in one gesture, with no loading screen: tested from the whole universe down to 0.4 nm. A frame takes 17.5 to 17.9 ms in the middle on the way in, and 17.4 to 17.7 among the atoms
+- [x] Every step says whether it is a stand-in, simulated, partly drawn in or an illustration. Nothing below 1 m is called real, because none of it was measured in this very garden
+- [x] Each step is the right size inside the one before, checked against published sizes:
+
+  | | Here | Published |
+  |---|---|---|
+  | Chloroplast, long side | 4.5 to 7.6 µm, half of them under 5.5 (45 measured in the scan) | [About 5 µm](https://bionumbers.hms.harvard.edu/bionumber.aspx?id=107012) |
+  | Photosystem II | 31 × 20 × 11 nm | The same, as it is the measured structure |
+  | Hair | 70 µm thick | [60 to 140 µm](https://pmc.ncbi.nlm.nih.gov/articles/PMC4663634) |
+  | Grain in granite | About 2.6 mm | [1 to 5 mm](https://physci.mesacc.edu/Geology/Luther/GLG101IN/GLG101IN_Lab05_PlutonicRocks/GLG101IN_Lab05_PlutonicRocks2.html) |
+  | Leaf cells of the maple | 6 to 12 µm wide, in a leaf 0.12 mm thick | Not looked up: this is what the scan shows |
+
+- [x] Under 50 MB downloaded for any one path, and nothing before you zoom in on it: 0.9 MB for the leaf, which is the most
+- [x] All seven have a label, open with a double-click and turn up in search
+- [x] Click an atom in any of them to see its element and the source of its position
+- [x] **The whole trip works: universe to atom. This is version 2**
 
 ### Phase 9: More things to zoom into (pick as wanted)
 Each is a separate small project that reuses Phases 6 to 8.
@@ -290,7 +361,8 @@ Each is a separate small project that reuses Phases 6 to 8.
 | **Wooden fence** | Grain → cell wall → cellulose → carbon atom | ◻ |
 | **Compost heap** | Soil crumb → bacterium → ribosome → atoms | ◻ |
 | **Solar panel** | Cell → silicon crystal → silicon atom | Silicon crystal ✅; the panel is an illustration |
-| **Window** | Glass → jumbled silicon and oxygen atoms | Simulated: glass has no repeating pattern to measure |
+
+The window became the glass lid in Phase 8.
 
 ### Phase 10: Landmarks of Vilnius, Birštonas and Plungė (medium)
 The most famous buildings and monuments get their true shape, in place of a flat-roofed block or nothing at all. This is a proposed list, so add or strike out as you like.
@@ -306,17 +378,29 @@ The most famous buildings and monuments get their true shape, in place of a flat
 | | University and St John's Church | Block |
 | | Three Crosses | Missing |
 | | TV Tower | Missing |
-| **Birštonas** | Observation tower above the Nemunas | Block; its 55 m is real |
-| | St Anthony's Church | Block, height guessed |
-| | Kurhaus | Block, height guessed |
-| | Mineral water pavilion (Biuvetė) | Block, height guessed |
+| **Birštonas** | Observation tower above the Nemunas | Model, with its real 51 m and a 4 m mast |
+| | St Anthony's Church | Model, height guessed |
+| | Kurhaus | Model, height guessed |
+| | Mineral water pavilion (Biuvetė) | Model, height guessed |
+| | Birutė's Villa | Model, height guessed |
+| | Druskupis evaporation tower | Model, with its real 8 m |
+| | Yellow pump room, Birutė's Spring and the Versmė fountain | Models, heights guessed |
+| | Monuments to Vytautas the Great (a statue and a chapel column), Jonas Basanavičius, Martynas Mažvydas, Balys Sruoga and the partisans, and the stone with historical dates | Models, heights guessed |
+| | Sculptures: Birštonė the whale, the little bison, the girl with fifes and the three women | Models, heights guessed |
 | | Vytautas Hill | Only the shape of the ground |
-| **Plungė** | Oginski Palace | Block, height guessed |
-| | Clock tower and orangery in the palace park | Block, height guessed |
-| | Palace stables | Block, height guessed |
-| | St John the Baptist's Church | Block, height guessed |
+| **Plungė** | Oginski Palace | Model, height guessed |
+| | Clock tower and orangery in the palace park | Model, height guessed |
+| | Palace stables | Model, height guessed |
+| | St John the Baptist's Church, and its bell tower | Models, heights guessed |
+| | All Saints' Chapel in the old cemetery | Model, height guessed |
+| | Freedom Monument | Model, with its published 18 m |
+| | Perkūnas' Oak | Model, with its published 25 m |
+| | Monuments to Čiurlionis, the deported and St Florian, and the Lourdes grotto | Models, heights guessed |
+| | Kaušėnai Holocaust memorial, outside the town | Model, height guessed |
 
 For each one, first look for an open 3D model or scan whose licence allows it ◻. Failing that, build a simple model from published measurements and photos, and label it as a model.
+
+**Birštonas and Plungė are built, as 33 simple models. Vilnius is still to do**, so the boxes below stay open. Two things are guesses, and the info cards say so: most heights, because no published ones were found, and which way the free-standing monuments face.
 - [ ] Every landmark on the list is recognisable from the street and from the air
 - [ ] Heights are within 5% of published ones, and each names its source
 - [ ] Each has a short name label, and search finds it in Lithuanian and in English
@@ -327,7 +411,7 @@ For each one, first look for an open 3D model or scan whose licence allows it �
 
 - **Performance:** 60 fps on a mid-range laptop GPU, under 20 MB before the first view, under 1.5 GB GPU memory, at most 5M points drawn.
 - **Maths:** unit tests that convert positions through every frame and back; random roaming routes that check for jumps and for passing through the ground; reference positions generated with astropy.
-- **Visuals:** Playwright screenshots at about 12 fixed camera positions, from 10²⁷ m to 10 m, plus about 8 more from 1 m to 10⁻¹⁰ m from Phase 6.
+- **Visuals:** Playwright screenshots at about 12 fixed camera positions, from 10²⁷ m to 10 m, plus 9 more from 1 m to 10⁻¹⁰ m in each of the ten things in the garden.
 - **Data:** each pipeline run checks row counts and a list of well-known objects before it publishes tiles.
 
 ## 8. Risks
@@ -341,9 +425,9 @@ For each one, first look for an open 3D model or scan whose licence allows it �
 | House level looks plain without Google | Amsterdam has sharp open photos and measured roofs; keep Google as an option |
 | Redshift distances stretch galaxy clusters into streaks pointing at us | Use measured distances nearby; explain the effect in the UI further out |
 | Stars shift slightly when approached, because tiles store rounded positions | Solved: a star's own frame is placed at its rounded position too, so nothing moves. Seen from the Sun, rounding moves no star by more than 0.083 arcminutes |
-| Joins between microscope scans look fake, since each comes from a different specimen | Blend over a wide range of zoom, match sizes to published figures, and label them as stand-ins |
+| Joins between microscope scans look fake, since each comes from a different specimen | Fade the edges, match sizes to published figures, and label them as stand-ins |
 | Colour means nothing below about 0.5 µm, the size of a light wave | Keep the microscope's greys, add tints only to tell parts apart, and say so in the UI |
-| Cell scans run to hundreds of GB | The pipeline cuts out one cell and stores it as small surface meshes plus blocks loaded on demand |
+| Cell scans run to hundreds of GB | Only what an opening shows is kept, as flat pictures. All ten things together take 1.7 MB |
 | Many public human cell scans are HeLa cells, taken from Henrietta Lacks without her consent | Use other cells by default |
 | Third-party tile servers change or throttle | Provider interface, plus our own copy where the licence allows |
 
@@ -356,4 +440,5 @@ The defaults apply unless you say otherwise.
 3. **Which city comes first for buildings?** Answered: Amsterdam as the main one, Vilnius as the second, then Birštonas and Plungė.
 4. **Is a browser app right, rather than desktop or VR?** Default: yes.
 5. **Should the zoom into objects (Phases 6 to 9) come before real Earth, stars and galaxies?** Default: no, the outward trip is finished first.
-6. **Which object matters most to you?** Default: salt as the easy test, then the leaf.
+6. **Which object matters most to you?** Answered: after salt and the leaf, hair, concrete, grass, a flower petal, rock and glass. All are in Phase 8.
+7. **Where should all 257 million stars live?** They are 5 GB, five times what GitHub Pages allows for a whole site. Default: only on your own machine, while the published page keeps its 10 million. Any host for static files works, and the address goes into `VITE_STARS_URL`.

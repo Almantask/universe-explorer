@@ -131,12 +131,15 @@ function wallColour(building: Building, index: number, out: Color): Color {
 
 function shapeWalls(block: Block, corners: Float32Array, up: Vector3): BlockArrays['walls'] {
   const count = block.edges.length / 2;
-  const position = new Float32Array(count * 12);
-  const normal = new Int8Array(count * 16);
-  const colour = new Uint8Array(count * 16);
+  // Whatever starts above the ground needs an underside too: its roof again, lower down and facing the other way.
+  const undersides = block.buildings.filter(({ owned, raised }) => owned && raised > 0);
+  const extra = undersides.reduce((sum, { triangles: [from, to] }) => sum + (to - from) * 3, 0);
+  const position = new Float32Array(count * 12 + extra * 3);
+  const normal = new Int8Array(count * 16 + extra * 4);
+  const colour = new Uint8Array(count * 16 + extra * 4);
   // Windows across, metres up from the ground, and metres of wall above the ground here.
-  const wall = new Float32Array(count * 12);
-  const index = new Uint32Array(count * 6);
+  const wall = new Float32Array(count * 12 + extra * 3);
+  const index = new Uint32Array(count * 6 + extra);
   const [a, b, along] = [new Vector3(), new Vector3(), new Vector3()];
   const tint = new Color();
 
@@ -149,7 +152,7 @@ function shapeWalls(block: Block, corners: Float32Array, up: Vector3): BlockArra
     const fronts = facades(building)
       .map((f) => ({ ...f, width: Math.hypot(f.bx - f.ax, f.by - f.ay) }))
       .filter((f) => f.width > 1.8);
-    const depth = building.base - building.foot + FOUNDATION;
+    const depth = building.raised > 0 ? -building.raised : building.base - building.foot + FOUNDATION;
 
     for (let e = building.edges[0]; e < building.edges[1]; e++) {
       const from = block.edges[e * 2]!;
@@ -191,6 +194,22 @@ function shapeWalls(block: Block, corners: Float32Array, up: Vector3): BlockArra
       index[e * 6 + 1] = index[e * 6 + 4] = at + 1;
       index[e * 6 + 2] = index[e * 6 + 3] = at + 2;
       index[e * 6 + 5] = at + 3;
+    }
+  }
+
+  let at = count * 4;
+  let next = count * 6;
+  for (const building of undersides) {
+    wallColour(building, block.buildings.indexOf(building), tint);
+    for (let t = building.triangles[0]; t < building.triangles[1]; t++) {
+      for (const n of [0, 2, 1]) {
+        const corner = block.triangles[t * 3 + n]!;
+        a.fromArray(corners, corner * 3).addScaledVector(up, building.raised - block.heights[corner]!).toArray(position, at * 3);
+        normal.set([-up.x * 127, -up.y * 127, -up.z * 127], at * 4);
+        colour.set([tint.r * 255, tint.g * 255, tint.b * 255, 255], at * 4);
+        wall[at * 3 + 1] = building.raised;
+        index[next++] = at++;
+      }
     }
   }
 

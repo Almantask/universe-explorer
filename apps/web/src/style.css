@@ -92,6 +92,27 @@ body {
   letter-spacing: 0.08em;
 }
 
+.label.landmark {
+  margin: -20px 0 0;
+  transform: translateX(-50%);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.label.thing {
+  margin: -34px 0 0;
+  transform: translateX(-50%);
+  padding: 2px 9px;
+  border-radius: 12px;
+  background: var(--panel);
+  font-weight: 600;
+}
+
+.label.thing::after {
+  content: ' ⊕';
+  color: var(--accent);
+}
+
 .label.picked {
   box-sizing: border-box;
   inline-size: 26px;
@@ -116,7 +137,7 @@ body {
   position: fixed;
   inset: auto 0 12px;
   margin-inline: auto;
-  inline-size: min(880px, 100% - 24px);
+  inline-size: min(880px, 100% - 24px - env(safe-area-inset-left) - env(safe-area-inset-right));
   container: panel / inline-size;
 }
 
@@ -195,7 +216,8 @@ button {
 }
 
 #focus-name,
-#all-credits {
+#all-credits,
+#google-open {
   min-block-size: 24px;
   padding: 0;
   text-decoration: underline;
@@ -209,7 +231,8 @@ button {
 }
 
 #focus-name:hover,
-#all-credits:hover {
+#all-credits:hover,
+#google-open:hover {
   text-decoration-color: currentColor;
 }
 
@@ -275,8 +298,34 @@ nav {
   gap: 0 16px;
 }
 
-#time {
+#clock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 4px;
   color: var(--muted);
+}
+
+#clock button {
+  min-inline-size: 28px;
+  min-block-size: 28px;
+  padding: 0 6px;
+  color: var(--ink);
+}
+
+#clock button:hover {
+  background: #26394a;
+}
+
+#time {
+  min-block-size: 26px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
 }
 
 search {
@@ -399,6 +448,15 @@ footer p {
   background: #75540f;
 }
 
+.badge[data-truth='model'] {
+  background: #4a5a2a;
+}
+
+.badge[data-truth='stand-in'],
+.badge[data-truth='simulated'] {
+  background: #2f5a86;
+}
+
 .badge[data-truth='illustration'] {
   background: #7a3a63;
 }
@@ -460,7 +518,7 @@ footer p {
 }
 
 #card-close,
-#credits-window form button {
+.window form[method='dialog'] button {
   min-inline-size: 32px;
   min-block-size: 32px;
   font-size: 20px;
@@ -473,7 +531,7 @@ footer p {
 }
 
 #card-close:hover,
-#credits-window form button:hover {
+.window form[method='dialog'] button:hover {
   background: #26394a;
 }
 
@@ -481,7 +539,7 @@ footer p {
   margin-block-start: 12px;
 }
 
-#credits-window {
+.window {
   box-sizing: border-box;
   inline-size: min(640px, 100% - 24px);
   max-block-size: min(720px, 100% - 24px);
@@ -493,27 +551,27 @@ footer p {
   font-size: 14px;
 }
 
-#credits-window:modal {
+.window:modal {
   overscroll-behavior: contain;
 }
 
-#credits-window::backdrop {
+.window::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
   background: rgb(0 0 0 / 0.55);
 }
 
-#credits-window form {
+.window form[method='dialog'] {
   position: sticky;
   inset-block-start: 0;
   float: inline-end;
 }
 
-#credits-window form button {
+.window form[method='dialog'] button {
   background: #0a0e14;
 }
 
-#credits-window h1 {
+.window h1 {
   margin: 0 0 8px;
   font-size: 20px;
 }
@@ -533,44 +591,270 @@ footer p {
   color: var(--muted);
 }
 
+#google-window p,
+#google-window ul {
+  margin: 0 0 10px;
+}
+
+#google-window ul {
+  padding-inline-start: 18px;
+}
+
+#google-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+#google-key {
+  flex: 1 1 260px;
+  min-inline-size: 0;
+  min-block-size: 32px;
+  box-sizing: border-box;
+  padding: 0 8px;
+  border: 1px solid #4a5866;
+  border-radius: 4px;
+  background: #000;
+  color: inherit;
+  font: inherit;
+}
+
+#google-form button {
+  min-block-size: 32px;
+  padding: 3px 12px;
+  background: #26394a;
+}
+
+#google-form button:hover {
+  background: #34506a;
+}
+
+#google-window #google-status {
+  margin: 10px 0 0;
+}
+
 #note {
   color: var(--ink);
 }
 
-@media (width < 760px) {
-  /* The credits run the full width here, so the search box and city links go just above the panel. */
+/* Only for fingers. */
+#touch,
+#switches,
+#menu {
+  display: none;
+}
+
+#touch {
+  position: absolute;
+  inset: auto 0 100%;
+  justify-content: space-between;
+  align-items: end;
+  padding-block-end: 10px;
+  /* Between these, the view can still be dragged and tapped. */
+  pointer-events: none;
+}
+
+#touch > * {
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+#stick {
+  display: grid;
+  place-items: center;
+  inline-size: 104px;
+  block-size: 104px;
+  border: 1px solid rgb(255 255 255 / 0.35);
+  border-radius: 50%;
+  background: rgb(10 14 20 / 0.35);
+}
+
+#knob {
+  inline-size: 46px;
+  block-size: 46px;
+  border-radius: 50%;
+  background: rgb(232 237 242 / 0.55);
+}
+
+#lift {
+  display: grid;
+  gap: 8px;
+}
+
+#lift button {
+  inline-size: 48px;
+  block-size: 48px;
+  border: 1px solid rgb(255 255 255 / 0.35);
+  border-radius: 50%;
+  background: rgb(10 14 20 / 0.35);
+}
+
+#lift button:active {
+  background: #34506a;
+}
+
+#switches {
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-block: 4px;
+}
+
+#switches button {
+  padding: 3px 12px;
+  background: #26394a;
+}
+
+/* Clear of notches, rounded corners and the bars of the system. */
+#top {
+  padding-block-start: max(8px, env(safe-area-inset-top));
+  padding-inline-start: max(12px, env(safe-area-inset-left));
+}
+
+#side {
+  padding-inline-end: env(safe-area-inset-right);
+}
+
+#panel {
+  inset-block-end: max(12px, env(safe-area-inset-bottom));
+}
+
+/* On a small screen one row stays at the top, out of the way of the keyboard. The rest waits behind the button. */
+@media (width < 760px), (height < 500px) {
   #top {
-    inset-block: auto 200px;
-    inset-inline-start: 12px;
-    inline-size: min(340px, 100% - 24px);
+    display: grid;
+    grid-template: 32px auto / 1fr auto;
+    gap: 0 8px;
+    padding-block-end: 6px;
+    z-index: 2;
+  }
+
+  #menu {
+    display: block;
+    min-inline-size: 40px;
+    min-block-size: 32px;
+    border: 1px solid #4a5866;
     border-radius: 6px;
+    font-size: 18px;
   }
 
-  /* Below the box there is no room. */
+  #more {
+    grid-column: 1 / -1;
+  }
+
+  #top:not(.open) #more {
+    display: none;
+  }
+
+  /* Nothing shines through, and on its side a phone may have to scroll. */
+  #top.open {
+    max-block-size: 100dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: #0a0e14;
+  }
+
   #search-results {
-    inset: auto 0 calc(100% + 4px);
+    /* Under the button too. */
+    inline-size: min(calc(100vw - 24px), 480px);
+    max-block-size: 45dvh;
   }
 
-  /* Over the search box, which can wait until the card is closed. */
+  #bar {
+    padding: 6px 12px;
+  }
+
+  #hint {
+    font-size: 12px;
+    line-height: 1.35;
+  }
+}
+
+@media (width < 760px) {
+  #top {
+    inline-size: 100%;
+    padding-inline-end: max(12px, env(safe-area-inset-right));
+    border-radius: 0;
+  }
+
+  /* The credits run the full width, right below. */
   #side {
+    --row: calc(max(8px, env(safe-area-inset-top)) + 6px + 32px);
+    inset-block-start: var(--row);
+    inline-size: 100%;
     z-index: 1;
-    max-block-size: calc(100% - 200px);
+    /* Down to the panel. */
+    max-block-size: calc(100dvh - var(--row) - 190px);
+  }
+
+  footer {
+    inline-size: 100%;
+  }
+}
+
+@media (height < 500px) {
+  #side {
+    max-inline-size: min(400px, 48%);
+    max-block-size: calc(100dvh - 110px);
+    z-index: 1;
+  }
+
+  #hint {
+    display: none;
   }
 }
 
 @media (pointer: coarse) {
+  #touch,
+  #switches {
+    display: flex;
+  }
+
+  button,
+  #copy-link,
+  #card-go,
+  #google-form button,
   #zoom,
   #search-box,
   #search-results li,
   nav a,
-  #copy-link,
-  #card-go,
-  #card-close {
+  #google-key,
+  #time {
     min-block-size: 44px;
   }
 
-  #card-close {
+  nav a {
     min-inline-size: 44px;
+  }
+
+  /* These stand in a sentence. */
+  #focus-name,
+  #all-credits,
+  #google-open {
+    min-block-size: 24px;
+  }
+
+  #menu,
+  #card-close,
+  #clock button,
+  .window form[method='dialog'] button {
+    min-inline-size: 44px;
+    min-block-size: 44px;
+  }
+
+  #top {
+    grid-template-rows: 44px auto;
+  }
+
+  #side {
+    --row: calc(max(8px, env(safe-area-inset-top)) + 6px + 44px);
+  }
+
+  #card {
+    margin-inline: 8px;
   }
 }
 

@@ -18,15 +18,21 @@ const STEEPEST = 1.45;
  */
 export function skyline(anchor: Vector3, axes: Quaternion, surfaceAt: (u: number, v: number) => number) {
   const { height } = locate(anchor);
-  const angles = new Float32Array(DIRECTIONS * STEPS.length);
   const point = new Vector3();
+  return lookout(axes, (direction, reach) => {
+    const { u, v } = toMap(locate(point.copy(anchor).addScaledVector(direction, reach)));
+    return surfaceAt(u, v) - height - reach ** 2 / (2 * EQUATOR_RADIUS);
+  });
+}
+
+/** The same on any body. `riseAt` tells how far the ground reaches above the level of the place, some metres away in a direction. */
+export function lookout(axes: Quaternion, riseAt: (direction: Vector3, reach: number) => number) {
+  const angles = new Float32Array(DIRECTIONS * STEPS.length);
   for (let d = 0; d < DIRECTIONS; d++) {
     const yaw = (d / DIRECTIONS) * 2 * Math.PI;
     const direction = new Vector3(Math.sin(yaw), -Math.cos(yaw), 0).applyQuaternion(axes);
     STEPS.forEach((reach, s) => {
-      const { u, v } = toMap(locate(point.copy(anchor).addScaledVector(direction, reach)));
-      const rise = surfaceAt(u, v) + MARGIN - height - reach ** 2 / (2 * EQUATOR_RADIUS);
-      angles[d * STEPS.length + s] = Math.min(STEEPEST, Math.max(0, Math.atan2(rise, reach)));
+      angles[d * STEPS.length + s] = Math.min(STEEPEST, Math.max(0, Math.atan2(riseAt(direction, reach) + MARGIN, reach)));
     });
   }
   // Things are wider than the lines that hit them, so count each one for its neighbours too.

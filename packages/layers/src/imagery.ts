@@ -38,9 +38,13 @@ export interface ImageLayer {
   load(tile: Tile, signal: AbortSignal): Promise<ImageBitmap>;
 }
 
+/** A place that a supplier has no picture of, although it lies within its regions. */
+export class NoPicture extends Error {}
+
 /** Sharp enough for the ground's shape where the pictures themselves stop earlier. */
 const MIN_DEEPEST_LEVEL = 17;
 const CACHE_LIMIT = 650;
+const CHOICE_LIMIT = 20_000;
 
 interface Entry {
   texture: Texture;
@@ -52,8 +56,10 @@ export class Imagery {
   private readonly layers: ImageLayer[];
   private readonly textures = new Map<number, Entry>();
   private readonly loading = new Map<number, Promise<void>>();
-  /** Tiles that failed: their parent's picture is stretched over them instead. */
-  private readonly missing = new Map<number, number>();
+  /** How often a tile has failed, for each supplier. Then the next supplier is asked, or the picture of a coarser tile is stretched over it. */
+  private readonly missing = new Map<ImageLayer, Map<number, number>>();
+  /** Which supplier a tile belongs to, as working that out for each tile in each frame would be slow. */
+  private readonly chosen = new Map<number, ImageLayer>();
   private clock = 0;
 
   /** Best first; the last must cover the whole world. */
@@ -68,9 +74,13 @@ export class Imagery {
 
   /** The tile whose picture covers this one: itself, or the nearest one above that exists. */
   pictureFor(tile: Tile): Tile {
-    let picture = ancestor(tile, Math.max(0, tile.z - this.layerFor(tile).maxLevel));
-    while (picture.z > 0 && this.gaveUp(picture)) picture = ancestor(picture, 1);
-    return picture;
+    let picture = tile;
+    for (;;) {
+      const layer = this.layerFor(picture);
+      if (picture.z > layer.maxLevel) picture = ancestor(picture, picture.z - layer.maxLevel);
+      else if (picture.z > 0 && this.gaveUp(layer, picture)) picture = ancestor(picture, 1);
+      else return picture;
+    }
   }
 
   /** Whose picture that is. */
@@ -90,15 +100,20 @@ export class Imagery {
     if (this.textures.has(id)) return Promise.resolve();
     let job = this.loading.get(id);
     if (!job) {
-      job = this.layerFor(tile)
+      const layer = this.layerFor(tile);
+      job = layer
         .load(tile, signal)
         .then((bitmap) => {
           this.textures.set(id, { texture: toTexture(bitmap), used: ++this.clock });
         })
         .catch((error: unknown) => {
-          const failures = (this.missing.get(id) ?? 0) + 1;
-          this.missing.set(id, failures);
-          if (failures === 2) console.warn(`No picture for ${keyOf(tile)}`, error);
+          let counts = this.missing.get(layer);
+          if (!counts) this.missing.set(layer, (counts = new Map()));
+          const failures = error instanceof NoPicture ? 2 : (counts.get(id) ?? 0) + 1;
+          counts.set(id, failures);
+          if (failures < 2) return;
+          this.chosen.delete(id);
+          if (!(error instanceof NoPicture)) console.warn(`No picture for ${keyOf(tile)}`, error);
         })
         .finally(() => this.loading.delete(id));
       this.loading.set(id, job);
@@ -117,14 +132,23 @@ export class Imagery {
     }
   }
 
-  private gaveUp({ z, x, y }: Tile): boolean {
-    return (this.missing.get(idOf(z, x, y)) ?? 0) >= 2;
+  private gaveUp(layer: ImageLayer, { z, x, y }: Tile): boolean {
+    return (this.missing.get(layer)?.get(idOf(z, x, y)) ?? 0) >= 2;
   }
 
+  /** The best supplier that has not failed for a tile, or the last one. */
   private layerFor(tile: Tile): ImageLayer {
-    return this.layers.find(
-      ({ minLevel, regions, gaps }) => tile.z >= minLevel && (!regions || regions.some((ring) => contains(ring, tile))) && !gaps?.touches(tile),
-    )!;
+    const id = idOf(tile.z, tile.x, tile.y);
+    let layer = this.chosen.get(id);
+    if (!layer) {
+      if (this.chosen.size > CHOICE_LIMIT) this.chosen.clear();
+      layer =
+        this.layers.find(
+          (one) => tile.z >= one.minLevel && (!one.regions || one.regions.some((ring) => contains(ring, tile))) && !one.gaps?.touches(tile) && !this.gaveUp(one, tile),
+        ) ?? this.layers.at(-1)!;
+      this.chosen.set(id, layer);
+    }
+    return layer;
   }
 }
 
@@ -134,8 +158,23 @@ export function contains(ring: Ring, { z, x, y }: Tile): boolean {
   const northWest = fromMap(x / cells, y / cells);
   const southEast = fromMap((x + 1) / cells, (y + 1) / cells);
   const [west, north, east, south] = [northWest.longitude, northWest.latitude, southEast.longitude, southEast.latitude];
+  const box = boxOf(ring);
+  if (west < box[0] || south < box[1] || east > box[2] || north > box[3]) return false;
   if (![[west, north], [east, north], [west, south], [east, south]].every(([lon, lat]) => isInside(ring, lon!, lat!))) return false;
   return !ring.some(([lon, lat]) => lon > west && lon < east && lat > south && lat < north);
+}
+
+const boxes = new WeakMap<Ring, [number, number, number, number]>();
+
+/** West, south, east and north of a ring. Large countries have thousands of corners, so it is worked out once. */
+function boxOf(ring: Ring): [number, number, number, number] {
+  let box = boxes.get(ring);
+  if (!box) {
+    box = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const [x, y] of ring) box = [Math.min(box[0], x), Math.min(box[1], y), Math.max(box[2], x), Math.max(box[3], y)];
+    boxes.set(ring, box);
+  }
+  return box;
 }
 
 function isInside(ring: Ring, x: number, y: number): boolean {
@@ -159,15 +198,19 @@ export function toTexture(bitmap: ImageBitmap): Texture {
   return texture;
 }
 
-export async function loadBitmap(url: string, signal: AbortSignal): Promise<ImageBitmap> {
+/** `smallest` is the size in bytes below which a picture must be blank. */
+export async function loadBitmap(url: string, signal: AbortSignal, smallest = 0): Promise<ImageBitmap> {
   const response = await fetch(url, { signal });
+  if (response.status === 404 || response.status === 204) throw new NoPicture(`${response.status}`);
   if (!response.ok) throw new Error(`${response.status}`);
-  return createImageBitmap(await response.blob());
+  const blob = await response.blob();
+  if (blob.size < smallest) throw new NoPicture('blank');
+  return createImageBitmap(blob);
 }
 
 /** Pictures on the usual world map grid. */
-export function standardLayer(options: Omit<ImageLayer, 'load'> & { url: (tile: Tile) => string }): ImageLayer {
-  return { ...options, load: (tile, signal) => loadBitmap(options.url(tile), signal) };
+export function standardLayer({ url, smallest, ...options }: Omit<ImageLayer, 'load'> & { url: (tile: Tile) => string; smallest?: number }): ImageLayer {
+  return { ...options, load: (tile, signal) => loadBitmap(url(tile), signal, smallest) };
 }
 
 /**

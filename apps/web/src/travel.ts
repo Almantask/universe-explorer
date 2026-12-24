@@ -1,7 +1,7 @@
 import type { Vector3 } from 'three';
-import { MEGAPARSEC, PARSEC, type Focus, type Navigator } from '@universe/engine';
-import type { StarNumber, StarRef, Stars } from '@universe/layers';
-import type { Designations, Result, Town } from './search';
+import { AU, MEGAPARSEC, PARSEC, type Focus, type Navigator } from '@universe/engine';
+import { straightUp, type StarNumber, type StarRef, type Stars } from '@universe/layers';
+import type { Designations, PlanetPlace, Result, Town } from './search';
 import type { Place as Address } from './place';
 import { inventedRadius, isCluster, type PlaceholderWorld } from './placeholder/world';
 import { readSearchFile } from './sources';
@@ -9,6 +9,7 @@ import type { Place } from './subjects';
 
 export const loadTowns = async (): Promise<Town[]> => (await readSearchFile('towns.json')).json();
 export const loadDesignations = async (): Promise<Designations> => (await readSearchFile('designations.json')).json();
+export const loadPlanetPlaces = async (): Promise<PlanetPlace[]> => (await readSearchFile('planets.json')).json();
 let codes: Promise<Uint32Array> | null = null;
 /** Where each Hipparcos star is, by its number. */
 export const loadHipparcos = (): Promise<Uint32Array> => (codes ??= readSearchFile('hipparcos.bin').then(async (file) => new Uint32Array(await file.arrayBuffer())));
@@ -16,6 +17,8 @@ export const loadHipparcos = (): Promise<Uint32Array> => (codes ??= readSearchFi
 /** How many of its own radii to stop from a planet, and from a star, which is too bright to enjoy from nearer. */
 const PLANET_VIEW = 4;
 const STAR_VIEW = 8;
+/** How many times the size of the widest orbit to stop from a star with planets. */
+const SYSTEM_VIEW = 3;
 /** Constellations are looked at past Earth, from this many metres behind it: the Moon and Earth are then only dots. */
 const FIGURE_VIEW = 1e10;
 /** Near enough for the whole Milky Way to fill the view, in metres. */
@@ -28,7 +31,10 @@ const CLUSTER_VIEW = 8 * MEGAPARSEC;
 const GROUP_VIEW = 0.4 * MEGAPARSEC;
 /** Near enough to see a building and its street, in metres. */
 export const STREET_VIEW = 120;
-/** The maps of other planets are not sharp enough for anything nearer, in metres. */
+/** Near enough to a thing to see what it is, and to an atom to see it among its neighbours, in metres. */
+const THING_VIEW = 2.6;
+const ATOM_VIEW = 2e-9;
+/** The maps and heights of other planets look best from here, in metres. */
 const GROUND_VIEW = 100_000;
 
 /** The star with a catalogue number, or null if it is not among the ones here. Fails if the files do not load. */
@@ -36,6 +42,14 @@ export async function starByNumber(stars: Stars, { catalogue, number }: StarNumb
   const star = catalogue === 'Gaia' ? await stars.withGaiaNumber(number) : stars.fromCode((await loadHipparcos())[Number(number)] ?? 0);
   if (star && !(await stars.ready(star))) throw new Error('The star did not load');
   return star;
+}
+
+/** A planet of another star by its name in the archive, or null if it is not here. Fails if the files do not load. */
+export async function exoplanetByName({ stars, exoplanets }: PlaceholderWorld, name: string): Promise<(Place & { kind: 'exoplanet' }) | null> {
+  await exoplanets?.load();
+  const found = exoplanets?.named(name);
+  const star = found && (await starByNumber(stars, found.system.star));
+  return star ? { kind: 'exoplanet', star, ...found } : null;
 }
 
 /** Travel to something, and stop where it looks best. */
@@ -59,8 +73,12 @@ export function goTo(navigator: Navigator, world: PlaceholderWorld, place: Place
       return approach(focus, GROUND_VIEW);
     case 'spot':
       return approach(focus, STREET_VIEW);
+    case 'thing':
+      return place.atom ? approach(focus, ATOM_VIEW) : go(focus, THING_VIEW);
     case 'star':
       return go(focus, STAR_VIEW * world.stars.facts(place.star).radiusMetres);
+    case 'exoplanet':
+      return go(focus, PLANET_VIEW * place.planet.radiusMetres, world.litSideOf(place));
     case 'imagined star':
       return go(focus, STAR_VIEW * inventedRadius(place.index));
     case 'milky way':
@@ -90,6 +108,12 @@ export function travel({ navigator, world, visit }: TravelOptions): (result: Res
       case 'body':
         goTo(navigator, world, { kind: 'body', body: world.bodies.find((candidate) => candidate.name === target.name)! });
         return null;
+      case 'thing': {
+        const thing = world.garden?.get(target.name);
+        if (!thing) return `${name} is not here.`;
+        goTo(navigator, world, { kind: 'thing', thing, atom: null });
+        return null;
+      }
       case 'galaxy':
         goTo(navigator, world, { kind: 'milky way' });
         return null;
@@ -110,14 +134,39 @@ export function travel({ navigator, world, visit }: TravelOptions): (result: Res
       case 'city':
         visit(target.key);
         return null;
+      case 'ground': {
+        const body = world.bodies.find((candidate) => candidate.name === target.body)!;
+        const up = straightUp(target);
+        const side = up.clone().applyQuaternion(world.tree.rotation(body.frame, world.tree.root));
+        navigator.travelTo(world.focusOnGround(body, up, target.title), Math.log10(target.metres), side);
+        return null;
+      }
       case 'spot':
         visit({ title: target.title, site: { latitude: target.latitude, longitude: target.longitude }, metres: target.metres });
         return null;
+      case 'exoplanet':
+      case 'planet system':
+        try {
+          const place = await exoplanetByName(world, target.planet);
+          if (!place) return `${name} is not here.`;
+          if (mine !== latest) return null;
+          if (target.kind === 'exoplanet') {
+            goTo(navigator, world, place);
+            return null;
+          }
+          const { star, system } = place;
+          const widest = Math.max(...system.planets.map(({ axis }) => axis)) * AU;
+          navigator.travelTo(world.focusOnStar(star), Math.log10(Math.max(SYSTEM_VIEW * widest, STAR_VIEW * stars.facts(star).radiusMetres)), world.abovePlanets(star, system));
+          return null;
+        } catch (error) {
+          console.warn(`Could not look up ${name}`, error);
+          return `${name} could not be looked up. Check the connection and try again.`;
+        }
       case 'star':
       case 'numbered star':
         try {
           const star = target.kind === 'star' ? target.star : await starByNumber(stars, target);
-          if (!star) return `${name} is not among the ten million stars here.`;
+          if (!star) return `${name} is not among the stars here.`;
           if (!(await stars.ready(star))) return `${name} did not load. Check the connection and try again.`;
           if (mine !== latest) return null;
           if (target.kind === 'star' || target.catalogue === 'Hipparcos') stars.callIt(star, name);

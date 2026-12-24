@@ -1,11 +1,14 @@
 import { expect, type Page } from '@playwright/test';
-import { serveTiles } from './tiles';
+import { HOSTS, serveTiles } from './tiles';
 
 /** A fixed moment, so that the sky is always the same: late morning in Amsterdam, with the Sun up in Vilnius too. */
 export const TIME = '?time=2027-06-01T10:00Z';
 
+/** Everything in the garden that one can zoom into. */
+export const THINGS = ['salt', 'sand', 'iron', 'rock', 'glass', 'concrete', 'leaf', 'grass', 'petal', 'hair'];
+
 /** Opens the app and fails the test on any page or shader error. Returns the list to check at the end. */
-export async function open(page: Page, place = ''): Promise<string[]> {
+export async function open(page: Page, place = '', { built = false } = {}): Promise<string[]> {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => {
@@ -16,14 +19,14 @@ export async function open(page: Page, place = ''): Promise<string[]> {
     const { protocol, hostname } = new URL(request.url());
     if (protocol.startsWith('http') && hostname !== 'localhost' && !KNOWN.has(hostname)) errors.push(`unexpected request to ${hostname}`);
   });
-  await serveTiles(page);
+  await serveTiles(page, { built });
   await page.goto(`/${TIME}${place}`);
   await page.waitForFunction(() => window.universe && window.universe.renderer.layers.length > 0);
   expect(errors).toEqual([]);
   return errors;
 }
 
-const KNOWN = new Set(['service.pdok.nl', 'www.geoportal.lt', 'tiles.maps.eox.at', 's3.amazonaws.com', 'trek.nasa.gov']);
+const KNOWN = new Set([...HOSTS, 'tile.googleapis.com']);
 
 /** Wait until everything this view needs has loaded. */
 export async function settled(page: Page): Promise<void> {

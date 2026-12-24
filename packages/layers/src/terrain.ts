@@ -32,6 +32,8 @@ interface Node {
   id: number;
   centre: Vector3;
   radius: number;
+  /** Which heights its centre was worked out from. */
+  measured: number;
   metres: number;
   /** Its picture and heights have arrived. */
   loaded: boolean;
@@ -145,19 +147,25 @@ export class Terrain {
     const id = idOf(tile.z, tile.x, tile.y);
     let node = this.nodes.get(id);
     if (!node) {
-      const cells = 2 ** tile.z;
-      const place = (dx: number, dy: number) => {
-        const [u, v] = [(tile.x + dx) / cells, (tile.y + dy) / cells];
-        return surfacePoint(fromMap(u, v), this.elevation.atMap(u, v) ?? 0);
-      };
-      const centre = place(0.5, 0.5);
-      const reach = [0, 0.5, 1].flatMap((dx) => [0, 0.5, 1].map((dy) => place(dx, dy).distanceTo(centre)));
-      const metres = tileMetres(tile);
-      const radius = Math.max(...reach) + Math.min(8000, metres * 0.1);
-      node = { tile, id, centre, radius, metres, loaded: false, mesh: null, picture: tile, source: '', roofs: new Map(), used: 0 };
+      node = { tile, id, centre: new Vector3(), radius: 0, measured: -1, metres: tileMetres(tile), loaded: false, mesh: null, picture: tile, source: '', roofs: new Map(), used: 0 };
       this.nodes.set(id, node);
     }
+    // Until it is built, a place high above the sea may turn out to be somewhere else than it seemed.
+    if (!node.mesh && node.measured !== this.elevation.version) this.measure(node);
     return node;
+  }
+
+  private measure(node: Node): void {
+    const { tile, metres } = node;
+    const cells = 2 ** tile.z;
+    const place = (dx: number, dy: number) => {
+      const [u, v] = [(tile.x + dx) / cells, (tile.y + dy) / cells];
+      return surfacePoint(fromMap(u, v), this.elevation.atMap(u, v) ?? 0);
+    };
+    node.centre = place(0.5, 0.5);
+    const reach = [0, 0.5, 1].flatMap((dx) => [0, 0.5, 1].map((dy) => place(dx, dy).distanceTo(node.centre)));
+    node.radius = Math.max(...reach) + Math.min(8000, metres * 0.1);
+    node.measured = this.elevation.version;
   }
 
   private visit(node: Node, eye: Eye, draw: boolean): void {

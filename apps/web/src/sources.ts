@@ -4,20 +4,27 @@ import {
   FILE_LEVEL,
   Gaps,
   loadBuildingFile,
+  packedStars,
   shiftedLayer,
   standardLayer,
   terrariumLoader,
   tileAt,
   tiledMap,
+  unzip,
   wholeMap,
+  worldBuildings,
+  type Earth,
   type EarthOptions,
   type GalaxySource,
   type GlobeMap,
+  type ReliefSource,
   type Ring,
   type StarSource,
+  type SystemRow,
   type Tile,
 } from '@universe/layers';
 import data from './cities.json';
+import photoRegions from './photoRegions.json';
 import type { SourceKey } from './credits';
 
 export interface City {
@@ -31,11 +38,31 @@ export interface City {
 
 /** The main city first. */
 export const CITIES: Record<string, City> = data.cities;
-const REGIONS = data.photoRegions as unknown as Record<'NL' | 'LT', Ring[]>;
+const REGIONS = { ...data.photoRegions, ...photoRegions } as unknown as Record<keyof typeof data.photoRegions | keyof typeof photoRegions, Ring[]>;
 
 const files = `${import.meta.env.BASE_URL}cities`;
 const terrainOf = new Map(Object.entries(CITIES).flatMap(([key, city]) => city.terrain.map((name) => [name, key] as const)));
 const buildingsOf = new Map(Object.entries(CITIES).flatMap(([key, city]) => city.buildings.map((name) => [name, key] as const)));
+
+/** Overture keeps only its two newest releases online, so the newest is looked up. This one is used if that fails. */
+const OVERTURE_RELEASE = '2026-12-16.0';
+
+async function overtureBuildings(): Promise<string> {
+  let release = OVERTURE_RELEASE;
+  try {
+    const response = await fetch('https://stac.overturemaps.org/catalog.json', { signal: AbortSignal.timeout(6000) });
+    const { latest } = (await response.json()) as { latest?: string };
+    if (latest && /^\d{4}-\d{2}-\d{2}\.\d+$/.test(latest)) release = latest;
+  } catch (error) {
+    console.warn('Using the buildings of', release, error);
+  }
+  return `https://overturemaps-extras-us-west-2.s3.us-west-2.amazonaws.com/tiles/${release}/buildings.pmtiles`;
+}
+const elsewhere = worldBuildings(overtureBuildings);
+
+/** National photos on the usual map grid. A tile smaller than a couple of kilobytes is blank: beyond a border, or the open sea. */
+const national = (source: SourceKey, region: keyof typeof REGIONS, maxLevel: number, url: (tile: Tile) => string, minLevel = 12) =>
+  standardLayer({ source, minLevel, maxLevel, regions: REGIONS[region], smallest: 1800, url });
 
 /** Where everything on Earth comes from. See DATA_LICENSES.md for the terms. */
 export const EARTH_SOURCES: EarthOptions = {
@@ -63,6 +90,17 @@ export const EARTH_SOURCES: EarthOptions = {
       // Its level 0 has the same scale as our level 7.
       url: (z, column, row) => `https://www.geoportal.lt/mapproxy/rest/services/nzt_ort10lt_recent_wm/MapServer/tile/${z - 7}/${row}/${column}`,
     }),
+    national('nationalMap', 'US', 16, ({ z, x, y }) => `https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/${z}/${y}/${x}`),
+    national('ign', 'FR', 19, ({ z, x, y }) =>
+      `https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&TILEMATRIXSET=PM&FORMAT=image/jpeg&TILEMATRIX=${z}&TILECOL=${x}&TILEROW=${y}`),
+    national('swisstopo', 'CH', 20, ({ z, x, y }) => `https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swissimage/default/current/3857/${z}/${x}/${y}.jpeg`),
+    national('basemapAt', 'AT', 19, ({ z, x, y }) => `https://mapsneu.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/${z}/${y}/${x}.jpeg`),
+    national('pnoa', 'ES', 19, ({ z, x, y }) =>
+      `https://www.ign.es/wmts/pnoa-ma?service=WMTS&request=GetTile&version=1.0.0&layer=OI.OrthoimageCoverage&style=default&tilematrixset=GoogleMapsCompatible&format=image/jpeg&tilematrix=${z}&tilecol=${x}&tilerow=${y}`),
+    national('cuzk', 'CZ', 20, ({ z, x, y }) => `https://ags.cuzk.gov.cz/arcgis1/rest/services/ORTOFOTO_WM/MapServer/tile/${z}/${y}/${x}`),
+    national('bavaria', 'BY', 19, ({ z, x, y }) => `https://wmtsod1.bayernwolke.de/wmts/by_dop/smerc/${z}/${x}/${y}`),
+    // Coarser tiles are pictures from a satellite, no better than those for the whole Earth.
+    national('gsi', 'JP', 18, ({ z, x, y }) => `https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/${z}/${x}/${y}.jpg`, 14),
     standardLayer({
       source: 'eox',
       minLevel: 0,
@@ -71,9 +109,9 @@ export const EARTH_SOURCES: EarthOptions = {
       url: ({ z, x, y }: Tile) => `https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/${z}/${y}/${x}.jpg`,
     }),
   ],
-  buildings: async ({ x, y }, signal) => {
-    const city = buildingsOf.get(`${x}-${y}`);
-    return city ? loadBuildingFile(`${files}/${city}/buildings/${x}-${y}.bin`, signal) : null;
+  buildings: async (tile, signal) => {
+    const city = buildingsOf.get(`${tile.x}-${tile.y}`);
+    return city ? loadBuildingFile(`${files}/${city}/buildings/${tile.x}-${tile.y}.bin`, signal) : elsewhere(tile, signal);
   },
 };
 
@@ -88,10 +126,9 @@ function near<T>(site: Site, level: number, list: Map<string, T>, nameOf: (x: nu
 }
 
 /** Whose buildings stand around a place, if there are any. */
-export function buildingSource(site: Site): SourceKey | null {
-  const city = near(site, FILE_LEVEL, buildingsOf, (x, y) => `${x}-${y}`);
-  if (!city) return null;
-  return city === 'amsterdam' ? 'bag3d' : 'overture';
+export function buildingSource(site: Site, earth: Earth): SourceKey | null {
+  if (near(site, FILE_LEVEL, buildingsOf, (x, y) => `${x}-${y}`) === 'amsterdam') return 'bag3d';
+  return earth.hasBuildingsNear(site) ? 'overture' : null;
 }
 
 /** Whose heights of the ground are used at a place. */
@@ -113,13 +150,23 @@ async function read(path: string, options: RequestInit = {}): Promise<Response> 
 /** Lists for the search box, prepared by pipeline/search.py. Someone is waiting for them, so they go ahead of map tiles. */
 export const readSearchFile = (name: string): Promise<Response> => read(`search/${name}`, { priority: 'high' });
 
+/**
+ * Where the other 247 million stars are, if anywhere: the address of a folder made by
+ * pipeline/stars_all.py, 5 GB, ending in a slash. While developing, vite.config.ts serves the one in data/.
+ */
+const MORE_STARS: string | undefined = import.meta.env.VITE_STARS_URL ?? (import.meta.env.DEV ? '/stars-deep/' : undefined);
+
 /** Gaia DR4 and Hipparcos, prepared by pipeline/stars.py. */
 export const STAR_SOURCE: StarSource = {
   index: async () => (await read('stars/index.json')).json(),
   names: async () => (await read('stars/names.json')).json(),
   tile: async (key, signal) => (await read(`stars/${key}.bin`, { signal })).arrayBuffer(),
   ids: async (key) => (await read(`stars/ids/${key}.bin`, { priority: 'high' })).arrayBuffer(),
+  ...(MORE_STARS && { deep: () => packedStars(MORE_STARS) }),
 };
+
+/** Planets of other stars, prepared by pipeline/exoplanets.py. */
+export const readExoplanets = async (): Promise<SystemRow[]> => (await read('stars/planets.json')).json();
 
 /** DESI, Cosmicflows-4 and OpenNGC, prepared by pipeline/galaxies.py. */
 export const GALAXY_SOURCE: GalaxySource = {
@@ -147,5 +194,13 @@ export const PLANET_MAPS: Record<string, GlobeMap> = {
   Uranus: own('uranus.jpg'),
   Neptune: own('neptune.jpg'),
 };
+const relief = (folder: string): ReliefSource => ({
+  index: async () => (await read(`relief/${folder}/index.json`)).json(),
+  sheet: async (name, signal) => unzip(await (await read(`relief/${folder}/${name}.bin`, { signal })).arrayBuffer()),
+});
+/** Measured heights, prepared by pipeline/relief.py. */
+export const RELIEF_SOURCES: Record<string, ReliefSource> = { Moon: relief('moon'), Mars: relief('mars') };
+/** Who measured the heights of a planet or the Moon, if they are drawn. */
+export const reliefSource = (name: string): SourceKey | null => (name === 'Moon' ? 'lola' : name === 'Mars' ? 'mola' : null);
 /** Where the edges of the picture of the rings lie, in metres from Saturn's centre. Its gaps then fall where they really are. */
 export const SATURN_RINGS = { url: `${import.meta.env.BASE_URL}planets/saturn-rings.png`, inner: 6.952e7, outer: 1.40998e8 };

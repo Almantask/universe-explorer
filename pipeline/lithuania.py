@@ -95,7 +95,7 @@ def build(key):
         heights[i] = np.median(known[near]) if len(near) >= 3 else (3.2 if areas[i] < 60 else 6.5 if areas[i] < 300 else 9.6)
 
     buildings = []
-    for row, height, sure in zip(everything, heights, measured):
+    for row, height in zip(everything, heights):
         rings = [ring[:-1] for ring in json.loads(row[9])["coordinates"]]
         # Outside anticlockwise, holes clockwise, so that every wall faces outwards.
         rings = [ring if (turn(ring) > 0) == (n == 0) else ring[::-1] for n, ring in enumerate(rings)]
@@ -103,8 +103,8 @@ def build(key):
         for ring in rings:
             face.append(list(range(len(corners), len(corners) + len(ring))))
             corners += [(lon, lat, height) for lon, lat in ring]
-        buildings.append(Building(corners, [face], rings, name=row[4] or "", estimated=not sure))
-    print(f"{CITIES[key]['name']}: {len(buildings)} buildings, {measured.mean():.0%} with a known height", flush=True)
+        buildings.append(Building(corners, [face], rings, name=row[4] or "", estimated=not row[1]))
+    print(f"{CITIES[key]['name']}: {len(buildings)} buildings, {np.mean([not one.estimated for one in buildings]):.0%} with a measured height", flush=True)
 
     files = write_files(buildings, PUBLIC / key / "buildings")
     size = sum((PUBLIC / key / f"buildings/{name}.bin").stat().st_size for name in files)

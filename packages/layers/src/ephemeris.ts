@@ -32,11 +32,25 @@ export const MOON: PlanetFacts = { name: 'Moon', radiusMetres: 1.7374e6, flatten
  * `astronomy-engine` library. It is accurate to about an arcminute as seen from Earth.
  */
 export class Ephemeris {
-  private readonly time: AstroTime;
+  private time: AstroTime;
   private readonly toEcliptic = icrsToEcliptic();
 
   constructor(date: Date) {
     this.time = MakeTime(date);
+  }
+
+  /** Go to another moment. Good for the years from 1700 to 2200. */
+  set date(date: Date) {
+    this.time = MakeTime(date);
+  }
+
+  get date(): Date {
+    return this.time.date;
+  }
+
+  /** Days that a planet takes to go round the Sun. */
+  yearOf(name: string): number {
+    return PlanetOrbitalPeriod(name as Body);
   }
 
   /** Earth in the Solar System's frame, turned as it really is at this moment. */
@@ -66,7 +80,7 @@ export class Ephemeris {
 
   /** The path of a planet over one trip round the Sun, in AU, starting where it is now. */
   orbit(name: string, points: number): Vector3[] {
-    const days = PlanetOrbitalPeriod(name as Body);
+    const days = this.yearOf(name);
     return Array.from({ length: points }, (_, i) =>
       // Half before and half after now, so the small gap where the ends fail to meet is on the far side.
       vector(HelioVector(name as Body, this.time.AddDays(((i / points + 0.5) % 1) * days - days / 2))).applyQuaternion(this.toEcliptic),

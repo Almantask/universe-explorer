@@ -22,7 +22,7 @@ test('search finds a planet, a star, a constellation and a town, and goes there'
   await expect(page.locator('#view')).toBeFocused();
 
   await box.fill('tau cet');
-  await expect(options.first()).toHaveText('Tau Ceti Star in Cetus');
+  await expect(options.first()).toHaveText('Tau Ceti Star in Cetus, with 3 known planets', { timeout: 20_000 });
   await options.first().click();
   await expect(focus).toHaveText('Tau Ceti');
   await expect(page.locator('#place')).toHaveText('Tau Ceti');
@@ -61,7 +61,7 @@ test('search takes star numbers, and says when it finds nothing', async ({ page 
   await expect(page.locator('#focus-name')).toHaveText('Proxima Centauri');
   await box.fill('123456789012');
   await page.keyboard.press('Enter');
-  await expect(note).toHaveText('Gaia DR4 123456789012 is not among the ten million stars here.');
+  await expect(note).toHaveText('Gaia DR4 123456789012 is not among the stars here.');
   await box.fill('qwxz');
   await expect(note).toContainText('Nothing found');
   await expect(box).toHaveAttribute('aria-expanded', 'false');
@@ -79,5 +79,22 @@ test('Birštonas and Plungė can be reached by link and by name', async ({ page 
   await expect(page).toHaveURL(/#plunge$/);
   await page.goBack();
   await expect(page.locator('#focus-name')).toHaveText("St Anthony's Church");
+  expect(errors).toEqual([]);
+});
+
+test('a monument is found in Lithuanian, has its name over it, and says that it is a model', async ({ page }) => {
+  const errors = await open(page);
+  const box = page.getByRole('combobox', { name: 'Search' });
+  await box.fill('laisves paminklas');
+  await expect(page.getByRole('option')).toHaveText(['Freedom Monument Landmark in Plungė']);
+  await page.getByRole('option').click();
+  await expect(page.locator('#focus-name')).toHaveText('Freedom Monument');
+  await settled(page);
+  await expect(page.locator('.label.landmark', { hasText: 'Freedom Monument' })).toBeVisible();
+  await expect(page.locator('#note')).toContainText('Named landmarks are simple models.');
+  await page.locator('#focus-name').click();
+  await expect(page.locator('#card-title')).toHaveText('Freedom Monument');
+  await expect(page.locator('#card-truth')).toHaveText('Simple model');
+  await expect(page.locator('#card-facts')).toContainText('18 m');
   expect(errors).toEqual([]);
 });

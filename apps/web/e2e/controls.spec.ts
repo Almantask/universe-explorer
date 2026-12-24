@@ -1,35 +1,41 @@
 import { expect, test, type Page } from '@playwright/test';
 import { open, settled, TIME } from './helpers';
 
-test('one drag of the slider goes from the universe to the house and back', async ({ page }) => {
-  const errors = await open(page);
-  await page.evaluate(() => {
-    const seen: string[] = [];
-    Object.assign(window, { seen });
-    const watch = () => {
-      const id = window.universe!.navigator.pose.frame.id;
-      if (id !== seen.at(-1)) seen.push(id);
-      requestAnimationFrame(watch);
-    };
-    watch();
-  });
-  const box = (await page.locator('#zoom').boundingBox())!;
-  const y = box.y + box.height / 2;
-  await page.mouse.move(box.x + 8, y);
-  await page.mouse.down();
-  await page.mouse.move(box.x + box.width, y, { steps: 60 });
-  await page.waitForFunction(() => window.universe!.navigator.logDistance < 0.01);
-  await page.mouse.move(box.x, y, { steps: 60 });
-  await page.mouse.up();
-  await page.waitForFunction(() => window.universe!.navigator.logDistance > 26.9);
+const INWARD = ['universe', 'galaxy', 'system', 'planet', 'garden'];
+for (const { what, near, end, frames } of [
+  // A house ends a metre from its door, as nobody has measured what it is made of.
+  { what: 'the house', near: null, end: 0, frames: INWARD },
+  { what: 'one atom', near: 'salt', end: -10, frames: [...INWARD, 'salt', 'salt-grain', 'salt-atoms'] },
+]) {
+  test(`one drag of the slider goes from the universe to ${what} and back`, async ({ page }) => {
+    const errors = await open(page);
+    await page.evaluate((name) => {
+      const { navigator, world } = window.universe!;
+      if (name) navigator.focusOn(world.focusOnThing(world.garden!.things.find((thing) => thing.name === name)!));
+      navigator.jumpTo(26);
+      const seen: string[] = [];
+      Object.assign(window, { seen });
+      const watch = () => {
+        const { id } = navigator.pose.frame;
+        if (id !== seen.at(-1)) seen.push(id);
+        requestAnimationFrame(watch);
+      };
+      watch();
+    }, near);
+    const box = (await page.locator('#zoom').boundingBox())!;
+    const y = box.y + box.height / 2;
+    await page.mouse.move(box.x + 8, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width, y, { steps: 60 });
+    await page.waitForFunction((log) => window.universe!.navigator.logDistance < log + 0.01, end);
+    await page.mouse.move(box.x, y, { steps: 60 });
+    await page.mouse.up();
+    await page.waitForFunction(() => window.universe!.navigator.logDistance > 26.9);
 
-  const inward = ['universe', 'galaxy', 'system', 'planet'];
-  expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toEqual([
-    ...inward,
-    ...inward.slice(0, -1).reverse(),
-  ]);
-  expect(errors).toEqual([]);
-});
+    expect(await page.evaluate(() => (window as unknown as { seen: string[] }).seen)).toEqual([...frames, ...frames.slice(0, -1).reverse()]);
+    expect(errors).toEqual([]);
+  });
+}
 
 const state = (page: Page) =>
   page.evaluate(() => {
@@ -94,7 +100,7 @@ test('fly off, land, walk, pick a new focus and go home', async ({ page }) => {
 
 test('the removed controls are gone and the slider announces a readable distance', async ({ page }) => {
   await open(page);
-  await expect(page.getByRole('button')).toHaveText(['Copy link', 'the Rembrandt House', 'All credits']);
+  await expect(page.getByRole('button')).toHaveText(['◂◂', '▸', '▸▸', 'Now', 'Copy link', 'the Rembrandt House', 'All credits', 'Google 3D']);
   await expect(page.locator('details')).toHaveCount(0);
   await expect(page.getByRole('slider', { name: 'Zoom' })).toHaveAttribute('aria-valuetext', /light-years from the Rembrandt House/);
 });

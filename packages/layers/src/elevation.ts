@@ -20,6 +20,8 @@ export class Elevation {
   private readonly loading = new Map<number, Promise<void>>();
   private readonly load: HeightLoader;
   private clock = 0;
+  /** Goes up whenever more heights have arrived. */
+  version = 0;
 
   constructor(load: HeightLoader) {
     this.load = load;
@@ -59,6 +61,7 @@ export class Elevation {
       job = this.load(tile, signal)
         .then((heights) => {
           this.tiles.set(id, { heights, used: ++this.clock });
+          this.version++;
           this.evict();
         })
         .catch((error: unknown) => console.warn(`No heights for ${keyOf(tile)}`, error))

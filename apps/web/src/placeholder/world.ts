@@ -1,5 +1,6 @@
 import { Color, Quaternion, Vector3 } from 'three';
 import {
+  AU,
   bodyFocus,
   EARTH_RADIUS,
   levelAxes,
@@ -25,23 +26,33 @@ import {
 } from '@universe/engine';
 import {
   galaxyTint,
+  hostName,
+  lookout,
   MOON,
+  PlanetOrbit,
   PLANETS,
   starColor,
   SUN_RADIUS,
+  type Atom,
   type Earth,
   type Ephemeris,
+  type Exoplanet,
+  type Exoplanets,
   type Galaxies,
   type Galaxy,
   type GalaxyMark,
   type PlacedSpot,
   type PlanetFacts,
+  type PlanetSystem,
+  type Relief,
   type Spot,
   type StarRef,
   type Stars,
 } from '@universe/layers';
+import { SEEN_FROM, type Garden, type Thing } from '../garden';
 import { SATURN_RINGS } from '../sources';
 import type { Place, Subject } from '../subjects';
+import { addFarPlanets, moveFarPlanets, type FarPlanet } from './farPlanets';
 import { imaginedGalaxy, milkyWay, randomTurnAbout, seededRandom, type GalaxyShape, type PointData } from './clouds';
 
 /** A solid ball centred on its own frame's origin. */
@@ -56,9 +67,16 @@ export interface Body {
   eyeHeight: number | null;
   /** Measurements, if it is a planet or the Moon. */
   planet?: PlanetFacts;
+  /** The measured shape of its ground, if it is not drawn smooth. */
+  relief?: Relief;
   /** What it circles, for hiding labels that would sit on top of each other. */
   around: Frame | null;
+  /** What it is, for those that are only there while they are near. */
+  place?: Place;
 }
+
+/** A star close to the camera, drawn as a ball. */
+export type NearBody = Body & { id: string; place: Place; kelvin: number };
 
 /** A galaxy close to the camera. Its place, size and colour are real; its stars are imagined. */
 export interface OtherGalaxy {
@@ -74,6 +92,8 @@ export interface Landmark {
   around: Frame | null;
   /** Whether it is a galaxy, whose name is welcome even beside a large picture of it. */
   galaxy?: boolean;
+  /** Whether to leave out its name rather than write it over another one. */
+  crowded?: boolean;
 }
 
 /** A star close to the camera. */
@@ -85,6 +105,10 @@ interface NearStar {
 }
 
 const EYE_HEIGHT = 1.7;
+/** Spots on the ground of planets are looked at this many metres above it. */
+const SPOT_HEIGHT = 1.5;
+/** Within this fraction of its radius of the ground, only the land around fills the view. */
+const NEAR_GROUND = 0.15;
 /** Stay this fraction of its radius away from anything without solid ground. */
 const HOVER_MARGIN = 0.05;
 /** A star gets a frame of its own within this many parsecs, and keeps it for a while longer. */
@@ -132,10 +156,12 @@ export class PlaceholderWorld implements World {
   /** A picture of the whole Milky Way as it may look from outside. Its dots are not places to go. */
   readonly spiral: PointField;
   /** The star being approached, if any. */
-  star: (Body & { id: string; place: Place }) | null = null;
+  star: NearBody | null = null;
+  /** Its planets, if any are known. */
+  farPlanets: FarPlanet[] = [];
   /** The galaxy being approached, other than our own. */
   otherGalaxy: OtherGalaxy | null = null;
-  onAdd: (item: { star: Body } | { galaxy: OtherGalaxy }) => void = () => {};
+  onAdd: (item: { star: Body } | { galaxy: OtherGalaxy } | { star: NearBody; planets: FarPlanet[] }) => void = () => {};
   onRemove: (frame: Frame) => void = () => {};
 
   /** What galaxies look like up close. */
@@ -147,14 +173,27 @@ export class PlaceholderWorld implements World {
   private readonly milkyWay: Frame;
   private readonly system: Frame;
   private readonly earthFrame: Frame;
+  private readonly reliefs: Record<string, Relief>;
+  /** What is known about planets of other stars. */
+  readonly exoplanets: Exoplanets | null;
+  /** The moment that is being shown. */
+  private date: Date;
   readonly earth: Earth;
+  /** Things to zoom into, near the place the view starts from. */
+  garden: Garden | null = null;
+  /** What the camera turns around, if anything. */
+  private focus: Focus | null = null;
+  private orbited: Place | null = null;
 
-  constructor(options: { tree: FrameTree; earth: Earth; stars: Stars; galaxies: Galaxies; ephemeris: Ephemeris; pointScale?: number }) {
-    const { tree, earth, stars, galaxies, ephemeris, pointScale = 1 } = options;
+  constructor(options: { tree: FrameTree; earth: Earth; stars: Stars; galaxies: Galaxies; ephemeris: Ephemeris; reliefs?: Record<string, Relief>; exoplanets?: Exoplanets; pointScale?: number }) {
+    const { tree, earth, stars, galaxies, ephemeris, reliefs = {}, exoplanets = null, pointScale = 1 } = options;
     this.tree = tree;
     this.earth = earth;
     this.stars = stars;
     this.galaxies = galaxies;
+    this.reliefs = reliefs;
+    this.exoplanets = exoplanets;
+    this.date = ephemeris.date;
     this.pointScale = pointScale;
     this.universe = tree.get('universe');
     this.milkyWay = tree.get('galaxy');
@@ -171,6 +210,17 @@ export class PlaceholderWorld implements World {
     );
     for (const planet of PLANETS) this.addPlanet(planet, planet.name, 'system', ephemeris.planet(planet.name));
     this.addPlanet(MOON, 'the Moon', 'planet', ephemeris.moon());
+  }
+
+  /** Puts Earth, the Moon and the planets where they are at the moment the ephemeris is set to. */
+  setTime(ephemeris: Ephemeris): void {
+    this.date = ephemeris.date;
+    moveFarPlanets(this.farPlanets, this.date);
+    for (const { name, planet, frame } of this.bodies) {
+      if (name === 'Sun') continue;
+      const { origin, axes } = !planet ? ephemeris.earth() : planet === MOON ? ephemeris.moon() : ephemeris.planet(name);
+      frame.place(origin, axes);
+    }
   }
 
   private addPlanet(planet: PlanetFacts, title: string, parent: string, { origin, axes }: Placement): void {
@@ -190,12 +240,17 @@ export class PlaceholderWorld implements World {
       farMetres: 1e11,
       sharesParentLayer: this.tree.get(parent).metresPerUnit === 1,
     });
-    this.bodies.push({ name, title, frame, radiusMetres: radius, color, eyeHeight: planet.solid ? EYE_HEIGHT : null, around: frame.parent, planet });
+    this.bodies.push({ name, title, frame, radiusMetres: radius, color, eyeHeight: planet.solid ? EYE_HEIGHT : null, around: frame.parent, planet, relief: this.reliefs[name] });
   }
 
   // --- World: what the camera needs to know -------------------------------
 
   prepare(pose: CameraPose, focus: Focus | null = null): boolean {
+    this.focus = focus;
+    this.orbited = (focus && this.places.get(focus)) ?? null;
+    // The ground there may have turned out higher or lower than it seemed from afar.
+    if (focus && this.orbited?.kind === 'ground') focus.anchor.position.copy(groundPoint(this.orbited.body, this.orbited.up));
+    if (focus && this.orbited?.kind === 'exoplanet') focus.anchor = this.whereIs(this.orbited);
     const galaxyChanged = this.prepareGalaxy(pose, focus);
     const galaxy = this.amongStars(pose.frame);
     const starChanged = galaxy !== null && this.prepareStar(galaxy, this.tree.transformPoint(pose.frame, galaxy, pose.position));
@@ -219,8 +274,9 @@ export class PlaceholderWorld implements World {
       if (star === null || star.id !== this.star?.id || safe < star.distance) consider(safe * PARSEC);
     }
     for (const body of this.bodiesNear(pose.frame)) {
-      consider(this.isNearEarth(pose, body) ? this.earth.clearance(this.onEarth(pose)) : this.metresTo(pose, body.frame) - body.radiusMetres);
+      consider(this.isNearEarth(pose, body) ? this.earth.clearance(this.onEarth(pose)) : heightOver(body, this.tree.transformPoint(pose.frame, body.frame, pose.position)));
     }
+    if (this.inGarden(pose)) consider(this.garden!.clearance(pose));
     return Math.max(nearest, 0.5);
   }
 
@@ -228,7 +284,7 @@ export class PlaceholderWorld implements World {
     let best: Ground | null = null;
     for (const body of this.bodiesNear(pose.frame)) {
       const local = this.tree.transformPoint(pose.frame, body.frame, pose.position);
-      let altitude = local.length() * body.frame.metresPerUnit - body.radiusMetres;
+      let altitude = heightOver(body, local);
       if (altitude > 4 * body.radiusMetres) continue;
       if (best && altitude / body.radiusMetres > best.altitude / best.radius) continue;
       let up = local.lengthSq() > 0 ? local.clone().normalize() : new Vector3(0, 0, 1);
@@ -240,6 +296,9 @@ export class PlaceholderWorld implements World {
   }
 
   keepOut(pose: CameraPose): CameraPose {
+    const { garden } = this;
+    // Around something on a table, the camera goes where nobody could stand. The focus itself keeps it out of the way.
+    if (this.orbitsThing && garden && garden.locate(pose).length() < 60) return pose;
     let result = pose;
     const push = (direction: Vector3, metres: number) => {
       result = { ...result, position: result.position.clone().addScaledVector(direction, metres / result.frame.metresPerUnit) };
@@ -249,6 +308,8 @@ export class PlaceholderWorld implements World {
       const clear = this.earth.keepOut(at);
       if (clear !== at) push(clear.clone().sub(at).applyQuaternion(this.tree.rotation(this.earthFrame, pose.frame)), 1);
     }
+    const around = this.inGarden(result) && !this.orbited ? garden!.wayOut(result) : null;
+    if (around) push(around.applyQuaternion(this.tree.rotation(garden!.frame, result.frame)), 1);
     const ground = this.ground(result);
     if (ground) {
       const lowest = ground.eyeHeight ?? HOVER_MARGIN * ground.radius;
@@ -270,6 +331,16 @@ export class PlaceholderWorld implements World {
 
     // Solid things first, nearest first.
     let hit: { metres: number; focus: Focus } | null = null;
+    if (this.inGarden(pose)) {
+      const garden = this.garden!;
+      const direction = ray.clone().applyQuaternion(pose.orientation);
+      const inside = garden.around(pose.frame);
+      if (inside) return this.focusOnThing(inside, garden.atomHit(inside, pose, direction));
+      for (const thing of garden.things) {
+        const metres = garden.reach(thing, pose, direction);
+        if (metres < (hit?.metres ?? Infinity)) hit = { metres, focus: this.focusOnThing(thing) };
+      }
+    }
     const day = this.earth.hidesStars(this.heightOverEarth(pose));
     for (const body of this.bodiesNear(pose.frame)) {
       if (day && body.frame !== this.earthFrame) continue;
@@ -281,13 +352,18 @@ export class PlaceholderWorld implements World {
       const along = -camera.position.dot(direction);
       const inside = radius ** 2 - (distance ** 2 - along ** 2);
       let metres: number;
-      let focus = body === this.star ? this.focusOnPlace(this.star.place) : this.focusOnBody(body);
+      let focus = body.place ? this.focusOnPlace(body.place) : this.focusOnBody(body);
       const large = (radius / distance) * scale > viewport.height * 0.3;
       if (large && body.frame === this.earthFrame) {
         const reach = this.earth.raycast(camera.position, direction);
         if (reach === null) continue;
         metres = reach;
         focus = this.focusOn(this.earth.spotHit(camera.position, direction, reach));
+      } else if (large && body.relief) {
+        const reach = body.relief.raycast(camera.position, direction, radius);
+        if (reach === null) continue;
+        metres = reach;
+        focus = this.focusOnGround(body, camera.position.clone().addScaledVector(direction, reach).normalize());
       } else if (along > 0 && inside > 0) {
         const reach = along - Math.sqrt(inside);
         metres = reach * unit;
@@ -347,9 +423,10 @@ export class PlaceholderWorld implements World {
 
   /** The thing whose frame the camera is in, as something to measure its position from. */
   beside(frame: Frame): Focus {
-    const body = this.bodies.find((candidate) => candidate.frame === frame);
+    const body = this.bodies.find((candidate) => candidate.frame === (this.garden && frame.isWithin(this.garden.frame) ? this.earthFrame : frame));
     if (body) return this.focusOnBody(body);
-    if (this.star?.frame === frame) return this.focusOnPlace(this.star.place);
+    const far = [this.star, ...this.farPlanets].find((candidate) => candidate?.frame === frame);
+    if (far) return this.focusOnPlace(far.place);
     if (this.otherGalaxy?.frame === frame) return this.focusOnGalaxy(this.otherGalaxy.galaxy);
     return this.focusOnMilkyWay();
   }
@@ -359,11 +436,13 @@ export class PlaceholderWorld implements World {
       case 'body':
         return this.focusOnBody(place.body);
       case 'ground':
-        return this.focusOnGround(place.body, place.up);
+        return this.focusOnGround(place.body, place.up, place.title);
       case 'spot':
         return this.focusOnSpot(place.spot, place.title);
       case 'star':
         return this.focusOnStar(place.star);
+      case 'exoplanet':
+        return this.focusOnExoplanet(place.star, place.system, place.planet);
       case 'milky way':
         return this.focusOnMilkyWay();
       case 'galaxy':
@@ -372,6 +451,8 @@ export class PlaceholderWorld implements World {
         return this.focusOnCluster(place.cluster);
       case 'imagined star':
         return this.focusOnImaginedStar(place.galaxy, place.index);
+      case 'thing':
+        return this.focusOnThing(place.thing, place.atom);
     }
   }
 
@@ -386,10 +467,26 @@ export class PlaceholderWorld implements World {
   }
 
   /** Somewhere on the ground of a planet or the Moon, other than Earth. */
-  focusOnGround(body: Body, up: Vector3): Focus {
-    const position = up.clone().multiplyScalar(body.radiusMetres / body.frame.metresPerUnit + 1.5);
-    const focus = placeFocus(this.tree, `a spot on ${body.title}`, { frame: body.frame, position }, levelAxes(up), body.radiusMetres);
-    return this.remember(focus, { kind: 'ground', body, up });
+  focusOnGround(body: Body, up: Vector3, title = `a spot on ${body.title}`): Focus {
+    const axes = levelAxes(up);
+    const focus = placeFocus(this.tree, title, { frame: body.frame, position: groundPoint(body, up) }, axes, body.radiusMetres);
+    const { relief } = body;
+    if (relief) {
+      let known = -1;
+      let lowest: (yaw: number, log: number) => number;
+      focus.lowestPitch = (yaw, log) => {
+        // Worked out again when finer heights have arrived.
+        if (known !== relief.version) lowest = slopesAround(relief, up, axes, body.radiusMetres);
+        known = relief.version;
+        return lowest(yaw, log);
+      };
+    }
+    return this.remember(focus, { kind: 'ground', body, up, title });
+  }
+
+  /** One of the things in the garden, or an atom in it. */
+  focusOnThing(thing: Thing, atom: Atom | null = null): Focus {
+    return this.remember(this.garden!.focusOn(thing, atom), { kind: 'thing', thing, atom });
   }
 
   focusOnMilkyWay(): Focus {
@@ -430,6 +527,25 @@ export class PlaceholderWorld implements World {
     return this.tree.transformPoint(this.milkyWay, this.universe, SUN_IN_GALAXY);
   }
 
+  /** What shines on the things in a frame: the Sun, or the star that is near. */
+  lightOf(frame: Frame): Frame {
+    return this.star && frame.isWithin(this.star.frame) ? this.star.frame : this.system;
+  }
+
+  /** The same as `litSide` for a planet of another star, which may not be there yet. */
+  litSideOf(place: Place & { kind: 'exoplanet' }): Vector3 {
+    const orbit = this.orbitOf(place);
+    return this.fromGalaxy(orbit.at(this.date).normalize().negate().applyAxisAngle(orbit.pole, LIT_ANGLE));
+  }
+
+  /** A way to look at all planets of a star from that shows their paths. Along the root frame's axes. */
+  abovePlanets(star: StarRef, system: PlanetSystem): Vector3 {
+    const { pole } = this.orbitOf({ star, system, planet: system.planets[0]! });
+    const side = new Vector3(0, 0, 1).cross(pole);
+    if (side.lengthSq() < 1e-6) side.set(1, 0, 0);
+    return this.fromGalaxy(side.normalize().multiplyScalar(0.8).addScaledVector(pole, 0.6));
+  }
+
   /** A way to look at a body from, a little to one side of the Sun so that shadows show its shape. Along the root frame's axes. */
   litSide(body: Body): Vector3 {
     const { root } = this.tree;
@@ -465,6 +581,29 @@ export class PlaceholderWorld implements World {
     const focus = bodyFocus(this.tree, this.stars.properName(star) ?? 'a star', anchor, radiusMetres * 1.3);
     void nameLater(this.stars.nameOf(star), (name) => (focus.name = name));
     return this.remember(focus, { kind: 'star', star });
+  }
+
+  /** A planet of another star. */
+  focusOnExoplanet(star: StarRef, system: PlanetSystem, planet: Exoplanet): Focus {
+    this.stars.callIt(star, hostName(system));
+    const place = { kind: 'exoplanet' as const, star, system, planet };
+    const focus = bodyFocus(this.tree, planet.title, this.whereIs(place), planet.radiusMetres * 1.3);
+    // Its path lies flat until well outside the system.
+    const axes = new Quaternion().setFromUnitVectors(new Vector3(0, 0, 1), this.orbitOf(place).pole);
+    focus.horizons.unshift({ frame: this.milkyWay, axes, from: -Infinity, to: 15 });
+    return this.remember(focus, place);
+  }
+
+  /** In its own frame if its star is near, and else worked out from where the star is. */
+  private whereIs(place: { star: StarRef; system: PlanetSystem; planet: Exoplanet }): Focus['anchor'] {
+    const near = this.farPlanets.find(({ exoplanet }) => exoplanet === place.planet);
+    if (near) return { frame: near.frame, position: new Vector3() };
+    const position = this.orbitOf(place).at(this.date).multiplyScalar(AU / PARSEC);
+    return { frame: this.milkyWay, position: position.add(this.stars.position(place.star)) };
+  }
+
+  private orbitOf({ star, system, planet }: { star: StarRef; system: PlanetSystem; planet: Exoplanet }): PlanetOrbit {
+    return new PlanetOrbit(system, planet, this.stars.fromSun(star).normalize().negate());
   }
 
   /** A place on Earth as something to turn and zoom around. */
@@ -506,12 +645,27 @@ export class PlaceholderWorld implements World {
   landmarks(): Landmark[] {
     const marks: Landmark[] = this.bodies.map(({ name, frame, radiusMetres, around }) => ({ name, frame, radiusMetres, around }));
     marks.push({ name: 'Milky Way', frame: this.milkyWay, radiusMetres: GALAXY_RADIUS, around: null, galaxy: true });
-    if (this.star) marks.push({ name: this.star.name, frame: this.star.frame, radiusMetres: this.star.radiusMetres, around: null });
+    for (const near of [this.star, ...this.farPlanets]) if (near) marks.push({ name: near.name, frame: near.frame, radiusMetres: near.radiusMetres, around: near.around, crowded: near !== this.star });
     if (this.otherGalaxy) {
       const { galaxy, frame } = this.otherGalaxy;
       marks.push({ name: frame.name, frame, radiusMetres: (galaxy.diameter / 2) * PARSEC, around: null, galaxy: true });
     }
     return marks;
+  }
+
+  /** Whether the camera is low over the night side of a planet or the Moon, but not Earth. */
+  nightBelow(pose: CameraPose): boolean {
+    return this.bodiesNear(pose.frame).some((body) => {
+      if (!body.planet?.solid) return false;
+      const at = this.tree.transformPoint(pose.frame, body.frame, pose.position);
+      if (heightOver(body, at) > NEAR_GROUND * body.radiusMetres) return false;
+      return at.dot(this.tree.transformPoint(this.system, body.frame, new Vector3())) < 0;
+    });
+  }
+
+  /** How far away the rings around Earth are seen from. Beside another star they would only be in the way. */
+  ringsFrom(pose: CameraPose): number {
+    return this.star && pose.frame.isWithin(this.star.frame) ? Infinity : this.heightOverEarth(pose);
   }
 
   /** Whether a planet or star blocks the view of a frame's origin. */
@@ -523,12 +677,12 @@ export class PlaceholderWorld implements World {
   blocker(pose: CameraPose, except?: Frame): (frame: Frame, point: Vector3) => boolean {
     const bodies = this.bodiesNear(pose.frame)
       .filter(({ frame }) => frame !== except)
-      .map(({ frame, radiusMetres }) => ({
-        frame,
-        camera: this.tree.transformPoint(pose.frame, frame, pose.position),
+      .map(({ frame, radiusMetres, relief }) => {
+        const camera = this.tree.transformPoint(pose.frame, frame, pose.position);
         // Slightly small, so that standing on low ground does not count as being inside the planet.
-        radius: (frame === this.earthFrame ? POLE_RADIUS - 500 : radiusMetres) / frame.metresPerUnit,
-      }))
+        const ground = frame === this.earthFrame ? POLE_RADIUS - 500 : relief ? radiusMetres + Math.min(0, relief.at(camera)) - 500 : radiusMetres;
+        return { frame, camera, radius: ground / frame.metresPerUnit };
+      })
       // Whatever is too small to see blocks nothing.
       .filter(({ camera, radius }) => radius > 1e-4 * camera.length());
     const street = pose.frame.isWithin(this.earthFrame) && this.heightOverEarth(pose) < AMONG_BUILDINGS ? this.onEarth(pose) : null;
@@ -580,7 +734,7 @@ export class PlaceholderWorld implements World {
 
   bodiesNear(frame: Frame): Body[] {
     const bodies = this.galaxyAround(frame) === this.milkyWay ? [...this.bodies] : [];
-    if (this.star && frame.isWithin(this.star.frame.parent!)) bodies.push(this.star);
+    if (this.star && frame.isWithin(this.star.frame.parent!)) bodies.push(this.star, ...this.farPlanets);
     return bodies;
   }
 
@@ -596,7 +750,7 @@ export class PlaceholderWorld implements World {
   private starsNear(galaxy: Frame, at: Vector3): { star: NearStar | null; safe: number; real: StarRef | null; index: number } {
     if (galaxy === this.milkyWay) {
       const { star, distance, starDistance } = this.stars.nearest(at);
-      return { star: star && { id: `star-${star.key}-${star.index}`, distance: starDistance }, safe: distance, real: star, index: -1 };
+      return { star: star && { id: idOf(star), distance: starDistance }, safe: distance, real: star, index: -1 };
     }
     const { index, distance } = this.otherGalaxy!.stars.nearest(at);
     return { star: { id: `${galaxy.id}-star-${index}`, distance }, safe: distance, real: null, index };
@@ -663,12 +817,13 @@ export class PlaceholderWorld implements World {
   }
 
   private prepareStar(galaxy: Frame, at: Vector3): boolean {
-    const { star: found, real, index } = this.starsNear(galaxy, at);
+    const visited = galaxy === this.milkyWay && this.orbited?.kind === 'exoplanet' ? this.orbited : null;
+    const { star: found, real, index } = (visited && this.starOf(visited.star, at)) ?? this.starsNear(galaxy, at);
     const current = this.star;
     if (current) {
       const away = current.frame.originInParent.distanceTo(at);
       // Of two stars close together, the camera has to be clearly nearer to the other before it takes over.
-      const replaced = found !== null && found.id !== current.id && found.distance < Math.min(STAR_NEAR, away / 2);
+      const replaced = found !== null && found.id !== current.id && (visited !== null || found.distance < Math.min(STAR_NEAR, away / 2));
       if (away > STAR_FAR || replaced) this.dropStar();
     }
     if (this.star || !found || found.distance > STAR_NEAR) return current !== this.star;
@@ -688,15 +843,46 @@ export class PlaceholderWorld implements World {
     };
     const frame = this.tree.add(spec);
     const place: Place = real ? { kind: 'star', star: real } : { kind: 'imagined star', galaxy: this.otherGalaxy!.galaxy, index };
-    const star = { id: found.id, name, title: name, frame, radiusMetres: radius, color: color.getHex(), eyeHeight: null, around: null, place };
+    const star = { id: found.id, name, title: name, frame, radiusMetres: radius, color: color.getHex(), kelvin: facts?.kelvin ?? 5000, eyeHeight: null, around: null, place };
     if (real) void nameLater(this.stars.nameOf(real), (full) => (star.name = star.title = spec.name = full));
     this.star = star;
     this.onAdd({ star });
+    if (visited) this.addPlanets(star, visited.star, visited.system);
+    else if (real) void this.lookForPlanets(star, real);
     return true;
+  }
+
+  /** A star that is being visited, if it is near enough. */
+  private starOf(star: StarRef, at: Vector3): ReturnType<PlaceholderWorld['starsNear']> | null {
+    const distance = this.stars.position(star).distanceTo(at);
+    return distance < STAR_NEAR ? { star: { id: idOf(star), distance }, safe: distance, real: star, index: -1 } : null;
+  }
+
+  private async lookForPlanets(star: NearBody, ref: StarRef): Promise<void> {
+    const { exoplanets } = this;
+    if (!exoplanets) return;
+    try {
+      const [number] = await Promise.all([this.stars.numberOf(ref), exoplanets.load()]);
+      const system = exoplanets.of(number);
+      // The camera may have moved on.
+      if (system && this.star === star && this.farPlanets.length === 0) this.addPlanets(star, ref, system);
+    } catch (error) {
+      console.warn('No planets', error);
+    }
+  }
+
+  private addPlanets(star: NearBody, ref: StarRef, system: PlanetSystem): void {
+    this.stars.callIt(ref, hostName(system));
+    star.name = star.title = star.frame.spec.name = this.stars.properName(ref)!;
+    if (this.focus && this.orbited?.kind === 'star' && star.id === idOf(this.orbited.star)) this.focus.name = star.name;
+    this.farPlanets = addFarPlanets(this.tree, star, ref, system, this.stars.fromSun(ref).normalize().negate(), this.date);
+    this.onAdd({ star, planets: this.farPlanets });
   }
 
   private dropStar(): void {
     const { frame } = this.star!;
+    for (const planet of this.farPlanets) this.onRemove(planet.frame);
+    this.farPlanets = [];
     this.onRemove(frame);
     this.tree.remove(frame);
     this.star = null;
@@ -712,6 +898,24 @@ export class PlaceholderWorld implements World {
     return pose.frame === this.earthFrame ? pose.position : this.tree.transformPoint(pose.frame, this.earthFrame, pose.position);
   }
 
+  /** Whether the things in the garden are near enough to matter. */
+  inGarden(pose: CameraPose): boolean {
+    const { garden } = this;
+    return garden !== null && garden.placed && pose.frame.isWithin(this.earthFrame) && garden.locate(pose).length() < SEEN_FROM;
+  }
+
+  /** Whether no building stands between the camera and a point near it. Both in metres, in a frame on Earth. */
+  canSee(pose: CameraPose, frame: Frame, from: Vector3, to: Vector3): boolean {
+    const away = to.distanceTo(from);
+    const direction = to.clone().sub(from).normalize().applyQuaternion(this.tree.rotation(frame, this.earthFrame));
+    const reach = this.earth.raycast(this.onEarth(pose), direction);
+    return reach === null || reach > away - 0.5;
+  }
+
+  private get orbitsThing(): boolean {
+    return this.orbited?.kind === 'thing';
+  }
+
   private isNearEarth(pose: CameraPose, body: Body): boolean {
     return body.frame === this.earthFrame && pose.frame.isWithin(this.earthFrame);
   }
@@ -721,6 +925,25 @@ export class PlaceholderWorld implements World {
     return this.earth.below(this.onEarth(pose)).altitude;
   }
 }
+
+/** Metres above the ground of a body other than Earth, straight down from a point in its frame. */
+function heightOver({ frame, radiusMetres, relief }: Body, at: Vector3): number {
+  return at.length() * frame.metresPerUnit - radiusMetres - (relief?.at(at) ?? 0);
+}
+
+/** Just above the ground of a planet or the Moon, in its own frame. */
+function groundPoint({ frame, radiusMetres, relief }: Body, up: Vector3): Vector3 {
+  return up.clone().multiplyScalar((radiusMetres + (relief?.at(up) ?? 0) + SPOT_HEIGHT) / frame.metresPerUnit);
+}
+
+/** How far down to look at a place on the ground for no slope to be in the way. */
+function slopesAround(relief: Relief, up: Vector3, axes: Quaternion, radius: number): (yaw: number, log: number) => number {
+  const height = relief.at(up);
+  const at = new Vector3();
+  return lookout(axes, (direction, reach) => relief.at(at.copy(up).multiplyScalar(radius).addScaledVector(direction, reach)) - height - reach ** 2 / (2 * radius));
+}
+
+const idOf = ({ key, index }: StarRef) => `star-${key}-${index}`;
 
 /** Whether it is one of the great clusters, with hundreds of galaxies, rather than a group of a few. */
 export const isCluster = (name: string): boolean => name.endsWith('Cluster');

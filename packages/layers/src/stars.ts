@@ -16,18 +16,35 @@ import { directionOfPixel } from './healpix';
 import { nearestPoint, STEPS } from './octree';
 import { RequestQueue } from './queue';
 import { COLOR_STOPS, glowColors, glowHeats, starRadius } from './starLooks';
-import { StarNode, type StarNames, type StarRef, type StarSource } from './starTiles';
+import { StarNode, type DeepStars, type StarNames, type StarRef, type StarSource } from './starTiles';
 
 /** The faintest star drawn near the Sun, in magnitudes. The best eyes under a dark sky reach 6.5. */
 const FAINTEST = 8.6;
 /** Beyond this many parsecs from the Sun, fainter and fainter stars are shown, as if with ever longer exposures. */
 const EXPOSE_FROM = 150;
-/** Within this many parsecs of the Sun, no star looks more than 0.04 magnitudes brighter or fainter than from the Sun itself. */
-const AT_HOME = 0.02;
 /** Beyond this many parsecs stars overlap on the screen, so fewer are drawn and each is dimmer. */
 const CROWDED_FROM = 1500;
 /** Never draw more than this many stars at once. A laptop's graphics chip needs about 10 ms for this many. */
 const MOST_DRAWN = 600_000;
+/** Nor from more tiles than this: about 50 MB. */
+const MOST_IN_VIEW = 320;
+/** Tiles are sorted for this many milliseconds a frame, so that nothing stutters. */
+const SORT_MS = 4;
+/** The order of a tile holds while the camera moves this share of the way to its nearer stars, and is still of some use this many times further on. */
+const REACH = 0.15;
+const STALE = 4;
+/** Stars are sorted by how bright they look, in steps this fine, from the faintest number on. */
+const DARKEST = -40;
+const BINS_A_MAGNITUDE = 16;
+const BINS = 80 * BINS_A_MAGNITUDE;
+/** By how many magnitudes a frame more stars may come into view, so that looking for them never takes long. */
+const DEEPER = 0.2;
+/** The limit is worked out in this many steps a magnitude. */
+const LIMIT_STEPS = 64;
+/** Tiles that are kept. More are put away, the longest unused first. They take about 0.2 MB here and as much on the graphics card. */
+const MOST_TILES = 1100;
+/** Stars that are remembered after their tile is gone, because something may still be about them. */
+const MOST_KNOWN = 5000;
 /** Stars blend into the drawing of the whole galaxy between these distances from the Sun, in parsecs. */
 const FADE_FROM = 2e4;
 const FADE_TO = 2e5;
@@ -48,9 +65,12 @@ interface Drawn {
 
 interface Tile {
   points: Points<BufferGeometry, ShaderMaterial>;
-  all: BufferGeometry;
-  /** Only the stars bright enough to see from the Solar System: about a tenth of the ones near it. */
-  home: BufferGeometry | null;
+  /** The stars by how bright they may look from anywhere within `reach` of `at`, the brightest first. Not sorted yet if that is null. */
+  order: BufferAttribute;
+  at: Vector3 | null;
+  reach: number;
+  /** How many stars come before each step of brightness in that order. */
+  before: Uint32Array;
   arrived: number;
 }
 
@@ -78,6 +98,12 @@ export class Stars {
   readonly figures = new LineSegments(new BufferGeometry(), new LineBasicMaterial({ color: 0x5f7fa8, transparent: true, opacity: 0, depthTest: false, depthWrite: false }));
   names: StarNames = { stars: [], figures: {} };
   showFigures = true;
+  /** Tiles that are kept loaded. */
+  mostTiles = MOST_TILES;
+  /** Whether all tiles around have been put in order for about this place. */
+  private sorted = true;
+  /** Stars that are drawn at most. */
+  private mostDrawn = MOST_DRAWN;
   /** Something has arrived, so the view needs drawing again. */
   onChange: () => void = () => {};
 
@@ -93,6 +119,13 @@ export class Stars {
   private readonly special = new Map<string, string>();
   private drawn: Drawn[] = [];
   private limit = FAINTEST;
+  /** When each loaded tile was last of use, in updates. */
+  private readonly loaded = new Map<StarNode, number>();
+  private clock = 0;
+  private readonly known = new Map<string, Uint32Array>();
+  /** The fainter stars, once somebody has come near enough to want them. */
+  private deep: DeepStars | null = null;
+  private deepening: Promise<void> | null = null;
   private starting = true;
   private cache: { at: Vector3; star: StarRef | null; distance: number } | null = null;
 
@@ -129,13 +162,44 @@ export class Stars {
     }
   }
 
+  /** Make do with less memory and a weaker graphics card. */
+  goEasy(): void {
+    this.mostDrawn = MOST_DRAWN / 2.5;
+    this.mostTiles = MOST_TILES / 2.5;
+  }
+
+  /** Learn about the fainter stars too, once, if there are any. */
+  deepen(): Promise<void> {
+    return (this.deepening ??= this.findDeep());
+  }
+
+  private async findDeep(): Promise<void> {
+    try {
+      const deep = (await this.source.deep?.()) ?? null;
+      if (!deep || !this.root) return;
+      const { root, byKey } = StarNode.tree(deep.index, 'd');
+      this.deep = deep;
+      this.root.children.push(root);
+      for (const [key, node] of byKey) this.byKey.set(key, node);
+      this.cache = null;
+      this.onChange();
+    } catch (error) {
+      console.warn('No fainter stars', error);
+    }
+  }
+
+  /** How many stars there are to be had. */
+  get total(): number {
+    return this.root ? [this.root, ...this.root.children].reduce((sum, { key, total }) => sum + (/^(r|x|d)$/.test(key) ? total : 0), 0) : 0;
+  }
+
   /** Load tiles now, whatever is in view. For tests. */
   async loadTiles(wanted: (node: StarNode) => boolean): Promise<void> {
     await Promise.all([...this.byKey.values()].filter((node) => node.count > 0 && !node.words && wanted(node)).map((node) => this.fetch(node, AbortSignal.timeout(60_000))));
   }
 
   get busy(): boolean {
-    return this.starting || this.queue.busy;
+    return this.starting || this.queue.busy || !this.sorted;
   }
 
   /** The faintest magnitude drawn last time. */
@@ -146,7 +210,7 @@ export class Stars {
   /** Stars handed to the graphics card last time. */
   get drawnCount(): number {
     let sum = 0;
-    for (const { points } of this.tiles.values()) if (points.visible) sum += points.geometry.index?.count ?? points.geometry.drawRange.count;
+    for (const { points } of this.tiles.values()) if (points.visible) sum += points.geometry.drawRange.count;
     return sum;
   }
 
@@ -162,37 +226,43 @@ export class Stars {
     this.updateFigures(fromSun);
     this.group.visible = shown > 0;
     this.drawn = [];
+    this.sorted = true;
     if (!this.root || shown === 0) {
       this.queue.flush();
       return;
     }
 
+    void this.deepen();
     const wanted = FAINTEST + 4.4 * Math.log10(Math.max(1, fromSun / EXPOSE_FROM));
-    this.collect(this.root, eye, wanted);
-    this.limit = this.affordable(wanted, MOST_DRAWN * thinned);
-
+    // From afar there is far more to see than can be drawn, so look only a little beyond what could be drawn last time.
+    const bound = Math.min(wanted, this.limit + DEEPER);
+    this.collect(this.root, eye, bound);
     const now = performance.now();
+    this.sorted = this.sort(eye, now);
+    this.limit = this.affordable(bound, this.mostDrawn * thinned);
+    this.clock++;
+
     const ahead = new Vector3(0, 0, -1).applyQuaternion(local.orientation);
     const corner = Math.atan(Math.hypot(viewport.width, viewport.height) / 2 / scale);
     for (const tile of this.tiles.values()) tile.points.visible = false;
-    let appearing = false;
+    let appearing = !this.sorted || (this.limit === bound && bound < wanted);
     for (const { node, distance } of this.drawn) {
+      if (node.words) this.loaded.set(node, this.clock);
+      // Nothing in it is bright enough to be drawn.
+      if (node.brightest > absoluteFrom(this.limit, distance)) continue;
       if (!node.words) {
         this.queue.request(`stars ${node.key}`, node.brightest + 5 * Math.log10(Math.max(distance, 0.01)), (signal) => this.fetch(node, signal));
         continue;
       }
-      const count = node.brighterThan(absoluteFrom(this.limit, distance));
-      if (count === 0 || !node.inView(eye, ahead, corner)) continue;
       const tile = this.tileOf(node, now);
+      const count = this.countIn(node, distance, this.limit);
+      if (count === 0 || !node.inView(eye, ahead, corner)) continue;
       const age = (now - tile.arrived) / 1000 / APPEAR_SECONDS;
       if (age < 1) appearing = true;
-      if (fromSun < AT_HOME) {
-        tile.points.geometry = tile.home ??= seenFromSun(node, tile.all);
-      } else {
-        tile.points.geometry = tile.all;
-        tile.all.setDrawRange(0, count);
-      }
-      tile.points.visible = tile.points.geometry.index?.count !== 0;
+      // Without that order they are drawn as they come, with the truly brightest first.
+      tile.points.geometry.setIndex(tile.at && tile.order);
+      tile.points.geometry.setDrawRange(0, count);
+      tile.points.visible = true;
       tile.points.onBeforeRender = () => {
         const { uniforms } = this.material;
         const step = node.size / STEPS;
@@ -207,6 +277,7 @@ export class Stars {
       };
     }
     this.queue.flush();
+    this.evict();
     if (hidden) this.hide();
     else if (appearing) this.onChange();
   }
@@ -214,6 +285,7 @@ export class Stars {
   /** Draw nothing, and load nothing either. */
   hide(): void {
     this.drawn = [];
+    this.sorted = true;
     this.group.visible = false;
     this.queue.flush();
   }
@@ -226,17 +298,51 @@ export class Stars {
     for (const child of node.children) this.collect(child, eye, limit);
   }
 
+  /** Sorts the tiles around that have not been sorted for about this place. Returns whether that is all done. */
+  private sort(eye: Vector3, now: number): boolean {
+    let done = true;
+    for (const { node } of this.drawn) {
+      if (!node.words) continue;
+      const tile = this.tileOf(node, now);
+      const moved = tile.at ? eye.distanceTo(tile.at) / tile.reach : Infinity;
+      if (moved <= 1) continue;
+      if (performance.now() - now < SORT_MS) {
+        sortBySight(node, tile, eye);
+        continue;
+      }
+      done = false;
+      if (moved > STALE) tile.at = null;
+    }
+    return done;
+  }
+
+  /** How many stars of a tile have to be drawn for none brighter than the limit to be missed. */
+  private countIn(node: StarNode, distance: number, limit: number): number {
+    const tile = this.tiles.get(node);
+    return tile?.at ? inSight(tile, limit) : node.brighterThan(absoluteFrom(limit, distance));
+  }
+
   /** The faintest limit that does not draw too many. It changes smoothly as the camera moves. */
   private affordable(wanted: number, most: number): number {
-    const count = (limit: number) => this.drawn.reduce((sum, { node, distance }) => sum + node.brighterThan(absoluteFrom(limit, distance)), 0);
-    if (count(wanted) <= most) return wanted;
-    let [low, high] = [wanted - 10, wanted];
-    for (let i = 0; i < 9; i++) {
-      const middle = (low + high) / 2;
-      if (count(middle) > most) high = middle;
+    const tooMany = (limit: number) => {
+      let [stars, tiles] = [0, 0];
+      for (const { node, distance } of this.drawn) {
+        if (node.brightest > absoluteFrom(limit, distance)) continue;
+        tiles++;
+        stars += this.countIn(node, distance, limit);
+      }
+      return stars > most || tiles > MOST_IN_VIEW;
+    };
+    if (!tooMany(wanted)) return wanted;
+    // In whole steps, so that the answer is the same whatever was wanted. Otherwise it would drift from frame to frame.
+    let high = Math.ceil(wanted * LIMIT_STEPS);
+    let low = high - 10 * LIMIT_STEPS;
+    while (high - low > 1) {
+      const middle = (low + high) >> 1;
+      if (tooMany(middle / LIMIT_STEPS)) high = middle;
       else low = middle;
     }
-    return low;
+    return low / LIMIT_STEPS;
   }
 
   private tileOf(node: StarNode, now: number): Tile {
@@ -247,17 +353,41 @@ export class Stars {
       const points = new Points(geometry, this.material);
       points.frustumCulled = false;
       this.group.add(points);
-      tile = { points, all: geometry, home: null, arrived: now };
+      tile = { points, order: new BufferAttribute(new Uint16Array(node.count), 1), at: null, reach: 0, before: new Uint32Array(BINS + 1), arrived: now };
       this.tiles.set(node, tile);
     }
     return tile;
   }
 
+  private sourceOf(key: string): Pick<StarSource, 'tile' | 'ids'> {
+    return isDeep(key) ? this.deep! : this.source;
+  }
+
+  /** Puts away what has not been of use for the longest time. */
+  private evict(): void {
+    const spare = this.loaded.size - this.mostTiles;
+    if (spare <= 0) return;
+    const unused = [...this.loaded].filter(([, used]) => used < this.clock).sort(([, a], [, b]) => a - b);
+    for (const [node] of unused.slice(0, spare)) {
+      const tile = this.tiles.get(node);
+      if (tile) {
+        this.group.remove(tile.points);
+        // With the order in place, so that it is freed too.
+        tile.points.geometry.setIndex(tile.order).dispose();
+        this.tiles.delete(node);
+      }
+      node.words = null;
+      this.loaded.delete(node);
+    }
+    this.cache = null;
+  }
+
   private async fetch(node: StarNode, signal: AbortSignal): Promise<void> {
     try {
-      const words = new Uint32Array(await this.source.tile(node.key, signal));
+      const words = new Uint32Array(await this.sourceOf(node.key).tile(node.key, signal));
       if (words.length !== node.count * 3) throw new Error(`${words.length / 3} stars instead of ${node.count}`);
       node.words = words;
+      this.loaded.set(node, this.clock);
       this.cache = null;
     } catch (error) {
       console.warn(`No stars for ${node.key}`, error);
@@ -289,14 +419,39 @@ export class Stars {
     return { star, distance, starDistance };
   }
 
-  position({ key, index }: StarRef, out = new Vector3()): Vector3 {
-    return this.byKey.get(key)!.position(index, out).add(this.sun);
+  position(star: StarRef, out = new Vector3()): Vector3 {
+    const { node, index } = this.recall(star);
+    return node.position(index, out).add(this.sun);
   }
 
-  facts({ key, index }: StarRef): StarFacts {
+  /** The tile of a star and its place there. If the tile has been put away, one with just that star. */
+  private recall(star: StarRef): { node: StarNode; index: number } {
+    const { known } = this;
+    const { key, index } = star;
+    const id = idOf(star);
     const node = this.byKey.get(key)!;
+    const words = known.get(id) ?? node.words?.slice(index * 3, index * 3 + 3);
+    if (words) {
+      // The latest go last.
+      known.delete(id);
+      known.set(id, words);
+      if (known.size > MOST_KNOWN) known.delete(known.keys().next().value!);
+    }
+    if (node.words) return { node, index };
+    const alone = Object.create(node) as StarNode;
+    alone.words = words ?? null;
+    return { node: alone, index: 0 };
+  }
+
+  facts(star: StarRef): StarFacts {
+    const { node, index } = this.recall(star);
     const [absoluteMagnitude, kelvin] = [node.magnitude(index), node.kelvin(index)];
     return { absoluteMagnitude, kelvin, radiusMetres: starRadius(absoluteMagnitude, kelvin) };
+  }
+
+  /** Whether it is only here because it has planets, and would otherwise be too faint. */
+  addedForPlanets({ key }: StarRef): boolean {
+    return key.startsWith('x');
   }
 
   /** A star by its proper name, once its tile has loaded. */
@@ -324,12 +479,18 @@ export class Stars {
    * rather than all 80.
    */
   async withGaiaNumber(number: bigint): Promise<StarRef | null> {
-    const nodes = this.along(directionOfPixel(12, Number(number >> 35n)).applyQuaternion(ICRS_TO_GALACTIC));
+    const direction = directionOfPixel(12, Number(number >> 35n)).applyQuaternion(ICRS_TO_GALACTIC);
+    const among = (deep: boolean) => this.searchIds(this.along(direction).filter(({ key }) => isDeep(key) === deep), number);
+    // The faint ones last, because they are the most to search.
+    return (await among(false)) ?? (await this.deepen(), this.deep && among(true));
+  }
+
+  private async searchIds(nodes: StarNode[], number: bigint): Promise<StarRef | null> {
     // Most stars are near, so start there and stop as soon as it turns up.
     for (let first = 0; first < nodes.length; first += AT_ONCE) {
       const found = await Promise.all(
         nodes.slice(first, first + AT_ONCE).map(async (node) => {
-          const index = new BigInt64Array(await this.source.ids(node.key)).indexOf(number);
+          const index = new BigInt64Array(await this.sourceOf(node.key).ids(node.key)).indexOf(number);
           return index < 0 ? null : { key: node.key, index };
         }),
       );
@@ -390,12 +551,13 @@ export class Stars {
   }
 
   /** The catalogue it came from. */
-  catalogueOf({ key, index }: StarRef): StarNumber['catalogue'] {
-    return this.byKey.get(key)!.words![index * 3 + 2]! >>> 21 ? 'Hipparcos' : 'Gaia';
+  catalogueOf(star: StarRef): StarNumber['catalogue'] {
+    const { node, index } = this.recall(star);
+    return node.words![index * 3 + 2]! >>> 21 ? 'Hipparcos' : 'Gaia';
   }
 
   async numberOf(star: StarRef): Promise<StarNumber> {
-    const number = new DataView(await this.source.ids(star.key)).getBigInt64(star.index * 8, true);
+    const number = new DataView(await this.sourceOf(star.key).ids(star.key)).getBigInt64(star.index * 8, true);
     return { catalogue: this.catalogueOf(star), number };
   }
 
@@ -465,22 +627,47 @@ export class Stars {
 }
 
 const idOf = ({ key, index }: StarRef) => `${key}-${index}`;
+const isDeep = (key: string) => key.startsWith('d');
 
 /** The absolute magnitude of a star that looks like magnitude `apparent` from some parsecs away. */
 function absoluteFrom(apparent: number, parsecs: number): number {
   return apparent - 5 * Math.log10(Math.max(parsecs, 1e-6) / 10);
 }
 
-/** The same stars, but only those bright enough to be drawn when seen from the Sun, with a little to spare. */
-function seenFromSun(node: StarNode, all: BufferGeometry): BufferGeometry {
-  const sun = new Vector3();
-  const limit = FAINTEST + 0.1;
-  const seen: number[] = [];
-  const at = new Vector3();
-  const count = node.brighterThan(absoluteFrom(limit, node.distanceTo(sun)));
-  for (let i = 0; i < count; i++) if (node.magnitude(i) < absoluteFrom(limit, node.position(i, at).length())) seen.push(i);
-  return new BufferGeometry().setAttribute('star', all.getAttribute('star')).setIndex(new BufferAttribute(Uint16Array.from(seen), 1));
+/** Where the sorting puts its numbers in the meantime. */
+const far = new Float32Array(2 ** 16);
+const bins = new Uint16Array(2 ** 16);
+
+/** Sorts the stars of a tile by how bright they may look from anywhere near `eye`, so that only those that show have to be drawn. */
+function sortBySight(node: StarNode, tile: Tile, eye: Vector3): void {
+  const { count, corner } = node;
+  const words = node.words!;
+  const step = node.size / STEPS;
+  const [x, y, z] = [(eye.x - corner.x) / step - 0.5, (eye.y - corner.y) / step - 0.5, (eye.z - corner.z) / step - 0.5];
+  for (let i = 0; i < count; i++) {
+    const [dx, dy, dz] = [(words[i * 3]! & (STEPS - 1)) - x, (words[i * 3 + 1]! & (STEPS - 1)) - y, (words[i * 3 + 2]! & (STEPS - 1)) - z];
+    far[i] = Math.sqrt(dx * dx + dy * dy + dz * dz) * step;
+  }
+  // The order holds until the camera has moved by a good part of the way to the nearer stars here.
+  const sample = Float32Array.from({ length: Math.min(count, 64) }, (_, i) => far[Math.floor((i * count) / Math.min(count, 64))]!).sort();
+  tile.reach = Math.max(1e-6, REACH * sample[sample.length >> 3]!);
+  tile.at = eye.clone();
+  const { before, order } = tile;
+  before.fill(0);
+  for (let i = 0; i < count; i++) {
+    const seen = (words[i * 3]! >>> 21) / 64 - 12 + 5 * Math.log10(Math.max(far[i]! - tile.reach, 1e-9) / 10);
+    const bin = Math.min(BINS - 1, Math.max(0, Math.floor((seen - DARKEST) * BINS_A_MAGNITUDE)));
+    bins[i] = bin;
+    before[bin + 1]!++;
+  }
+  for (let bin = 0; bin < BINS; bin++) before[bin + 1]! += before[bin]!;
+  const next = before.slice();
+  for (let i = 0; i < count; i++) order.setX(next[bins[i]!]!++, i);
+  order.needsUpdate = true;
 }
+
+/** How many stars of a tile, which come first in its order, may be brighter than a limit. */
+const inSight = ({ before }: Tile, limit: number): number => before[Math.min(BINS, Math.max(0, Math.floor((limit - DARKEST) * BINS_A_MAGNITUDE) + 1))]!;
 
 /**
  * Draws stars straight from the 12-byte form. The camera's place is given in the

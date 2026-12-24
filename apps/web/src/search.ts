@@ -1,5 +1,6 @@
 import { formatLength, MEGAPARSEC } from '@universe/engine';
-import type { GalaxyRow, StarNames, StarRef } from '@universe/layers';
+import { LANDMARKS, type GalaxyRow, type PlanetSystem, type StarNames, type StarRef } from '@universe/layers';
+import { THINGS, type ThingName } from './things';
 import type { City } from './sources';
 
 /** Name, country code, state if American, latitude, longitude, inhabitants. The largest first. */
@@ -13,16 +14,27 @@ export interface Designations {
   stars: [number, string, string, string, number][];
 }
 
+/** An official name on the Moon, Mars, Venus or Mercury: name, which of them, kind, latitude, longitude, and kilometres across. The largest first. */
+export type PlanetPlace = [string, number, string, number, number, number];
+const BODIES_WITH_PLACES = ['Moon', 'Mars', 'Venus', 'Mercury'];
+
 /** Where a search result leads. */
 export type Target =
   | { kind: 'body'; name: string }
+  | { kind: 'thing'; name: ThingName }
   | { kind: 'galaxy' }
   | { kind: 'other galaxy'; row: GalaxyRow }
   | { kind: 'cluster'; name: string }
   | { kind: 'constellation'; name: string }
   | { kind: 'star'; star: StarRef; name: string }
   | { kind: 'numbered star'; catalogue: 'Gaia' | 'Hipparcos'; number: bigint }
+  /** By its name in the archive. */
+  | { kind: 'exoplanet'; planet: string }
+  /** A star with planets, by the name of one of them. */
+  | { kind: 'planet system'; planet: string }
   | { kind: 'city'; key: string }
+  /** On another body than Earth. */
+  | { kind: 'ground'; body: string; title: string; latitude: number; longitude: number; metres: number }
   | { kind: 'spot'; title: string | null; latitude: number; longitude: number; metres: number };
 
 export interface Result {
@@ -58,6 +70,22 @@ const NICKNAMES: Record<string, string[]> = {
   // Far better known than the constellation it is in, which comes second.
   'Andromeda Galaxy': ['andromeda'],
 };
+/** What some places on planets are called outside the official list. */
+const ON_PLANETS: Record<string, string[]> = {
+  'Statio Tranquillitatis': ['apollo 11', 'tranquility base', 'moon landing'],
+  'Mare Tranquillitatis': ['sea of tranquility', 'sea of tranquillity'],
+  'Mare Imbrium': ['sea of rains'],
+  'Oceanus Procellarum': ['ocean of storms'],
+  'Rima Hadley': ['hadley rille', 'apollo 15'],
+  'Vallis Alpes': ['alpine valley'],
+  'Olympus Mons': ['mount olympus'],
+  'Valles Marineris': ['mariner valleys', 'grand canyon of mars'],
+  Jezero: ['perseverance'],
+  Gale: ['curiosity'],
+};
+const WELL_KNOWN = new Set([...Object.keys(ON_PLANETS), 'Tycho', 'Copernicus', 'Aristarchus', 'Noctis Labyrinthus', 'Hellas Planitia', 'Maxwell Montes', 'Caloris Planitia']);
+/** Stars whose planets are talked about most. */
+const NEAR_EARTHS = new Set(['TRAPPIST-1', 'Proxima Cen', '51 Peg', 'Kepler-186', 'Kepler-452', 'Kepler-16', 'HD 209458', 'HR 8799', 'tau Cet', 'LHS 1140', 'K2-18', '55 Cnc']);
 /** Places closer than this, in degrees, with the same name are the same place. */
 const SAME_PLACE = 0.1;
 
@@ -83,6 +111,8 @@ export class Catalogue {
   private galaxies: Entry[] = [];
   private moreGalaxies: Entry[] = [];
   private towns: Entry[] = [];
+  private onPlanets: Entry[] = [];
+  private exoplanets: Entry[] = [];
   /** Names of stars by Hipparcos number, for those listed under one. */
   private readonly byHipparcos = new Map<number, Entry>();
   private readonly cities: Record<string, City>;
@@ -94,7 +124,11 @@ export class Catalogue {
       this.fixed.push(entry(name, detail, { kind: 'body', name }, 10));
     }
     this.fixed.push(entry('Milky Way', 'Our galaxy', { kind: 'galaxy' }, 9));
+    for (const { name, label, title, also } of THINGS) this.fixed.push(entry(label, 'Zoom in to its atoms', { kind: 'thing', name }, 7.5, [title, `${label} atom`, 'atom', ...also]));
     for (const [key, { name }] of Object.entries(cities)) this.fixed.push(entry(name, 'City with real buildings', { kind: 'city', key }, 8, [key]));
+    for (const { name, localName, also = [], town, site, distance } of LANDMARKS) {
+      this.fixed.push(entry(name, `Landmark in ${town}`, { kind: 'spot', title: name, ...site, metres: distance }, 5, [localName, ...also]));
+    }
   }
 
   /** Constellations and stars with official names. */
@@ -158,6 +192,30 @@ export class Catalogue {
       });
   }
 
+  addPlanetPlaces(places: PlanetPlace[]): void {
+    this.onPlanets = places.map(([name, number, kind, latitude, longitude, across]) => {
+      const body = BODIES_WITH_PLACES[number]!;
+      const size = across > 0 ? `, ${formatLength(across * 1000)} across` : '';
+      const target: Target = { kind: 'ground', body, title: name, latitude, longitude, metres: Math.min(4e6, Math.max(20_000, across * 1500)) };
+      const fame = WELL_KNOWN.has(name) ? 6.2 : 2.4 + Math.log10(Math.max(1, across)) / 2;
+      return entry(name, `${kind} on ${body === 'Moon' ? 'the Moon' : body}${size}`, target, fame, [`${name} ${body}`, ...(ON_PLANETS[name] ?? [])]);
+    });
+  }
+
+  /** Planets of other stars, and the stars themselves. */
+  addExoplanets(systems: PlanetSystem[]): void {
+    this.exoplanets = systems.flatMap(({ host, otherName, planets }) => {
+      const star = otherName || host;
+      const count = planets.length === 1 ? 'a known planet' : `${planets.length} known planets`;
+      // Those with many planets are the best known.
+      const fame = 2.7 + Math.min(planets.length, 8) / 8 + (NEAR_EARTHS.has(host) ? 2 : 0);
+      return [
+        entry(star, `Star with ${count}`, { kind: 'planet system', planet: planets[0]!.name }, fame + 0.1, [host]),
+        ...planets.map(({ name, title, year }) => entry(title, `Planet of another star, found in ${year}`, { kind: 'exoplanet', planet: name }, fame, [name, `${title} exoplanet`])),
+      ];
+    });
+  }
+
   search(text: string, most = 8): Result[] {
     const special = coordinates(text) ?? this.numbered(text);
     if (special) return [special];
@@ -166,7 +224,7 @@ export class Catalogue {
     const words = wanted.split(' ');
     const start = ` ${words[0]}`;
     const found: { entry: Entry; rank: number }[] = [];
-    for (const list of [this.fixed, this.stars, this.galaxies, this.moreGalaxies, this.towns]) {
+    for (const list of [this.fixed, this.stars, this.galaxies, this.moreGalaxies, this.towns, this.onPlanets, this.exoplanets]) {
       for (const candidate of list) {
         // Nearly all candidates stop here.
         if (!candidate.text.includes(start)) continue;
@@ -175,6 +233,14 @@ export class Catalogue {
       }
     }
     found.sort((a, b) => a.rank - b.rank || b.entry.fame - a.entry.fame);
+    // A star with a name of its own is already in the list, but its planets are news.
+    const systems = found.filter(({ entry }) => entry.target.kind === 'planet system');
+    for (const { entry: system } of systems) {
+      const same = found.find(({ entry }) => entry.target.kind === 'star' && system.keys.some((key) => entry.keys.includes(key)));
+      if (!same) continue;
+      found.splice(found.findIndex(({ entry }) => entry === system), 1);
+      same.entry = { ...same.entry, detail: `${same.entry.detail}, ${system.detail.replace('Star with', 'with')}`, target: system.target };
+    }
     return found.slice(0, most).map(({ entry: { name, detail, target } }) => ({ name, detail, target }));
   }
 

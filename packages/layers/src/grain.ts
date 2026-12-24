@@ -1,0 +1,324 @@
+import { BufferAttribute, BufferGeometry, Color, Matrix3, Mesh, ShaderMaterial, Vector3, Vector4, type Texture } from 'three';
+import { OPENING_SLOPE, type Crystal } from './crystal';
+import { skinCode, type Skin } from './skin';
+
+export interface GrainOptions {
+  crystal: Crystal;
+  /** How far the middle of the opening lies below the top, in micrometres. */
+  depth: number;
+  /** Distance from the middle to the edge of the flat top, in micrometres, for an angle in radians. */
+  outline: (angle: number) => number;
+  /** The sides, from the top down: how wide compared with the top, and how high above the middle of the opening. */
+  sides: { scale: number; z: number }[];
+  /** What it looks like to the eye. */
+  color: number;
+  /** What the top shows from close by, such as many small crystals side by side. */
+  skin?: Skin;
+  /** How wide the pictures on the walls of the opening are, in micrometres, from the widest to the narrowest. */
+  pictures?: readonly number[];
+  /** The pictures were made without light, so they go on where there is nothing to see with it. */
+  beyondLight?: boolean;
+}
+
+/** Everything the look of a grain depends on, besides where it is. */
+export interface GrainView {
+  /** From 0, closed, to 1. */
+  open: number;
+  /** From 0 to 1, how clearly the pictures are there. */
+  pictured: number;
+  /** From 0 to 1, how far the colours of the elements have taken over from the look of the material. */
+  convention: number;
+  /** From 0 to 1, how clearly the atoms around `centre` are drawn as balls of their own, up to `reach`. In nanometres. */
+  atoms: number;
+  centre: Vector3;
+  reach: number;
+  /** Where the light comes from, in camera axes, and how much there is. */
+  light: Vector3;
+  brightness: number;
+}
+
+/** With more atoms than this in a block, working out their pattern for each pixel takes too long. */
+const MOST_IN_PATTERN = 60;
+const SEGMENTS = 64;
+/** The rings of the opening get closer together towards the middle, down to a hundredth of a nanometre, so that all of it stays exact. */
+const INNERMOST = 1e-5;
+
+/**
+ * A single grain or crystal, with an opening that lets the camera in. Far too many atoms
+ * to draw, so from beyond a few hundred nanometres it is a smooth surface, and in between
+ * the pattern of the atoms is worked out for each pixel. The walls can show pictures, each
+ * around the middle of the opening and in the middle of the one before.
+ */
+export class Grain {
+  readonly mesh: Mesh<BufferGeometry, ShaderMaterial>;
+  private readonly depth: number;
+  /** How far the edge of the opening is from its middle, at most. */
+  private readonly rim: number;
+  /** The largest circle on the flat top that has none of its edge inside. */
+  private readonly room: number;
+
+  constructor(options: GrainOptions) {
+    const { crystal, depth, outline } = options;
+    this.depth = depth;
+    this.rim = (depth / OPENING_SLOPE) * (crystal.square ? Math.SQRT2 : 1);
+    this.room = Math.min(...Array.from({ length: SEGMENTS }, (_, i) => outline((i / SEGMENTS) * 2 * Math.PI))) * Math.cos(Math.PI / SEGMENTS);
+    this.mesh = new Mesh(grainGeometry(options), grainMaterial(options));
+    this.mesh.frustumCulled = false;
+  }
+
+  /**
+   * Whether nothing but this grain can be seen: from a place in its own axes, in micrometres,
+   * and with a view that has these rays along its border, its corners among them.
+   */
+  fills(from: Vector3, rays: readonly Vector3[]): boolean {
+    const above = from.z - this.depth;
+    // From above, all of the view has to land on the top. What is between its corners then does as well.
+    if (above > 0) return rays.every((ray) => ray.z < 0 && Math.hypot(from.x - (ray.x * above) / ray.z, from.y - (ray.y * above) / ray.z) < this.room);
+    // Inside the opening, nothing may point higher than the far side of its edge.
+    const lowest = -above / (this.rim + Math.hypot(from.x, from.y));
+    return rays.every((ray) => ray.z < lowest * Math.hypot(ray.x, ray.y));
+  }
+
+  update({ open, pictured, convention, atoms, centre, reach, light, brightness }: GrainView): void {
+    const { uniforms } = this.mesh.material;
+    uniforms.open!.value = open;
+    uniforms.pictured!.value = pictured;
+    uniforms.convention!.value = convention;
+    uniforms.atomsShown!.value = atoms;
+    uniforms.centre!.value.copy(centre);
+    uniforms.reach!.value = reach;
+    uniforms.light!.value.copy(light);
+    uniforms.brightness!.value = brightness;
+  }
+
+  /** Puts a picture on the walls. Until then they are plain. */
+  setPicture(index: number, picture: Texture): void {
+    const { uniforms } = this.mesh.material;
+    uniforms[`picture${index}`]!.value = picture;
+    uniforms.loaded!.value[index] = 1;
+  }
+}
+
+function grainGeometry({ crystal, depth, outline, sides }: GrainOptions): BufferGeometry {
+  const rim = depth / OPENING_SLOPE;
+  /** Each ring: a corner for every angle, and how high it lies while the opening is open. */
+  const rings: { corner: (angle: number) => [number, number]; z: number; inside: boolean }[] = [];
+  const round = (angle: number, size: number): [number, number] => {
+    const stretch = crystal.square ? Math.max(Math.abs(Math.cos(angle)), Math.abs(Math.sin(angle))) : 1;
+    return [(Math.cos(angle) / stretch) * size, (Math.sin(angle) / stretch) * size];
+  };
+  const steps = Math.ceil(2 * Math.log10(rim / INNERMOST));
+  rings.push({ corner: () => [0, 0], z: 0, inside: true });
+  for (let i = 0; i <= steps; i++) {
+    const size = rim * 10 ** ((i - steps) / 2);
+    rings.push({ corner: (angle) => round(angle, size), z: size * OPENING_SLOPE, inside: true });
+  }
+  for (const { scale, z } of [{ scale: 1, z: depth }, ...sides]) {
+    rings.push({ corner: (angle) => [Math.cos(angle) * outline(angle) * scale, Math.sin(angle) * outline(angle) * scale], z, inside: false });
+  }
+
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const inside: number[] = [];
+  const corner = ({ corner: at, z }: (typeof rings)[number], i: number) => {
+    const [x, y] = at((i / SEGMENTS) * 2 * Math.PI);
+    return new Vector3(x, y, z);
+  };
+  const face = (points: Vector3[], within: boolean[]) => {
+    const [a, b, c] = points as [Vector3, Vector3, Vector3];
+    const normal = b.clone().sub(a).cross(c.clone().sub(a));
+    if (normal.lengthSq() === 0) return;
+    normal.normalize();
+    points.forEach((point, i) => {
+      positions.push(point.x, point.y, point.z);
+      normals.push(normal.x, normal.y, normal.z);
+      inside.push(within[i] ? 1 : 0);
+    });
+  };
+  for (let ring = 1; ring < rings.length; ring++) {
+    const [inner, outer] = [rings[ring - 1]!, rings[ring]!];
+    for (let i = 0; i < SEGMENTS; i++) {
+      const [a, b, c, d] = [corner(inner, i), corner(outer, i), corner(outer, i + 1), corner(inner, i + 1)];
+      face([a, b, c], [inner.inside, outer.inside, outer.inside]);
+      face([a, c, d], [inner.inside, outer.inside, inner.inside]);
+    }
+  }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new BufferAttribute(new Float32Array(positions), 3));
+  geometry.setAttribute('normal', new BufferAttribute(new Float32Array(normals), 3));
+  geometry.setAttribute('inside', new BufferAttribute(new Float32Array(inside), 1));
+  return geometry;
+}
+
+function grainMaterial({ crystal, depth, color, skin, pictures = [], beyondLight = false }: GrainOptions): ShaderMaterial {
+  const { data, looks } = crystal;
+  const kinds = Array.from(crystal.kinds);
+  const [a, b, c] = data.sides.map((side) => new Vector3().fromArray(side)) as [Vector3, Vector3, Vector3];
+  const block = new Matrix3().set(a.x, b.x, c.x, a.y, b.y, c.y, a.z, b.z, c.z);
+  const colors = looks.map((look) => new Color(look.color));
+  // What the balls look like from too far away to tell them apart. Where most atoms are still to come, it is the look of the material.
+  const average = crystal.complete ? kinds.reduce((sum, kind) => sum.add(colors[kind]!.clone().multiplyScalar(0.62 / kinds.length)), new Color(0)) : new Color(color).multiplyScalar(0.7);
+  const pattern = crystal.complete && kinds.length <= MOST_IN_PATTERN;
+  const each = (line: (index: number) => string) => pictures.map((_, i) => line(i)).join('\n');
+  return new ShaderMaterial({
+    defines: {
+      KINDS: looks.length,
+      ATOMS: data.atoms.length,
+      PICTURES: pictures.length,
+      ...(crystal.square && { SQUARE: 1 }),
+      ...(pattern && { PATTERN: 1 }),
+      ...(beyondLight && { BEYOND_LIGHT: 1 }),
+      ...(skin && { SKIN: skin }),
+    },
+    uniforms: {
+      depth: { value: depth },
+      open: { value: 0 },
+      pictured: { value: 0 },
+      convention: { value: 0 },
+      atomsShown: { value: 0 },
+      centre: { value: new Vector3() },
+      reach: { value: 1 },
+      light: { value: new Vector3(0, 0, 1) },
+      brightness: { value: 1 },
+      material: { value: new Color(color) },
+      average: { value: average },
+      colors: { value: colors },
+      radii: { value: looks.map(({ radius }) => radius) },
+      block: { value: block },
+      shares: { value: block.clone().invert() },
+      nearest: { value: data.nearest },
+      places: { value: data.atoms.map((_, i) => new Vector4(...crystal.atom([0, 0, 0], i)!.position.toArray(), kinds[i])) },
+      loaded: { value: pictures.map(() => 0) },
+      ...Object.fromEntries(pictures.map((_, i) => [`picture${i}`, { value: null }])),
+    },
+    vertexShader: /* glsl */ `
+      #include <common>
+      #include <logdepthbuf_pars_vertex>
+      attribute float inside;
+      uniform float depth;
+      uniform float open;
+      varying vec3 vPlace;
+      varying vec3 vNormal;
+      varying vec3 vNormalInside;
+      varying float vInside;
+      void main() {
+        vec3 at = position;
+        // Written this way round, the middle stays exact once it is fully open.
+        at.z += inside * (depth - at.z) * (1.0 - open);
+        vPlace = at;
+        vInside = inside;
+        vNormalInside = normalize(mix(normal, mix(vec3(0.0, 0.0, 1.0), normal, open), inside));
+        vNormal = normalMatrix * vNormalInside;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(at, 1.0);
+        #include <logdepthbuf_vertex>
+      }`,
+    fragmentShader: /* glsl */ `
+      #include <logdepthbuf_pars_fragment>
+      uniform float open;
+      uniform float convention;
+      uniform float atomsShown;
+      uniform vec3 centre;
+      uniform float reach;
+      uniform vec3 light;
+      uniform float brightness;
+      uniform vec3 material;
+      uniform vec3 average;
+      uniform vec3 colors[KINDS];
+      uniform float radii[KINDS];
+      uniform vec4 places[ATOMS];
+      uniform mat3 block;
+      uniform mat3 shares;
+      uniform float nearest;
+      #if PICTURES > 0
+        uniform float loaded[PICTURES];
+        uniform float pictured;
+        ${each((i) => `uniform sampler2D picture${i};`)}
+      #endif
+      varying vec3 vPlace;
+      varying vec3 vNormal;
+      varying vec3 vNormalInside;
+      varying float vInside;
+
+      float size(vec2 p) {
+        #ifdef SQUARE
+          return max(abs(p.x), abs(p.y));
+        #else
+          return length(p);
+        #endif
+      }
+
+      ${skinCode}
+
+      #if PICTURES > 0
+        // Lays a picture over what is there, so many micrometres wide. Counts how much of the view it still has something to show for.
+        void lay(sampler2D picture, float wide, float there, float strength, inout vec3 seen, inout float told) {
+          vec2 at = vPlace.xy / wide + 0.5;
+          vec4 found = texture2D(picture, at);
+          float share = found.a * there * strength * (1.0 - smoothstep(0.42, 0.5, distance(at, vec2(0.5))));
+          // Pixels on the screen for one in the picture.
+          float blown = 1.0 / max(length(fwidth(at)) * float(textureSize(picture, 0).x), 1e-6);
+          seen = mix(seen, found.rgb, share);
+          told = max(told * (1.0 - share), share * (1.0 - smoothstep(4.0, 24.0, blown)));
+        }
+      #endif
+
+      void main() {
+        vec3 normal = normalize(vNormal);
+        vec3 seen = material;
+
+        #ifdef SKIN
+          seen = SKIN(material, vPlace);
+        #endif
+        // How much there is to see already, without lines to judge the way by.
+        float told = 0.0;
+        #if PICTURES > 0
+          ${each((i) => `lay(picture${i}, ${pictures[i]!.toFixed(4)}, loaded[${i}], pictured, seen, told);`)}
+        #endif
+
+        vec3 place = vPlace * 1000.0;
+        float lines = 0.0;
+        if (vInside > 0.0) {
+          // Steps in the crystal at 1, 2 and 5 of every size, to have something to judge the way by.
+          float scale = log(max(size(place.xy), 1e-3)) / log(10.0);
+          float part = fract(scale);
+          float wide = 1.3 * fwidth(scale);
+          float near = min(min(part, 1.0 - part), min(abs(part - 0.30103), abs(part - 0.69897)));
+          float strong = min(part, 1.0 - part) < 0.1 ? 0.3 : 0.14;
+          lines = strong * (1.0 - smoothstep(0.5 * wide, wide, near)) * open * vInside * (1.0 - told);
+          seen *= 1.0 + 0.05 * (fract(scale * 9.0) - 0.5) * open * vInside * (1.0 - told);
+        }
+        // As bright as three.js makes everything around it.
+        float lit = 0.522 + 0.637 * max(dot(normal, light), 0.0);
+        seen *= lit * (1.0 - lines) * mix(brightness, 1.0, convention);
+
+        if (convention > 0.0) {
+          #ifdef BEYOND_LIGHT
+            vec3 pattern = seen;
+          #else
+            vec3 pattern = average * (1.0 - lines);
+          #endif
+          #ifdef PATTERN
+            float detail = 1.0 - smoothstep(0.3, 0.9, length(fwidth(place)) / nearest);
+            if (detail > 0.0) {
+              float closest = 9.0;
+              int kind = 0;
+              for (int i = 0; i < ATOMS; i++) {
+                vec3 gap = place - places[i].xyz;
+                gap -= block * floor(shares * gap + 0.5);
+                int own = int(places[i].w + 0.5);
+                float share = length(gap) / radii[own];
+                if (share < closest) { closest = share; kind = own; }
+              }
+              vec3 ball = colors[kind] * (closest < 1.0 ? 0.35 + 0.55 * sqrt(1.0 - closest * closest) : 0.25);
+              pattern = mix(pattern, ball, detail);
+            }
+          #endif
+          // Below the balls that are really there, it is dark.
+          pattern *= 1.0 - 0.8 * atomsShown * (1.0 - smoothstep(0.75, 1.0, distance(place, centre) / reach));
+          seen = mix(seen, pattern, convention);
+        }
+        gl_FragColor = vec4(seen, 1.0);
+        #include <logdepthbuf_fragment>
+      }`,
+  });
+}
