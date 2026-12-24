@@ -138,6 +138,8 @@ describe('landmarks', () => {
     for (const [landmark] of around) {
       const spot = earth.spotAt(landmark.site);
       expect(spot, landmark.name).toMatchObject({ name: landmark.name, onWall: true });
+      // Otherwise its card would be that of the ground.
+      expect(earth.buildingAt(spot)?.landmark, landmark.name).toBe(landmark);
       const { east, north } = between(landmark.site, locate(spot.position));
       // On the outside, or close to the middle for a thin statue.
       expect(Math.hypot(east, north), landmark.name).toBeLessThan(45);

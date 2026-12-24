@@ -199,25 +199,37 @@ export function landmarkMesh(placed: PlacedLandmark, centre: Vector3, geometry: 
 
 /** Where to look at a landmark first: a place on its outer wall, as metres east and north of its middle, and the direction from the middle. */
 export function frontOf(landmark: Landmark): { east: number; north: number; facing: { east: number; south: number } } {
-  const { solids } = shapeOf(landmark);
   const front = (landmark.front * Math.PI) / 180;
   const [dx, dy] = [Math.cos(front), Math.sin(front)];
-  let [reach, first] = [0, Infinity];
-  for (const { ring } of solids) {
-    ring.forEach(([ax, ay], i) => {
-      const [bx, by] = ring[(i + 1) % ring.length]!;
+  // The middle can lie in a gap, such as between a church and its bell tower. Then the wall is a little to one side.
+  let [side, reach] = [0, wallAhead(landmark, 0, dx, dy)];
+  for (let step = 1; reach === null && step <= 80; step++) {
+    side = (step % 2 ? 1 : -1) * Math.ceil(step / 2) * 0.5;
+    reach = wallAhead(landmark, side, dx, dy);
+  }
+  reach ??= 0;
+  const [x, y] = [dx * reach - dy * side, dy * reach + dx * side];
+  const turn = (landmark.axis * Math.PI) / 180;
+  const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
+  return { east: x * cos - y * sin, north: x * sin + y * cos, facing: { east: dx * cos - dy * sin, south: -(dx * sin + dy * cos) } };
+}
+
+/** How far ahead the last wall is, seen from `side` metres to the left of the middle. It can be behind that too, as in a niche. In a courtyard, the first wall ahead. */
+function wallAhead(landmark: Landmark, side: number, dx: number, dy: number): number | null {
+  let [last, first]: [number | null, number | null] = [null, null];
+  for (const { ring } of shapeOf(landmark).solids) {
+    ring.forEach(([cx, cy], i) => {
+      const [ex, ey] = ring[(i + 1) % ring.length]!;
+      const [ax, ay, bx, by] = [cx + dy * side, cy - dx * side, ex + dy * side, ey - dx * side];
       // How far along the ray it meets this side.
       const across = (bx - ax) * dy - (by - ay) * dx;
       if (Math.abs(across) < 1e-9) return;
       const t = ((bx - ax) * ay - (by - ay) * ax) / across;
       const s = (dx * ay - dy * ax) / across;
       if (s < 0 || s > 1) return;
-      reach = Math.max(reach, t);
-      if (t > 0) first = Math.min(first, t);
+      last = Math.max(last ?? t, t);
+      if (t > 0) first = Math.min(first ?? t, t);
     });
   }
-  if (landmark.court) reach = first;
-  const angle = front + (landmark.axis * Math.PI) / 180;
-  const [east, north] = [Math.cos(angle), Math.sin(angle)];
-  return { east: east * reach, north: north * reach, facing: { east, south: -north } };
+  return landmark.court ? first : last;
 }

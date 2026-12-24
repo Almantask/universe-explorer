@@ -418,7 +418,7 @@ describe('details', () => {
     it('can be shown for every one of them, with a page for each source', async () => {
       for (const { id, name, height } of LANDMARKS) {
         const card = await about(id);
-        expect(card.title).toBe(name);
+        expect(card, name).toMatchObject({ title: name, truth: 'model' });
         expect(JSON.stringify(card), name).not.toMatch(/undefined|NaN|null,|Infinity/);
         expect(card.about, name).toMatch(/^[A-Z].*\.$/);
         for (const [what, ...from] of card.sources) {

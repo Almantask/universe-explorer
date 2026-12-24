@@ -8,7 +8,6 @@ export const DARK_METAL = skin(0x3b3f42, 'seams');
 export const GOLD = skin(0xc79a3a, 'gold');
 export const PAVING = skin(0xa59c90, 'cobbles');
 export const GRASS = skin(0x5f7a3c, 'leaves');
-export const WATER = skin(0x5d7f8c);
 export const DARK = skin(0x1b1a19);
 export const WHITE = skin(0xe9e6de);
 
@@ -55,25 +54,6 @@ export function bust(m: Model, x: number, y: number, z: number, height: number, 
   m.ball(x, y - 0.22 * h, z + 0.78 * h, 0.12 * h, 0.04 * h, 0.03 * h, look, { detail: 8 });
   m.ball(x, y - 0.25 * h, z + 0.7 * h, 0.03 * h, 0.05 * h, 0.06 * h, look, { detail: 6 });
   m.box(x - 0.13 * h, y - 0.22 * h, x + 0.13 * h, y - 0.1 * h, z + 0.36 * h, z + 0.44 * h, look);
-}
-
-/** A square tower's pointed roof: straight sides up to a tip, with a ball and a cross. */
-export function steeple(m: Model, ring: Point[], low: number, high: number, look: Skin, cross: number, gilt: Skin = GOLD): void {
-  m.spire(ring, low, high, look);
-  const x = ring.reduce((sum, p) => sum + p[0], 0) / ring.length;
-  const y = ring.reduce((sum, p) => sum + p[1], 0) / ring.length;
-  m.ball(x, y, high, cross * 0.12, cross * 0.12, cross * 0.12, gilt, { detail: 8 });
-  m.cross(x, y, high, cross, gilt, cross * 0.035);
-}
-
-/** A wall that ends in steps, `width` wide at the bottom, with its middle at `x`. It stands between y0 and y1. */
-export function steppedGable(m: Model, x: number, y0: number, y1: number, width: number, low: number, high: number, count: number, look: Skin, cap: Skin = look): void {
-  for (let i = 0; i < count; i++) {
-    const half = (width / 2) * (1 - i / count);
-    const [from, to] = [low + ((high - low) * i) / count, low + ((high - low) * (i + 1)) / count];
-    m.box(x - half, y0, x + half, y1, from, to, look);
-    m.box(x - half - 0.08, y0 - 0.08, x + half + 0.08, y1 + 0.08, to, to + 0.14, cap);
-  }
 }
 
 /** A round column, on a square foot and under a square top. */
