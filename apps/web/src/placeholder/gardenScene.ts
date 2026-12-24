@@ -16,6 +16,10 @@ const CONVENTION_FROM = 1.5e-7;
 const GATHER_STEP = 2;
 /** Things are drawn from this many metres. */
 const DRAWN_FROM = 400;
+/** The programs that draw them are made from here on, so that they are ready by then. */
+const PREPARED_FROM = 1e7;
+/** Whoever is this near sees them in any case, even if the view has to wait for the programs. */
+const DRAWN_ANYWAY = 60;
 /** The opening and what lies right around it, a few millimetres wide, from here. Any further away it is hardly a pixel. */
 const GRAIN_FROM = 1.5;
 /** The atoms, from here. */
@@ -116,9 +120,11 @@ export function buildGardenScene(garden: Garden, renderer: LayeredRenderer, isDa
   };
   let lamp = 0;
   let views = 0;
+  let ready = false;
   /** Makes the programs for the graphics card before they are needed, one thing after the other: all at once, the view would stand still. */
   const prepare = async () => {
-    for (const frame of new Set([garden.frame, ...garden.things.flatMap(({ object, grain, lattice }) => [object, grain, lattice])])) await renderer.precompile(frame);
+    await garden.waitFor(renderer.precompile(garden.frame).finally(() => (ready = true)));
+    for (const frame of new Set(garden.things.flatMap(({ object, grain, lattice }) => [object, grain, lattice]))) await renderer.precompile(frame);
   };
   const seenFrom = (pose: CameraPose, way: Vector3) => way.applyQuaternion(renderer.treeRotation(garden.frame, pose.frame)).applyQuaternion(pose.orientation.clone().conjugate()).normalize();
   const lightFor = (pose: CameraPose) => seenFrom(pose, garden.light);
@@ -128,13 +134,13 @@ export function buildGardenScene(garden: Garden, renderer: LayeredRenderer, isDa
     update(pose) {
       renderer.outermost = null;
       const at = garden.locate(pose);
-      const near = garden.placed && at.length() < DRAWN_FROM;
-      root.visible = near;
-      if (!near) return;
       // That needs something to have been drawn before.
-      if (++views === 2) {
+      if (at.length() < PREPARED_FROM && ++views === 2) {
         garden.waitFor(prepare()).catch((reason) => console.warn('The garden could not be prepared', reason));
       }
+      const near = garden.placed && at.length() < DRAWN_FROM;
+      root.visible = near && (ready || at.length() < DRAWN_ANYWAY);
+      if (!near) return;
       const light = lightFor(pose);
       const up = seenFrom(pose, new Vector3(0, 0, 1));
       const nearest = Math.min(...garden.things.map(({ at: place, spot }) => at.distanceTo(place.clone().add(spot))));

@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, CircleGeometry, CylinderGeometry, ExtrudeGeometry, Group, IcosahedronGeometry, LatheGeometry, Matrix4, Mesh, PlaneGeometry, Quaternion, Shape, ShapeGeometry, SphereGeometry, Vector2, Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, CircleGeometry, CylinderGeometry, ExtrudeGeometry, Group, IcosahedronGeometry, LatheGeometry, Matrix4, Mesh, PlaneGeometry, Quaternion, RingGeometry, Shape, ShapeGeometry, SphereGeometry, Vector2, Vector3 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { skinMaterial } from '@universe/layers';
@@ -277,9 +277,12 @@ const CRUMB = new Vector3(0.06, -0.16, 0.706);
 /** Of that crumb, in millimetres. */
 const CRUMB_HIGH = 2.6;
 
+/** So far around the crumb the compost belongs to it, in metres. Nothing of what lies in the bin may reach in there. */
+const OWN_GROUND = 0.12;
+
 /** How high the compost lies in its bin. Level around the crumb. */
 const heapAt = (x: number, y: number) => {
-  const away = Math.min(1, Math.hypot(x - CRUMB.x, y - CRUMB.y) / 0.22) ** 2;
+  const away = Math.min(1, Math.max(0, Math.hypot(x - CRUMB.x, y - CRUMB.y) - 0.05) / 0.2) ** 2;
   const bumps = 0.05 * Math.sin(7 * x + 1) * Math.sin(6 * y + 2) + 0.028 * Math.sin(17 * x + 3 * y) + 0.02 * Math.sin(13 * y - 9 * x + 1) + 0.008 * Math.sin(41 * x + 2) * Math.sin(37 * y);
   return CRUMB.z - CRUMB_HIGH / 1000 + away * bumps - 0.1 * away * (x * x + y * y);
 };
@@ -313,17 +316,17 @@ export function bin(): StandModel {
     Array.from({ length: count }, () => [(random() - 0.5) * 0.92, (random() - 0.5) * 0.92] as const).filter(([x, y]) => Math.hypot(x - CRUMB.x, y - CRUMB.y) > clear).map(([x, y]) => new Vector3(x, y, heapAt(x, y)));
   const any = () => new Quaternion(random() - 0.5, random() - 0.5, random() - 0.5, random() - 0.5).normalize();
   const flat = (most: number) => new Quaternion().setFromAxisAngle(SKY_UP, random() * 6.3).multiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), (random() - 0.5) * most));
-  model.add(many(clod(1), [0x2e2016, 0x3a291c, 0x493423, 0x251a12], spots(1500, 0.08).map((spot) => ({ at: spot, turn: any(), size: 0.004 + 0.016 * random() ** 3 })), 113));
-  model.add(many(deadLeaf(), [0x6d4a28, 0x85602f, 0x553a22, 0x9a7a3c, 0x6f7a35], spots(150, 0.09).map((spot) => ({ at: spot.add(new Vector3(0, 0, 0.006 + 0.008 * random())), turn: flat(0.9), size: 0.035 + 0.04 * random() })), 127));
-  for (const spot of spots(46, 0.1)) {
+  model.add(many(clod(1), [0x2e2016, 0x3a291c, 0x493423, 0x251a12], spots(1500, OWN_GROUND + 0.02).map((spot) => ({ at: spot, turn: any(), size: 0.004 + 0.016 * random() ** 3 })), 113));
+  model.add(many(deadLeaf(), [0x6d4a28, 0x85602f, 0x553a22, 0x9a7a3c, 0x6f7a35], spots(150, OWN_GROUND + 0.05).map((spot) => ({ at: spot.add(new Vector3(0, 0, 0.006 + 0.008 * random())), turn: flat(0.9), size: 0.035 + 0.04 * random() })), 127));
+  for (const spot of spots(46, OWN_GROUND + 0.07)) {
     const way = new Vector3(random() - 0.5, random() - 0.5, 0.16 * (random() - 0.4)).normalize().multiplyScalar(0.03 + 0.07 * random());
     model.add(rod(spot.clone().sub(way).add(new Vector3(0, 0, 0.006)), spot.clone().add(way).add(new Vector3(0, 0, 0.006)), 0.0012 + 0.0022 * random(), [0x5a4430, 0x6f573b, 0x463424][Math.floor(3 * random())]!, 0.001));
   }
   // Peel and eggshell, which take longest.
   const shell = new SphereGeometry(1, 14, 8, 0, 2.6, 0.4, 1.1);
-  model.add(many(shell, [0xe9dcc6, 0xd9b48e], spots(16, 0.13).map((spot) => ({ at: spot, turn: any(), size: 0.015 + 0.006 * random() })), 131));
+  model.add(many(shell, [0xe9dcc6, 0xd9b48e], spots(16, OWN_GROUND + 0.02).map((spot) => ({ at: spot, turn: any(), size: 0.015 + 0.006 * random() })), 131));
   const peel = new CylinderGeometry(0.014, 0.018, 0.05, 14, 6, true, 0, 1.5);
-  model.add(many(peel, [0xc9722c, 0xb9a03d, 0x8a3f22], spots(18, 0.13).map((spot) => ({ at: spot.add(new Vector3(0, 0, 0.002)), turn: flat(3), size: 0.8 + 0.7 * random() })), 137));
+  model.add(many(peel, [0xc9722c, 0xb9a03d, 0x8a3f22], spots(18, OWN_GROUND + 0.03).map((spot) => ({ at: spot.add(new Vector3(0, 0, 0.002)), turn: flat(3), size: 0.8 + 0.7 * random() })), 137));
   return { model, skins: [wood, earth] };
 }
 
@@ -368,9 +371,11 @@ export function heap(): Build {
   const random = seededRandom(139);
   const places: Vector3[] = [];
   const edge = 85;
+  /** On the ground, in millimetres above the foot of the crumb. */
+  const on = (x: number, y: number) => new Vector3(x, y, (heapAt(CRUMB.x + x / 1000, CRUMB.y + y / 1000) - CRUMB.z) * 1000 + CRUMB_HIGH);
   for (let i = 0; i < 9000 && places.length < 3400; i++) {
     const [turn, away] = [random() * 2 * Math.PI, 1.7 + edge * random() ** 1.15];
-    places.push(new Vector3(Math.cos(turn) * away, Math.sin(turn) * away, 0));
+    places.push(on(Math.cos(turn) * away, Math.sin(turn) * away));
   }
   const crumb = (own: () => number) => {
     const size = 0.35 + 1.5 * own() ** 2.6;
@@ -378,8 +383,8 @@ export function heap(): Build {
   };
   const skins = [skinMaterial('soil', 0xffffff, { unit: 1e3 }), skinMaterial('soil', 0xffffff, { unit: 1 })] as const;
   const [far, close] = grains(places, clod(1), crumb, [0x2e2016, 0x3b2a1d, 0x4a3524, 0x241912, 0x553f2a], -CRUMB_HIGH, 149, { far: skins[0], close: skins[1], fine: clod(1, 14) });
-  const floor = -CRUMB_HIGH;
-  const spread = (count: number, from: number) => Array.from({ length: count }, () => { const [turn, away] = [random() * 6.3, from + (edge - from) * random()]; return new Vector3(Math.cos(turn) * away, Math.sin(turn) * away, floor); });
+  const spread = (count: number, from: number, to = edge) =>
+    Array.from({ length: count }, () => { const [turn, away] = [random() * 6.3, from + (to - from) * random()]; return on(Math.cos(turn) * away, Math.sin(turn) * away).sub(new Vector3(0, 0, CRUMB_HIGH)); });
   for (const spot of spread(80, 5)) {
     const way = new Vector3(random() - 0.5, random() - 0.5, 0.2 * (random() - 0.3)).normalize().multiplyScalar(2 + 7 * random());
     const middle = spot.add(new Vector3(0, 0, 0.9 + 0.8 * random()));
@@ -387,11 +392,24 @@ export function heap(): Build {
   }
   const pieces = spread(60, 14).map((at) => ({ at: at.add(new Vector3(0, 0, 1.4)), turn: new Quaternion().setFromAxisAngle(SKY_UP, random() * 6.3).multiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), random() - 0.5)), size: 6 + 11 * random() }));
   object.add(far, many(deadLeaf(), [0x6d4a28, 0x85602f, 0x553a22, 0x47341f], pieces, 151));
+  // Its own piece of the ground: from in here nothing of the bin can hide what is buried. The pattern goes on in the bin.
+  const own = new RingGeometry(0, OWN_GROUND * 1000, 72, 36);
+  const at = own.getAttribute('position');
+  for (let i = 0; i < at.count; i++) {
+    const [x, y] = [at.getX(i), at.getY(i)];
+    at.setZ(i, on(x, y).z - CRUMB_HIGH + 0.5 - 0.8 * Math.max(0, Math.hypot(x, y) / 1000 / OWN_GROUND - 0.9) * 10);
+  }
+  own.computeVertexNormals();
+  const ground = skinMaterial('soil', EARTH, { unit: 1e3, placed: true });
+  object.add(new Mesh(placed(own, (p) => p.clone().addScaledVector(CRUMB, 1000)), ground));
+  const lumps = spread(70, 45, 110).map((spot) => ({ at: spot, turn: new Quaternion(random() - 0.5, random() - 0.5, random() - 0.5, random() - 0.5).normalize(), size: 4 + 10 * random() ** 3 }));
+  const leaves = spread(9, 72, 112).map((spot) => ({ at: spot.add(new Vector3(0, 0, 6 + 6 * random())), turn: new Quaternion().setFromAxisAngle(SKY_UP, random() * 6.3).multiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), 0.7 * (random() - 0.5))), size: 32 + 26 * random() }));
+  object.add(many(clod(1), [0x2e2016, 0x3a291c, 0x493423, 0x251a12], lumps, 157), many(deadLeaf(), [0x6d4a28, 0x85602f, 0x553a22, 0x9a7a3c, 0x6f7a35], leaves, 163));
   const wave = (angle: number) => 960 * (1 + 0.1 * Math.sin(2 * angle + 1) + 0.07 * Math.sin(3 * angle + 4) + 0.04 * Math.sin(7 * angle));
   return {
     object,
     close: [close],
-    skins: [...skins],
+    skins: [...skins, ground],
     grain: ({ depth }) => ({ color: EARTH, outline: wave, sides: [{ scale: 1.13, z: depth - 130 }, { scale: 1.33, z: depth - 620 }, { scale: 1.36, z: depth - 1300 }, { scale: 1.1, z: depth - 2200 }] }),
   };
 }
