@@ -399,8 +399,11 @@ Checks:
 - [x] A click on an atom gives its element and who measured its place
 - [x] All eleven stands find room at each of the four starting places
 - [x] Under 50 MB downloaded for any one path, and nothing before somebody comes near: 0.9 MB for the compost, which is the most of the six on its own. Things that stand close together load together, which makes 2.6 MB in the drop of blood
-- [ ] Frame rate: not settled. Measured while another session and other programs were busy on the same laptop, so provisional. On the way in a frame took 17.6 to 18.1 ms in the middle, where the test asks for less than 18: barrel, fence and panel were below it, and both kinds of blood cells and the compost right on it. Among the atoms it was 17.6 in all six. Run `performance.spec.ts` again on a quiet machine
-- [x] No long stall at the table any more. Thirteen pictures reached the graphics card in one frame there, which took up to 0.47 seconds. Now they are unpacked in the background and handed over one at a time, and the longest frame there took 0.14 seconds
+- [ ] Frame rate: four of the six pass, the drop of blood does not. Measured on 2026-12-25 with the laptop idle, though its processor ran at 40% of its normal speed. The test asks for less than 18 ms for the frame in the middle on the way in. The fence took 17.4, the barrel and the panel 17.5 and the compost 17.9, but the white cell took 18.0 and the red one 18.2. The slowest twentieth stayed between 20 and 28 ms, well below the limit of 34. Turning among the atoms took 17.4 to 17.9, with next to nothing to draw, so the limit is hardly above the best that this laptop can do
+- [x] Phase 9 did not make the earlier things much slower. With both versions taking turns, twice each, salt, iron, concrete and petal took 17.9 to 18.2 ms with it and 17.8 to 18.3 without. For salt the slowest twentieth went from 24 to 28 ms. Salt, concrete and petal now miss the limit of 18 at times, with or without Phase 9
+- [x] The view no longer stands still where the garden is first drawn, 400 m from the house. The new surfaces had made that worse: 1 to 1.9 seconds, against 0.35 in Phase 8. Their programs are now made while the camera is still far above, and in three runs the longest frame there took 0.16 seconds
+- [x] Nor at the table, where thirteen pictures used to reach the graphics card in one frame, which took up to 0.47 seconds. Now they are unpacked in the background and handed over one at a time, and with the laptop idle the longest frame there took 0.11 seconds
+- [ ] Now and then the view stands still for half a second about 25 m from the house. Phase 8 does that too, and why is not known
 - [x] Each step is the right size, checked against published sizes:
 
   | | Here | Published |
