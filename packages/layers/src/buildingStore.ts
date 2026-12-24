@@ -1,9 +1,11 @@
-import type { MeshLambertMaterial } from 'three';
+import type { BufferGeometry, MeshLambertMaterial, Vector3 } from 'three';
 import { BLOCK_LEVEL, BuildingIndex, decodeBlock, FILE_LEVEL, readIndex, type Block } from './buildings';
 import { assembleShape, createWallMaterial, disposeShape, type BlockShape } from './buildingMeshes';
 import { Elevation } from './elevation';
-import { createLandmarkMaterial } from './landmarks/material';
-import { clearForLandmarks, emptyBlock, hasLandmark, landmarkMesh, placeLandmarks, type PlacedLandmark } from './landmarks/place';
+import { landmarkGeometry } from './landmarks/draw';
+import { createLandmarkLook, createLandmarkMaterial } from './landmarks/material';
+import { clearForLandmarks, emptyBlock, hasLandmark, landmarkMesh, placeLandmarks, shapeOf, type PlacedLandmark } from './landmarks/place';
+import { loadSurfaces } from './landmarks/surfaces';
 import { ancestor, idOf, keyOf, type Tile } from './mercator';
 import type { RequestQueue } from './queue';
 import { createShaper, type Shaper } from './shaper';
@@ -13,6 +15,11 @@ export type BuildingLoader = (tile: Tile, signal: AbortSignal) => Promise<ArrayB
 
 const SHAPE_LIMIT = 260;
 const FILE_LIMIT = 36;
+/** Landmarks this close, in metres, are drawn with all their details, and lose them again a bit further off. */
+const CLOSE = 220;
+const NO_LONGER_CLOSE = 320;
+/** At most this many are detailed at once. */
+const DETAILED = 5;
 
 interface File {
   buffer: ArrayBuffer;
@@ -41,7 +48,12 @@ export class BuildingStore {
   private readonly blocks = new Map<number, Entry>();
   private readonly shaper: Shaper = createShaper();
   readonly walls: MeshLambertMaterial = createWallMaterial();
-  readonly landmarks: MeshLambertMaterial = createLandmarkMaterial();
+  private readonly look = createLandmarkLook();
+  readonly landmarks: MeshLambertMaterial = createLandmarkMaterial(this.look);
+  /** What each landmark looks like from afar. */
+  private readonly farShapes = new Map<string, Promise<BufferGeometry>>();
+  /** Where the photos of brick, plaster and so on are, until they have been asked for. */
+  private surfaces: string | undefined;
   /** Those that stand in the blocks unpacked so far. */
   readonly placed = new Set<PlacedLandmark>();
   private shaping = 0;
@@ -51,7 +63,8 @@ export class BuildingStore {
   /** Called when a block's shape is ready to draw. */
   onShape: () => void = () => {};
 
-  constructor(load: BuildingLoader, elevation: Elevation, queue: RequestQueue) {
+  constructor(load: BuildingLoader, elevation: Elevation, queue: RequestQueue, surfaces?: string) {
+    this.surfaces = surfaces;
     this.load = load;
     this.elevation = elevation;
     this.queue = queue;
@@ -134,14 +147,81 @@ export class BuildingStore {
   private async prepare(id: number, entry: Entry): Promise<void> {
     entry.pending = true;
     this.shaping++;
-    const arrays = await this.shaper(entry.block);
+    const [arrays, ...far] = await Promise.all([this.shaper.block(entry.block), ...entry.landmarks.map(({ landmark }) => this.fromAfar(landmark.id))]);
     this.shaping--;
     entry.pending = false;
     // It may have been thrown away in the meantime.
     if (this.blocks.get(id) !== entry) return;
     entry.shape = assembleShape(arrays, this.walls);
     // They come and go with the walls around them.
-    for (const landmark of entry.landmarks) entry.shape.walls.add(landmarkMesh(landmark, entry.shape.centre, this.landmarks));
+    entry.landmarks.forEach((landmark, i) => entry.shape!.walls.add(landmarkMesh(landmark, entry.shape!.centre, far[i]!, this.landmarks)));
+    if (far.length > 0) void this.loadPhotos();
+    this.onShape();
+  }
+
+  private fromAfar(id: string): Promise<BufferGeometry> {
+    let shape = this.farShapes.get(id);
+    if (!shape) this.farShapes.set(id, (shape = this.shaper.landmark(id, 'far').then(landmarkGeometry)));
+    return shape;
+  }
+
+  /** The photos are only needed near a landmark, so they are not loaded before. */
+  private async loadPhotos(): Promise<void> {
+    const url = this.surfaces;
+    if (!url || typeof OffscreenCanvas === 'undefined') return;
+    this.surfaces = undefined;
+    try {
+      const { photos } = this.look;
+      const before = photos.value;
+      photos.value = await loadSurfaces(url);
+      before.dispose();
+      this.onShape();
+    } catch (error) {
+      console.warn('No photos of brick and plaster', error);
+    }
+  }
+
+  /** By night, landmarks are lit by lamps. */
+  set night(on: boolean) {
+    this.look.night.value = on ? 1 : 0;
+  }
+
+  /** Gives the landmarks closest to the eye all their details, and takes those away from the others. */
+  refine(eye: Vector3): void {
+    if (this.placed.size === 0) return;
+    const near: { placed: PlacedLandmark; metres: number }[] = [];
+    for (const placed of this.placed) {
+      const { mesh, spot } = placed;
+      const { height } = shapeOf(placed.landmark);
+      const up = Math.min(height, Math.max(0, eye.length() - spot.length()));
+      const metres = eye.distanceTo(spot) < 2000 ? eye.distanceTo(spot.clone().setLength(spot.length() + up)) - (mesh?.geometry.boundingSphere?.radius ?? 0) * 0.4 : Infinity;
+      if (mesh && metres < (placed.near ? NO_LONGER_CLOSE : CLOSE)) near.push({ placed, metres });
+      else this.simplify(placed);
+    }
+    near.sort((a, b) => a.metres - b.metres);
+    near.forEach(({ placed }, i) => (i < DETAILED ? void this.detail(placed) : this.simplify(placed)));
+  }
+
+  private simplify(placed: PlacedLandmark): void {
+    const { near, mesh, landmark } = placed;
+    if (!near || near === 'pending') return;
+    placed.near = null;
+    near.geometry.dispose();
+    near.material.dispose();
+    if (mesh) void this.fromAfar(landmark.id).then((geometry) => !placed.near && Object.assign(mesh, { geometry, material: this.landmarks }));
+  }
+
+  private async detail(placed: PlacedLandmark): Promise<void> {
+    if (placed.near) return;
+    placed.near = 'pending';
+    this.shaping++;
+    const arrays = await this.shaper.landmark(placed.landmark.id, 'near');
+    this.shaping--;
+    placed.near = null;
+    // It may have been thrown away in the meantime.
+    if (!placed.mesh || !this.placed.has(placed)) return;
+    placed.near = { geometry: landmarkGeometry(arrays), material: createLandmarkMaterial(this.look, arrays.shade) };
+    Object.assign(placed.mesh, placed.near);
     this.onShape();
   }
 
@@ -162,6 +242,8 @@ export class BuildingStore {
         }
         this.index.remove(block);
         for (const placed of landmarks) {
+          this.simplify(placed);
+          placed.mesh = null;
           this.index.remove(placed.block);
           this.placed.delete(placed);
         }

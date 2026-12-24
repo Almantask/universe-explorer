@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, Mesh, Quaternion, Vector3, type MeshLambertMaterial } from 'three';
+import { Mesh, Quaternion, Vector3, type BufferGeometry, type MeshLambertMaterial } from 'three';
 import { levelAxes, surfaceNormal, surfacePoint, type Site } from '@universe/engine';
 import { BLOCK_LEVEL, type Block, type Building } from '../buildings';
 import { fromMap, metresPerMap, tileAt, toMap, type Tile } from '../mercator';
@@ -6,13 +6,14 @@ import { BIRSTONAS } from './birstonas';
 import type { Landmark } from './landmark';
 import { Model } from './model';
 import { PLUNGE } from './plunge';
+import { VILNIUS } from './vilnius';
 
-export const LANDMARKS: readonly Landmark[] = [...BIRSTONAS, ...PLUNGE];
+export const LANDMARKS: readonly Landmark[] = [...VILNIUS, ...BIRSTONAS, ...PLUNGE];
 
 /** The middle of a building's outline is this close to where its landmark says, in metres. */
 const SAME_BUILDING = 1.5;
 /** Walls reach this far below the ground at the middle, so that slopes leave no gap. */
-const FOUNDATION = 3;
+export const FOUNDATION = 3;
 
 /** A landmark on the ground. */
 export interface PlacedLandmark {
@@ -23,10 +24,13 @@ export interface PlacedLandmark {
   block: Block;
   /** What is drawn, once the block around it is. */
   mesh: Mesh | null;
+  /** Where it stands, in the planet frame. */
+  spot: Vector3;
+  /** All its details and the shade on it, while someone is close enough to see them. */
+  near: { geometry: BufferGeometry; material: MeshLambertMaterial } | 'pending' | null;
 }
 
 interface Shape {
-  geometry: BufferGeometry;
   solids: Model['solids'];
   /** Metres from the ground to its highest point. */
   height: number;
@@ -34,21 +38,13 @@ interface Shape {
 
 const shapes = new Map<Landmark, Shape>();
 
-/** What a landmark looks like, in metres along its own axes. Each is only worked out once. */
+/** What there is to bump into, in metres along a landmark's own axes. Each is only worked out once. */
 export function shapeOf(landmark: Landmark): Shape {
   let shape = shapes.get(landmark);
   if (!shape) {
-    const model = new Model(FOUNDATION);
+    const model = new Model(FOUNDATION, 'solid');
     landmark.build(model);
-    const geometry = new BufferGeometry();
-    geometry.setAttribute('position', new BufferAttribute(new Float32Array(model.position), 3));
-    geometry.setAttribute('normal', new BufferAttribute(Int8Array.from(model.normal, (value) => Math.round(value * 127)), 3, true));
-    geometry.setAttribute('color', new BufferAttribute(new Float32Array(model.colour), 3));
-    geometry.setAttribute('pattern', new BufferAttribute(new Float32Array(model.pattern), 3));
-    geometry.computeBoundingSphere();
-    let height = 0;
-    for (let i = 2; i < model.position.length; i += 3) height = Math.max(height, model.position[i]!);
-    shapes.set(landmark, (shape = { geometry, solids: model.solids, height }));
+    shapes.set(landmark, (shape = { solids: model.solids, height: model.height }));
   }
   return shape;
 }
@@ -79,15 +75,33 @@ function within({ tile, metres }: Pick<Block, 'tile' | 'metres'>, site: Site): {
   return { x: (u * cells - tile.x) * metres, y: (v * cells - tile.y) * metres };
 }
 
-const REPLACED = LANDMARKS.flatMap(({ replaces }) => replaces ?? []);
+/** Whether a point is inside a closed outline. */
+function isInside(ring: readonly (readonly [number, number])[], x: number, y: number): boolean {
+  let inside = false;
+  ring.forEach(([ax, ay], i) => {
+    const [bx, by] = ring[(i + 1) % ring.length]!;
+    if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) inside = !inside;
+  });
+  return inside;
+}
 
-/** Takes out the plain buildings that landmarks stand in for. Those on a boundary are in several blocks, and go from each of them. */
+/**
+ * Takes out the plain buildings that landmarks stand in for: those they name, and every other whose middle is inside a landmark,
+ * as big buildings are often drawn in parts. Those on a boundary are in several blocks, and go from each of them.
+ */
 export function clearForLandmarks(block: Block): void {
-  const spots = REPLACED.map((site) => within(block, site)).filter(({ x, y }) => Math.max(Math.abs(x), Math.abs(y)) < 2 * block.metres);
-  if (spots.length === 0) return;
+  const near = LANDMARKS.map((landmark) => ({ landmark, ...within(block, landmark.site) })).filter(({ x, y }) => Math.max(Math.abs(x), Math.abs(y)) < 2 * block.metres);
+  if (near.length === 0) return;
+  const spots = near.flatMap(({ landmark }) => landmark.replaces ?? []).map((site) => within(block, site));
   const stays = ({ bounds }: Building) => {
     const [x, y] = [(bounds.minX + bounds.maxX) / 2, (bounds.minY + bounds.maxY) / 2];
-    return !spots.some((spot) => Math.hypot(spot.x - x, spot.y - y) < SAME_BUILDING);
+    if (spots.some((spot) => Math.hypot(spot.x - x, spot.y - y) < SAME_BUILDING)) return false;
+    return !near.some(({ landmark, ...at }) => {
+      const turn = (landmark.axis * Math.PI) / 180;
+      const [east, north] = [x - at.x, at.y - y];
+      const [along, across] = [east * Math.cos(turn) + north * Math.sin(turn), north * Math.cos(turn) - east * Math.sin(turn)];
+      return shapeOf(landmark).solids.some(({ ring }) => isInside(ring, along, across));
+    });
   };
   const left = block.buildings.filter(stays);
   if (left.length === block.buildings.length) return;
@@ -167,15 +181,15 @@ function place(landmark: Landmark, tile: Tile, groundAt: (u: number, v: number) 
   block.corners = new Float32Array(corners);
   block.heights = new Float32Array(heights);
   block.triangles = new Uint16Array(triangles);
-  return { landmark, base, block, mesh: null };
+  return { landmark, base, block, mesh: null, spot: surfacePoint(landmark.site, base), near: null };
 }
 
 /** Draws a landmark as part of something whose middle is `centre`, in the planet frame. */
-export function landmarkMesh(placed: PlacedLandmark, centre: Vector3, material: MeshLambertMaterial): Mesh {
-  const { landmark, base } = placed;
-  const mesh = (placed.mesh = new Mesh(shapeOf(landmark).geometry, material));
+export function landmarkMesh(placed: PlacedLandmark, centre: Vector3, geometry: BufferGeometry, material: MeshLambertMaterial): Mesh {
+  const { landmark, spot } = placed;
+  const mesh = (placed.mesh = new Mesh(geometry, material));
   const up = surfaceNormal(landmark.site);
-  mesh.position.copy(surfacePoint(landmark.site, base)).sub(centre);
+  mesh.position.copy(spot).sub(centre);
   mesh.quaternion.copy(levelAxes(up)).multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), (landmark.axis * Math.PI) / 180));
   mesh.updateMatrix();
   mesh.matrixAutoUpdate = false;
@@ -188,7 +202,7 @@ export function frontOf(landmark: Landmark): { east: number; north: number; faci
   const { solids } = shapeOf(landmark);
   const front = (landmark.front * Math.PI) / 180;
   const [dx, dy] = [Math.cos(front), Math.sin(front)];
-  let reach = 0;
+  let [reach, first] = [0, Infinity];
   for (const { ring } of solids) {
     ring.forEach(([ax, ay], i) => {
       const [bx, by] = ring[(i + 1) % ring.length]!;
@@ -197,9 +211,12 @@ export function frontOf(landmark: Landmark): { east: number; north: number; faci
       if (Math.abs(across) < 1e-9) return;
       const t = ((bx - ax) * ay - (by - ay) * ax) / across;
       const s = (dx * ay - dy * ax) / across;
-      if (s >= 0 && s <= 1) reach = Math.max(reach, t);
+      if (s < 0 || s > 1) return;
+      reach = Math.max(reach, t);
+      if (t > 0) first = Math.min(first, t);
     });
   }
+  if (landmark.court) reach = first;
   const angle = front + (landmark.axis * Math.PI) / 180;
   const [east, north] = [Math.cos(angle), Math.sin(angle)];
   return { east: east * reach, north: north * reach, facing: { east, south: -north } };

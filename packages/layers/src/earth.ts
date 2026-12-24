@@ -39,6 +39,8 @@ export interface EarthOptions {
   heights: HeightLoader;
   images: ImageLayer[];
   buildings: BuildingLoader;
+  /** Photos of brick, plaster and so on, made by pipeline/surfaces.py. */
+  surfaces?: string;
 }
 
 /** Something on Earth to look at, in the planet frame. */
@@ -89,9 +91,9 @@ export class Earth {
   /** Something new has arrived, so the view needs drawing again. */
   onChange: () => void = () => {};
 
-  constructor({ heights, images, buildings }: EarthOptions) {
+  constructor({ heights, images, buildings, surfaces }: EarthOptions) {
     this.elevation = new Elevation(heights);
-    this.buildings = new BuildingStore(buildings, this.elevation, this.queue);
+    this.buildings = new BuildingStore(buildings, this.elevation, this.queue, surfaces);
     this.terrain = new Terrain({ elevation: this.elevation, imagery: new Imagery(images), buildings: this.buildings, queue: this.queue });
     this.queue.onDone = () => this.onChange();
     this.buildings.onShape = () => this.onChange();
@@ -167,6 +169,8 @@ export class Earth {
     } else {
       const waiting = this.surround(position);
       unfinished = this.terrain.update(view) || waiting;
+      this.buildings.night = !this.daylight;
+      this.buildings.refine(position);
     }
     this.ball.visible = small || !this.terrain.visible;
     const site = locate(position);

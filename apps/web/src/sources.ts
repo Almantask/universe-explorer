@@ -113,6 +113,7 @@ export const EARTH_SOURCES: EarthOptions = {
     const city = buildingsOf.get(`${tile.x}-${tile.y}`);
     return city ? loadBuildingFile(`${files}/${city}/buildings/${tile.x}-${tile.y}.bin`, signal) : elsewhere(tile, signal);
   },
+  surfaces: `${import.meta.env.BASE_URL}landmarks/surfaces.webp`,
 };
 
 /** Whether anything within about 2 km of a place is in a list of map tiles of one level, named by `nameOf`. */

@@ -2,14 +2,15 @@ import { circle, rectangle, skin, type Model, type Point, type Point3, type Skin
 
 export const GRANITE = skin(0x9a958d, 'rough');
 export const DARK_GRANITE = skin(0x2b2c2e);
-export const BRONZE = skin(0x3d4a42, 'rough');
+export const BRONZE = skin(0x4c5a4c, 'bronze');
 export const METAL = skin(0x7c8589, 'seams');
 export const DARK_METAL = skin(0x3b3f42, 'seams');
-export const GOLD = skin(0xc7a24b);
+export const GOLD = skin(0xc79a3a, 'gold');
 export const PAVING = skin(0xa59c90, 'cobbles');
 export const GRASS = skin(0x5f7a3c, 'leaves');
 export const WATER = skin(0x5d7f8c);
 export const DARK = skin(0x1b1a19);
+export const WHITE = skin(0xe9e6de);
 
 /** A square block of stone with its middle at a place. Unless it is only for show, it cannot be walked through. */
 export function block(m: Model, x: number, y: number, width: number, depth: number, low: number, high: number, look: Skin, stands = true): void {

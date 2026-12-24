@@ -66,7 +66,7 @@ export function sampleMeshes(wallMaterial: MeshLambertMaterial, landmarkMaterial
   const roof = new Mesh(roofs[0], createRoofMaterial(new Texture(), tile, tile, tile));
   const ground = new Mesh(new PlaneGeometry(), new MeshLambertMaterial({ map: new Texture() }));
   const landmark = new Mesh(new PlaneGeometry(), landmarkMaterial);
-  for (const name of ['color', 'pattern']) landmark.geometry.setAttribute(name, new BufferAttribute(new Float32Array(12), 3));
+  for (const [name, size] of [['color', 3], ['pattern', 4]] as const) landmark.geometry.setAttribute(name, new BufferAttribute(new Float32Array(4 * size), size));
   for (const mesh of [walls, roof, ground, landmark]) mesh.visible = false;
   return [walls, roof, ground, landmark];
 }
