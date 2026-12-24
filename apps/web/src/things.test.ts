@@ -10,8 +10,8 @@ const file = (name: string) => new URL(name, FILES);
 const NAMES = THINGS.map((thing) => [thing.name, thing] as const);
 
 describe('the things to zoom into', () => {
-  it('are the seven that were asked for, and the three from before', () => {
-    expect(THINGS.map(({ name }) => name).sort()).toEqual(['concrete', 'glass', 'grass', 'hair', 'iron', 'leaf', 'petal', 'rock', 'salt', 'sand']);
+  it('are the sixteen that were asked for', () => {
+    expect(THINGS.map(({ name }) => name).sort()).toEqual(['barrel', 'blood', 'concrete', 'fence', 'glass', 'grass', 'hair', 'heap', 'iron', 'leaf', 'panel', 'petal', 'rock', 'salt', 'sand', 'white']);
     expect(new Set(THINGS.map(({ label }) => label)).size).toBe(THINGS.length);
     for (const { stand } of THINGS) expect(STANDS).toContain(stand);
   });
@@ -51,6 +51,10 @@ describe('the things to zoom into', () => {
     }
   });
 
+  it('come after the one that they are beside', () => {
+    for (const [i, { beside, depth }] of THINGS.entries()) if (beside) expect(THINGS.slice(0, i).find(({ name }) => name === beside)?.depth).toBe(depth);
+  });
+
   it('take far less than 50 MB for any one of them', () => {
     const used = new Set<string>();
     const size = ({ pictures, crystal }: ThingFacts) =>
@@ -62,7 +66,13 @@ describe('the things to zoom into', () => {
 
   it('keep clear of each other on the same stand', () => {
     for (const one of THINGS) {
-      for (const other of THINGS) if (one !== other && one.stand === other.stand) expect(one.spot.distanceTo(other.spot), `${one.name} and ${other.name}`).toBeGreaterThan(0.3);
+      for (const other of THINGS) {
+        if (one === other || one.stand !== other.stand) continue;
+        const apart = one.spot.distanceTo(other.spot);
+        // Both kinds of blood cells are in one drop, and there the openings are kept apart in another way.
+        if (one.beside === other.name || other.beside === one.name) expect(apart).toBeGreaterThan(1.5 * 5e-3 * 0.34);
+        else expect(apart, `${one.name} and ${other.name}`).toBeGreaterThan(0.3);
+      }
       const area = one.grab ?? one.box;
       if (!area) continue;
       const from = one.spot.clone().sub(area.middle);

@@ -1,4 +1,4 @@
-import { BoxGeometry, Color, Group, InstancedMesh, Matrix4, Mesh, MeshLambertMaterial, type BufferGeometry, type Quaternion, type ShaderMaterial, Vector3 } from 'three';
+import { BoxGeometry, Color, CylinderGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshLambertMaterial, type BufferGeometry, type Material, type Quaternion, type ShaderMaterial, Vector3 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Grain } from '@universe/layers';
 import type { Thing } from '../../garden';
@@ -10,10 +10,12 @@ export interface Build {
   object: Group;
   /** What lies right beside the grain, in micrometres. */
   close: Mesh[];
+  /** Materials with a skin of their own have to be told about the light. */
+  skins?: ShaderMaterial[];
   grain: (thing: Thing) => Omit<ConstructorParameters<typeof Grain>[0], 'crystal' | 'depth' | 'skin' | 'pictures' | 'beyondLight'>;
 }
 
-/** What it stands on: in metres, from the ground up. Materials with a skin of their own have to be told about the light. */
+/** What it stands on: in metres, from the ground up. */
 export interface StandModel {
   model: Group;
   skins?: ShaderMaterial[];
@@ -21,6 +23,8 @@ export interface StandModel {
 
 /** Lying within this many millimetres of the grain, others belong to its own frame. */
 const CLOSE_GRAINS = 2.6;
+export const TWO_SIDED = { side: 2 } as const;
+const UP = new Vector3(0, 0, 1);
 
 export const paint = (color: number, more: ConstructorParameters<typeof MeshLambertMaterial>[0] = {}) => new MeshLambertMaterial({ color, ...more });
 
@@ -66,6 +70,8 @@ export function grains(
   colors: number[],
   floor: number,
   seed: number,
+  /** Its own surface, for those further away in millimetres and for those close by in micrometres. The latter can have a finer shape. */
+  own?: { far: Material; close: Material; fine: BufferGeometry },
 ): [InstancedMesh, InstancedMesh] {
   const random = seededRandom(seed);
   const all = places.map((place) => {
@@ -74,9 +80,9 @@ export function grains(
     return { at: new Vector3(place.x, place.y, floor + place.z + lift * size.z), size, turn, tint, close: Math.hypot(place.x, place.y) < CLOSE_GRAINS };
   });
   const mesh = (close: boolean, scale: number) => {
-    const own = all.filter((one) => one.close === close);
-    const made = new InstancedMesh(shape, paint(0xffffff, { flatShading: true }), own.length);
-    own.forEach(({ at, size, turn, tint }, i) => {
+    const some = all.filter((one) => one.close === close);
+    const made = new InstancedMesh(own && close ? own.fine : shape, own ? (close ? own.close : own.far) : paint(0xffffff, { flatShading: true }), some.length);
+    some.forEach(({ at, size, turn, tint }, i) => {
       made.setMatrixAt(i, new Matrix4().compose(at.clone().multiplyScalar(scale), turn, size.clone().multiplyScalar(scale)));
       made.setColorAt(i, tint);
     });
@@ -85,3 +91,23 @@ export function grains(
   };
   return [mesh(false, 1), mesh(true, 1000)];
 }
+
+/** The same shape in many places. */
+export function many(shape: BufferGeometry, colors: number[], places: { at: Vector3; turn: Quaternion; size: number }[], seed: number): InstancedMesh {
+  const random = seededRandom(seed);
+  const made = new InstancedMesh(shape, paint(0xffffff, TWO_SIDED), places.length);
+  places.forEach(({ at, turn, size }, i) => {
+    made.setMatrixAt(i, new Matrix4().compose(at, turn, new Vector3().setScalar(size)));
+    made.setColorAt(i, new Color(colors[Math.floor(random() * colors.length)]!).multiplyScalar(0.85 + 0.3 * random()));
+  });
+  return made;
+}
+
+/** A round stick from one place to another. */
+export const rod = (from: Vector3, to: Vector3, thick: number, color: number, thin = thick) => {
+  const along = to.clone().sub(from);
+  const mesh = place(new CylinderGeometry(thin, thick, along.length(), 8).rotateX(Math.PI / 2), paint(color));
+  mesh.quaternion.setFromUnitVectors(UP, along.normalize());
+  mesh.position.copy(from).add(to).multiplyScalar(0.5);
+  return mesh;
+};

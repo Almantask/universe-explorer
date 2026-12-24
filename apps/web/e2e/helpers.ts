@@ -5,7 +5,7 @@ import { HOSTS, serveTiles } from './tiles';
 export const TIME = '?time=2027-06-01T10:00Z';
 
 /** Everything in the garden that one can zoom into. */
-export const THINGS = ['salt', 'sand', 'iron', 'rock', 'glass', 'concrete', 'leaf', 'grass', 'petal', 'hair'];
+export const THINGS = ['salt', 'sand', 'iron', 'rock', 'glass', 'concrete', 'leaf', 'grass', 'petal', 'hair', 'blood', 'white', 'barrel', 'fence', 'heap', 'panel'];
 
 /** Opens the app and fails the test on any page or shader error. Returns the list to check at the end. */
 export async function open(page: Page, place = '', { built = false } = {}): Promise<string[]> {

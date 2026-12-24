@@ -72,8 +72,16 @@ const list = {
   cellScan: { name: 'Czymmek et al. 2025', use: 'The inside of a plant cell', url: 'https://www.ebi.ac.uk/empiar/EMPIAR-12659/', credit: 'Czymmek, Burch-Smith and Hurník Konečná 2025, EMPIAR-12659', licence: 'CC0' },
   chloroplastScan: { name: 'Wickramanayake and Czymmek 2024', use: 'The inside of a chloroplast, and the wall of a cell', url: 'https://www.ebi.ac.uk/empiar/EMPIAR-11831/', credit: 'Wickramanayake and Czymmek 2024, EMPIAR-11831', licence: 'CC0' },
   petalScan: { name: 'Landis 2017', use: 'The cells of a petal', url: 'https://doi.org/10.6084/m9.figshare.5258662', credit: 'Jacob Landis 2017', licence: CC_BY },
-  proteinBank: { name: 'Protein Data Bank', use: 'Places of the atoms in proteins, and the shape of the pigment', url: 'https://www.rcsb.org/', credit: 'RCSB Protein Data Bank', licence: 'CC0' },
+  proteinBank: { name: 'Protein Data Bank', use: 'Places of the atoms in proteins and DNA, and the shape of the pigment', url: 'https://www.rcsb.org/', credit: 'RCSB Protein Data Bank', licence: 'CC0' },
   waterForces: { name: 'Wu et al. 2006', use: 'The forces between the molecules of water', url: 'https://doi.org/10.1063/1.2136877', credit: 'Wu et al. 2006', licence: FACTS },
+  bloodScan: { name: 'OpenOrganelle, mouse kidney', use: 'Red blood cells', url: 'https://doi.org/10.25378/janelia.24020799', credit: 'CellMap Project Team, HHMI Janelia, jrc_mus-kidney-3, on OpenOrganelle', licence: CC_BY },
+  tCellScan: { name: 'OpenOrganelle, T cell', use: 'The white blood cell and its nucleus', url: 'https://doi.org/10.25378/janelia.13114259', credit: 'CellMap Project Team, HHMI Janelia, jrc_jurkat-1, on OpenOrganelle', licence: CC_BY },
+  algaScan: { name: 'EMPIAR-11275', use: 'The alga in the drop of rain', url: 'https://www.ebi.ac.uk/empiar/EMPIAR-11275/', credit: 'Kelley et al. 2022, EMPIAR-11275', licence: 'CC0' },
+  woodScan: { name: 'Koddenberg 2025', use: 'The cells of wood', url: 'https://doi.org/10.5281/zenodo.16525101', credit: 'Tim Koddenberg 2025', licence: CC_BY },
+  wallMaps: { name: 'Arnould et al. 2022', use: 'The wall of a wood cell', url: 'https://doi.org/10.5281/zenodo.6487575', credit: 'Arnould et al. 2022', licence: CC_BY },
+  soilScan: { name: 'Rippner et al. 2022', use: 'The crumb of soil', url: 'https://doi.org/10.15482/USDA.ADC/1524793', credit: 'Rippner et al. 2022', licence: CC_BY },
+  bacteriaScan: { name: 'Obioma et al. 2026', use: 'Bacteria on a piece of a plant', url: 'https://doi.org/10.5281/zenodo.24507062', credit: 'Obioma, Yazdanipour, Iacoviello and Barr 2026', licence: CC_BY },
+  subtilisScan: { name: 'Khanna and Villa 2021', use: 'The inside of a bacterium', url: 'https://www.ebi.ac.uk/emdb/EMD-23964', credit: 'Khanna and Villa 2021, EMD-23964', licence: 'CC0' },
   geonames: { name: 'GeoNames', use: 'Towns in the search box', url: 'https://www.geonames.org/', credit: 'GeoNames', licence: CC_BY },
 } satisfies Record<string, Source>;
 

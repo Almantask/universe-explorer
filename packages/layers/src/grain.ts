@@ -12,6 +12,8 @@ export interface GrainOptions {
   sides: { scale: number; z: number }[];
   /** What it looks like to the eye. */
   color: number;
+  /** Its colour among the atoms, where that is another one than on the surface. */
+  within?: number;
   /** What the top shows from close by, such as many small crystals side by side. */
   skin?: Skin;
   /** How wide the pictures on the walls of the opening are, in micrometres, from the widest to the narrowest. */
@@ -34,6 +36,8 @@ export interface GrainView {
   reach: number;
   /** Where the light comes from, in camera axes, and how much there is. */
   light: Vector3;
+  /** Which way is up, away from the ground, in camera axes. */
+  up: Vector3;
   brightness: number;
 }
 
@@ -79,7 +83,7 @@ export class Grain {
     return rays.every((ray) => ray.z < lowest * Math.hypot(ray.x, ray.y));
   }
 
-  update({ open, pictured, convention, atoms, centre, reach, light, brightness }: GrainView): void {
+  update({ open, pictured, convention, atoms, centre, reach, light, up, brightness }: GrainView): void {
     const { uniforms } = this.mesh.material;
     uniforms.open!.value = open;
     uniforms.pictured!.value = pictured;
@@ -88,6 +92,7 @@ export class Grain {
     uniforms.centre!.value.copy(centre);
     uniforms.reach!.value = reach;
     uniforms.light!.value.copy(light);
+    uniforms.up!.value.copy(up);
     uniforms.brightness!.value = brightness;
   }
 
@@ -150,14 +155,14 @@ function grainGeometry({ crystal, depth, outline, sides }: GrainOptions): Buffer
   return geometry;
 }
 
-function grainMaterial({ crystal, depth, color, skin, pictures = [], beyondLight = false }: GrainOptions): ShaderMaterial {
+function grainMaterial({ crystal, depth, color, within = color, skin, pictures = [], beyondLight = false }: GrainOptions): ShaderMaterial {
   const { data, looks } = crystal;
   const kinds = Array.from(crystal.kinds);
   const [a, b, c] = data.sides.map((side) => new Vector3().fromArray(side)) as [Vector3, Vector3, Vector3];
   const block = new Matrix3().set(a.x, b.x, c.x, a.y, b.y, c.y, a.z, b.z, c.z);
   const colors = looks.map((look) => new Color(look.color));
   // What the balls look like from too far away to tell them apart. Where most atoms are still to come, it is the look of the material.
-  const average = crystal.complete ? kinds.reduce((sum, kind) => sum.add(colors[kind]!.clone().multiplyScalar(0.62 / kinds.length)), new Color(0)) : new Color(color).multiplyScalar(0.7);
+  const average = crystal.complete ? kinds.reduce((sum, kind) => sum.add(colors[kind]!.clone().multiplyScalar(0.62 / kinds.length)), new Color(0)) : new Color(within).multiplyScalar(0.7);
   const pattern = crystal.complete && kinds.length <= MOST_IN_PATTERN;
   const each = (line: (index: number) => string) => pictures.map((_, i) => line(i)).join('\n');
   return new ShaderMaterial({
@@ -179,6 +184,7 @@ function grainMaterial({ crystal, depth, color, skin, pictures = [], beyondLight
       centre: { value: new Vector3() },
       reach: { value: 1 },
       light: { value: new Vector3(0, 0, 1) },
+      up: { value: new Vector3(0, 1, 0) },
       brightness: { value: 1 },
       material: { value: new Color(color) },
       average: { value: average },
@@ -198,6 +204,8 @@ function grainMaterial({ crystal, depth, color, skin, pictures = [], beyondLight
       uniform float depth;
       uniform float open;
       varying vec3 vPlace;
+      varying vec3 vView;
+      varying float vUnit;
       varying vec3 vNormal;
       varying vec3 vNormalInside;
       varying float vInside;
@@ -209,7 +217,10 @@ function grainMaterial({ crystal, depth, color, skin, pictures = [], beyondLight
         vInside = inside;
         vNormalInside = normalize(mix(normal, mix(vec3(0.0, 0.0, 1.0), normal, open), inside));
         vNormal = normalMatrix * vNormalInside;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(at, 1.0);
+        vec4 seen = modelViewMatrix * vec4(at, 1.0);
+        vView = seen.xyz;
+        vUnit = 1.0 / length(modelViewMatrix[0].xyz);
+        gl_Position = projectionMatrix * seen;
         #include <logdepthbuf_vertex>
       }`,
     fragmentShader: /* glsl */ `
@@ -220,6 +231,7 @@ function grainMaterial({ crystal, depth, color, skin, pictures = [], beyondLight
       uniform vec3 centre;
       uniform float reach;
       uniform vec3 light;
+      uniform vec3 up;
       uniform float brightness;
       uniform vec3 material;
       uniform vec3 average;
@@ -235,6 +247,8 @@ function grainMaterial({ crystal, depth, color, skin, pictures = [], beyondLight
         ${each((i) => `uniform sampler2D picture${i};`)}
       #endif
       varying vec3 vPlace;
+      varying vec3 vView;
+      varying float vUnit;
       varying vec3 vNormal;
       varying vec3 vNormalInside;
       varying float vInside;
@@ -251,13 +265,14 @@ function grainMaterial({ crystal, depth, color, skin, pictures = [], beyondLight
 
       #if PICTURES > 0
         // Lays a picture over what is there, so many micrometres wide. Counts how much of the view it still has something to show for.
-        void lay(sampler2D picture, float wide, float there, float strength, inout vec3 seen, inout float told) {
+        void lay(sampler2D picture, float wide, float there, float strength, inout vec3 seen, inout float told, inout float covered) {
           vec2 at = vPlace.xy / wide + 0.5;
           vec4 found = texture2D(picture, at);
           float share = found.a * there * strength * (1.0 - smoothstep(0.42, 0.5, distance(at, vec2(0.5))));
           // Pixels on the screen for one in the picture.
           float blown = 1.0 / max(length(fwidth(at)) * float(textureSize(picture, 0).x), 1e-6);
           seen = mix(seen, found.rgb, share);
+          covered = max(covered, share);
           told = max(told * (1.0 - share), share * (1.0 - smoothstep(4.0, 24.0, blown)));
         }
       #endif
@@ -271,8 +286,9 @@ function grainMaterial({ crystal, depth, color, skin, pictures = [], beyondLight
         #endif
         // How much there is to see already, without lines to judge the way by.
         float told = 0.0;
+        float covered = 0.0;
         #if PICTURES > 0
-          ${each((i) => `lay(picture${i}, ${pictures[i]!.toFixed(4)}, loaded[${i}], pictured, seen, told);`)}
+          ${each((i) => `lay(picture${i}, ${pictures[i]!.toFixed(4)}, loaded[${i}], pictured, seen, told, covered);`)}
         #endif
 
         vec3 place = vPlace * 1000.0;
@@ -287,9 +303,11 @@ function grainMaterial({ crystal, depth, color, skin, pictures = [], beyondLight
           lines = strong * (1.0 - smoothstep(0.5 * wide, wide, near)) * open * vInside * (1.0 - told);
           seen *= 1.0 + 0.05 * (fract(scale * 9.0) - 0.5) * open * vInside * (1.0 - told);
         }
-        // As bright as three.js makes everything around it.
-        float lit = 0.522 + 0.637 * max(dot(normal, light), 0.0);
-        seen *= lit * (1.0 - lines) * mix(brightness, 1.0, convention);
+        // The walls of the opening are cut, and do not shine.
+        float skinned = (1.0 - covered) * (1.0 - vInside * open);
+        relief *= skinned;
+        shine *= skinned;
+        seen = finish(seen, normal, vView, vUnit, light, up) * (1.0 - lines) * mix(brightness, 1.0, convention);
 
         if (convention > 0.0) {
           #ifdef BEYOND_LIGHT

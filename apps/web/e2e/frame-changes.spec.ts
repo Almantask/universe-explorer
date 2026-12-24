@@ -7,7 +7,8 @@ const CHANGES = [
   ['galaxy', 'system'],
   ['system', 'planet'],
   ['planet', 'garden'],
-  ...THINGS.flatMap((thing) => [['garden', thing], [thing, `${thing}-grain`], [`${thing}-grain`, `${thing}-atoms`]]),
+  // Both kinds of blood cells are in one drop, and have its surroundings in common.
+  ...THINGS.flatMap((thing) => [...(thing === 'white' ? [] : [['garden', thing]]), [thing === 'white' ? 'blood' : thing, `${thing}-grain`], [`${thing}-grain`, `${thing}-atoms`]]),
 ] as [string, string][];
 for (const [outer, inner] of CHANGES) {
   test(`the picture does not change between ${outer} and ${inner}`, async ({ page }) => {

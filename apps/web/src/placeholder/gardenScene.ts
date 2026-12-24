@@ -1,4 +1,4 @@
-import { AmbientLight, LinearFilter, LinearMipmapLinearFilter, SRGBColorSpace, TextureLoader, Vector3, type Group, type ShaderMaterial } from 'three';
+import { AmbientLight, ImageBitmapLoader, LinearFilter, LinearMipmapLinearFilter, SRGBColorSpace, Texture, Vector3, type Group, type ShaderMaterial } from 'three';
 import { smoothstep, type CameraPose, type Frame, type LayeredRenderer, type ViewState } from '@universe/engine';
 import { Atoms, Grain } from '@universe/layers';
 import { ATOMS_FROM, surfaceAhead, type Garden, type Thing } from '../garden';
@@ -7,6 +7,7 @@ import { gate, iron, salt, sand, sandpit, table } from './models/crystals';
 import { joined, type Build, type StandModel } from './models/helpers';
 import { bed, grass, hair, leaf, petal, tree } from './models/plants';
 import { concrete, frame, glass, path, rock } from './models/stones';
+import { barrel, bin, blood, fence, heap, panel, posts, rack, tub, white } from './models/yard';
 
 /** The colours of the elements take over between these distances, in metres: light is too coarse to show anything smaller. */
 const COLOUR_ENDS = 1e-6;
@@ -15,6 +16,10 @@ const CONVENTION_FROM = 1.5e-7;
 const GATHER_STEP = 2;
 /** Things are drawn from this many metres. */
 const DRAWN_FROM = 400;
+/** The programs that draw them are made from here on, so that they are ready by then. */
+const PREPARED_FROM = 1e7;
+/** Whoever is this near sees them in any case, even if the view has to wait for the programs. */
+const DRAWN_ANYWAY = 60;
 /** The opening and what lies right around it, a few millimetres wide, from here. Any further away it is hardly a pixel. */
 const GRAIN_FROM = 1.5;
 /** The atoms, from here. */
@@ -24,8 +29,8 @@ const FETCHED_FROM = 3;
 /** Milliseconds. */
 const RETRY_AFTER = 15_000;
 
-const STANDS: Record<StandName, () => StandModel> = { table, sandpit, gate, path, frame, tree, bed };
-const THINGS: Record<ThingName, () => Build> = { salt, sand, iron, rock, glass, concrete, leaf, grass, petal, hair };
+const STANDS: Record<StandName, () => StandModel> = { table, sandpit, gate, path, frame, tree, bed, tub, posts, bin, rack };
+const THINGS: Record<ThingName, () => Build> = { salt, sand, iron, rock, glass, concrete, leaf, grass, petal, hair, blood, white, barrel, fence, heap, panel };
 
 export interface GardenScene {
   /** Call before drawing. */
@@ -36,6 +41,7 @@ export interface GardenScene {
 interface Look {
   thing: Thing;
   object: Group;
+  skins: ShaderMaterial[];
   grain: Grain;
   atoms: Atoms;
   gathered: Vector3;
@@ -67,21 +73,31 @@ export function buildGardenScene(garden: Garden, renderer: LayeredRenderer, isDa
     renderer.rootOf(thing.object).add(object);
     renderer.rootOf(thing.grain).add(grain.mesh, ...build.close);
     renderer.rootOf(thing.lattice).add(atoms.mesh);
-    return { thing, object, grain, atoms, gathered: new Vector3(Infinity, 0, 0) };
+    return { thing, object, skins: build.skins ?? [], grain, atoms, gathered: new Vector3(Infinity, 0, 0) };
   });
 
-  const loader = new TextureLoader().setPath(`${import.meta.env.BASE_URL}things/`);
+  // Unpacked in the background, unlike what a TextureLoader gets.
+  const loader = new ImageBitmapLoader().setPath(`${import.meta.env.BASE_URL}things/`).setOptions({ imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+  let handedOver: Promise<unknown> = Promise.resolve();
+  /** Gives pictures to the graphics card with some time in between. On the table there are thirteen, and all at once the view would stand still. */
+  const handOver = (picture: Texture) => (handedOver = handedOver.then(() => new Promise<void>((done) => window.setTimeout(() => {
+    renderer.gl.initTexture(picture);
+    done();
+  }, 40))));
   const wanted = new Set<ThingName>();
   /** Fetches what is needed to go into something, once. What fails is tried again after a while. */
   const fetchFor = ({ thing, grain, gathered }: Look) => {
     if (wanted.has(thing.name)) return;
     wanted.add(thing.name);
     const arrive = async (index: number) => {
-      const picture = await loader.loadAsync(thing.pictures[index]!.file);
+      const picture = new Texture(await loader.loadAsync(thing.pictures[index]!.file));
+      picture.flipY = false;
       picture.colorSpace = SRGBColorSpace;
       picture.minFilter = LinearMipmapLinearFilter;
       picture.magFilter = LinearFilter;
       picture.anisotropy = 8;
+      picture.needsUpdate = true;
+      await handOver(picture);
       grain.setPicture(index, picture);
     };
     const parts = [...thing.pictures.map((_, index) => arrive(index)), garden.complete(thing).then(() => gathered.set(Infinity, 0, 0))];
@@ -104,45 +120,53 @@ export function buildGardenScene(garden: Garden, renderer: LayeredRenderer, isDa
   };
   let lamp = 0;
   let views = 0;
+  let ready = false;
   /** Makes the programs for the graphics card before they are needed, one thing after the other: all at once, the view would stand still. */
   const prepare = async () => {
-    for (const frame of [garden.frame, ...garden.things.flatMap(({ object, grain, lattice }) => [object, grain, lattice])]) await renderer.precompile(frame);
+    await garden.waitFor(renderer.precompile(garden.frame).finally(() => (ready = true)));
+    for (const frame of new Set(garden.things.flatMap(({ object, grain, lattice }) => [object, grain, lattice]))) await renderer.precompile(frame);
   };
-  const lightFor = (pose: CameraPose) =>
-    garden.light.applyQuaternion(renderer.treeRotation(garden.frame, pose.frame)).applyQuaternion(pose.orientation.clone().conjugate()).normalize();
-  for (const frame of [garden.frame, ...garden.things.flatMap(({ object, grain }) => [object, grain])]) lighting(frame);
+  const seenFrom = (pose: CameraPose, way: Vector3) => way.applyQuaternion(renderer.treeRotation(garden.frame, pose.frame)).applyQuaternion(pose.orientation.clone().conjugate()).normalize();
+  const lightFor = (pose: CameraPose) => seenFrom(pose, garden.light);
+  for (const frame of new Set([garden.frame, ...garden.things.flatMap(({ object, grain }) => [object, grain])])) lighting(frame);
 
   return {
     update(pose) {
       renderer.outermost = null;
       const at = garden.locate(pose);
-      const near = garden.placed && at.length() < DRAWN_FROM;
-      root.visible = near;
-      if (!near) return;
       // That needs something to have been drawn before.
-      if (++views === 2) {
+      if (at.length() < PREPARED_FROM && ++views === 2) {
         garden.waitFor(prepare()).catch((reason) => console.warn('The garden could not be prepared', reason));
       }
+      const near = garden.placed && at.length() < DRAWN_FROM;
+      root.visible = near && (ready || at.length() < DRAWN_ANYWAY);
+      if (!near) return;
       const light = lightFor(pose);
+      const up = seenFrom(pose, new Vector3(0, 0, 1));
       const nearest = Math.min(...garden.things.map(({ at: place, spot }) => at.distanceTo(place.clone().add(spot))));
       lamp = 0.08 + 0.92 * smoothstep((0.8 - nearest) / 0.6);
       const brightness = isDay() ? 1 : lamp;
-      for (const { at: place, model, skins } of stands) {
-        model.position.copy(place);
-        for (const { uniforms } of skins as ShaderMaterial[]) {
+      const lightUp = (skins: ShaderMaterial[]) => {
+        for (const { uniforms } of skins) {
           uniforms.light!.value.copy(light);
+          uniforms.up!.value.copy(up);
           uniforms.brightness!.value = brightness;
         }
+      };
+      for (const { at: place, model, skins } of stands) {
+        model.position.copy(place);
+        lightUp(skins);
       }
       for (const look of looks) {
-        const { thing, object, grain, atoms } = look;
+        const { thing, object, skins, grain, atoms } = look;
         const camera = renderer.positionIn(thing.lattice, pose);
         const metres = camera.length() * 1e-9;
         if (metres < FETCHED_FROM) fetchFor(look);
         // From further away, the grains of a sandpit are a pattern.
-        renderer.rootOf(thing.object).visible = object.children.length > 0 && metres < (thing.name === 'sand' ? 0.1 : 4);
+        if (!thing.beside) renderer.rootOf(thing.object).visible = object.children.length > 0 && metres < (thing.name === 'sand' ? 0.1 : 4);
         renderer.rootOf(thing.grain).visible = metres < GRAIN_FROM;
         renderer.rootOf(thing.lattice).visible = metres < LATTICE_FROM;
+        if (metres < 4) lightUp(skins);
         if (metres > GRAIN_FROM) continue;
         const size = thing.depth * 1e-6;
         const open = smoothstep((Math.log10(30 * size) - Math.log10(metres)) / Math.log10(5));
@@ -162,7 +186,7 @@ export function buildGardenScene(garden: Garden, renderer: LayeredRenderer, isDa
           }
         }
         atoms.set(shown, light);
-        grain.update({ open, pictured, convention, atoms: shown, centre: look.gathered, reach: atoms.reach, light, brightness });
+        grain.update({ open, pictured, convention, atoms: shown, centre: look.gathered, reach: atoms.reach, light, up, brightness });
         // What cannot be seen does not have to be drawn: that is the whole city, from about half a millimetre on.
         if (pose.frame.isWithin(thing.grain) && grain.fills(camera.multiplyScalar(1e-3), bordersOf(renderer, pose, thing.grain))) renderer.outermost = thing.grain;
       }

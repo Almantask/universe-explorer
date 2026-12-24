@@ -103,7 +103,7 @@ A is built, in Phase 1. B is an optional switch since Phase 5, for people with a
 
 | Layer | Source | Size and status | Licence |
 |---|---|---|---|
-| Crystals: salt, sand, iron | [Crystallography Open Database](https://www.crystallography.net/cod/) | Salt is entry 9003308, sand (quartz) 9000775 and iron 9000657 ✅. Silicon is in there too ✅; which entry to use ◻ | CC0 ✅ |
+| Crystals: salt, sand, iron | [Crystallography Open Database](https://www.crystallography.net/cod/) | Salt is entry 9003308, sand (quartz) 9000775 and iron 9000657 ✅. Silicon, for the solar panel, is 9011998 ✅ | CC0 ✅ |
 | Proteins, DNA | [Protein Data Bank](https://www.rcsb.org) | Every atom's position; loads straight into a browser ✅ | CC0 ✅ |
 | Animal and human cells | [OpenOrganelle](https://openorganelle.janelia.org) | Whole-cell scans in small blocks, so we fetch only what is needed; loads straight into a browser ✅ | [CC BY 4.0](https://registry.opendata.aws/janelia-cosem/) ✅ |
 | Plant cells | [EMPIAR](https://www.ebi.ac.uk/empiar/) 12659, leaf of *Nicotiana benthamiana*, a relative of tobacco | 624 GB. We use 103 slices of its low resolution images ✅ | CC0 ✅ |
@@ -113,6 +113,15 @@ A is built, in Phase 1. B is an optional switch since Phase 5, for people with a
 | Cement | X-ray scans of hardened cement: [wide](https://zenodo.org/records/7275149) and [close up](https://zenodo.org/records/2533863) | 15.1 and 13.5 GB. Only 4.2 GB of the close one is used ✅. The wide one only comes as a whole, so pebbles and sand are drawn in | CC BY 4.0 ✅ |
 | Crystals in rock, concrete and grass | Crystallography Open Database: feldspar 9000189, calcium hydroxide 1001768 and cellulose 4114994 ✅ | A few kB each ✅ | CC0 ✅ |
 | Hair: scales and cells | No open scan found, so they are drawn in the usual sizes | | |
+| Red cells | OpenOrganelle [`jrc_mus-kidney-3`](https://doi.org/10.25378/janelia.24020799), a vessel in the kidney of a mouse | Only blocks of it ✅. No open scan of human ones was found | CC BY 4.0 ✅ |
+| White cell | OpenOrganelle [`jrc_jurkat-1`](https://doi.org/10.25378/janelia.13114259), human T cells grown in a laboratory | Only blocks of it ✅ | CC BY 4.0 ✅ |
+| Alga | [EMPIAR 11275](https://www.ebi.ac.uk/empiar/EMPIAR-11275/), *Chlamydomonas* frozen in water | 112 slices around one cell ✅ | CC0 ✅ |
+| Pine wood | [X-ray scan](https://doi.org/10.5281/zenodo.16525101) with voxels of 0.9 µm | ✅ | CC BY 4.0 ✅ |
+| Wall of a wood cell | [Maps of poplar](https://doi.org/10.5281/zenodo.6487575), made with an atomic force microscope | Two of them ✅. None of pine was found | CC BY 4.0 ✅ |
+| Soil | [X-ray scan of forest soil](https://doi.org/10.15482/USDA.ADC/1524793) with voxels of 0.65 µm | One slice, and its outline marked by hand by its makers ✅ | CC BY 4.0 ✅ |
+| Bacteria on a plant | [X-ray scan of walnut shell char](https://doi.org/10.5281/zenodo.24507062) with voxels of 0.126 µm | One of 12 samples ✅ | CC BY 4.0 ✅ |
+| Inside of a bacterium | [EMD-23964](https://www.ebi.ac.uk/emdb/EMD-23964), *Bacillus subtilis* | One volume ✅ | CC0 ✅ |
+| Surface of a solar cell | No open picture found, so its pyramids are drawn at the angle that the crystal gives them | | |
 
 [Mol*](https://molstar.org) 5.14 (MIT ✅) is the standard web viewer for molecules, but it brings its own renderer and camera. We use it to read the files at most, and draw the atoms ourselves so that the zoom stays unbroken.
 
@@ -350,19 +359,65 @@ Speed: ten things around the house instead of three first made every frame insid
 - [x] Click an atom in any of them to see its element and the source of its position
 - [x] **The whole trip works: universe to atom. This is version 2**
 
-### Phase 9: More things to zoom into (pick as wanted)
-Each is a separate small project that reuses Phases 6 to 8.
+### Phase 9: More things to zoom into (large) — done 2026-12-24
+Six more things in the garden, each down to a single atom:
 
-| Object | Path | Real data |
+| Object | Path | What is real |
 |---|---|---|
-| **Drop of blood** on a plaster | Red cell → haemoglobin → iron atom | Haemoglobin 2DN1 ✅; red cell shape ◻ |
-| **The same drop** | White cell → nucleus → DNA → carbon atom | T cell scan jrc_jurkat-1 ✅, DNA 1KX5 and 1BNA ✅ |
-| **Rain barrel** | Drop → microbes → water molecules | Microbe scans ◻; the arrangement of the water is simulated |
-| **Wooden fence** | Grain → cell wall → cellulose → carbon atom | ◻ |
-| **Compost heap** | Soil crumb → bacterium → ribosome → atoms | ◻ |
-| **Solar panel** | Cell → silicon crystal → silicon atom | Silicon crystal ✅; the panel is an illustration |
+| **Drop of blood** on a plaster | Drop → red cells → inside one of them → haemoglobin → iron atom | Every red cell is a real one, from a mouse. The haemoglobin is human (2DN1). How cells and molecules lie side by side comes from a computer |
+| **The same drop** | Drop → white cell among red ones → its nucleus → DNA → carbon atom | A human T cell and its nucleus, from one scan (`jrc_jurkat-1`). DNA wound around its beads is measured (1KX5), and a computer laid out the string, with 1BNA for the pieces between the beads |
+| **Rain barrel** | Drop on a floating leaf → algae and bacteria → beside an alga → water | The alga, by electron microscope. The bacteria are drawn in, and the water is simulated |
+| **Wooden fence** | Top of a post → year rings → cells of pine → wall of a cell → cellulose → carbon atom | The cells, by X-ray scan, then two maps of the wall in poplar, and the cellulose crystal, cut into threads |
+| **Compost heap** | Crumb of soil → bacteria on a piece of a plant → inside a bacterium → ribosome → nitrogen atom | A crumb of forest soil and the bacteria, by X-ray scan; the inside of *Bacillus subtilis*, by electron microscope; and its ribosome (3J9W) |
+| **Solar panel** | Panel → cell → pyramids on its surface → silicon crystal → silicon atom | Only the crystal. The surface is drawn, because no open picture of it was found |
 
 The window became the glass lid in Phase 8.
+
+How it works:
+- The two paths in the drop are 3.8 mm apart. They share their surroundings, and each opening takes over only once the camera is nearer to it than to the other.
+- A computer packs whole cells or molecules side by side, as closely as they are in life, and the pit is cut through all of them. The picture on its walls and the atoms further in come from the same arrangement, so one leads into the other.
+- The new objects have surfaces with relief and gloss that are worked out for each pixel, without any picture to download: gauze, weathered wood, zinc, water, soil and glass over silicon.
+- The slanted panel needed a third direction to look from, besides from above and from the front.
+
+Known limits:
+- The objects themselves are drawn, all six of them, and say so.
+- The red cells are from a mouse a week old. They are about as large as human ones, unlike those of a grown mouse.
+- The T cell comes from a line that has been grown in laboratories since the 1970s. It is one white cell among about 1,300 red ones, and in real blood there are about 700 red cells for each white one.
+- There are far more algae and bacteria in the drop than in clean rain.
+- The bacteria on the plant are on burnt walnut shell and belong to species that cause disease. They stand in for those of compost, and one can hardly tell them apart at this sharpness.
+- From pine to poplar, and from soil to walnut shell to *Bacillus subtilis*, each step is a different specimen, and one can see the edge of each scan.
+- Between the last scan and the atoms, wood, water, bacterium and silicon have nothing to show. Lines are drawn in there, and the page says so.
+- How many molecules make up one thread of cellulose in wood is still argued about: 18 are drawn. The entry for cellulose has no hydrogen on oxygen, so that is missing. So is all that lies between the threads.
+- Some molecules of haemoglobin touch a little too closely where a computer pushed them together: nine places are nearer than 0.24 nm.
+- The glass and plastic over the solar cell are left out from 1 mm on.
+
+Checks:
+- [x] Each of the six paths in one gesture, with no loading screen: tested in the browser from the whole universe down to 0.4 nm, as were seven of the ten earlier things
+- [x] Every step has a label, and a test makes sure that each one names a source, except for those that are drawn
+- [x] No change of frame moves anything by more than half a pixel, on the way in and on the way out, and the camera never ends up inside anything
+- [x] All six have a label, open with a double-click and turn up in search
+- [x] A click on an atom gives its element and who measured its place
+- [x] All eleven stands find room at each of the four starting places
+- [x] Under 50 MB downloaded for any one path, and nothing before somebody comes near: 0.9 MB for the compost, which is the most of the six on its own. Things that stand close together load together, which makes 2.6 MB in the drop of blood
+- [ ] Frame rate: four of the six pass, the drop of blood does not. Measured on 2026-12-25 with the laptop idle, though its processor ran at 40% of its normal speed. The test asks for less than 18 ms for the frame in the middle on the way in. The fence took 17.4, the barrel and the panel 17.5 and the compost 17.9, but the white cell took 18.0 and the red one 18.2. The slowest twentieth stayed between 20 and 28 ms, well below the limit of 34. Turning among the atoms took 17.4 to 17.9, with next to nothing to draw, so the limit is hardly above the best that this laptop can do
+- [x] Phase 9 did not make the earlier things much slower. With both versions taking turns, twice each, salt, iron, concrete and petal took 17.9 to 18.2 ms with it and 17.8 to 18.3 without. For salt the slowest twentieth went from 24 to 28 ms. Salt, concrete and petal now miss the limit of 18 at times, with or without Phase 9
+- [x] The view no longer stands still where the garden is first drawn, 400 m from the house. The new surfaces had made that worse: 1 to 1.9 seconds, against 0.35 in Phase 8. Their programs are now made while the camera is still far above, and in three runs the longest frame there took 0.16 seconds
+- [x] Nor at the table, where thirteen pictures used to reach the graphics card in one frame, which took up to 0.47 seconds. Now they are unpacked in the background and handed over one at a time, and with the laptop idle the longest frame there took 0.11 seconds
+- [ ] Now and then the view stands still for half a second about 25 m from the house. Phase 8 does that too, and why is not known
+- [x] Each step is the right size, checked against published sizes:
+
+  | | Here | Published |
+  |---|---|---|
+  | Red cells of a mouse 7 days old | 57 to 101 µm³ each, and 5.8 to 9.3 µm at their widest (9 measured in the scan) | [87.5 ± 6.2 µm³ on average](https://www.jstage.jst.go.jp/article/expanim1978/36/2/36_2_177/_article/-char/en) |
+  | T cell | 607 µm³, as much as a ball of 10.5 µm | [11.5 ± 1.5 µm](https://bionumbers.hms.harvard.edu/bionumber.aspx?id=104668) |
+  | Haemoglobin in a red cell | 330 g in a litre, as it was packed | Not looked up |
+  | *Chlamydomonas* | 282 µm³ | [272 µm³](https://bionumbers.hms.harvard.edu/bionumber.aspx?id=110530) |
+  | Pine cells, along a year ring's growth | About 50 µm in early wood and 24 µm in late wood | [34 and 25 µm on average](https://doi.org/10.14214/sf.188). The first cells of a year, which are the ones here, are the widest |
+  | Threads of cellulose | 4.1 nm from the middle of one to the next | [3.0 nm in dry spruce, more when wet](https://pmc.ncbi.nlm.nih.gov/articles/PMC3223458) |
+  | *Bacillus subtilis* | 0.74 µm wide in this cut, which need not go through its middle | [0.81 to 0.86 µm](https://pmc.ncbi.nlm.nih.gov/articles/PMC106920/table/T2) |
+  | Haemoglobin, DNA on its bead, ribosome | As measured | The same, as they are the measured structures |
+  | Water | 0.276 nm from one oxygen atom to the next | [About 0.28 nm](https://doi.org/10.1063/1.4790861) |
+  | Silicon | 0.2352 nm from atom to atom, 2.329 g/cm³ | The same, from the measured crystal |
 
 ### Phase 10: Landmarks of Vilnius, Birštonas and Plungė (medium)
 The most famous buildings and monuments get their true shape, in place of a flat-roofed block or nothing at all. This is a proposed list, so add or strike out as you like.
@@ -423,7 +478,7 @@ Known limit: the laser scans would give heights to about 10 cm. If somebody orde
 
 - **Performance:** 60 fps on a mid-range laptop GPU, under 20 MB before the first view, under 1.5 GB GPU memory, at most 5M points drawn.
 - **Maths:** unit tests that convert positions through every frame and back; random roaming routes that check for jumps and for passing through the ground; reference positions generated with astropy.
-- **Visuals:** Playwright screenshots at about 12 fixed camera positions, from 10²⁷ m to 10 m, plus 9 more from 1 m to 10⁻¹⁰ m in each of the ten things in the garden.
+- **Visuals:** Playwright screenshots at about 12 fixed camera positions, from 10²⁷ m to 10 m, plus 9 more from 1 m to 10⁻¹⁰ m in each of the sixteen things in the garden.
 - **Data:** each pipeline run checks row counts and a list of well-known objects before it publishes tiles.
 
 ## 8. Risks
@@ -439,7 +494,7 @@ Known limit: the laser scans would give heights to about 10 cm. If somebody orde
 | Stars shift slightly when approached, because tiles store rounded positions | Solved: a star's own frame is placed at its rounded position too, so nothing moves. Seen from the Sun, rounding moves no star by more than 0.083 arcminutes |
 | Joins between microscope scans look fake, since each comes from a different specimen | Fade the edges, match sizes to published figures, and label them as stand-ins |
 | Colour means nothing below about 0.5 µm, the size of a light wave | Keep the microscope's greys, add tints only to tell parts apart, and say so in the UI |
-| Cell scans run to hundreds of GB | Only what an opening shows is kept, as flat pictures. All ten things together take 1.7 MB |
+| Cell scans run to hundreds of GB | Only what an opening shows is kept, as flat pictures. All sixteen things together take 5.5 MB |
 | Many public human cell scans are HeLa cells, taken from Henrietta Lacks without her consent | Use other cells by default |
 | Third-party tile servers change or throttle | Provider interface, plus our own copy where the licence allows |
 
@@ -452,5 +507,5 @@ The defaults apply unless you say otherwise.
 3. **Which city comes first for buildings?** Answered: Amsterdam as the main one, Vilnius as the second, then Birštonas and Plungė.
 4. **Is a browser app right, rather than desktop or VR?** Default: yes.
 5. **Should the zoom into objects (Phases 6 to 9) come before real Earth, stars and galaxies?** Default: no, the outward trip is finished first.
-6. **Which object matters most to you?** Answered: after salt and the leaf, hair, concrete, grass, a flower petal, rock and glass. All are in Phase 8.
+6. **Which object matters most to you?** Answered: after salt and the leaf, hair, concrete, grass, a flower petal, rock and glass. All are in Phase 8. The rest of the list followed in Phase 9.
 7. **Where should all 257 million stars live?** They are 5 GB, five times what GitHub Pages allows for a whole site. Default: only on your own machine, while the published page keeps its 10 million. Any host for static files works, and the address goes into `VITE_STARS_URL`.

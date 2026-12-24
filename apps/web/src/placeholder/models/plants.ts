@@ -1,11 +1,10 @@
-import { BufferAttribute, BufferGeometry, Color, CylinderGeometry, Group, IcosahedronGeometry, InstancedMesh, Matrix4, Path, Quaternion, Shape, ShapeGeometry, SphereGeometry, Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, CylinderGeometry, Group, IcosahedronGeometry, Path, Quaternion, Shape, ShapeGeometry, SphereGeometry, Vector3 } from 'three';
 import { seededRandom } from '../clouds';
-import { box, paint, place, type Build, type StandModel } from './helpers';
+import { box, many, paint, place, rod, TWO_SIDED, type Build, type StandModel } from './helpers';
 
 const LEAF = 0x5f8f3f;
 const GRASS = 0x86ac58;
 const PETAL = 0xa062b0;
-const TWO_SIDED = { side: 2 } as const;
 const UP = new Vector3(0, 0, 1);
 
 /** Half of a maple leaf, from its stalk to its tip, in parts of its length. The other half is its mirror image. */
@@ -42,25 +41,6 @@ function ribbon(line: Vector3[], wide: (part: number) => number): BufferGeometry
   geometry.computeVertexNormals();
   return geometry;
 }
-
-/** The same shape in many places. */
-function many(shape: BufferGeometry, colors: number[], places: { at: Vector3; turn: Quaternion; size: number }[], seed: number): InstancedMesh {
-  const random = seededRandom(seed);
-  const made = new InstancedMesh(shape, paint(0xffffff, TWO_SIDED), places.length);
-  places.forEach(({ at, turn, size }, i) => {
-    made.setMatrixAt(i, new Matrix4().compose(at, turn, new Vector3().setScalar(size)));
-    made.setColorAt(i, new Color(colors[Math.floor(random() * colors.length)]!).multiplyScalar(0.85 + 0.3 * random()));
-  });
-  return made;
-}
-
-const rod = (from: Vector3, to: Vector3, thick: number, color: number, thin = thick) => {
-  const along = to.clone().sub(from);
-  const mesh = place(new CylinderGeometry(thin, thick, along.length(), 8).rotateX(Math.PI / 2), paint(color));
-  mesh.quaternion.setFromUnitVectors(UP, along.normalize());
-  mesh.position.copy(from).add(to).multiplyScalar(0.5);
-  return mesh;
-};
 
 /** A young maple, with one leaf held out low enough to look at. */
 export function tree(): StandModel {

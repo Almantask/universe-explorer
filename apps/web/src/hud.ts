@@ -164,7 +164,7 @@ export class Hud {
     const text = formatLength(10 ** log);
     setText(this.distance, text);
     setText(this.focusName, navigator.focus.name);
-    const inside = this.world.garden?.around(pose.frame) ?? null;
+    const inside = this.world.garden?.around(pose.frame, pose) ?? null;
     // Things to zoom into say for themselves what there is to see at each step.
     const step = inside ? stepAt(inside, log) : this.lookingAtThing(log);
     setText(this.place, (inside && step?.place) ?? pose.frame.name);
@@ -248,7 +248,7 @@ export class Hud {
         }
       }
     }
-    const inside = world.garden?.around(pose.frame);
+    const inside = world.garden?.around(pose.frame, pose);
     if (world.farPlanets.length > 0 && pose.frame.isWithin(world.star!.frame)) ground.unshift('exoplanets');
     if (inside) ground.unshift(...stepAt(inside, this.navigator.logDistance).sources);
     if (inside && renderer.outermost) ground.length = stepAt(inside, this.navigator.logDistance).sources.length;

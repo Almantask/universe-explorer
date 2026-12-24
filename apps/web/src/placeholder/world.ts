@@ -334,11 +334,11 @@ export class PlaceholderWorld implements World {
     if (this.inGarden(pose)) {
       const garden = this.garden!;
       const direction = ray.clone().applyQuaternion(pose.orientation);
-      const inside = garden.around(pose.frame);
+      const inside = garden.around(pose.frame, pose, direction);
       if (inside) return this.focusOnThing(inside, garden.atomHit(inside, pose, direction));
       for (const thing of garden.things) {
         const metres = garden.reach(thing, pose, direction);
-        if (metres < (hit?.metres ?? Infinity)) hit = { metres, focus: this.focusOnThing(thing) };
+        if (metres < (hit?.metres ?? Infinity)) hit = { metres, focus: this.focusOnThing(garden.aimedAt(thing, pose, direction)) };
       }
     }
     const day = this.earth.hidesStars(this.heightOverEarth(pose));

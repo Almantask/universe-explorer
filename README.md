@@ -2,7 +2,7 @@
 
 Zoom from the whole observable universe down to a front door, and on into a grain of salt, a leaf or a hair until a single atom fills the screen, in the browser, without a cut.
 
-**Status: Phase 8.** Everything along the way is real: eleven million galaxies and quasars, ten million stars (or 257 million, see [below](#rebuild-the-star-and-planet-data)) and 6,127 planets that go round them, our own planets and the Moon, each where it has been measured to be, and Earth with its terrain, imagery and buildings. The Moon and Mars have their measured mountains and craters. The best known buildings and monuments of Birštonas and Plungė are simple models. Some things are illustrations, and say so: the Milky Way beyond the stars around us, the stars inside other galaxies, what planets of other stars look like, and the things in the garden beside the house. Inside those are real scans, and atoms that lie where they were measured in something else of the same kind. See [PLAN.md](PLAN.md).
+**Status: Phase 9.** Everything along the way is real: eleven million galaxies and quasars, ten million stars (or 257 million, see [below](#rebuild-the-star-and-planet-data)) and 6,127 planets that go round them, our own planets and the Moon, each where it has been measured to be, and Earth with its terrain, imagery and buildings. The Moon and Mars have their measured mountains and craters. The best known buildings and monuments of Birštonas and Plungė are simple models. Some things are illustrations, and say so: the Milky Way beyond the stars around us, the stars inside other galaxies, what planets of other stars look like, and the things in the garden beside the house. Inside those are real scans, and atoms that lie where they were measured in something else of the same kind. See [PLAN.md](PLAN.md).
 
 ## Run it
 
@@ -37,7 +37,7 @@ On a phone or tablet, drag to turn, pinch to zoom, tap to ask and double-tap to 
 
 ### Down to an atom
 
-Near the Rembrandt House, or wherever you start, is a garden with ten things that open up. Each has its name above it. Double-click one, or search for it, and keep zooming in, all the way to its atoms:
+Near the Rembrandt House, or wherever you start, is a garden with sixteen things that open up. Each has its name above it. Double-click one, or search for it, and keep zooming in, all the way to its atoms:
 
 | Name | Where | Ends at | On the way |
 |---|---|---|---|
@@ -51,6 +51,12 @@ Near the Rembrandt House, or wherever you start, is a garden with ten things tha
 | `Grass` | The flower bed | Carbon | Real scans of a blade, and of the cells and a cell wall of another plant |
 | `Flower petal` | The flower bed | Oxygen | A real scan of the cells of a petal |
 | `Hair` | A brush on the table | Sulphur | Its cells and threads, drawn in |
+| `Red blood cell` | A drop of blood on a plaster, on the table | Iron | Real red cells of a mouse, and human haemoglobin |
+| `White blood cell` | The same drop | Carbon | A real scan of a human T cell and its nucleus, and DNA |
+| `Rain barrel` | A drop on a leaf that floats in it | Oxygen | A real scan of an alga |
+| `Wood` | The top of a fence post | Carbon | Real scans of pine cells and of a cell wall of poplar |
+| `Compost` | A crumb of soil in the box | Nitrogen | Real scans of soil, bacteria and the inside of one, and a ribosome |
+| `Solar panel` | On its stand | Silicon | Tiny pyramids, drawn in |
 
 Click an atom to see its element and who found out where it is. Zoom out again, or hold `S` to back out and walk on. The badge says at each step whether that is a real measurement of another specimen (*stand-in*), worked out by a computer (*simulated*) or drawn in.
 
@@ -111,14 +117,15 @@ Then run `amsterdam.py`, `lithuania.py`, `terrain.py` and `index.py` from `pipel
 
 ## Rebuild what is inside the things
 
-The files are already in `apps/web/public/things/` (2 MB). Nothing of them loads before somebody comes near. To rebuild them, use the same Python and run these from the main folder, in this order:
+The files are already in `apps/web/public/things/` (6 MB). Nothing of them loads before somebody comes near. To rebuild them, use the same Python and run these from the main folder, in this order:
 
 | Script | Does | Takes |
 |---|---|---|
-| `pipeline/crystals.py` | Works out where the atoms are in salt, sand, iron, feldspar, calcium hydroxide and cellulose, and checks their distances and weight | Seconds |
-| `pipeline/simulate.py glass`, and again with `sap` | Melts and cools a tiny block of glass, and lets a molecule of pigment float in water | 10 to 15 minutes each |
-| `pipeline/molecules.py` | Packs the glass and the sap, and downloads and packs the proteins of leaf and hair | Seconds |
-| `pipeline/things.py cement`, and again with `leaf`, `grass`, `petal` and `hair` | Cuts the openings out of the scans, and draws the inside of the hair | 1 to 3 minutes each |
+| `pipeline/crystals.py` | Works out where the atoms are in salt, sand, iron, feldspar, calcium hydroxide, cellulose and silicon, and checks their distances and weight | Seconds |
+| `pipeline/simulate.py glass`, and again with `sap` and `water` | Melts and cools a tiny block of glass, lets a molecule of pigment float in water, and stirs plain water | 10 to 15 minutes each |
+| `pipeline/arrange.py haemoglobin`, and again with `chromatin`, `cellulose` and `ribosomes` | Downloads molecules and lays them side by side the way they lie in a cell | Seconds to 15 minutes each |
+| `pipeline/molecules.py` | Packs all of these, and downloads and packs the proteins of leaf and hair | Seconds |
+| `pipeline/things.py cement`, and again with `leaf`, `grass`, `petal`, `hair`, `blood`, `white`, `barrel`, `fence`, `heap` and `panel` | Cuts the openings out of the scans, and draws what has none | Seconds to 5 minutes each |
 
 The last one needs scans that take up 9 GB. Put them here by hand:
 
@@ -129,6 +136,17 @@ The last one needs scans that take up 9 GB. Put them here by hand:
 | `petal/` | [`Gilia_stellata.zip`](https://doi.org/10.6084/m9.figshare.5258662), as it is |
 | `plant-cell/` | Every eighth slice from 1001 to 1817 of the low resolution images of [EMPIAR-12659](https://www.ebi.ac.uk/empiar/EMPIAR-12659/), named `1001.tif` and so on. One at a time: the archive turns away several at once |
 | `chloroplast/` | Slices 64 to 66 of [EMPIAR-11831](https://www.ebi.ac.uk/empiar/EMPIAR-11831/) |
+
+And these, another 2 GB, for the things that came later. The scans of blood cells are fetched by the scripts themselves:
+
+| File in `data/phase9/` | What it is |
+|---|---|
+| `algae/000.tif`, `004.tif` and so on to `444.tif` | Every fourth picture `Pretilt-41_TLD-DHV_q1_x01_y01_s0001.align….tif` of [EMPIAR-11275](https://www.ebi.ac.uk/empiar/EMPIAR-11275/), under its number at the end |
+| `wood/pinus.zip` | `Pinus sylvestris-raw data.zip` from [Zenodo 16525101](https://zenodo.org/records/16525101) |
+| `wood-afm/afm.zip` | `AFM files.zip` from [Zenodo 6487575](https://zenodo.org/records/6487575) |
+| `soil/forest.zip` | The file with `forest` in its name from [Ag Data Commons](https://doi.org/10.15482/USDA.ADC/1524793) |
+| `char/scan.tif`, `char/labels.tif` | `UT_RAW_RP73_normalised.tif` and `UT_RAW_RP73_labels.tif` from [Zenodo 24507062](https://zenodo.org/records/24507062) |
+| `bacteria/23964.map.gz` | The map of [EMD-23964](https://www.ebi.ac.uk/emdb/EMD-23964) |
 
 ## Rebuild the star and planet data
 

@@ -20,7 +20,7 @@ test('names show what opens up near the house, and a double-click and the zoom l
   const errors = await open(page);
   await page.evaluate(() => window.universe!.navigator.jumpTo(1.7));
   await settled(page);
-  for (const name of ['Salt', 'Sand', 'Iron', 'Rock', 'Glass', 'Concrete', 'Leaf', 'Grass', 'Flower petal', 'Hair']) await expect(label(page, name)).toBeVisible();
+  for (const name of ['Salt', 'Sand', 'Iron', 'Rock', 'Glass', 'Concrete', 'Leaf', 'Grass', 'Flower petal', 'Hair', 'Red blood cell', 'White blood cell', 'Rain barrel', 'Wood', 'Compost', 'Solar panel']) await expect(label(page, name)).toBeVisible();
   await page.screenshot({ path: 'test-results/stations/garden.png' });
 
   // Double-click the table below its name.
@@ -52,6 +52,49 @@ test('names show what opens up near the house, and a double-click and the zoom l
   await expect(page.locator('#truth')).toHaveText('Stand-in');
   expect(errors).toEqual([]);
 });
+
+for (const [name, title, called] of [
+  ['blood', 'the red cells in the drop of blood', 'Red blood cell'],
+  ['white', 'the white cell in the drop of blood', null],
+  ['barrel', 'the drop of rain on the leaf', 'Rain barrel'],
+  ['fence', 'the wood of the fence', 'Wood'],
+  ['heap', 'the crumb of soil in the compost', 'Compost'],
+  ['panel', 'the solar panel', 'Solar panel'],
+] as const) {
+  test(`a double-click opens ${title}`, async ({ page }) => {
+    const errors = await open(page);
+    let near = { x: 480, y: 200, width: 320, height: 300 };
+    if (called) {
+      // The plaster is small, and the salt is in front of it. So that one is looked for from beside the table.
+      if (name === 'blood') await goTo(page, 'salt', 0.3);
+      else await page.evaluate(() => window.universe!.navigator.jumpTo(1.5));
+      await settled(page);
+      // The names stand still first.
+      await page.waitForTimeout(500);
+      const box = (await label(page, called).boundingBox())!;
+      near = { x: box.x - 30, y: box.y + box.height, width: box.width + 60, height: 120 };
+    } else {
+      // From further away the drop is a single thing.
+      await goTo(page, 'blood', -1.9);
+    }
+    const at = await page.evaluate(([wanted, box]) => {
+      const { navigator, world, renderer } = window.universe!;
+      for (let y = box.y; y < box.y + box.height; y += 6) {
+        for (let x = box.x; x < box.x + box.width; x += 6) {
+          if (document.elementFromPoint(x, y)?.id !== 'view') continue;
+          const focus = world.pick(navigator.pose, renderer.view, x, y);
+          const place = focus && world.placeOf(focus);
+          if (place?.kind === 'thing' && place.thing.name === wanted) return { x: x + 1, y: y + 1 };
+        }
+      }
+      return null;
+    }, [name, near] as const);
+    expect(at, `${name} can be pointed at`).not.toBeNull();
+    await page.mouse.dblclick(at!.x, at!.y);
+    await expect(page.locator('#focus-name')).toHaveText(title);
+    expect(errors).toEqual([]);
+  });
+}
 
 test('from between the atoms one can come back out and walk to the next thing', async ({ page }) => {
   const errors = await open(page);

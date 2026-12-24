@@ -28,6 +28,8 @@ CRYSTALS = {
     "concrete": {"entry": 1001768, "nearest": 0.094, "density": 2.246, "first": "Ca"},
     # Cellulose, with its long molecules lying along the surface.
     "grass": {"entry": 4114994, "nearest": 0.096, "density": 1.605, "axes": "cab", "first": "C", "depth": 0.9},
+    # Silicon, as in solar cells. Its atoms lie like those of a diamond.
+    "panel": {"entry": 9011998, "nearest": 0.2352, "density": 2.329, "depth": 0.8},
 }
 # Atomic weights, in grams per mole.
 WEIGHTS = {"H": 1.008, "C": 12.011, "O": 15.999, "Na": 22.990, "Al": 26.982, "Si": 28.085, "Cl": 35.45, "K": 39.098, "Ca": 40.078, "Fe": 55.845}

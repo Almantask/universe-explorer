@@ -22,7 +22,7 @@ export { THINGS, type ThingName } from './things';
 export interface Thing extends ThingFacts {
   /** Where its stand is on the ground, in the garden's frame. The same for all things on it. */
   at: Vector3;
-  /** Around the grain, in millimetres. */
+  /** Around the grain, in millimetres. Two things a few millimetres apart have it in common. */
   object: Frame;
   /** The grain, in micrometres. */
   grain: Frame;
@@ -50,6 +50,8 @@ const NOBODY_BELOW = EYE_HEIGHT + 0.5;
 export const ATOMS_FROM = 60e-9;
 /** From the middle of an opening one can go this far in nanometres. */
 const FARTHEST_ATOM = 900;
+/** How far a slanted thing leans towards the front, in radians. */
+export const SLANT = (35 * Math.PI) / 180;
 /** The camera can come this near, as log10 of metres: about the size of an atom. */
 export const NEAREST_LOG = -10;
 
@@ -92,13 +94,17 @@ export class Garden {
     });
     this.stands = STANDS.map((name, i) => ({ name, at: new Vector3((i - (STANDS.length - 1) / 2) * 4, -8, 0) }));
     this.things = THINGS.map((facts) => {
-      const { name, places, outward, stand } = facts;
+      const { name, places, outward, stand, beside, close = 1 } = facts;
       // Towards the front of the garden is -y.
-      const turn = outward === 'up' ? new Quaternion() : new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(new Vector3(1, 0, 0), new Vector3(0, 0, 1), new Vector3(0, -1, 0)));
+      const lean = { up: 0, slanted: SLANT, front: Math.PI / 2 }[outward];
+      const turn = new Quaternion().setFromRotationMatrix(new Matrix4().makeRotationX(lean));
       const common = { farMetres: 1e11, touchesParent: true };
-      const object = tree.add({ ...common, id: name, name: places[0], parent: 'garden', metresPerUnit: 1e-3, orientationInParent: turn, contentRadiusMetres: 0.13, enterMetres: 0.4, exitMetres: 0.6, nearMetres: 2e-4 });
+      // On the table things are close together. On the way to one of them, the camera must not end up at another.
+      const near = stand === 'table' ? 0.19 : 0.4;
+      const object = beside ? tree.get(beside) : tree.add({ ...common, id: name, name: places[0], parent: 'garden', metresPerUnit: 1e-3, orientationInParent: turn, contentRadiusMetres: 0.13, enterMetres: near, exitMetres: 1.5 * near, nearMetres: 2e-4 });
       // Other grains lie on both sides of its border and can hide each other, so they share a layer.
-      const grain = tree.add({ ...common, sharesParentLayer: true, id: `${name}-grain`, name: places[1], parent: name, metresPerUnit: 1e-6, contentRadiusMetres: 3e-3, enterMetres: 3.5e-3, exitMetres: 5e-3, nearMetres: 1e-7 });
+      const grain = tree.add({ ...common, sharesParentLayer: true, id: `${name}-grain`, name: places[1], parent: object.id, metresPerUnit: 1e-6, contentRadiusMetres: 3e-3 * close, enterMetres: 3.5e-3 * close, exitMetres: 5e-3 * close, nearMetres: 1e-7 });
+      if (beside) grain.place(facts.spot.clone().sub(THINGS.find((one) => one.name === beside)!.spot).multiplyScalar(1000), new Quaternion());
       const lattice = tree.add({ ...common, id: `${name}-atoms`, name: places[2], parent: grain.id, metresPerUnit: 1e-9, contentRadiusMetres: 1e-6, enterMetres: 2e-6, exitMetres: 3e-6, nearMetres: 5e-12 });
       return { ...facts, at: this.stands.find((one) => one.name === stand)!.at, object, grain, lattice };
     });
@@ -137,9 +143,22 @@ export class Garden {
     return arrival;
   }
 
-  /** The thing that a frame belongs to. */
-  around(frame: Frame): Thing | null {
-    return this.things.find(({ object }) => frame.isWithin(object)) ?? null;
+  /** The thing that a frame belongs to. Where it could be one of two, it is the one that the camera points at. */
+  around(frame: Frame, pose?: CameraPose, direction = new Vector3(0, 0, -1).applyQuaternion(pose?.orientation ?? new Quaternion())): Thing | null {
+    const inside = this.things.find(({ grain }) => frame.isWithin(grain));
+    if (inside) return inside;
+    const one = this.things.find(({ object }) => frame.isWithin(object));
+    return one && pose ? this.aimedAt(one, pose, direction) : (one ?? null);
+  }
+
+  /** Of a thing and those a few millimetres beside it, the one whose opening is nearest to a line of sight. */
+  aimedAt(thing: Thing, pose: CameraPose, direction: Vector3): Thing {
+    const all = this.things.filter(({ object }) => object === thing.object);
+    if (all.length === 1) return thing;
+    const ray = direction.clone().applyQuaternion(this.tree.rotation(pose.frame, thing.object)).normalize();
+    const camera = this.tree.transformPoint(pose.frame, thing.object, pose.position);
+    const gap = ({ grain }: Thing) => grain.originInParent.clone().sub(camera).cross(ray).length();
+    return all.reduce((best, one) => (gap(one) < gap(best) ? one : best));
   }
 
   // --- Where it stands -----------------------------------------------------
@@ -194,7 +213,7 @@ export class Garden {
         if (Math.abs(z - at.z) > 1e-3) moved = true;
         at.z = z;
       }
-      for (const { at, spot, object } of this.things) object.place(at.clone().add(spot), object.orientationInParent);
+      for (const { at, spot, object, beside } of this.things) if (!beside) object.place(at.clone().add(spot), object.orientationInParent);
     });
     return moved;
   }
@@ -254,9 +273,15 @@ export class Garden {
     // High enough to walk off from by the time there is room for it.
     const rise = (log: number) => Math.asin(Math.min(0.95, Math.max(0, EYE_HEIGHT * smoothstep((log + 0.3) / 0.6) - spot.z) / 10 ** log));
     const skyline = this.skylineOf(thing);
-    if (outward === 'up') {
+    if (outward !== 'front') {
       // Above the walls of the opening, and further out above the grains around.
-      focus.lowestPitch = (yaw, log) => Math.max(0.5 - 0.3 * smoothstep((log + 2.2) / 0.8), log > -0.5 ? rise(log) : 0, log > 0.5 ? skyline(yaw, log) : 0);
+      const lean = outward === 'slanted' ? SLANT : 0;
+      // On a slant the view is askew, and one of its corners would look out over the edge.
+      const above = (log: number) => (lean ? 0.75 : 0.5) - (lean ? 0.55 : 0.3) * smoothstep((log + 2.2) / 0.8);
+      // How much that is above level ground depends on the side it is seen from.
+      const slope = (yaw: number) => Math.sin(lean) * Math.cos(yaw);
+      const lowest = (yaw: number, log: number) => Math.asin(Math.min(1, Math.sin(above(log)) / Math.hypot(Math.cos(lean), slope(yaw)))) - Math.atan2(slope(yaw), Math.cos(lean));
+      focus.lowestPitch = (yaw, log) => Math.max(lean ? lowest(yaw, log) : above(log), log > -0.5 ? rise(log) : 0, log > 0.5 ? skyline(yaw, log) : 0);
     } else {
       focus.lowestPitch = (yaw, log) => Math.max(0, log > -0.5 ? rise(log) : 0, log > 0.5 ? skyline(yaw, log) : 0);
       focus.highestPitch = (_yaw, log) => 0.75 + 0.8 * smoothstep(log + 0.8);
