@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { LANDMARKS } from '../../../packages/layers/src/landmarks';
 import { open, settled, THINGS, TIME } from './helpers';
 import { serveTiles } from './tiles';
 
@@ -80,10 +81,10 @@ const ride = (page: Page, from: number, to: number, seconds: number, turn = 0) =
     [from, to, seconds, turn] as const,
   );
 
-function expectSmooth(name: string, result: Smoothness): void {
+function expectSmooth(name: string, result: Smoothness, check: typeof expect | typeof expect.soft = expect): void {
   console.log(`${name}: ${JSON.stringify(result)}`);
-  expect(result.median, name).toBeLessThan(18);
-  expect(result.p95, name).toBeLessThan(34);
+  check(result.median, name).toBeLessThan(18);
+  check(result.p95, name).toBeLessThan(34);
 }
 
 test('the full zoom from universe to house stays smooth', async ({ page }) => {
@@ -106,3 +107,23 @@ for (const name of THINGS) {
     expect(errors).toEqual([]);
   });
 }
+
+/** The largest models of each town, with the others around them. */
+test('arriving at a landmark stays smooth, and so does turning around it', async ({ page }) => {
+  test.setTimeout(170_000);
+  const [first, ...others] = ['vilnius-cathedral', 'vilnius-st-johns', 'birstonas-church', 'plunge-palace'].map((id) => LANDMARKS.find((landmark) => landmark.id === id)!);
+  const placeOf = ({ site, distance }: (typeof LANDMARKS)[number]) => `#${site.latitude},${site.longitude},${distance}`;
+  const errors = await open(page, placeOf(first!));
+  for (const landmark of [first!, ...others]) {
+    const { name, distance } = landmark;
+    await page.evaluate((place) => (location.hash = place), placeOf(landmark));
+    await expect(page.locator('#focus-name')).toHaveText(name, { timeout: 20_000 });
+    await settled(page);
+    // For the first five seconds in a town, about 100 more pieces of ground and buildings are drawn. Those are not what this is about.
+    await page.waitForTimeout(6000);
+    const near = Math.log10(distance);
+    expectSmooth(`down to ${name}`, await ride(page, 4.5, near, 6), expect.soft);
+    expectSmooth(`around ${name}`, await ride(page, near, near, 5, 1.3), expect.soft);
+  }
+  expect(errors).toEqual([]);
+});

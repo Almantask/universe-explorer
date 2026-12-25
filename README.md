@@ -113,7 +113,7 @@ python -m venv pipeline/.venv
 pipeline/.venv/Scripts/python -m pip install -r pipeline/requirements.txt   # bin/python on Mac and Linux
 ```
 
-Then run `amsterdam.py`, `lithuania.py`, `terrain.py` and `index.py` from `pipeline/`, in that order, with the same Python. `photo_regions.py` prepares the outlines of the countries whose own photos are used, and `sea_level.py` the height of the sea that Google's tiles need.
+Then run `amsterdam.py`, `lithuania.py`, `terrain.py` and `index.py` from `pipeline/`, in that order, with the same Python. `photo_regions.py` prepares the outlines of the countries whose own photos are used, and `sea_level.py` the height of the sea that Google's tiles need. `surfaces.py` prepares the brick, plaster and stone of the landmarks, in `apps/web/public/landmarks/` (1 MB).
 
 ## Rebuild what is inside the things
 

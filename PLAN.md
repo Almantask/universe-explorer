@@ -419,60 +419,95 @@ Checks:
   | Water | 0.276 nm from one oxygen atom to the next | [About 0.28 nm](https://doi.org/10.1063/1.4790861) |
   | Silicon | 0.2352 nm from atom to atom, 2.329 g/cm³ | The same, from the measured crystal |
 
-### Phase 10: Landmarks of Vilnius, Birštonas and Plungė (medium)
-The most famous buildings and monuments get their true shape, in place of a flat-roofed block or nothing at all. This is a proposed list, so add or strike out as you like.
+### Phase 10: Landmarks of Vilnius, Birštonas and Plungė (medium) — done 2026-12-25
+The most famous buildings and monuments have their true shape, in place of a flat-roofed block or nothing at all: 46 models, of which 13 are in Vilnius, 20 in Birštonas and 13 in Plungė.
 
-| Town | Landmark | In the app today |
-|---|---|---|
-| **Vilnius** | Gediminas' Tower, on its hill | Block |
-| | Cathedral and its Bell Tower | Blocks; the bell tower's 57 m is real |
-| | St Anne's Church, with the Bernardine church beside it | Block, height guessed |
-| | Gate of Dawn | Block |
-| | Church of St Peter and St Paul | Block |
-| | Palace of the Grand Dukes | Block |
-| | University and St John's Church | Block |
-| | Three Crosses | Missing |
-| | TV Tower | Missing |
-| **Birštonas** | Observation tower above the Nemunas | Model, with its real 51 m and a 4 m mast |
-| | St Anthony's Church | Model, height guessed |
-| | Kurhaus | Model, height guessed |
-| | Mineral water pavilion (Biuvetė) | Model, height guessed |
-| | Birutė's Villa | Model, height guessed |
-| | Druskupis evaporation tower | Model, with its real 8 m |
-| | Yellow pump room, Birutė's Spring and the Versmė fountain | Models, heights guessed |
-| | Monuments to Vytautas the Great (a statue and a chapel column), Jonas Basanavičius, Martynas Mažvydas, Balys Sruoga and the partisans, and the stone with historical dates | Models, heights guessed |
-| | Sculptures: Birštonė the whale, the little bison, the girl with fifes and the three women | Models, heights guessed |
-| | Vytautas Hill | Only the shape of the ground |
-| **Plungė** | Oginski Palace | Model, height guessed |
-| | Clock tower and orangery in the palace park | Model, height guessed |
-| | Palace stables | Model, height guessed |
-| | St John the Baptist's Church, and its bell tower | Models, heights guessed |
-| | All Saints' Chapel in the old cemetery | Model, height guessed |
-| | Freedom Monument | Model, with its published 18 m |
-| | Perkūnas' Oak | Model, with its published 25 m |
-| | Monuments to Čiurlionis, the deported and St Florian, and the Lourdes grotto | Models, heights guessed |
-| | Kaušėnai Holocaust memorial, outside the town | Model, height guessed |
+No open 3D model or scan was found that can be used, so each is a model built from published measurements and photos, and labelled as a model. How high each one is, in metres to the top without cross or mast unless it says otherwise:
 
-For each one, first look for an open 3D model or scan whose licence allows it. None was found that can be used, so each is a model built from published measurements and photos, and labelled as a model.
+| Town | Landmark | Height | How it is known |
+|---|---|---|---|
+| **Vilnius** | Cathedral | 27.4, and 38.5 with the cross | Measured: photos and shadow, 1% apart |
+| | Its Bell Tower | 57 with the cross | Published |
+| | Gediminas' Tower, on its hill | 20, and 5 of flagpole | Published |
+| | St Anne's Church | 38.5 (35 to 42) | Estimate from photos |
+| | Bernardine Church | 38 (34 to 42) | Estimate from photos |
+| | Gate of Dawn | 17 (15 to 19) | Estimate from photos |
+| | Church of St Peter and St Paul | 40 | Published |
+| | Palace of the Grand Dukes | 34 | Published |
+| | University: the Great Courtyard | 19.5 | Measured: photos and shadow, 3% apart |
+| | St Johns' Church | 38.5 (35 to 42) | Estimate from photos |
+| | Its bell tower | 69 | Published |
+| | Three Crosses | 13 (12 to 14) | Estimate from photos |
+| | TV Tower | 326.4 | Published |
+| **Birštonas** | Observation tower above the Nemunas | 51, and 4 of mast | Published |
+| | St Anthony's Church | 41 (37 to 45) | Estimate from photos |
+| | Kurhaus | 7.6 (7 to 9) | Estimate from photos |
+| | Mineral water pavilion (Biuvetė) | 5.5 (5 to 7) | Estimate from photos |
+| | Druskupis evaporation tower | 3.8 (3.4 to 4.2) | Estimate from photos |
+| | Vytautas the Great, on horseback | 8.7 with its mound (7 to 9) | Estimate from its shadow |
+| | Jonas Basanavičius | 3.5 (3.2 to 4) | Estimate from its shadow |
+| | The girl with fifes | 4.6 (4 to 5) | Estimate from its shadow |
+| | Birutė's Villa, Birutė's Spring, the yellow pump room, the Versmė fountain, the chapel column to Vytautas, the partisans, the stone with historical dates, Martynas Mažvydas, Balys Sruoga, Birštonė the whale, the little bison and the three women | | Guesses |
+| **Plungė** | Oginski Palace | 16.6 (15.5 to 17) | Estimate from photos |
+| | Clock tower and orangery in the palace park | 18 (16.5 to 19.5) | Estimate from photos |
+| | Palace stables | 15.7 (14 to 16) | Estimate from photos |
+| | St John the Baptist's Church | 49 (44 to 54) | Estimate from photos |
+| | Its bell tower | 28.4 (27 to 30) | Estimate from its shadow |
+| | All Saints' Chapel in the old cemetery | 23.1 (21 to 24) | Estimate from its shadow |
+| | Freedom Monument | 15 (14 to 16) | Estimate from its shadow |
+| | Čiurlionis | 3.5 (3 to 4) | Estimate from its shadow |
+| | St Florian | 9 (8.5 to 9.5) | Estimate from its shadow |
+| | The deported | 2.2 (1.9 to 2.6) | Estimate from its shadow |
+| | Perkūnas' Oak | 26 | Published |
+| | Lourdes grotto, and the Kaušėnai Holocaust memorial outside the town | | Guesses |
+
+That makes 10 measured heights (8 published, 2 by photo and shadow), 22 estimates with a range and 14 guesses. Vytautas Hill is only the shape of the ground.
 
 **Where heights come from.** The most exact source would be Lithuania's national laser scans. They are free, but have to be ordered with an account, so they are not used. Everything below is public already:
 
 1. **Published figures**, each with its source.
 2. **Open photos** on Wikimedia Commons, given a scale by the real outline of the building.
-3. **Shadows** in the national aerial photos (ORT10LT, CC BY 4.0), as a second check that does not depend on the first. The day of each photo is published: 2025-06-15 in Vilnius, 2024-04-09 in Birštonas and 2023-05-09 in Plungė. The day and the direction of a shadow give how high the sun stood, and that turns the length of a shadow into a height. Landmarks with a published height show how exact this is. The slope of the ground has to be allowed for, and shadows that end in trees cannot be used.
+3. **Shadows** in the national aerial photos (ORT10LT, CC BY 4.0), as a second check that does not depend on the first. The day of each photo is published: 2025-06-15 in Vilnius, 2024-04-09 in Birštonas and 2023-05-09 in Plungė. The day and the direction of a shadow give how high the sun stood, and that turns the length of a shadow into a height. The slope of the ground has to be allowed for, and shadows that end in trees cannot be used.
 
 A height counts as **measured** only if it is published, or if a photo and a shadow agree within 5%. Any other is an **estimate**, shown with its range, or a **guess**. The card of each landmark says which.
 
-The same aerial photos show which way most of the free-standing monuments face.
+How exact shadows are, seen at landmarks with a published height: the bell tower of the cathedral came out at 57.3 m instead of 57, the TV Tower at 324.4 instead of 326.4, and the bell tower of St Johns' at 64.7 instead of 69, which is 6% too low.
 
-**Birštonas and Plungė are built as 33 models, and Vilnius as 13.** The boxes below stay open until each has been checked in the app.
-- [ ] Every landmark on the list is recognisable from the street and from the air
-- [ ] Every model is within 5% of its height, published or measured, and the card names the source. Where there is only an estimate, the card gives its range, and where there is not even that, it says that the height is a guess
-- [ ] Each has a short name label, and search finds it in Lithuanian and in English
-- [ ] It replaces the block, with nothing sticking through, and you still cannot walk through its walls
-- [ ] Every licence is in DATA_LICENSES.md, and the frame rate stays on target
+How it works:
+- A landmark is a short program that builds walls, windows, mouldings, columns and roofs from measurements. The app runs it in the background, so there is no model to download.
+- Up to five landmarks within 220 m of the eye get all their details, and the shade that their parts throw on each other. From further off they are drawn with about a seventh of the triangles.
+- Brick, tiles, plaster, concrete, granite and paving have relief from photos by ambientCG (CC0). That is one file of 1 MB, which loads only near a landmark.
+- The same aerial photos show which way most of the free-standing monuments face.
+- 155 photos from Wikimedia Commons served as reference. Each card lists those of its landmark, with author and licence.
 
-Known limit: the laser scans would give heights to about 10 cm. If somebody orders them one day, they can replace the estimates and guesses without changing the models.
+Known limits:
+- The laser scans would give heights to about 10 cm. If somebody orders them one day, they can replace the estimates and guesses without changing the models.
+- Eleven landmarks have no open photo that shows them up close: the yellow pump room, Birutė's Spring and Villa, the whale, the bison, the girl with fifes, the three women, the stone with dates, the deported, Kaušėnai and the observation tower of Birštonas. Their details are the least certain.
+- Ten monuments stand under trees or are too small to see from the air, so which way they face is a guess, and the card says so.
+- Of the University only the Great Courtyard is modelled. Its other courtyards, the churchyard walls and the small chapels around St Peter and St Paul stay plain blocks or are missing.
+- OpenStreetMap gives 8 m for the Druskupis tower, but beside the people in photos it is under 4. The Freedom Monument of 1931 is said to have been 18 m high; the shadow of the one that stands there now gives 15.
+- One can walk through the Gate of Dawn, but nothing stops you from flying through the wall above its passage.
+- By night, lamps light the landmarks of Vilnius. Where the lamps stand is made up.
+- In Birštonas and Plungė, the labels of the things in the garden cover much of the church and of the palace from the distance where one arrives.
+
+Checks:
+- [x] Every landmark on the list is recognisable from the street and from the air: all 46 looked at in the app, by day from both and by night from the street, and laid beside photos where there are any
+- [x] Every model is within 5% of its height, published or measured, and the card names the source. Where there is only an estimate, the card gives its range, and where there is not even that, it says that the height is a guess. Tested for each model, and by opening all 46 cards in the browser
+- [x] Each has a short name label, and search finds it in Lithuanian and in English
+- [x] It replaces the block, with nothing sticking through, and you still cannot walk through its walls
+- [x] Every licence is in DATA_LICENSES.md
+- [ ] Frame rate: not on target everywhere. The target is less than 18 ms for the frame in the middle, and 34 for the slowest twentieth. Measured on 2026-12-25 on the laptop, flying down from 30 km and then turning around the landmark:
+
+  | | Down, middle | Down, slowest twentieth | Around, middle | Around, slowest twentieth |
+  |---|---|---|---|---|
+  | Vilnius Cathedral | 20.4 | 40.5 | 19.3 | 34.4 |
+  | St Johns' Church | 18.4 | 35.7 | 19.0 | 31.9 |
+  | St Anthony's Church, Birštonas | 17.1 | 31.7 | 18.3 | 29.5 |
+  | Oginski Palace, Plungė | 17.1 | 30.6 | 20.7 | 31.2 |
+
+  Runs differ by 1 to 2 ms. A copy of the app without any landmarks is almost as close to the limit: at St Johns', taking turns three times each, the middle frame on the way down took 18.3 ms on average with them and 17.9 without, and while turning around 17.8 and 17.6. The slowest twentieth is where they show: 33 ms with them while turning, and 24 without.
+
+  Two things that made it slower are fixed. The shade on the walls now takes the graphics card 1 to 2.6 ms less per frame, and is almost free. And finding out which labels of the garden are hidden behind a building took 5.8 ms of each frame among the landmarks, and now takes 1.6
 
 ## 7. Targets and tests
 
