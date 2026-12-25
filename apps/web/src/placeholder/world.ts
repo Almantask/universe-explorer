@@ -579,7 +579,8 @@ export class PlaceholderWorld implements World {
     const { radiusMetres } = this.stars.facts(star);
     const anchor = { frame: this.milkyWay, position: this.stars.position(star) };
     const focus = bodyFocus(this.tree, this.stars.properName(star) ?? 'a star', anchor, radiusMetres * 1.3);
-    void nameLater(this.stars.nameOf(star), (name) => (focus.name = name));
+    // It may have got a proper name from its planets in the meantime.
+    void nameLater(this.stars.nameOf(star), (name) => (focus.name = this.stars.properName(star) ?? name));
     return this.remember(focus, { kind: 'star', star });
   }
 
@@ -844,7 +845,7 @@ export class PlaceholderWorld implements World {
     const frame = this.tree.add(spec);
     const place: Place = real ? { kind: 'star', star: real } : { kind: 'imagined star', galaxy: this.otherGalaxy!.galaxy, index };
     const star = { id: found.id, name, title: name, frame, radiusMetres: radius, color: color.getHex(), kelvin: facts?.kelvin ?? 5000, eyeHeight: null, around: null, place };
-    if (real) void nameLater(this.stars.nameOf(real), (full) => (star.name = star.title = spec.name = full));
+    if (real) void nameLater(this.stars.nameOf(real), (full) => (star.name = star.title = spec.name = this.stars.properName(real) ?? full));
     this.star = star;
     this.onAdd({ star });
     if (visited) this.addPlanets(star, visited.star, visited.system);

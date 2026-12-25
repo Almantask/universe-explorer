@@ -308,6 +308,26 @@ describe('planets of other stars', () => {
     expect(frame.originInParent.angleTo(before)).toBeGreaterThan(2.5);
   });
 
+  it('keep the name of their star when its number is only read after they came', async () => {
+    const { world, navigator } = app;
+    let arrive!: (name: string) => void;
+    const reading = vi.spyOn(stars, 'nameOf').mockReturnValue(new Promise((resolve) => (arrive = resolve)));
+    try {
+      await go({ kind: 'planet system', planet: 'TRAPPIST-1 b' });
+      await vi.waitFor(() => {
+        navigator.update(1 / 30);
+        expect(world.farPlanets).toHaveLength(7);
+      });
+      arrive('Gaia DR4 1');
+      await new Promise((resolve) => setTimeout(resolve));
+      expect(world.star!.name).toBe('TRAPPIST-1');
+      expect(world.star!.frame.name).toBe('TRAPPIST-1');
+      expect(navigator.focus.name).toBe('TRAPPIST-1');
+    } finally {
+      reading.mockRestore();
+    }
+  });
+
   it('show around their star, which is found by its name too', async () => {
     const { world, navigator } = app;
     await go({ kind: 'planet system', planet: 'TRAPPIST-1 b' });
