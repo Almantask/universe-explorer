@@ -2,7 +2,6 @@ import { Matrix4, Quaternion, Vector3 } from 'three';
 import {
   EARTH_RADIUS,
   levelAxes,
-  locate,
   placeFocus,
   smoothstep,
   surfaceNormal,
@@ -11,14 +10,14 @@ import {
   type Focus,
   type Frame,
   type FrameTree,
-  type Site,
 } from '@universe/engine';
-import type { Atom, Crystal, Earth, PlacedSpot, Spot } from '@universe/layers';
-import { ELEMENTS, STANDS, THINGS, type StandName, type ThingFacts, type ThingName } from './things';
+import { HOMESTEAD, HOMESTEAD_SPOTS, type Atom, type Crystal, type Earth, type Spot } from '@universe/layers';
+import { insideOf, PROTON_RADIUS, type AtomModel, type Part } from './particles';
+import { ELEMENTS, INSIDE_STEPS, STANDS, stepAt, THINGS, type StandName, type Step, type ThingFacts, type ThingName } from './things';
 
 export { THINGS, type ThingName } from './things';
 
-/** Something to zoom into, where it stands now. */
+/** Something to zoom into, where it stands. */
 export interface Thing extends ThingFacts {
   /** Where its stand is on the ground, in the garden's frame. The same for all things on it. */
   at: Vector3;
@@ -36,10 +35,28 @@ export interface Stand {
   at: Vector3;
 }
 
+/** What is inside the atom that the camera is at. There are too many atoms for all of them to have frames of their own. */
+export interface Inside {
+  thing: Thing;
+  atom: Atom;
+  model: AtomModel;
+  /** Around the nucleus, in picometres. */
+  around: Frame;
+  /** The nucleus, in femtometres. */
+  nucleus: Frame;
+  /** Around the quark or electron that the way in ends at, in attometres. */
+  end: Frame;
+  /** What that is. */
+  part: End;
+  /** What the view turns around, in picometres from the nucleus. */
+  centre: Vector3;
+}
+type End = Extract<Part, { kind: 'quark' | 'electron' }>;
+
 /** From this many metres away the things are named. */
-export const SEEN_FROM = 150;
-/** Room needed around a stand, and between two, in metres. Where there is not enough of it, less has to do. */
-const ROOM: [number, number][] = [[1.7, 3.6], [1.1, 3.6], [0.7, 2.8]];
+export const SEEN_FROM = 110;
+/** Our own ground is drawn this many metres around, whoever else has a better one. */
+const OWN_GROUND = 60;
 /** How far a person has to stay from a box, in metres. */
 const ELBOW = 0.35;
 /** Eyes are this high while walking. The view has to rise to it before it can walk off. */
@@ -52,34 +69,59 @@ export const ATOMS_FROM = 60e-9;
 const FARTHEST_ATOM = 900;
 /** How far a slanted thing leans towards the front, in radians. */
 export const SLANT = (35 * Math.PI) / 180;
-/** The camera can come this near, as log10 of metres: about the size of an atom. */
-export const NEAREST_LOG = -10;
+/** The camera can come this near, as log10 of metres: a few times the largest size that a quark could have. */
+export const NEAREST_LOG = -17.7;
+/** An atom gets frames of its own from this many metres, and keeps them for a while longer. */
+const INSIDE_FROM = 5e-9;
+const INSIDE_UNTIL = 8e-9;
+/** From this many of its own radii an atom is seen from within. */
+const WITHIN = 2.5;
+/** The view moves from the top of an atom into it between so many times that and that. */
+const ON_TOP_FROM = 2.5;
+/** This many metres from the nucleus it is no longer a dot, and what it is made of can be told apart. */
+const NUCLEUS_FROM = 1.5e-13;
 
+/** An atom is seen as a whole, with nothing of what is around it, from this many of its own radii. */
+const WHOLE = 1.7;
+/** From this many metres on, a view is no longer of an atom, but of its nucleus, a proton in there and a quark in that, or else an electron. */
+const NUCLEUS_SEEN = 1e-12;
+const NUCLEON_SEEN = 3.2e-15;
+const QUARK_SEEN = 1.2e-16;
+const ELECTRON_SEEN = 1e-12;
+
+/** A way to look at the inside of an atom. */
+export interface Aim {
+  thing: Thing;
+  atom: Atom | null;
+  part: Part | null;
+}
+
+/** The things to zoom into, around a homestead that is made up. They are only there once somebody asks for them. */
 export class Garden {
   readonly stands: Stand[];
   readonly things: Thing[];
   readonly frame: Frame;
-  /** Whether it has found a place yet. */
+  /** Whether anybody has asked for them. */
+  wanted = false;
+  /** Whether the height of the ground there is known. */
   placed = false;
+  /** What is inside the atom that the camera is at, if it is near enough to one. */
+  inside: Inside | null = null;
   private readonly tree: FrameTree;
   private readonly earth: Earth;
   private readonly planet: Frame;
-  /** The place it stands in front of. */
-  private home: Pick<Spot, 'position' | 'axes'>;
-  /** Somebody came here with a link to one of the things, which stays where the link says. */
-  fixed: Thing | null = null;
   /** Called when something that takes a moment to load has arrived. */
   onChange: () => void = () => {};
+  private readonly middles = new Map<Crystal, { atom: Atom; complete: boolean }>();
   private waiting = 0;
   private readonly arrivals = new Map<ThingName, Promise<void>>();
   /** Moves the frames. Whoever holds the camera can keep it from moving along. */
   shift: (move: () => void) => void = (move) => move();
 
-  constructor(tree: FrameTree, earth: Earth, home: Pick<Spot, 'position' | 'axes'>) {
+  constructor(tree: FrameTree, earth: Earth) {
     this.tree = tree;
     this.earth = earth;
     this.planet = tree.get('planet');
-    this.home = home;
     this.frame = tree.add({
       id: 'garden',
       name: 'Earth',
@@ -91,24 +133,26 @@ export class Garden {
       nearMetres: 0.05,
       farMetres: 1e11,
       sharesParentLayer: true,
+      orientationInParent: levelAxes(surfaceNormal(HOMESTEAD.site)),
     });
-    this.stands = STANDS.map((name, i) => ({ name, at: new Vector3((i - (STANDS.length - 1) / 2) * 4, -8, 0) }));
+    this.stands = STANDS.map((name) => ({ name, at: new Vector3(...HOMESTEAD_SPOTS[name]) }));
     this.things = THINGS.map((facts) => {
       const { name, places, outward, stand, beside, close = 1 } = facts;
       // Towards the front of the garden is -y.
       const lean = { up: 0, slanted: SLANT, front: Math.PI / 2 }[outward];
       const turn = new Quaternion().setFromRotationMatrix(new Matrix4().makeRotationX(lean));
       const common = { farMetres: 1e11, touchesParent: true };
+      const { at } = this.stands.find((one) => one.name === stand)!;
       // On the table things are close together. On the way to one of them, the camera must not end up at another.
       const near = stand === 'table' ? 0.19 : 0.4;
-      const object = beside ? tree.get(beside) : tree.add({ ...common, id: name, name: places[0], parent: 'garden', metresPerUnit: 1e-3, orientationInParent: turn, contentRadiusMetres: 0.13, enterMetres: near, exitMetres: 1.5 * near, nearMetres: 2e-4 });
+      const object = beside ? tree.get(beside) : tree.add({ ...common, id: name, name: places[0], parent: 'garden', metresPerUnit: 1e-3, originInParent: at.clone().add(facts.spot), orientationInParent: turn, contentRadiusMetres: 0.13, enterMetres: near, exitMetres: 1.5 * near, nearMetres: 2e-4 });
       // Other grains lie on both sides of its border and can hide each other, so they share a layer.
       const grain = tree.add({ ...common, sharesParentLayer: true, id: `${name}-grain`, name: places[1], parent: object.id, metresPerUnit: 1e-6, contentRadiusMetres: 3e-3 * close, enterMetres: 3.5e-3 * close, exitMetres: 5e-3 * close, nearMetres: 1e-7 });
       if (beside) grain.place(facts.spot.clone().sub(THINGS.find((one) => one.name === beside)!.spot).multiplyScalar(1000), new Quaternion());
       const lattice = tree.add({ ...common, id: `${name}-atoms`, name: places[2], parent: grain.id, metresPerUnit: 1e-9, contentRadiusMetres: 1e-6, enterMetres: 2e-6, exitMetres: 3e-6, nearMetres: 5e-12 });
-      return { ...facts, at: this.stands.find((one) => one.name === stand)!.at, object, grain, lattice };
+      return { ...facts, at, object, grain, lattice };
     });
-    this.arrange();
+    this.settle();
   }
 
   get(name: string): Thing | undefined {
@@ -163,112 +207,191 @@ export class Garden {
 
   // --- Where it stands -----------------------------------------------------
 
-  /** Stand in front of another place, or a better known version of the same one. */
-  moveTo(home: Pick<Spot, 'position' | 'axes'>): void {
-    this.home = home;
-    this.fixed = null;
-    this.placed = false;
-    this.arrange();
+  /** Puts the homestead there, with everything in it. */
+  open(): void {
+    if (this.wanted) return;
+    this.wanted = true;
+    this.earth.showMadeUp();
+    this.earth.preload(HOMESTEAD.site);
+    this.settle();
   }
 
-  /** Put one thing exactly where a link says. The others stand around it. */
-  bring(name: ThingName, placed: PlacedSpot): Thing {
-    const thing = this.get(name)!;
-    const { axes, position } = this.earth.spotFrom(placed);
-    this.home = { axes, position };
-    this.fixed = thing;
-    this.placed = false;
-    thing.at.set(0, 0, 0);
-    this.arrange();
-    return thing;
+  /** Call when more of the ground has loaded. */
+  settle(): void {
+    if (this.placed) return;
+    const origin = surfacePoint(HOMESTEAD.site, this.earth.baseOf(HOMESTEAD));
+    this.placed = this.earth.knows(HOMESTEAD.site);
+    if (this.frame.originInParent.distanceTo(origin) > 1e-3) this.shift(() => this.frame.place(origin, this.frame.orientationInParent));
   }
 
-  /** Where a thing is, in a way that outlives this visit. */
-  placeOf(thing: Thing): PlacedSpot {
-    const position = this.tree.transformPoint(this.frame, this.planet, thing.at.clone());
-    return this.earth.placeSpot({ position, axes: this.frame.orientationInParent, onWall: true });
+  /** Whether the ground at a place, in the planet frame, belongs to the homestead. */
+  covers(position: Vector3): boolean {
+    return this.wanted && this.frame.originInParent.distanceTo(position) < OWN_GROUND;
   }
 
-  /** Call when more of the ground or the buildings has loaded. Returns whether anything moved. */
-  settle(): boolean {
-    const { latitude, longitude } = locate(this.home.position);
-    if (!this.placed && this.earth.knows({ latitude, longitude })) {
-      this.choosePlaces();
-      this.placed = true;
-      this.arrange();
-      return true;
-    }
-    return this.arrange();
+  // --- Inside an atom ------------------------------------------------------
+
+  /** The atom in the middle of an opening. */
+  middleOf({ crystal }: Pick<Thing, 'crystal'>): Atom {
+    let known = this.middles.get(crystal);
+    // Its place gets more exact once all atoms are there.
+    if (known?.complete !== crystal.complete) this.middles.set(crystal, (known = { atom: crystal.atom([0, 0, 0], 0)!, complete: crystal.complete }));
+    return known!.atom;
   }
 
-  /** Puts everything on the ground, as far as that is known. */
-  private arrange(): boolean {
-    const site = locate(this.home.position);
-    const origin = surfacePoint(site, this.earth.groundAt(site));
-    let moved = this.frame.originInParent.distanceTo(origin) > 1e-3;
-    this.shift(() => {
-      this.frame.place(origin, this.home.axes);
-      for (const { at } of this.stands) {
-        const z = this.groundBelow(at.x, at.y);
-        if (Math.abs(z - at.z) > 1e-3) moved = true;
-        at.z = z;
+  /**
+   * Keeps the frames inside the atom that the view turns around up to date, and the place that it turns
+   * around: near the middle of a proton that moves over to one of its quarks. Returns whether the camera has to be
+   * placed again, because frames came or went or that place has moved.
+   */
+  enter(focus: Focus, { thing, atom, part }: Aim, pose: CameraPose): boolean {
+    const { tree } = this;
+    const at = atom ?? this.middleOf(thing);
+    const metres = tree.transformPoint(focus.anchor.frame, pose.frame, focus.anchor.position).distanceTo(pose.position) * pose.frame.metresPerUnit;
+    const seen = this.seen({ thing, atom, part }, metres);
+    focus.name = nameOf(thing, seen.atom, seen.part);
+    const known = this.inside;
+    const same = known !== null && known.thing === thing && known.atom.index === at.index && known.atom.block.every((step, i) => step === at.block[i]);
+    const left = known !== null && (!same || metres > INSIDE_UNTIL) && this.leave();
+    const model = insideOf(at.element);
+    const centre = this.centreOf({ thing, atom: at, part }, metres);
+    if (!this.inside) {
+      if (metres > INSIDE_FROM) {
+        return turnAround(focus, thing.lattice, at.position.clone().addScaledVector(centre, 1e-3), metres) || left;
       }
-      for (const { at, spot, object, beside } of this.things) if (!beside) object.place(at.clone().add(spot), object.orientationInParent);
+      const reach = WITHIN * thing.crystal.radiusOf(at) * 1e-9;
+      const element = ELEMENTS[at.element]!;
+      const around = tree.add({ id: 'atom', name: `Inside ${withArticle(element)} atom`, parent: thing.lattice.id, metresPerUnit: 1e-12, originInParent: at.position, contentRadiusMetres: 4e-10, enterMetres: reach, exitMetres: 1.4 * reach, nearMetres: 2e-15, farMetres: 1e-7 });
+      const nucleus = tree.add({ id: 'nucleus', name: `At the nucleus`, parent: around.id, metresPerUnit: 1e-15, contentRadiusMetres: 1e-14, enterMetres: 1e-13, exitMetres: 1.5e-13, nearMetres: 1e-17, farMetres: 1e-9 });
+      this.inside = { thing, atom: at, model, around, nucleus, centre, ...this.endAt(model, part, around, nucleus) };
+    } else if (!sameEnd(this.inside.part, endOf(model, part))) {
+      tree.remove(this.inside.end);
+      this.inside = { ...this.inside, ...this.endAt(model, part, this.inside.around, this.inside.nucleus) };
+    } else {
+      this.inside.centre = centre;
+      return turnAround(focus, this.inside.around, centre, metres);
+    }
+    this.inside.centre = centre;
+    focus.anchor = { frame: this.inside.around, position: centre };
+    return true;
+  }
+
+  /**
+   * What a view into something turns around from this many metres away, in picometres from the middle of an atom: the top of
+   * its ball, as long as the camera has to stay clear of the balls around, and closer by what is in it.
+   */
+  private centreOf({ thing, atom, part }: Aim & { atom: Atom }, metres: number): Vector3 {
+    const radius = thing.crystal.radiusOf(atom);
+    const lift = smoothstep(Math.log((metres * 1e9) / (WITHIN * radius)) / Math.log(ON_TOP_FROM));
+    return insideOf(atom.element).centre(part, metres).add(new Vector3(0, 0, 1000 * radius * lift));
+  }
+
+  /** What the view turns around inside an atom, in one of the frames there. */
+  centreIn(frame: Frame): Vector3 {
+    return this.tree.transformPoint(this.inside!.around, frame, this.inside!.centre);
+  }
+
+  /** What a view into something is of, from this many metres away: a thing, its middle atom, the nucleus of that, a proton in there, or a quark. */
+  seen({ thing, atom, part }: Aim, metres: number): Aim {
+    const at = atom ?? this.middleOf(thing);
+    const steps: Part['kind'][] = ['nucleus', 'nucleon', 'quark'];
+    if (part?.kind === 'electron' || metres > WHOLE * thing.crystal.radiusOf(at) * 1e-9) return { thing, atom, part };
+    const model = insideOf(at.element);
+    const reached = metres > NUCLEUS_SEEN ? -1 : metres > NUCLEON_SEEN ? 0 : metres > QUARK_SEEN ? 1 : 2;
+    const known = part ? steps.indexOf(part.kind) : -1;
+    if (reached <= known) return { thing, atom: at, part };
+    const deeper: Part = reached === 0 ? { kind: 'nucleus' } : reached === 1 ? { kind: 'nucleon', index: model.nucleonOf(part)! } : { kind: 'quark', index: model.quarkOf(part)! };
+    return { thing, atom: at, part: deeper };
+  }
+
+  /** What there is to say about that view. */
+  stepAt(aim: Aim, metres: number): Step {
+    const { thing, atom, part } = this.seen(aim, metres);
+    const at = atom ?? this.middleOf(thing);
+    if (metres > WHOLE * thing.crystal.radiusOf(at) * 1e-9) return stepAt(thing, Math.log10(metres));
+    if (part?.kind === 'electron') return INSIDE_STEPS[metres > ELECTRON_SEEN ? 'atom' : 'electron'];
+    return INSIDE_STEPS[part ? insideOf(at.element).kindOf(part) : 'atom'];
+  }
+
+  private endAt(model: AtomModel, aim: Part | null, around: Frame, nucleus: Frame): Pick<Inside, 'end' | 'part'> {
+    const part = endOf(model, aim);
+    const [at, parent, room, name] =
+      part.kind === 'electron' ? ([model.electrons[part.index]!.at, around, 1e-13, 'At an electron'] as const)
+      : ([model.quarks[part.index]!.at, nucleus, 1.2e-16, `Inside a ${model.nucleons[model.nucleonOf(part)!]!.proton ? 'proton' : 'neutron'}`] as const);
+    return { part, end: this.tree.add({ id: 'smallest', name, parent: parent.id, metresPerUnit: 1e-18, originInParent: at, contentRadiusMetres: room, enterMetres: room, exitMetres: 1.5 * room, nearMetres: 5e-20, farMetres: 1e-9 }) };
+  }
+
+  /** Forgets what is inside the last atom. Returns whether there was one. */
+  leave(): boolean {
+    if (!this.inside) return false;
+    this.tree.remove(this.inside.around);
+    this.inside = null;
+    return true;
+  }
+
+  /**
+   * What a line of sight hits inside the atom that the camera is in, or null. Some of it is only
+   * a dot, which counts as hit within so many radians.
+   */
+  partHit(pose: CameraPose, direction: Vector3, near: number): Part | null {
+    const { inside, tree } = this;
+    if (!inside || !pose.frame.isWithin(inside.around)) return null;
+    const { model, part, nucleus } = inside;
+    const camera = tree.transformPoint(pose.frame, nucleus, pose.position);
+    const ray = direction.clone().applyQuaternion(tree.rotation(pose.frame, nucleus)).normalize();
+    const nearest = (places: readonly { at: Vector3 }[], scale: number, from = 0, to = places.length): number | null => {
+      let best = null;
+      let least = near;
+      for (let i = from; i < to; i++) {
+        const angle = places[i]!.at.clone().multiplyScalar(scale).sub(camera).angleTo(ray);
+        if (angle < least) [best, least] = [i, angle];
+      }
+      return best;
+    };
+    const metres = camera.length() * 1e-15;
+    if (metres > NUCLEUS_FROM) {
+      if (part.kind === 'electron' && nearest(model.electrons, 1000, part.index, part.index + 1) !== null) return part;
+      if (camera.clone().negate().angleTo(ray) < near) return { kind: 'nucleus' };
+      const electron = nearest(model.electrons, 1000);
+      return electron === null ? null : { kind: 'electron', index: electron };
+    }
+    const open = model.nucleonOf(part) ?? 0;
+    const middle = model.nucleons[open]!.at;
+    const away = camera.distanceTo(middle);
+    if (away < 3.5) {
+      const quark = nearest(model.quarks, 1, 3 * open, 3 * open + 3);
+      if (quark !== null) return { kind: 'quark', index: quark };
+    }
+    // Those in front of the one that is looked into are cut away.
+    const cut = cutAt(away, model.nucleusRadius);
+    let found: { index: number; along: number } | null = null;
+    model.nucleons.forEach(({ at }, index) => {
+      const to = at.clone().sub(camera);
+      const along = to.dot(ray);
+      const gap2 = to.lengthSq() - along * along;
+      if (along <= 0 || gap2 > PROTON_RADIUS ** 2) return;
+      const hit = along - Math.sqrt(PROTON_RADIUS ** 2 - gap2);
+      if ((index !== open && to.length() - PROTON_RADIUS < cut) || (found && hit >= found.along)) return;
+      found = { index, along: hit };
     });
-    return moved;
-  }
-
-  private siteOf(x: number, y: number): Site {
-    return locate(new Vector3(x, y, 0).applyQuaternion(this.frame.orientationInParent).add(this.frame.originInParent));
-  }
-
-  private groundBelow(x: number, y: number): number {
-    const site = this.siteOf(x, y);
-    const point = surfacePoint(site, this.earth.groundAt(site));
-    return point.sub(this.frame.originInParent).applyQuaternion(this.frame.orientationInParent.clone().conjugate()).z;
-  }
-
-  /** Finds level ground without buildings, preferably near, and in front of the door. */
-  private choosePlaces(): void {
-    const chosen: Stand[] = this.stands.filter(({ at }) => at === this.fixed?.at);
-    const candidates: { x: number; y: number; cost: number }[] = [];
-    // Not right in front of the door, where they would be in the way.
-    for (let away = 5; away <= 45; away += 1.5) {
-      for (let angle = -160; angle <= 180; angle += 12) {
-        const turn = (angle * Math.PI) / 180;
-        candidates.push({ x: away * Math.sin(turn), y: -away * Math.cos(turn), cost: away + Math.abs(angle) / 9 + (Math.abs(angle) < 25 ? 6 : 0) });
-      }
-    }
-    candidates.sort((a, b) => a.cost - b.cost);
-    for (const [room, between] of ROOM) {
-      for (const { x, y } of candidates) {
-        const next = this.stands.find((stand) => !chosen.includes(stand));
-        if (!next) return;
-        if (chosen.some(({ at }) => Math.hypot(at.x - x, at.y - y) < between)) continue;
-        if (this.earth.roomAt(this.siteOf(x, y), room + 0.1) < room) continue;
-        const height = this.groundBelow(x, y);
-        if (Math.abs(height) > 4 || [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => Math.abs(this.groundBelow(x + dx!, y + dy!) - height) > 0.35)) continue;
-        next.at.set(x, y, height);
-        chosen.push(next);
-      }
-    }
-    // Nowhere left. Better far away than on top of something else.
-    for (const [i, stand] of this.stands.filter((one) => !chosen.includes(one)).entries()) stand.at.set((i - 1) * 4, -49, 0);
+    if (found) return { kind: 'nucleon', index: (found as { index: number }).index };
+    // Between two of them is still the nucleus.
+    return metres * 1e15 > model.nucleusRadius && camera.clone().cross(ray).length() < model.nucleusRadius ? { kind: 'nucleus' } : null;
   }
 
   // --- For the camera ------------------------------------------------------
 
-  /** Something to turn and zoom around: the middle of an opening, or one of its atoms. */
-  focusOn(thing: Thing, atom: Atom | null = null): Focus {
+  /** Something to turn and zoom around: the middle of an opening, one of its atoms, or something inside an atom. */
+  focusOn(thing: Thing, atom: Atom | null = null, part: Part | null = null): Focus {
+    this.open();
     const { lattice, crystal, outward, spot } = thing;
-    const at = atom ?? crystal.atom([0, 0, 0], 0)!;
-    // On top of the ball, because the camera cannot go into it.
-    const position = at.position.clone().add(new Vector3(0, 0, crystal.radiusOf(at)));
-    const name = atom ? `${/^[aeiou]/.test(ELEMENTS[atom.element]!) ? 'an' : 'a'} ${ELEMENTS[atom.element]!} atom` : thing.title;
+    const at = atom ?? this.middleOf(thing);
+    const position = at.position.clone().addScaledVector(this.centreOf({ thing, atom: at, part }, 1), 1e-3);
     const focus: Focus = {
-      ...placeFocus(this.tree, name, { frame: lattice, position }, this.tree.rotation(this.frame, lattice), EARTH_RADIUS),
+      ...placeFocus(this.tree, nameOf(thing, atom, part), { frame: lattice, position }, this.tree.rotation(this.frame, lattice), EARTH_RADIUS),
       minLog: NEAREST_LOG,
       roamFrom: 0.4,
+      freeBelow: Math.log10(crystal.radiusOf(at) * 1e-9),
     };
     // High enough to walk off from by the time there is room for it.
     const rise = (log: number) => Math.asin(Math.min(0.95, Math.max(0, EYE_HEIGHT * smoothstep((log + 0.3) / 0.6) - spot.z) / 10 ** log));
@@ -290,13 +413,12 @@ export class Garden {
     return focus;
   }
 
-  /** From which pitch the buildings around are not in the way. */
+  /** From which pitch the buildings and trees around are not in the way. */
   private skylineOf(thing: Thing): (yaw: number, log: number) => number {
     let known: Spot['lowestPitch'] | null = null;
     return (yaw, log) => {
       if (!known && this.placed) {
-        const position = this.tree.transformPoint(this.frame, this.planet, thing.at.clone().add(thing.spot));
-        known = this.earth.spotFrom({ ...this.earth.placeSpot({ position, axes: this.frame.orientationInParent, onWall: true }) }).lowestPitch;
+        known = this.earth.outlook(this.tree.transformPoint(this.frame, this.planet, thing.at.clone().add(thing.spot)), this.frame.orientationInParent);
       }
       return known?.(yaw, log) ?? 0;
     };
@@ -306,12 +428,6 @@ export class Garden {
   clearance(pose: CameraPose): number {
     const at = this.locate(pose);
     return Math.min(...this.things.map(({ at: place, spot }) => at.distanceTo(place.clone().add(spot)) - 0.8));
-  }
-
-  /** Metres from a place on the ground to the nearest stand. */
-  apart(position: Vector3): number {
-    const at = this.tree.transformPoint(this.planet, this.frame, position);
-    return Math.min(...this.stands.map((stand) => stand.at.distanceTo(at)));
   }
 
   /** Out of the boxes that the things stand in. In metres, in the garden's frame. */
@@ -363,10 +479,43 @@ export class Garden {
 
   /** Where the light comes from by day, in the garden's axes: the same direction as for the buildings. */
   get light(): Vector3 {
-    const up = surfaceNormal(locate(this.frame.originInParent));
-    const level = levelAxes(up);
-    return new Vector3(0.45, -0.5, 0.75).normalize().applyQuaternion(level).applyQuaternion(this.frame.orientationInParent.clone().conjugate());
+    return new Vector3(0.45, -0.5, 0.75).normalize();
   }
+}
+
+const withArticle = (noun: string) => `${/^[aeiou]/.test(noun) ? 'an' : 'a'} ${noun}`;
+
+/** How it reads in a sentence. */
+function nameOf(thing: Thing, atom: Atom | null, part: Part | null): string {
+  if (!atom) return thing.title;
+  const whole = `${withArticle(ELEMENTS[atom.element]!)} atom`;
+  if (!part) return whole;
+  const model = insideOf(atom.element);
+  if (part.kind === 'nucleus') return `the nucleus of ${whole}`;
+  if (part.kind === 'quark') return model.quarks[part.index]!.up ? 'an up quark' : 'a down quark';
+  return withArticle(model.kindOf(part));
+}
+
+/** Where the way into something ends: at an electron, or else at a quark. */
+function endOf(model: AtomModel, part: Part | null): End {
+  return part?.kind === 'electron' ? part : { kind: 'quark', index: model.quarkOf(part)! };
+}
+const sameEnd = (a: End, b: End) => a.kind === b.kind && a.index === b.index;
+
+/** Has a view turn around something else. Returns whether that can be seen from so many metres away. */
+function turnAround(focus: Focus, frame: Frame, position: Vector3, metres: number): boolean {
+  const { anchor } = focus;
+  const moved = anchor.frame !== frame || anchor.position.distanceTo(position) * frame.metresPerUnit > 1e-4 * metres;
+  focus.anchor = { frame, position };
+  return moved;
+}
+
+/**
+ * Protons and neutrons nearer to the camera than this are left out, so that one can see the one that the view
+ * turns around. All in femtometres, from `away` from that one, in a nucleus of this radius.
+ */
+export function cutAt(away: number, radius: number): number {
+  return 0.78 * away * smoothstep((3.2 * radius - away) / (1.8 * radius));
 }
 
 async function loadAtoms(file: string): Promise<ArrayBuffer> {

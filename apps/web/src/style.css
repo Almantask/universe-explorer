@@ -71,6 +71,13 @@ body {
   font-size: 12px;
 }
 
+.label.part {
+  margin: -24px 0 0 10px;
+  color: #f2f4f7;
+  font-size: 12px;
+  font-weight: 600;
+}
+
 .label.galaxy {
   margin: -20px 0 0 8px;
   color: #cfd8ea;
@@ -295,7 +302,7 @@ a {
 nav {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 16px;
+  gap: 0 11px;
 }
 
 #clock {

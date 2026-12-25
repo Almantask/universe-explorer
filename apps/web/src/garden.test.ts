@@ -1,11 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { Quaternion, Vector3 } from 'three';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { chooseFrame, createCosmos, locate, MAX_LOG, Navigator, Orbit, rebase, type CameraPose, type Frame, type FrameTree } from '@universe/engine';
-import { Atoms, Ephemeris, type Atom, type Earth, type Galaxies, type Stars } from '@universe/layers';
+import { chooseFrame, createCosmos, locate, MAX_LOG, Navigator, Orbit, projectToScreen, rebase, surfacePoint, type CameraPose, type Frame, type FrameTree } from '@universe/engine';
+import { Atoms, Ephemeris, HOMESTEAD, type Atom, type Earth, type Galaxies, type Stars } from '@universe/layers';
 import { exactProject, gpuProject, onScreen, pixelGap } from '../../../packages/engine/test/gpu';
 import { loadAround, testEarth, testGalaxies, testStars } from '../../../packages/layers/test/support';
 import { Garden, NEAREST_LOG, surfaceAhead, THINGS, type Thing, type ThingName } from './garden';
+import { insideOf, type Part } from './particles';
 import { PlaceholderWorld } from './placeholder/world';
 import { CITIES } from './sources';
 
@@ -30,14 +31,15 @@ beforeAll(async () => {
     const file = readFileSync(new URL(`../public/things/${crystal.data.file}`, import.meta.url));
     crystal.fill(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength) as ArrayBuffer);
   }
-  [, stars, galaxies] = await Promise.all([loadAround(earth, SITE, 2), testStars(), testGalaxies((key) => key.length < 3)]);
+  [, , stars, galaxies] = await Promise.all([loadAround(earth, SITE, 2), loadAround(earth, HOMESTEAD.site, 1), testStars(), testGalaxies((key) => key.length < 3)]);
 }, 60_000);
 
 beforeEach(() => {
   tree = createCosmos(EPHEMERIS.earth());
   world = new PlaceholderWorld({ tree, earth, stars, galaxies, ephemeris: EPHEMERIS });
   const home = earth.spotAt(SITE);
-  garden = world.garden = new Garden(tree, earth, home);
+  garden = world.garden = new Garden(tree, earth);
+  garden.open();
   garden.settle();
   navigator = new Navigator({ tree, world, home: { focus: world.focusOn(home, 'the Rembrandt House'), logDistance: 1, yaw: 0.4, pitch: 0.5 } });
 });
@@ -57,9 +59,9 @@ function layerOwner(frame: Frame, pose: CameraPose): Frame {
   return owner;
 }
 
-/** Points in every frame at every size, down to a tenth of a nanometre. */
+/** Points in every frame at every size, down to the largest that a quark can be. */
 function landmarks(thing: string): { frame: Frame; point: Vector3 }[] {
-  return tree.all().filter((frame) => (frame.depth > 2 && !garden.around(frame)) || frame.id.startsWith(thing)).flatMap((frame) => {
+  return tree.all().filter((frame) => (frame.depth > 2 && !garden.around(frame)) || frame.id.startsWith(thing) || INSIDE.includes(frame.id)).flatMap((frame) => {
     const outer = frame.spec.contentRadiusMetres / frame.metresPerUnit;
     return Array.from({ length: 90 }, (_, i) => {
       const [z, angle] = [1 - (2 * (i + 0.5)) / 90, i * 2.399963];
@@ -69,13 +71,17 @@ function landmarks(thing: string): { frame: Frame; point: Vector3 }[] {
   });
 }
 
-/** Two things may have their surroundings in common. */
-const inwards = (thing: string) => ['universe', 'galaxy', 'system', 'planet', 'garden', garden.get(thing)!.object.id, `${thing}-grain`, `${thing}-atoms`];
+/** The frames in an atom, which are only there while the camera is near one. */
+const INSIDE = ['atom', 'nucleus', 'smallest'];
 
-describe('zooming from the universe to an atom', () => {
+/** Two things may have their surroundings in common. */
+const inwards = (thing: string) => ['universe', 'galaxy', 'system', 'planet', 'garden', garden.get(thing)!.object.id, `${thing}-grain`, `${thing}-atoms`, ...INSIDE];
+
+describe('zooming from the universe to a quark', () => {
   it.each(THINGS.map(({ name }) => name))('passes through every frame of the %s in order, both ways, without a jump', (name) => {
-    const focus = garden.focusOn(garden.get(name)!);
-    const points = landmarks(name);
+    const thing = garden.get(name)!;
+    const focus = garden.focusOn(thing);
+    let points = landmarks(name);
     const origin = new Vector3();
     let [worst, switches] = [0, 0];
     for (const [yaw, pitch] of [[0.4, 0.5], [-0.5, 1.2]] as const) {
@@ -84,9 +90,13 @@ describe('zooming from the universe to an atom', () => {
       for (const way of [1, -1]) {
         const seen: string[] = [];
         let previous: CameraPose | null = null;
-        for (let i = 0; i <= 7400; i++) {
-          orbit.jumpTo(way > 0 ? MAX_LOG - i / 200 : NEAREST_LOG + i / 200);
-          const pose = orbit.pose();
+        for (let i = 0; i <= (MAX_LOG - NEAREST_LOG) * 150; i++) {
+          orbit.jumpTo(way > 0 ? MAX_LOG - i / 150 : NEAREST_LOG + i / 150);
+          let pose = orbit.pose();
+          if (garden.enter(focus, { thing, atom: null, part: null }, pose)) {
+            pose = orbit.pose();
+            points = landmarks(name);
+          }
           if (pose.frame !== previous?.frame) {
             seen.push(pose.frame.id);
             if (previous) {
@@ -108,7 +118,7 @@ describe('zooming from the universe to an atom', () => {
         expect(seen).toEqual(way > 0 ? inwards(name) : inwards(name).reverse());
       }
     }
-    expect(switches).toBe(7 * 4);
+    expect(switches).toBe(10 * 4);
     console.info(`${name}: largest jump at a frame change ${worst.toExponential(2)} px`);
     expect(worst).toBeLessThan(0.5);
   });
@@ -121,10 +131,13 @@ describe('zooming from the universe to an atom', () => {
     navigator.zoomTo(NEAREST_LOG);
     wait(12);
     expect(navigator.logDistance).toBeCloseTo(NEAREST_LOG, 2);
-    expect(navigator.pose.frame.id).toBe('salt-atoms');
+    expect(navigator.pose.frame.id).toBe('smallest');
     navigator.zoomTo(MAX_LOG);
     wait(12);
     expect(navigator.logDistance).toBeCloseTo(MAX_LOG, 2);
+    // Nothing is left of the atom.
+    expect(garden.inside).toBeNull();
+    expect(tree.all().filter(({ id }) => INSIDE.includes(id))).toEqual([]);
     // A house still ends a metre from its door.
     navigator.goHome(NEAREST_LOG);
     wait(12);
@@ -134,7 +147,7 @@ describe('zooming from the universe to an atom', () => {
   it('does not jitter when one atom fills the screen', () => {
     const thing = garden.get('iron')!;
     const orbit = new Orbit(tree, garden.focusOn(thing));
-    orbit.jumpTo(NEAREST_LOG);
+    orbit.jumpTo(-9.6);
     const centre = new Vector3();
     const points = Array.from({ length: 200 }, (_, i) => {
       const [z, angle] = [1 - (2 * (i + 0.5)) / 200, i * 2.399963];
@@ -161,12 +174,44 @@ describe('zooming from the universe to an atom', () => {
     expect(worst).toBeLessThan(0.1);
   });
 
+  it('does not jitter at a quark or an electron either', () => {
+    const thing = garden.get('iron')!;
+    const atom = garden.middleOf(thing);
+    for (const part of [{ kind: 'quark', index: 130 }, { kind: 'electron', index: 8000 }] as const) {
+      const focus = garden.focusOn(thing, atom, part);
+      const orbit = new Orbit(tree, focus);
+      orbit.jumpTo(NEAREST_LOG);
+      while (garden.enter(focus, { thing, atom, part }, orbit.pose()));
+      const { end } = garden.inside!;
+      expect(orbit.pose().frame).toBe(end);
+      const points = Array.from({ length: 100 }, (_, i) => new Vector3(Math.cos(i), Math.sin(i), Math.cos(3 * i)).setLength(0.4));
+      const last: ({ x: number; y: number } | null)[] = points.map(() => null);
+      let [worst, compared] = [0, 0];
+      for (let step = 0; step < 100; step++) {
+        orbit.turnBy(0.0005, 0.0002);
+        const pose = orbit.pose();
+        points.forEach((point, i) => {
+          const drawn = gpuProject(tree, pose, end, end, new Vector3(), point);
+          const exact = exactProject(tree, pose, end, new Vector3(), point);
+          const before = last[i];
+          last[i] = onScreen(drawn) && onScreen(exact) ? { x: drawn.x - exact.x, y: drawn.y - exact.y } : null;
+          if (!before || !last[i]) return;
+          worst = Math.max(worst, pixelGap(before, last[i]!));
+          compared++;
+        });
+      }
+      expect(compared, part.kind).toBeGreaterThan(1000);
+      expect(worst, part.kind).toBeLessThan(0.1);
+    }
+  });
+
   it('never puts the camera inside the material or an atom, or below the table', () => {
     for (const thing of garden.things) {
       const orbit = new Orbit(tree, garden.focusOn(thing));
       const atoms: { centre: Vector3; radius: number }[] = [];
       thing.crystal.forEachNear(new Vector3(), 1.5, (_i, _j, _k, index, x, y, z) => atoms.push({ centre: new Vector3(x, y, z), radius: thing.crystal.radiusOf({ index }) }));
-      for (let log = NEAREST_LOG; log < 1; log += 0.1) {
+      // From there on, atoms that are in the way fade.
+      for (let log = -9.3; log < 1; log += 0.1) {
         for (let yaw = -3.1; yaw < 3.1; yaw += 0.31) {
           for (const pitch of [-1.5, 0.3, 0.7, 1.5]) {
             [orbit.yaw, orbit.pitch] = [yaw, pitch];
@@ -192,7 +237,7 @@ describe('zooming from the universe to an atom', () => {
       for (let yaw = -3.1; yaw < 3.1; yaw += 0.31) {
         for (const pitch of [0, 0.7, 1.5]) {
           [orbit.yaw, orbit.pitch] = [yaw, pitch];
-          for (let log = -5; log > NEAREST_LOG; log -= 0.5) {
+          for (let log = -5; log >= -9.5; log -= 0.5) {
             orbit.jumpTo(log);
             const pose = orbit.poseIn(thing.lattice);
             if (pose.position.z >= 0.06 * thing.depth * 1000) continue;
@@ -328,28 +373,127 @@ describe('the crystals', () => {
   });
 });
 
-describe('the things near the house', () => {
+describe('the inside of an atom', () => {
+  const view = { width: 1200, height: 800, fovY: Math.PI / 3 };
+  const at = (part: Part | null, log: number) => {
+    const thing = garden.get('salt')!;
+    navigator.focusOn(world.focusOnThing(thing, garden.middleOf(thing), part));
+    navigator.jumpTo(log);
+    wait(0.5);
+  };
+  const seen = () => {
+    const place = world.seenFrom(navigator.focus, navigator.logDistance);
+    return place.kind === 'thing' ? place.part : undefined;
+  };
+
+  it('becomes a nucleus, a proton and a quark on the way in, and says so', () => {
+    const thing = garden.get('salt')!;
+    navigator.focusOn(world.focusOnThing(thing));
+    const names: string[] = [];
+    const notes = new Set<string>();
+    for (let log = -8; log > NEAREST_LOG; log -= 0.1) {
+      navigator.jumpTo(log);
+      wait(STEP);
+      if (names.at(-1) !== navigator.focus.name) names.push(navigator.focus.name);
+      notes.add(garden.stepAt({ thing, atom: null, part: null }, navigator.logDistance > 0 ? 1 : 10 ** navigator.logDistance).note);
+    }
+    expect(names).toEqual(['a grain of salt', 'a sodium atom', 'the nucleus of a sodium atom', 'a proton', 'an up quark']);
+    expect(notes.size).toBeGreaterThanOrEqual(5);
+    // The same object for as long as it is of the same thing, so that a card can tell.
+    expect(world.seenFrom(navigator.focus, navigator.logDistance)).toBe(world.seenFrom(navigator.focus, navigator.logDistance));
+  });
+
+  it('turns around whatever was gone to', () => {
+    const model = insideOf('Na');
+    const parts: [Part, number][] = [[{ kind: 'nucleus' }, -13.4], [{ kind: 'nucleon', index: 7 }, -14.5], [{ kind: 'quark', index: 22 }, -17], [{ kind: 'electron', index: 4000 }, -17]];
+    for (const [part, log] of parts) {
+      at(part, log);
+      expect(seen()).toEqual(part);
+      const { nucleus, around } = garden.inside!;
+      const [frame, place] = part.kind === 'electron' ? [around, model.electrons[part.index]!.at] : [nucleus, part.kind === 'nucleus' ? new Vector3() : part.kind === 'quark' ? model.quarks[part.index]!.at : model.nucleons[part.index]!.at];
+      const middle = projectToScreen(tree, navigator.pose, view, frame, place)!;
+      expect(Math.hypot(middle.x - 600, middle.y - 400), part.kind).toBeLessThan(1);
+      expect(middle.distanceMetres / 10 ** log, part.kind).toBeCloseTo(1, 3);
+      // A click in the middle hits it.
+      const hit = world.placeOf(world.pick(navigator.pose, view, 600, 400)!);
+      // The middle of a nucleus is behind a proton or a neutron.
+      expect(hit.kind === 'thing' && hit.part, part.kind).toEqual(part.kind === 'nucleus' ? { kind: 'nucleon', index: expect.any(Number) } : part);
+    }
+  });
+
+  it('can be clicked: electrons, protons and neutrons that can be seen, and quarks', () => {
+    const model = insideOf('Na');
+    const click = (frame: Frame, place: Vector3) => {
+      const { x, y } = projectToScreen(tree, navigator.pose, view, frame, place)!;
+      const hit = world.placeOf(world.pick(navigator.pose, view, x, y)!);
+      return hit.kind === 'thing' ? hit.part : null;
+    };
+    at(null, -10);
+    const electron = model.electrons.findIndex(({ at: place }) => place.length() > 60 && place.z > 40);
+    expect(click(garden.inside!.around, model.electrons[electron]!.at)).toMatchObject({ kind: 'electron' });
+    expect(click(garden.inside!.nucleus, new Vector3())).toEqual({ kind: 'nucleus' });
+    at({ kind: 'nucleus' }, -13.4);
+    const camera = tree.transformPoint(navigator.pose.frame, garden.inside!.nucleus, navigator.pose.position);
+    const nearest = model.nucleons.map(({ at: place }, index) => ({ index, away: place.distanceTo(camera) })).sort((a, b) => a.away - b.away)[0]!;
+    expect(click(garden.inside!.nucleus, model.nucleons[nearest.index]!.at)).toEqual({ kind: 'nucleon', index: nearest.index });
+    at({ kind: 'nucleon', index: 3 }, -14.6);
+    for (const index of [9, 10, 11]) expect(click(garden.inside!.nucleus, model.quarks[index]!.at)).toEqual({ kind: 'quark', index });
+  });
+
+  it('can be left again by holding a key', () => {
+    at({ kind: 'quark', index: 5 }, NEAREST_LOG);
+    navigator.movement.forward = -1;
+    let seconds = 0;
+    while (navigator.mode === 'orbit' && seconds < 8) {
+      wait(STEP);
+      seconds += STEP;
+    }
+    navigator.movement.forward = 0;
+    expect(seconds).toBeLessThan(7);
+    wait(STEP);
+    expect(garden.inside).toBeNull();
+    expect(navigator.pose.frame.id).toBe('garden');
+  });
+});
+
+describe('the things at the homestead', () => {
   it('stand on open ground, apart from each other', () => {
     expect(garden.placed).toBe(true);
     for (const thing of garden.things) {
       const site = locate(tree.transformPoint(garden.frame, tree.get('planet'), thing.at.clone()));
-      expect(earth.roomAt(site, 5), thing.name).toBeGreaterThan(1);
-      expect(site.height - earth.groundAt(site)).toBeCloseTo(0, 2);
-      expect(thing.at.length()).toBeLessThan(46);
-      for (const other of garden.things) if (other.stand !== thing.stand) expect(other.at.distanceTo(thing.at)).toBeGreaterThan(3.5);
+      // The gate and the fence are part of what goes all round.
+      if (!['gate', 'posts'].includes(thing.stand)) expect(earth.roomAt(site, 5), thing.name).toBeGreaterThan(0.1);
+      expect(site.height - earth.groundAt(site), thing.name).toBeGreaterThan(0.05);
+      expect(site.height - earth.groundAt(site), thing.name).toBeLessThan(0.4);
+      expect(thing.at.length()).toBeLessThan(19);
+      for (const other of garden.things) if (other.stand !== thing.stand) expect(other.at.distanceTo(thing.at)).toBeGreaterThan(1.4);
     }
   });
 
-  it.each(Object.values(CITIES).map(({ name, home }) => [name, home] as const))('find room at the start in %s too', async (_, home) => {
-    await loadAround(earth, home, 2);
-    const there = new Garden(createCosmos(EPHEMERIS.earth()), earth, earth.spotAt(home));
-    there.settle();
-    expect(there.placed).toBe(true);
-    for (const { name, at } of there.stands) {
-      expect(at.length(), name).toBeLessThan(46);
-      for (const other of there.stands) if (other.name !== name) expect(other.at.distanceTo(at), `${name} and ${other.name}`).toBeGreaterThan(2.7);
-    }
+  it('are nowhere until somebody asks for them', async () => {
+    const ground = testEarth(() => 1.5);
+    const cosmos = createCosmos(EPHEMERIS.earth());
+    const elsewhere = new PlaceholderWorld({ tree: cosmos, earth: ground, stars, galaxies, ephemeris: EPHEMERIS });
+    const hidden = (elsewhere.garden = new Garden(cosmos, ground));
+    await loadAround(ground, HOMESTEAD.site, 1);
+    hidden.settle();
+    const above = { frame: hidden.frame, position: new Vector3(4.4, -2, 6), orientation: new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), 0.8) };
+    const view = { width: 1200, height: 800, fovY: Math.PI / 3 };
+    expect(elsewhere.inGarden(above)).toBe(false);
+    expect(ground.landmarkAt(HOMESTEAD.site)).toBeNull();
+    expect(elsewhere.placeOf(elsewhere.pick(above, view, 600, 400)!).kind).toBe('spot');
+    expect([...ground.buildings.placed]).toEqual([]);
+    // Any way to one of them brings the whole homestead.
+    elsewhere.focusOnThing(hidden.get('salt')!);
+    await loadAround(ground, HOMESTEAD.site, 1);
+    expect(elsewhere.inGarden(above)).toBe(true);
+    expect(ground.landmarkAt(HOMESTEAD.site)).toBe(HOMESTEAD);
+    expect([...ground.buildings.placed].map(({ landmark }) => landmark.id)).toEqual(['homestead']);
   }, 30_000);
+
+  it('stand far from every city', () => {
+    for (const { home } of Object.values(CITIES)) expect(surfacePoint(home, 0).distanceTo(surfacePoint(HOMESTEAD.site, 0))).toBeGreaterThan(1000);
+  });
 
   it('are found by clicking them from a few metres away', () => {
     for (const thing of garden.things) {
@@ -418,23 +562,25 @@ describe('the things near the house', () => {
     expect(garden.locate(navigator.pose).sub(second.at).setZ(0).length()).toBeLessThan(2.5);
   });
 
-  it('do not take a camera along when they move', () => {
-    const home = { ...(garden as unknown as { home: Parameters<Garden['moveTo']>[0] }).home };
-    garden.shift = (move) => navigator.stayIn(tree.get('planet'), move);
-    navigator.goHome(1);
-    wait(6);
-    navigator.roam();
-    wait(1);
-    expect(navigator.pose.frame.id).toBe('garden');
-    const where = () => rebase(tree, navigator.pose, tree.get('planet'));
-    const before = where();
-    garden.moveTo({ position: home.position.clone().add(new Vector3(20, 5, 0)), axes: new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), 1).multiply(home.axes) });
-    wait(0);
+  it('do not take a camera along when the height of the ground becomes known', async () => {
+    const slow = testEarth(() => 61.5);
+    const cosmos = createCosmos(EPHEMERIS.earth());
+    const other = new PlaceholderWorld({ tree: cosmos, earth: slow, stars, galaxies, ephemeris: EPHEMERIS });
+    const late = (other.garden = new Garden(cosmos, slow));
+    const camera = new Navigator({ tree: cosmos, world: other, home: { focus: other.focusOnThing(late.get('salt')!), logDistance: 0.9, yaw: 0.4, pitch: 0.5 } });
+    late.shift = (move) => camera.stayIn(cosmos.get('planet'), move);
+    camera.roam();
+    camera.update(STEP);
+    expect(camera.pose.frame.id).toBe('garden');
+    const where = () => rebase(cosmos, camera.pose, cosmos.get('planet'));
+    const [before, stood] = [where(), late.frame.originInParent.clone()];
+    await loadAround(slow, HOMESTEAD.site, 1);
+    late.settle();
+    expect(late.placed).toBe(true);
+    expect(late.frame.originInParent.distanceTo(stood)).toBeGreaterThan(50);
     expect(where().position.distanceTo(before.position)).toBeLessThan(1e-6);
     expect(where().orientation.angleTo(before.orientation)).toBeLessThan(1e-6);
-    garden.moveTo(home);
-    garden.settle();
-  });
+  }, 30_000);
 
   it('stand in the way of somebody on foot', () => {
     for (const name of ['salt', 'iron']) {

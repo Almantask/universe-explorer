@@ -7,6 +7,7 @@ import { buildingSource, heightSource, planetSource, reliefSource } from './sour
 import type { Thing } from './garden';
 import { photosOf } from './landmarkPhotos';
 import type { Subject } from './subjects';
+import { ELECTRON_LIMIT, insideOf, PROTON_RADIUS, QUARK_LIMIT, type Part } from './particles';
 import { ELEMENTS } from './things';
 
 /** How much of something is measured, and how much is drawn in. */
@@ -94,6 +95,7 @@ export function describe(world: PlaceholderWorld, subject: Subject, found: Findi
         sources: [],
       };
     case 'thing':
+      if (subject.atom && subject.part) return aboutPart(subject.atom, subject.part);
       return subject.atom ? aboutAtom(subject.thing, subject.atom) : aboutThing(subject.thing);
     case 'constellation':
       return {
@@ -230,7 +232,7 @@ function aboutSpot({ earth }: PlaceholderWorld, { spot, title }: Subject & { kin
 }
 
 /** Who says where a landmark is. */
-function placeSource({ placedBy, town }: Landmark): SourceKey {
+function placeSource({ placedBy, town }: Landmark & { placedBy: Exclude<Landmark['placedBy'], 'nobody'> }): SourceKey {
   if (placedBy === 'visitTowns') return town === 'Plungė' ? 'visitPlunge' : 'visitBirstonas';
   return placedBy;
 }
@@ -248,7 +250,19 @@ function heightText(landmark: Landmark): string {
   return `${tall} m${top}${height.from === 'published' ? '' : ', measured in photos and by its shadow'}`;
 }
 
+const isReal = (landmark: Landmark): landmark is Landmark & { placedBy: Exclude<Landmark['placedBy'], 'nobody'> } => landmark.placedBy !== 'nobody';
+
 function aboutLandmark(earth: PlaceholderWorld['earth'], landmark: Landmark): Details {
+  if (!isReal(landmark)) {
+    const { name, localName, about, site } = landmark;
+    return {
+      title: name,
+      truth: 'illustration',
+      about: `${about} It is made up, with its house, its trees and its fence. The meadow that it stands in is real, and has no house.`,
+      facts: [['In Lithuanian', localName], ['Place', `${degrees(site.latitude, 'north', 'south')}, ${degrees(site.longitude, 'east', 'west')}`], ['Ground', `${metres(earth.groundAt(site))} above sea level`]],
+      sources: cited([['Surfaces up close', 'ambientcg'], ['Photo of the meadow', earth.terrain.pictureAt(site) as SourceKey], ['Height of the ground', heightSource(site)]]),
+    };
+  }
   const { id, name, localName, about, made, maker, height, site, replaces, turned, measured, guessed } = landmark;
   const photos = photosOf(id);
   const facts: Details['facts'] = [['In Lithuanian', localName]];
@@ -392,6 +406,63 @@ function aboutThing(thing: Thing): Details {
   };
 }
 
+/** What is inside an atom. Nobody has seen any of it, so it is all an illustration of what was measured. */
+function aboutPart({ element }: Atom, part: Part): Details {
+  const model = insideOf(element);
+  const name = ELEMENTS[element]!;
+  const { protons, neutrons, shells } = model;
+  const drawn = shells.reduce((sum, count) => sum + count, 0);
+  const kind = model.kindOf(part);
+  const illustration = (details: Omit<Details, 'truth'>): Details => ({ truth: 'illustration', ...details });
+  switch (kind) {
+    case 'nucleus':
+      return illustration({
+        title: `Nucleus of ${name}`,
+        about: 'The heavy middle of the atom. Protons and neutrons stick together in it so strongly that hardly anything can part them. How many there are was measured. How they lie is made up: in truth they never keep still.',
+        facts: [
+          ['Protons', `${protons}, which is what makes it ${name}`],
+          ['Neutrons', neutrons ? `${neutrons}, in the most common kind` : 'none, in the most common kind'],
+          ['Drawn', `about ${formatLength(2e-15 * model.nucleusRadius)} wide`],
+        ],
+        sources: cited([['Number of neutrons', 'isotopes'], ['Size of a proton', 'protonSize']]),
+      });
+    case 'proton':
+    case 'neutron':
+      return illustration({
+        title: capital(kind),
+        about: `${kind === 'proton' ? 'Two up quarks and a down quark' : 'Two down quarks and an up quark'}, held together by gluons. In between, pairs of quarks keep forming and vanishing. The springs, the colours and the shining dots are only a way to draw what nobody can see.`,
+        facts: [
+          ['Charge', kind === 'proton' ? 'positive, as much as an electron is negative' : 'none'],
+          ['Made of', kind === 'proton' ? 'up, up and down quark' : 'up, down and down quark'],
+          ...(kind === 'proton' ? ([['Width', `about ${formatLength(2e-15 * PROTON_RADIUS)}, without a sharp edge`]] as [string, string][]) : []),
+        ],
+        sources: cited([['What it is made of', 'protonInside'], ...(kind === 'proton' ? ([['Width', 'protonSize']] as [string, SourceKey][]) : [])]),
+      });
+    case 'quark': {
+      const { up } = model.quarks[(part as { index: number }).index]!;
+      return illustration({
+        title: up ? 'Up quark' : 'Down quark',
+        about: 'One of the smallest things known. As far as anybody can tell it has no size and is not made of anything else. It can never be alone: pulling two apart takes so much energy that new ones form.',
+        facts: [['Charge', up ? 'two thirds of that of a proton' : 'one third of that of an electron'], ['Size', `less than ${formatLength(2 * QUARK_LIMIT)} wide, if it has any`]],
+        sources: cited([['Largest size it can have', 'quarkLimit'], ['Where it is found', 'protonInside']]),
+      });
+    }
+    case 'electron': {
+      const { shell } = model.electrons[(part as { index: number }).index]!;
+      return illustration({
+        title: 'Electron',
+        about: `An electron has no path and no fixed place, only places where it is more or less likely to be. This is one of them. All the dots together show the ${drawn === 1 ? 'electron' : `${drawn} electrons`} of this atom.`,
+        facts: [
+          ['Shell', `${['the first', 'the second', 'the third'][shell]} from the inside, out of ${shells.length}`],
+          ['In this atom', drawn === protons ? `${drawn}, as many as protons` : drawn < protons ? `${drawn} drawn. ${capital(name)} has ${protons} when it is alone, and shares the outermost or gives them away` : `${drawn}: one more than protons, taken from a neighbour`],
+          ['Size', `less than ${formatLength(2 * ELECTRON_LIMIT)} wide, if it has any`],
+        ],
+        sources: cited([['How far out electrons are', 'slater'], ['Largest size it can have', 'electronLimit']]),
+      });
+    }
+  }
+}
+
 function aboutAtom(thing: Thing, atom: Atom): Details {
   const { element, part } = atom;
   const name = ELEMENTS[element]!;
@@ -399,7 +470,7 @@ function aboutAtom(thing: Thing, atom: Atom): Details {
   return {
     title: `${capital(name)} atom`,
     truth,
-    about: `${roles[`${element} ${part}`] ?? roles[part ?? ''] ?? roles[element]} ${known} The ball is only a convention: an atom has no surface, and it is far smaller than waves of light, so it has no colour either.`,
+    about: `${roles[`${element} ${part}`] ?? roles[part ?? ''] ?? roles[element]} ${known} The ball is only a convention: an atom has no surface, and it is far smaller than waves of light, so it has no colour either. Zoom on for its electrons and its nucleus.`,
     facts: [
       ['Element', `${name} (${element})`],
       ...(part ? ([['Part of', part]] as [string, string][]) : []),

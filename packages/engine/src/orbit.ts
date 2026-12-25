@@ -49,6 +49,8 @@ export interface Focus {
   lowestPitch?: (yaw: number, log: number) => number;
   /** The same for the highest. */
   highestPitch?: (yaw: number, log: number) => number;
+  /** From below this log distance on there is no ground any more, so it can be seen from all sides. */
+  freeBelow?: number;
   /** Too small to walk away from. Movement keys first back away to this log distance. */
   roamFrom?: number;
 }
@@ -56,6 +58,8 @@ export interface Focus {
 export const MAX_LOG = 27;
 const MIN_PITCH_ABOVE_GROUND = 0.06;
 const MAX_PITCH = Math.PI / 2 - 0.02;
+/** Limits go within so many decades. */
+const FREE_WITHIN = 0.5;
 /** How quickly the view catches up with the requested zoom, per second. */
 const FOLLOW_RATE = 9;
 
@@ -179,7 +183,15 @@ export class Orbit {
 
   private limitedPitch(pitch: number): number {
     const highest = Math.min(MAX_PITCH, this.focus.highestPitch?.(this.limitedYaw(), this.log) ?? MAX_PITCH);
-    return Math.min(highest, Math.max(this.lowestPitch(), pitch));
+    const lowest = this.lowestPitch();
+    const free = this.freedom;
+    return Math.min(highest + (MAX_PITCH - highest) * free, Math.max(lowest + (-MAX_PITCH - lowest) * free, pitch));
+  }
+
+  /** From 0 to 1, how far everything that limits the view has been left behind, on the way into something very small. */
+  private get freedom(): number {
+    const { freeBelow } = this.focus;
+    return freeBelow === undefined ? 0 : smoothstep((freeBelow - this.log) / FREE_WITHIN);
   }
 
   private lowestPitch(): number {
@@ -194,7 +206,7 @@ export class Orbit {
   private limitedYaw(): number {
     const { front } = this.focus;
     if (!front) return this.yaw;
-    const freedom = smoothstep((this.log - front.fullBelow) / (front.freeAbove - front.fullBelow));
+    const freedom = Math.max(this.freedom, smoothstep((this.log - front.fullBelow) / (front.freeAbove - front.fullBelow)));
     const limited = Math.min(front.halfWidth, Math.max(-front.halfWidth, this.yaw));
     return limited + (this.yaw - limited) * freedom;
   }

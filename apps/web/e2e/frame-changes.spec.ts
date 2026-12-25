@@ -9,20 +9,26 @@ const CHANGES = [
   ['planet', 'garden'],
   // Both kinds of blood cells are in one drop, and have its surroundings in common.
   ...THINGS.flatMap((thing) => [...(thing === 'white' ? [] : [['garden', thing]]), [thing === 'white' ? 'blood' : thing, `${thing}-grain`], [`${thing}-grain`, `${thing}-atoms`]]),
+  // Inside the one atom that the camera is at.
+  ['iron-atoms', 'atom'],
+  ['atom', 'nucleus'],
+  ['nucleus', 'smallest'],
 ] as [string, string][];
+const INSIDE = ['atom', 'nucleus', 'smallest'];
 for (const [outer, inner] of CHANGES) {
   test(`the picture does not change between ${outer} and ${inner}`, async ({ page }) => {
     const errors = await open(page);
     // Go to the distance at which zooming in crosses the boundary, and let the map there finish loading.
-    const log = await page.evaluate((innerId) => {
+    const log = await page.evaluate(([innerId, inside]) => {
       const { navigator, world } = window.universe!;
-      const thing = world.garden!.things.find(({ name }) => innerId.startsWith(name));
+      // Only the homestead has a frame of its own on the ground.
+      const thing = world.garden!.things.find(({ name }) => (inside ? name === 'iron' : innerId === 'garden' ? name === 'salt' : innerId.startsWith(name)));
       if (thing) navigator.focusOn(world.focusOnThing(thing));
       let at = thing ? 3 : 27;
       navigator.jumpTo(at);
       while (navigator.pose.frame.id !== innerId) navigator.jumpTo((at -= 0.01));
       return at;
-    }, inner);
+    }, [inner, INSIDE.includes(inner)] as const);
     await settled(page);
     // The walls inside a grain are smooth, so a small turn changes little there. Look for smaller differences, and turn a little more.
     const [step, turn] = inner.endsWith('-atoms') ? [3, 0.01] : [24, 0.0025];

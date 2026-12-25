@@ -6,7 +6,7 @@ import { landmarkGeometry } from './landmarks/draw';
 import { createLandmarkLook, createLandmarkMaterial } from './landmarks/material';
 import { clearForLandmarks, emptyBlock, hasLandmark, landmarkMesh, placeLandmarks, shapeOf, type PlacedLandmark } from './landmarks/place';
 import { loadSurfaces } from './landmarks/surfaces';
-import { ancestor, idOf, keyOf, type Tile } from './mercator';
+import { ancestor, idOf, keyOf, metresPerMap, toMap, type Tile } from './mercator';
 import type { RequestQueue } from './queue';
 import { createShaper, type Shaper } from './shaper';
 
@@ -56,6 +56,8 @@ export class BuildingStore {
   private surfaces: string | undefined;
   /** Those that stand in the blocks unpacked so far. */
   readonly placed = new Set<PlacedLandmark>();
+  /** Whether what is made up is there too. */
+  private all = false;
   private shaping = 0;
   private clock = 0;
   /** Called when a block's shape is about to be thrown away. */
@@ -68,6 +70,34 @@ export class BuildingStore {
     this.load = load;
     this.elevation = elevation;
     this.queue = queue;
+  }
+
+  /** Whether there is something made up among the models. */
+  get showsMadeUp(): boolean {
+    return this.all;
+  }
+
+  /** Puts in what is made up. Until somebody asks for it, only what is real is there. */
+  addMadeUp(): void {
+    if (this.all) return;
+    this.all = true;
+    // Blocks that lack something are unpacked again.
+    for (const [id, entry] of this.blocks) if (placeLandmarks(entry.block.tile, true, () => 0).length > entry.landmarks.length) this.drop(id, entry);
+  }
+
+  /** Metres above sea level of the top of a tree, if a landmark has one here. */
+  crownAt(u: number, v: number): number | null {
+    let top: number | null = null;
+    for (const { landmark, base } of this.placed) {
+      if (!landmark.crowns) continue;
+      const middle = toMap(landmark.site);
+      const scale = metresPerMap(landmark.site.latitude);
+      const turn = (landmark.axis * Math.PI) / 180;
+      const [east, north] = [(u - middle.u) * scale, (middle.v - v) * scale];
+      const [x, y] = [east * Math.cos(turn) + north * Math.sin(turn), north * Math.cos(turn) - east * Math.sin(turn)];
+      for (const crown of landmark.crowns) if (x > crown.x0 && x < crown.x1 && y > crown.y0 && y < crown.y1) top = Math.max(top ?? -Infinity, base + crown.top);
+    }
+    return top;
   }
 
   /** Whether everything about a block's surroundings is known. */
@@ -111,7 +141,7 @@ export class BuildingStore {
       const file = this.files.get(idOf(parent.z, parent.x, parent.y));
       const start = file?.starts.get(id);
       // Not known yet, or nothing there.
-      if (file === undefined || (start === undefined && !hasLandmark(tile))) return null;
+      if (file === undefined || (start === undefined && !hasLandmark(tile, this.all))) return null;
       const groundAt = (u: number, v: number) => this.elevation.atMap(u, v) ?? 0;
       let block = emptyBlock(tile);
       if (file && start !== undefined) {
@@ -119,7 +149,7 @@ export class BuildingStore {
         block = decodeBlock(file.buffer, start, tile, groundAt);
         clearForLandmarks(block);
       }
-      const landmarks = placeLandmarks(tile, groundAt);
+      const landmarks = placeLandmarks(tile, this.all, groundAt);
       this.index.add(block);
       for (const placed of landmarks) {
         this.index.add(placed.block);
@@ -225,6 +255,21 @@ export class BuildingStore {
     this.onShape();
   }
 
+  private drop(id: number, { block, landmarks, shape }: Entry): void {
+    if (shape) {
+      this.onDrop(id, shape);
+      disposeShape(shape);
+    }
+    this.index.remove(block);
+    for (const placed of landmarks) {
+      this.simplify(placed);
+      placed.mesh = null;
+      this.index.remove(placed.block);
+      this.placed.delete(placed);
+    }
+    this.blocks.delete(id);
+  }
+
   /** Whether any shapes are still being worked out. */
   get busy(): boolean {
     return this.shaping > 0;
@@ -235,20 +280,7 @@ export class BuildingStore {
     const spare = (limit: number, size: number) => Math.max(0, size - limit);
     if (this.blocks.size > SHAPE_LIMIT) {
       const old = [...this.blocks].filter(([, entry]) => entry.used <= since).sort(([, a], [, b]) => a.used - b.used);
-      for (const [id, { block, landmarks, shape }] of old.slice(0, spare(SHAPE_LIMIT, this.blocks.size))) {
-        if (shape) {
-          this.onDrop(id, shape);
-          disposeShape(shape);
-        }
-        this.index.remove(block);
-        for (const placed of landmarks) {
-          this.simplify(placed);
-          placed.mesh = null;
-          this.index.remove(placed.block);
-          this.placed.delete(placed);
-        }
-        this.blocks.delete(id);
-      }
+      for (const [id, entry] of old.slice(0, spare(SHAPE_LIMIT, this.blocks.size))) this.drop(id, entry);
     }
     const loaded = [...this.files].filter((item): item is [number, File] => item[1] !== null);
     if (loaded.length <= FILE_LIMIT) return;

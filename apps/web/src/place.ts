@@ -1,11 +1,17 @@
 import type { Site } from '@universe/engine';
+import { HOMESTEAD } from '@universe/layers';
 import { CITIES } from './sources';
 
-/** Where the address asks to start: a city by name, or "latitude,longitude" with an optional distance in metres. */
+/** What the address calls the place with everything that opens up. */
+export const MICROSCOPE = 'microscope';
+
+/** Where the address asks to start: a city by name, the microscope, or "latitude,longitude" with an optional distance in metres. */
 export interface Place {
   title: string | null;
   site: Site;
   metres: number | null;
+  /** With the homestead, which is made up, and the things to zoom into. */
+  microscope?: boolean;
 }
 
 export function readPlace(hash: string): Place {
@@ -16,6 +22,7 @@ export function readPlace(hash: string): Place {
   if (valid(latitude, -90, 90) && valid(longitude, -180, 180)) {
     return { title: null, site: { latitude: latitude!, longitude: longitude! }, metres: valid(metres, 1, 1e27) ? metres! : null };
   }
+  if (first === MICROSCOPE) return { title: 'the homestead', site: HOMESTEAD.site, metres: HOMESTEAD.distance, microscope: true };
   const { home } = (Object.hasOwn(CITIES, first!) && CITIES[first!]) || Object.values(CITIES)[0]!;
   return { title: home.title, site: { latitude: home.latitude, longitude: home.longitude }, metres: null };
 }

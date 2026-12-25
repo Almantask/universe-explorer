@@ -81,6 +81,7 @@ describe('formatLength', () => {
   it('picks a readable unit', () => {
     expect(formatLength(2)).toBe('2 m');
     expect(formatLength(12_345)).toBe('12.3 km');
+    for (const [metres, text] of [[2e-3, '2 mm'], [5e-6, '5 µm'], [0.25e-9, '0.25 nm'], [53e-12, '53 pm'], [1.7e-15, '1.7 fm'], [2e-18, '2 am']] as const) expect(formatLength(metres)).toBe(text);
     expect(formatLength(AU)).toBe('1 AU');
     expect(formatLength(4.2 * LIGHT_YEAR)).toBe('4.2 light-years');
     expect(formatLength(1e6 * LIGHT_YEAR)).toBe('1 million light-years');

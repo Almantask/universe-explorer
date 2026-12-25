@@ -31,6 +31,9 @@ export const GRAIN = {
   lamp: 18,
   leaded: 19,
   ashlar: 20,
+  lawn: 21,
+  foliage: 22,
+  earth: 23,
 } as const;
 export interface Skin {
   colour: number;
@@ -83,6 +86,8 @@ export class Model {
   /** Metres along the surface, metres up it, its grain, and how brightly it is lit at night, 0 to 1. */
   readonly pattern: number[] = [];
   readonly solids: Solid[] = [];
+  /** Corners of what is not drawn here but still keeps the sun out. */
+  readonly unseen: number[] = [];
   readonly detail: Detail;
   /** How brightly what is drawn next is lit by lamps at night, 0 to 1. */
   glow = 0;
@@ -97,6 +102,7 @@ export class Model {
   private tinted = -1;
   private readonly panels = new Map<string, Panel[]>();
   private clay: Clay | null = null;
+  private onlyShade = false;
 
   constructor(depth = 2, detail: Detail = 'near') {
     this.depth = depth;
@@ -106,6 +112,13 @@ export class Model {
   /** Draw something too small to be seen from afar. */
   fine(draw: () => void): void {
     if (this.detail === 'near') draw();
+  }
+
+  /** Something that is drawn elsewhere, so that here there is only its shadow. */
+  shadeOf(draw: () => void): void {
+    this.onlyShade = true;
+    this.fine(draw);
+    this.onlyShade = false;
   }
 
   /** Fewer sides from afar. */
@@ -219,6 +232,10 @@ export class Model {
     nx /= size;
     ny /= size;
     nz /= size;
+    if (this.onlyShade) {
+      this.unseen.push(px, py, pz, qx, qy, qz, rx, ry, rz);
+      return;
+    }
     if (roof && nz > 0.05) this.solids.at(-1)?.roof.push([[px, py, pz], [qx, qy, qz], [rx, ry, rz]]);
     if (this.detail === 'solid') return;
     // Level lines on the surface, so that bricks lie flat on any wall.

@@ -1,11 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 import { open, settled, TIME } from './helpers';
 
-const INWARD = ['universe', 'galaxy', 'system', 'planet', 'garden'];
+const INWARD = ['universe', 'galaxy', 'system', 'planet'];
 for (const { what, near, end, frames } of [
   // A house ends a metre from its door, as nobody has measured what it is made of.
   { what: 'the house', near: null, end: 0, frames: INWARD },
-  { what: 'one atom', near: 'salt', end: -10, frames: [...INWARD, 'salt', 'salt-grain', 'salt-atoms'] },
+  { what: 'one quark', near: 'salt', end: -17.7, frames: [...INWARD, 'garden', 'salt', 'salt-grain', 'salt-atoms', 'atom', 'nucleus', 'smallest'] },
 ]) {
   test(`one drag of the slider goes from the universe to ${what} and back`, async ({ page }) => {
     const errors = await open(page);

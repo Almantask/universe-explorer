@@ -1,5 +1,7 @@
 import { formatLength, MEGAPARSEC } from '@universe/engine';
 import { LANDMARKS, type GalaxyRow, type PlanetSystem, type StarNames, type StarRef } from '@universe/layers';
+import type { PartKind } from './particles';
+import { MICROSCOPE } from './place';
 import { THINGS, type ThingName } from './things';
 import type { City } from './sources';
 
@@ -21,7 +23,8 @@ const BODIES_WITH_PLACES = ['Moon', 'Mars', 'Venus', 'Mercury'];
 /** Where a search result leads. */
 export type Target =
   | { kind: 'body'; name: string }
-  | { kind: 'thing'; name: ThingName }
+  /** Something at the homestead, or what the atom in its middle is made of. */
+  | { kind: 'thing'; name: ThingName; part?: PartKind }
   | { kind: 'galaxy' }
   | { kind: 'other galaxy'; row: GalaxyRow }
   | { kind: 'cluster'; name: string }
@@ -57,6 +60,14 @@ const GREEK: Record<string, string> = {
   α: 'alpha', β: 'beta', γ: 'gamma', δ: 'delta', ε: 'epsilon', ζ: 'zeta', η: 'eta', θ: 'theta', ι: 'iota', κ: 'kappa', λ: 'lambda', μ: 'mu',
   ν: 'nu', ξ: 'xi', ο: 'omicron', π: 'pi', ρ: 'rho', σ: 'sigma', ς: 'sigma', τ: 'tau', υ: 'upsilon', φ: 'phi', χ: 'chi', ψ: 'psi', ω: 'omega',
 };
+/** What atoms are made of. Each is in a grain of salt too. */
+const PARTS: [name: string, part: PartKind, also: string[]][] = [
+  ['Electron', 'electron', ['particle', 'orbital', 'electron cloud']],
+  ['Nucleus of an atom', 'nucleus', ['nucleus', 'atomic nucleus']],
+  ['Proton', 'proton', ['particle', 'nucleon', 'gluon']],
+  ['Neutron', 'neutron', ['particle', 'nucleon']],
+  ['Quark', 'quark', ['particle', 'up quark', 'down quark', 'gluon', 'smallest thing']],
+];
 /** Letters that do not come apart into a plain letter and an accent. */
 const LETTERS: Record<string, string> = { ł: 'l', ø: 'o', đ: 'd', ð: 'd', þ: 'th', ß: 'ss', æ: 'ae', œ: 'oe', ı: 'i', ħ: 'h', ə: 'e' };
 const NICKNAMES: Record<string, string[]> = {
@@ -125,6 +136,8 @@ export class Catalogue {
     }
     this.fixed.push(entry('Milky Way', 'Our galaxy', { kind: 'galaxy' }, 9));
     for (const { name, label, title, also } of THINGS) this.fixed.push(entry(label, 'Zoom in to its atoms', { kind: 'thing', name }, 7.5, [title, `${label} atom`, 'atom', ...also]));
+    for (const [name, part, also] of PARTS) this.fixed.push(entry(name, 'Zoom in to one', { kind: 'thing', name: 'salt', part }, 7.4, also));
+    this.fixed.push(entry('Microscope', `${THINGS.length} things to zoom into`, { kind: 'city', key: MICROSCOPE }, 8.1, ['homestead', 'atoms', 'particles', 'sodyba']));
     for (const [key, { name }] of Object.entries(cities)) this.fixed.push(entry(name, 'City with real buildings', { kind: 'city', key }, 8, [key]));
     for (const { name, localName, also = [], town, site, distance } of LANDMARKS) {
       this.fixed.push(entry(name, `Landmark in ${town}`, { kind: 'spot', title: name, ...site, metres: distance }, 5, [localName, ...also]));

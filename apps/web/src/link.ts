@@ -4,6 +4,7 @@ import { straightUp, type PlacedSpot, type StarNumber } from '@universe/layers';
 import { decoded } from './place';
 import type { PlaceholderWorld } from './placeholder/world';
 import { NEAREST_LOG, THINGS, type ThingName } from './garden';
+import { insideOf, type Part } from './particles';
 import type { Place } from './subjects';
 import { exoplanetByName, starByNumber } from './travel';
 
@@ -20,8 +21,8 @@ export type Reference =
   | { kind: 'galaxy'; from: [number, number, number] }
   | { kind: 'cluster'; name: string }
   | { kind: 'imagined star'; from: [number, number, number]; index: number }
-  /** Something to zoom into, where it stands, and which atom: its block and its number in the block. */
-  | { kind: 'thing'; name: ThingName; placed: PlacedSpot; atom: [number, number, number, number] | null };
+  /** Something to zoom into, which atom of it: its block and its number in the block, and what inside that. */
+  | { kind: 'thing'; name: ThingName; atom: [number, number, number, number] | null; part: Part | null };
 
 /** A view as a link describes it. */
 export interface Link {
@@ -34,6 +35,8 @@ export interface Link {
   night: boolean;
   /** Lines between the stars. */
   figures: boolean;
+  /** With the homestead, which is made up and only there if somebody asks for it. */
+  homestead: boolean;
 }
 
 const BODIES = ['sun', 'earth', 'mercury', 'venus', 'moon', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune'];
@@ -44,7 +47,7 @@ const LONGEST_TITLE = 60;
 // --- Writing ------------------------------------------------------------------
 
 /** The part of the address after the #. */
-export function writeLink({ focus, view, near, night, figures }: Link): string {
+export function writeLink({ focus, view, near, night, figures, homestead }: Link): string {
   const parts = [`at=${write(focus)}`];
   if (view.mode === 'orbit') {
     parts.push(`look=${numbers([view.yaw, view.pitch], 6)},${brief(10 ** view.logDistance, 9)}`);
@@ -54,6 +57,7 @@ export function writeLink({ focus, view, near, night, figures }: Link): string {
   }
   if (night) parts.push('night=1');
   if (!figures) parts.push('lines=0');
+  if (homestead) parts.push('homestead=1');
   return parts.join('&');
 }
 
@@ -80,8 +84,8 @@ function write(reference: Reference): string {
     case 'imagined star':
       return `imagined:${numbers(reference.from, 9)},${reference.index}`;
     case 'thing': {
-      const { latitude, longitude, height, facing } = reference.placed;
-      return `${reference.name}:${latitude.toFixed(9)},${longitude.toFixed(9)},${height.toFixed(4)},${(facing ?? 0).toFixed(5)}${reference.atom ? `,${reference.atom.join(',')}` : ''}`;
+      const { name, atom, part } = reference;
+      return atom ? `${name}:atom,${atom.join(',')}${part ? `,${part.kind}${part.kind === 'nucleus' ? '' : `,${part.index}`}` : ''}` : name;
     }
   }
 }
@@ -102,7 +106,7 @@ export function readLink(hash: string): Link | null {
   if (!holdsView(hash)) return null;
   const parts = new Map(hash.replace(/^#/, '').split('&').map((part) => [part.slice(0, part.indexOf('=')), decoded(part.slice(part.indexOf('=') + 1))]));
   const focus = readReference(parts.get('at'));
-  const common = { night: parts.get('night') === '1', figures: parts.get('lines') !== '0' };
+  const common = { night: parts.get('night') === '1', figures: parts.get('lines') !== '0', homestead: parts.get('homestead') === '1' };
   if (!focus) return null;
   const look = readNumbers(parts.get('look'), 3);
   if (look) {
@@ -136,7 +140,7 @@ function readReference(text: string | undefined): Reference | null {
     return index !== undefined && Number.isInteger(index) && index >= 0 ? { kind: 'imagined star', from: [x!, y!, z!], index } : null;
   }
   const thing = THINGS.find(({ name }) => name === kind);
-  if (thing) return readThing(thing.name, rest);
+  if (thing) return colon < 0 ? { kind: 'thing', name: thing.name, atom: null, part: null } : readThing(thing.name, rest);
   if (!BODIES.includes(kind)) return null;
   if (colon < 0) return { kind: 'body', name: kind };
   const [latitude, longitude, ...others] = rest.split(',');
@@ -154,12 +158,26 @@ function readReference(text: string | undefined): Reference | null {
 }
 
 function readThing(name: ThingName, text: string): Reference | null {
+  const [first, ...rest] = text.split(',');
+  if (first === 'atom') {
+    const [atom, [kind, index]] = [readAtom(rest.slice(0, 4)), rest.slice(4)];
+    if (!atom || rest.length > 6) return null;
+    if (kind === undefined) return { kind: 'thing', name, atom, part: null };
+    if (kind === 'nucleus') return index === undefined ? { kind: 'thing', name, atom, part: { kind } } : null;
+    if ((kind !== 'nucleon' && kind !== 'quark' && kind !== 'electron') || !/^\d{1,5}$/.test(index ?? '')) return null;
+    return { kind: 'thing', name, atom, part: { kind, index: Number(index) } };
+  }
+  // Links from when things stood in the cities also say where. That does not matter any more.
   const values = readNumbers(text, 4) ?? readNumbers(text, 8);
   if (!values) return null;
-  const [latitude, longitude, height, facing, ...atom] = values as [number, number, number, number, ...number[]];
-  if (Math.abs(latitude) > 90 || Math.abs(longitude) > 180 || Math.abs(height) > 20_000) return null;
-  if (!atom.every((value) => Number.isInteger(value) && Math.abs(value) < 1e5)) return null;
-  return { kind: 'thing', name, placed: { latitude, longitude, height, facing }, atom: atom.length ? (atom as [number, number, number, number]) : null };
+  if (values.length === 4) return { kind: 'thing', name, atom: null, part: null };
+  const atom = readAtom(text.split(',').slice(4));
+  return atom && { kind: 'thing', name, atom, part: null };
+}
+
+function readAtom(parts: string[]): [number, number, number, number] | null {
+  const values = readNumbers(parts.join(), 4);
+  return values?.every((value) => Number.isInteger(value) && Math.abs(value) < 1e5) ? (values as [number, number, number, number]) : null;
 }
 
 /** Exactly so many numbers, or null. */
@@ -179,11 +197,11 @@ export async function linkTo({ world, navigator }: { world: PlaceholderWorld; na
   const view = navigator.save((near ?? navigator.focus).anchor);
   const place = world.placeOf(navigator.focus);
   const beside = near && world.placeOf(near);
-  const settings = { night: !world.earth.daylight, figures: world.stars.showFigures };
+  const settings = { night: !world.earth.daylight, figures: world.stars.showFigures, homestead: place.kind !== 'thing' && world.garden?.wanted === true && world.inGarden(navigator.pose) };
   return { focus: await refer(world, place), view, near: beside && (await refer(world, beside)), ...settings };
 }
 
-async function refer({ stars, galaxies, earth, garden }: PlaceholderWorld, place: Place): Promise<Reference> {
+async function refer({ stars, galaxies, earth }: PlaceholderWorld, place: Place): Promise<Reference> {
   const from = (position: Vector3) => galaxies.fromSun(position).toArray() as [number, number, number];
   switch (place.kind) {
     case 'body':
@@ -208,7 +226,7 @@ async function refer({ stars, galaxies, earth, garden }: PlaceholderWorld, place
     case 'imagined star':
       return { kind: 'imagined star', from: from(place.galaxy.position), index: place.index };
     case 'thing':
-      return { kind: 'thing', name: place.thing.name, placed: garden!.placeOf(place.thing), atom: place.atom && [...place.atom.block, place.atom.index] };
+      return { kind: 'thing', name: place.thing.name, atom: place.atom && [...place.atom.block, place.atom.index], part: place.part ?? null };
   }
 }
 
@@ -228,11 +246,12 @@ export interface LinkTools {
  * moves if somebody has taken the controls in the meantime. Fails if
  * something in the link does not exist here.
  */
-export async function openLink({ world, navigator, ready }: LinkTools, { focus, view, near, night, figures }: Link): Promise<(fly: boolean) => void> {
+export async function openLink({ world, navigator, ready }: LinkTools, { focus, view, near, night, figures, homestead }: Link): Promise<(fly: boolean) => void> {
   const [getFocus, getNear] = await Promise.all([find(world, ready, focus, view.mode === 'orbit' ? view : null), near && find(world, ready, near, null)]);
   return (fly) => {
     world.earth.daylight = !night;
     world.stars.showFigures = figures;
+    if (homestead) world.garden?.open();
     // The nearer thing first: it can bring a frame into being that the other one needs.
     const beside = getNear?.();
     if (fly && view.mode === 'orbit') navigator.arriveAt(getFocus(), view);
@@ -297,8 +316,9 @@ async function find(world: PlaceholderWorld, ready: LinkTools['ready'], referenc
       const [i, j, k, index] = reference.atom ?? [];
       const atom = index === undefined ? null : crystal.atom([i!, j!, k!], index);
       if (index !== undefined && !(atom && crystal.has(atom.position))) throw missing('The atom');
-      earth.preload(reference.placed);
-      return () => world.focusOnThing(garden.bring(reference.name, reference.placed), atom);
+      const { part } = reference;
+      if (atom && part && !insideOf(atom.element).has(part)) throw missing('The particle');
+      return () => world.focusOnThing(garden.get(reference.name)!, atom, part);
     }
   }
 }

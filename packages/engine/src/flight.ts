@@ -7,7 +7,8 @@ import { smoothstep, type Focus } from './orbit';
 export interface World {
   /**
    * Bring nearby things into being and drop distant ones. `focus` is what the
-   * camera turns around, if anything. Returns true if the frames changed.
+   * camera turns around, if anything. Returns true if the frames changed,
+   * or that has moved.
    */
   prepare(pose: CameraPose, focus: Focus | null): boolean;
   /** Metres to the surface of the nearest object. */

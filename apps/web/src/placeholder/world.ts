@@ -51,6 +51,7 @@ import {
 } from '@universe/layers';
 import { SEEN_FROM, type Garden, type Thing } from '../garden';
 import { SATURN_RINGS } from '../sources';
+import type { Part } from '../particles';
 import type { Place, Subject } from '../subjects';
 import { addFarPlanets, moveFarPlanets, type FarPlanet } from './farPlanets';
 import { imaginedGalaxy, milkyWay, randomTurnAbout, seededRandom, type GalaxyShape, type PointData } from './clouds';
@@ -179,11 +180,13 @@ export class PlaceholderWorld implements World {
   /** The moment that is being shown. */
   private date: Date;
   readonly earth: Earth;
-  /** Things to zoom into, near the place the view starts from. */
+  /** Things to zoom into, once somebody asks for them. */
   garden: Garden | null = null;
   /** What the camera turns around, if anything. */
   private focus: Focus | null = null;
   private orbited: Place | null = null;
+  /** What the last view into a thing was of. */
+  private lookedAt: (Place & { kind: 'thing' }) | null = null;
 
   constructor(options: { tree: FrameTree; earth: Earth; stars: Stars; galaxies: Galaxies; ephemeris: Ephemeris; reliefs?: Record<string, Relief>; exoplanets?: Exoplanets; pointScale?: number }) {
     const { tree, earth, stars, galaxies, ephemeris, reliefs = {}, exoplanets = null, pointScale = 1 } = options;
@@ -251,10 +254,11 @@ export class PlaceholderWorld implements World {
     // The ground there may have turned out higher or lower than it seemed from afar.
     if (focus && this.orbited?.kind === 'ground') focus.anchor.position.copy(groundPoint(this.orbited.body, this.orbited.up));
     if (focus && this.orbited?.kind === 'exoplanet') focus.anchor = this.whereIs(this.orbited);
+    const atomChanged = focus && this.orbited?.kind === 'thing' ? this.garden!.enter(focus, aimOf(this.orbited), pose) : (this.garden?.leave() ?? false);
     const galaxyChanged = this.prepareGalaxy(pose, focus);
     const galaxy = this.amongStars(pose.frame);
     const starChanged = galaxy !== null && this.prepareStar(galaxy, this.tree.transformPoint(pose.frame, galaxy, pose.position));
-    return galaxyChanged || starChanged;
+    return atomChanged || galaxyChanged || starChanged;
   }
 
   clearance(pose: CameraPose): number {
@@ -335,9 +339,10 @@ export class PlaceholderWorld implements World {
       const garden = this.garden!;
       const direction = ray.clone().applyQuaternion(pose.orientation);
       const inside = garden.around(pose.frame, pose, direction);
+      if (garden.inside && pose.frame.isWithin(garden.inside.around)) return this.focusOnThing(garden.inside.thing, garden.inside.atom, garden.partHit(pose, direction, PICK_PIXELS / scale));
       if (inside) return this.focusOnThing(inside, garden.atomHit(inside, pose, direction));
       for (const thing of garden.things) {
-        const metres = garden.reach(thing, pose, direction);
+        const metres = garden.reach(thing, pose, direction) - SAME_PLACE;
         if (metres < (hit?.metres ?? Infinity)) hit = { metres, focus: this.focusOnThing(garden.aimedAt(thing, pose, direction)) };
       }
     }
@@ -452,7 +457,7 @@ export class PlaceholderWorld implements World {
       case 'imagined star':
         return this.focusOnImaginedStar(place.galaxy, place.index);
       case 'thing':
-        return this.focusOnThing(place.thing, place.atom);
+        return this.focusOnThing(place.thing, place.atom, place.part);
     }
   }
 
@@ -484,9 +489,20 @@ export class PlaceholderWorld implements World {
     return this.remember(focus, { kind: 'ground', body, up, title });
   }
 
-  /** One of the things in the garden, or an atom in it. */
-  focusOnThing(thing: Thing, atom: Atom | null = null): Focus {
-    return this.remember(this.garden!.focusOn(thing, atom), { kind: 'thing', thing, atom });
+  /** One of the things at the homestead, an atom in it, or something inside that. */
+  focusOnThing(thing: Thing, atom: Atom | null = null, part: Part | null = null): Focus {
+    return this.remember(this.garden!.focusOn(thing, atom, part), { kind: 'thing', thing, atom, part });
+  }
+
+  /** What a focus is on, as seen from a log distance: on the way into a thing that becomes an atom, and then what is inside it. */
+  seenFrom(focus: Focus, log: number): Place {
+    const place = this.placeOf(focus);
+    if (place.kind !== 'thing') return place;
+    const seen = this.garden!.seen(aimOf(place), 10 ** log);
+    const alike = (other: Place & { kind: 'thing' }) => other.thing === seen.thing && other.atom === seen.atom && JSON.stringify(other.part) === JSON.stringify(seen.part);
+    if (alike(place)) return place;
+    if (!this.lookedAt || !alike(this.lookedAt)) this.lookedAt = { kind: 'thing', ...seen };
+    return this.lookedAt;
   }
 
   focusOnMilkyWay(): Focus {
@@ -899,10 +915,10 @@ export class PlaceholderWorld implements World {
     return pose.frame === this.earthFrame ? pose.position : this.tree.transformPoint(pose.frame, this.earthFrame, pose.position);
   }
 
-  /** Whether the things in the garden are near enough to matter. */
+  /** Whether the homestead and its things are there, and near enough to matter. */
   inGarden(pose: CameraPose): boolean {
     const { garden } = this;
-    return garden !== null && garden.placed && pose.frame.isWithin(this.earthFrame) && garden.locate(pose).length() < SEEN_FROM;
+    return garden !== null && garden.wanted && garden.placed && pose.frame.isWithin(this.earthFrame) && garden.locate(pose).length() < SEEN_FROM;
   }
 
   /** Whether no building stands between the camera and a point near it, in a frame on Earth. */
@@ -923,6 +939,11 @@ export class PlaceholderWorld implements World {
     return this.earth.below(this.onEarth(pose)).altitude;
   }
 }
+
+/** What people bump into at the homestead has the same outlines as the things there, to about so many metres. The things come first. */
+const SAME_PLACE = 0.15;
+
+const aimOf = ({ thing, atom, part = null }: Place & { kind: 'thing' }) => ({ thing, atom, part });
 
 /** Metres above the ground of a body other than Earth, straight down from a point in its frame. */
 function heightOver({ frame, radiusMetres, relief }: Body, at: Vector3): number {

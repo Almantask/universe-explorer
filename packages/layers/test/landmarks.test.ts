@@ -1,7 +1,7 @@
 import { Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { locate, surfaceNormal, surfacePoint, type Site } from '@universe/engine';
-import { BLOCK_LEVEL, decodeBlock, fromMap, LANDMARKS, readIndex, shapeOf, tileAt, toMap, type Building, type Earth, type Landmark } from '../src';
+import { BLOCK_LEVEL, decodeBlock, fromMap, HOMESTEAD, LANDMARKS, readIndex, shapeOf, tileAt, toMap, type Building, type Earth, type Landmark } from '../src';
 import { loadAround, realBuildings, testEarth, windsAround } from './support';
 
 const GROUND = 100;
@@ -152,6 +152,27 @@ describe('landmarks', () => {
       expect(earth.buildings.index.contains({ u, v, height: at.height }), `the view of ${landmark.name}`).toBe(false);
     }
   });
+
+  it('do not include the homestead, unless it is asked for', async () => {
+    expect(LANDMARKS).not.toContain(HOMESTEAD);
+    const ground = testEarth(() => GROUND);
+    await loadAround(ground, HOMESTEAD.site, 1);
+    expect([...ground.buildings.placed]).toEqual([]);
+    expect(ground.landmarkAt(HOMESTEAD.site)).toBeNull();
+    const [tree] = [ground.groundAt(HOMESTEAD.site)];
+    ground.showMadeUp();
+    ground.showMadeUp();
+    await loadAround(ground, HOMESTEAD.site, 1);
+    const [placed, ...more] = [...ground.buildings.placed];
+    expect(more).toEqual([]);
+    expect(placed!.landmark).toBe(HOMESTEAD);
+    expect(placed!.base).toBeCloseTo(tree! + 0.12, 3);
+    expect(placed!.block.corners.length / 2).toBeLessThanOrEqual(65_535);
+    // Nobody can walk into the house, and its name is not among those of real places.
+    const { u, v } = toMap(HOMESTEAD.site);
+    expect(ground.buildings.index.distance({ u, v, height: GROUND + 1 }, 30)).toBeLessThan(30);
+    expect(ground.landmarksNear(surfacePoint(HOMESTEAD.site, GROUND + 20))).toEqual([]);
+  }, 30_000);
 
   it('stand on known ground', () => {
     for (const { landmark, base } of earth.buildings.placed) expect(base, landmark.name).toBeCloseTo(GROUND, 3);

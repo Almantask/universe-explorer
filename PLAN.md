@@ -17,10 +17,10 @@ Real data does not exist at every scale for every place. This table is the hones
 | Solar System | Positions, sizes, surface maps | Some touched-up maps: gaps on Venus, and the colours of the giant planets |
 | Moon and Mars | Orbital imagery and terrain | Nothing. No houses, obviously |
 | Earth | Terrain, imagery, building footprints and heights | Building facades, unless Google 3D Tiles are used |
-| Things around the house | Their sizes and what they are made of | The objects themselves, which we place there |
+| Things at the homestead | Their sizes and what they are made of, and the meadow | The homestead and the objects themselves, which we place there |
 | Tissue and cells | Electron microscope scans of real cells, as stand-ins | Colours, and the joins between one scan and the next |
 | Molecules and crystals | Measured position of every atom | How molecules are packed between the measured ones; every atom in glass; all motion |
-| Inside an atom | Nothing we can show honestly | The zoom stops at one atom, drawn as a ball by convention |
+| Inside an atom (Phase 11) | How many protons, neutrons and electrons there are, how large a proton is, how far out the electrons are | Every picture of it: nobody has seen any. The zoom stops at one quark or electron, as neither has a size that anybody could measure |
 
 **Consequence:** the full zoom to a house works along one path: universe → Milky Way → Sun → Earth → house. You can roam anywhere, including to any other galaxy, but there is no real data to land on there.
 
@@ -39,9 +39,9 @@ Real data does not exist at every scale for every place. This table is the hones
 
 **Rejected:** CesiumJS (excellent for Earth, but its scene is built around one globe) and Unreal or Unity (heavy install, no easy sharing). [Gaia Sky](https://gaiasky.space) and [OpenSpace](https://www.openspaceproject.com) are open-source desktop apps that already cover much of this. They are worth trying first as references, and Gaia Sky's star octree is the model for ours.
 
-## 3. The hard problem: 37 orders of magnitude
+## 3. The hard problem: 45 orders of magnitude
 
-The universe is about 10²⁷ m across, a front door is about 1 m and an atom is about 10⁻¹⁰ m. Even a 64-bit number cannot hold all three:
+The universe is about 10²⁷ m across, a front door is about 1 m, an atom is about 10⁻¹⁰ m and the zoom ends 10⁻¹⁸ m from a quark. Even a 64-bit number cannot hold all three:
 
 | Position measured from the centre, at | Smallest 64-bit step | Smallest 32-bit (GPU) step |
 |---|---|---|
@@ -62,6 +62,8 @@ Six techniques solve it together:
 5. **Frames on demand.** Roaming means any star, planet or patch of ground can be the place you are standing, so frames cannot be a fixed list. One is created around whatever you approach and dropped when you leave. A planet needs only one, because 64-bit metres measured from its centre are accurate to a nanometre anywhere on the surface. That is enough down to about a millimetre; smaller things need the next technique.
 6. **Frames inside objects** (Phase 6). Each object you can zoom into hangs its own chain off the local ground frame, never off the planet:
    `Local ground (m) → Object (mm) → Cell or grain (µm) → Molecule or crystal (nm)`
+   Phase 11 goes on inside whichever atom the camera is at, with frames that are made there and removed again:
+   `Molecule or crystal (nm) → Atom (pm) → Nucleus (fm) → Quark or electron (am)`
    Space is empty, but matter is solid, so the zoom also has to get through the surface. A cutaway opens ahead of the camera and closes behind it. Once inside, the sky and landscape are hidden and need not be drawn.
 
 Brightness needs the same care: exposure adapts automatically with scale, or the view is either black or white almost everywhere.
@@ -488,7 +490,7 @@ Known limits:
 - OpenStreetMap gives 8 m for the Druskupis tower, but beside the people in photos it is under 4. The Freedom Monument of 1931 is said to have been 18 m high; the shadow of the one that stands there now gives 15.
 - One can walk through the Gate of Dawn, but nothing stops you from flying through the wall above its passage.
 - By night, lamps light the landmarks of Vilnius. Where the lamps stand is made up.
-- In Birštonas and Plungė, the labels of the things in the garden cover much of the church and of the palace from the distance where one arrives.
+- In Birštonas and Plungė, the labels of the things in the garden covered much of the church and of the palace from the distance where one arrives. Phase 11 took those things out of the cities.
 
 Checks:
 - [x] Every landmark on the list is recognisable from the street and from the air: all 46 looked at in the app, by day from both and by night from the street, and laid beside photos where there are any
@@ -505,15 +507,83 @@ Checks:
   | St Anthony's Church, Birštonas | 17.1 | 31.7 | 18.3 | 29.5 |
   | Oginski Palace, Plungė | 17.1 | 30.6 | 20.7 | 31.2 |
 
-  Runs differ by 1 to 2 ms. A copy of the app without any landmarks is almost as close to the limit: at St Johns', taking turns three times each, the middle frame on the way down took 18.3 ms on average with them and 17.9 without, and while turning around 17.8 and 17.6. The slowest twentieth is where they show: 33 ms with them while turning, and 24 without.
+  Runs differ by 1 to 2 ms, and later figures are under Phase 11. A copy of the app without any landmarks is almost as close to the limit: at St Johns', taking turns three times each, the middle frame on the way down took 18.3 ms on average with them and 17.9 without, and while turning around 17.8 and 17.6. The slowest twentieth is where they show: 33 ms with them while turning, and 24 without.
 
   Two things that made it slower are fixed. The shade on the walls now takes the graphics card 1 to 2.6 ms less per frame, and is almost free. And finding out which labels of the garden are hidden behind a building took 5.8 ms of each frame among the landmarks, and now takes 1.6
+
+### Phase 11: A place for the microscope, and into the atom (large) — done 2026-12-25
+The sixteen things to zoom into no longer stand in the cities. They have a homestead of their own, which appears only when somebody asks for it, and the zoom goes on inside the atom.
+
+**Where they are.** *Microscope*, beside the names of the cities, leads there. So does a search for any of the things, and a link to one. Until then nothing of it is drawn or downloaded, and no city has any of it.
+
+The homestead is a small farm in a real meadow 3 km north of Birštonas: a wooden house with a terrace, a shed, a well, a vegetable garden, flower beds, trees and a fence along a lane. Each thing is where it would be in life:
+
+| Part of the homestead | Things |
+|---|---|
+| Garden table on the terrace, laid for breakfast, with a first-aid box | Salt, hairbrush, plaster with the drop of blood |
+| Under the gutter of the house | Rain barrel |
+| Path from the gate to the door | Concrete, and the granite boulder beside it |
+| Flower bed along the terrace | Grass, flower petal |
+| Vegetable garden | Glass of the cold frame |
+| Behind the shed | Compost |
+| Sandpit with toys, near the apple tree | Sand |
+| Front corner | Young maple |
+| Fence along the lane | Iron gate, wooden post |
+| Lawn beside the house | Solar panel, now one of a row of three |
+
+**Into the atom.** Every atom of all sixteen things opens:
+
+| Step | Size | What was measured | What is drawn |
+|---|---|---|---|
+| Cloud of electrons | 0.1 nm | How far out each shell is, by Slater's rules | Each dot is one place where an electron could be |
+| Nucleus | 2 to 10 fm | How many protons and neutrons the most common kind has, for all 15 elements (NIST) | How they lie, and their colours |
+| Proton or neutron | 1.7 fm | The size of the proton, and three quarks in each | The springs for gluons, and pairs of quarks that come and go |
+| Quark | Under 0.86 am | The largest size it could have (ZEUS 2016) | The ball, which is that limit and not a surface |
+| Electron | Under 0.56 am | The largest size it could have (Bourilkov 2000) | The same |
+
+The zoom ends there because no experiment has found that either has a size or is made of anything.
+
+How it works:
+- The homestead is built by a program, as the landmarks are, and uses the same surfaces. No model files are downloaded.
+- Three more frames, in picometres, femtometres and attometres, are made inside whichever atom the camera is at, and removed on the way out.
+- The view first turns around the top of the ball that stands for an atom, then the nucleus, then the proton or neutron and then the quark nearest to the usual view. After a double-click on a particle, it turns around that one.
+- Near the atoms the camera stays out of the balls around it. In the last half nanometre those that are in the way fade.
+
+Known limits:
+- Everything inside an atom is an illustration, and the badge and the cards say so. Nobody can take a picture of it, and at that size nothing has a colour, an edge or a fixed place.
+- The electrons follow a simple rule from 1930 for atoms on their own. In a crystal or a molecule the outermost are shared or given away, which changes the shape of the cloud. Only how many there are is adjusted for that, in salt for instance.
+- The nucleus is drawn as balls side by side, 1.9 fm apart. That number comes from memory and not from a source.
+- In truth the nucleus could not be seen from outside the atom: it is some ten thousand times smaller. It is drawn as a spark there.
+- The homestead is made up, down to its Lithuanian name. The photo of the meadow under it is from the air, so the ground looks soft up close.
+
+Checks:
+- [x] No city has any of the things, their labels or their files. Tested in the browser in all four, down to 40 m
+- [x] *Microscope*, a search and a shared link each lead there, with all sixteen labels in the first view. In a browser window on this laptop the homestead was there after 4 seconds, and in full detail after 6.5
+- [x] One gesture on the slider goes from the whole universe to a quark and back. It passes through ten changes of frame, and none of them moves the picture by more than half a pixel, for all sixteen things. Compared pixel by pixel in the browser, going into the atom, its nucleus and one of its quarks changes nothing at all
+- [x] Turning around a quark or an electron from the nearest distance, nothing trembles by as much as a tenth of a pixel
+- [x] The camera never gets into the material, or into any of the atoms around, down to half a nanometre
+- [x] The nuclei of all 15 elements have the right number of protons and neutrons, and the quarks in each add up to its charge
+- [x] Electrons, protons, neutrons and quarks can be clicked, searched for and shared, and each card names its sources
+- [x] The homestead looked at from above, from close by, at night and on a phone
+- [ ] Frame rate: at the edge of the target, as before. Measured on 2026-12-25 on the laptop, where even a view with next to nothing in it takes 17.4 ms a frame. The target is less than 18 for the frame in the middle, and 34 for the slowest twentieth. The hair, the panel, one of two runs with iron, the white cell and two of the four landmarks missed the first by a little. For the hair, the two rides after the first were not measured:
+
+  | | Middle | Slowest twentieth |
+  |---|---|---|
+  | From the homestead to an atom, 13 of the 16 things | 17.4 to 17.5 | 18.5 to 26.5 |
+  | The same for the red cell, the white cell and the hair | 17.8, 17.7 and 18.0 | 21.7 to 22.8 |
+  | Turning among the atoms | 17.3 to 17.9 | 18.0 to 18.5 |
+  | From an atom to a quark | 17.4 to 18.1 | 18.2 to 18.8 |
+  | Landmarks of Phase 10, on the way down | 17.3 to 19.5 | 30.9 to 34.0 |
+  | Landmarks of Phase 10, turning around them | 17.0 to 18.5 | 27.4 to 33.0 |
+
+- [ ] The first time that one comes within about 3 m of a thing, the view can stand still for 0.15 to 0.27 seconds. For the solar panel, that is the graphics card finishing a program when it is first used. The others were not looked into
+- [ ] The half second for which the view now and then stands still, known since Phase 8, is still not explained. It came twice in 58 rides: once 25 m from the homestead, but once inside an atom, where nothing is loaded. So it does not seem to depend on the place
 
 ## 7. Targets and tests
 
 - **Performance:** 60 fps on a mid-range laptop GPU, under 20 MB before the first view, under 1.5 GB GPU memory, at most 5M points drawn.
 - **Maths:** unit tests that convert positions through every frame and back; random roaming routes that check for jumps and for passing through the ground; reference positions generated with astropy.
-- **Visuals:** Playwright screenshots at about 12 fixed camera positions, from 10²⁷ m to 10 m, plus 9 more from 1 m to 10⁻¹⁰ m in each of the sixteen things in the garden.
+- **Visuals:** Playwright screenshots at about 12 fixed camera positions, from 10²⁷ m to 10 m, plus 9 more from 1 m to 10⁻¹⁰ m in each of the sixteen things at the homestead, and 11 from there to a quark in two of their atoms.
 - **Data:** each pipeline run checks row counts and a list of well-known objects before it publishes tiles.
 
 ## 8. Risks
@@ -542,5 +612,6 @@ The defaults apply unless you say otherwise.
 3. **Which city comes first for buildings?** Answered: Amsterdam as the main one, Vilnius as the second, then Birštonas and Plungė.
 4. **Is a browser app right, rather than desktop or VR?** Default: yes.
 5. **Should the zoom into objects (Phases 6 to 9) come before real Earth, stars and galaxies?** Default: no, the outward trip is finished first.
-6. **Which object matters most to you?** Answered: after salt and the leaf, hair, concrete, grass, a flower petal, rock and glass. All are in Phase 8. The rest of the list followed in Phase 9.
-7. **Where should all 257 million stars live?** They are 5 GB, five times what GitHub Pages allows for a whole site. Default: only on your own machine, while the published page keeps its 10 million. Any host for static files works, and the address goes into `VITE_STARS_URL`.
+6. **Where do the things to zoom into belong?** Answered: not in the cities, but in a place of their own that appears only when it is asked for (Phase 11).
+7. **Which object matters most to you?** Answered: after salt and the leaf, hair, concrete, grass, a flower petal, rock and glass. All are in Phase 8. The rest of the list followed in Phase 9.
+8. **Where should all 257 million stars live?** They are 5 GB, five times what GitHub Pages allows for a whole site. Default: only on your own machine, while the published page keeps its 10 million. Any host for static files works, and the address goes into `VITE_STARS_URL`.

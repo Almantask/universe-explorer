@@ -17,13 +17,14 @@ import {
 import { creditsInView, SOURCES, type SourceKey } from './credits';
 import { TRUTHS, type Truth } from './details';
 import { NEAREST_LOG, type Thing } from './garden';
+import { ELECTRON_LIMIT, QUARK_LIMIT } from './particles';
 import { linkTo } from './infoCard';
 import { ringOpacity, type ScaleRing } from './placeholder/rings';
 import { GALAXY_RADIUS, isCluster, SPIRAL_FROM, type Landmark, type PlaceholderWorld } from './placeholder/world';
 import { scaleBar } from './scaleBar';
 import { buildingSource, heightSource, planetSource, reliefSource } from './sources';
 import { isPlace, type Place, type Subject } from './subjects';
-import { stepAt, type Step } from './things';
+import type { Step } from './things';
 import { usesFingers } from './touch';
 
 const HINTS = {
@@ -31,6 +32,7 @@ const HINTS = {
   fly: 'Drag to look, W A S D to move, Q and E for down and up, Shift to go faster, H to return.',
   walk: 'Walking. Drag to look, W A S D to move, E to take off, H to return.',
   inside: 'Drag to turn, scroll to zoom. Double-click an atom to go to it. W A S D backs out and walks on.',
+  atom: 'Drag to turn, scroll to zoom. Double-click an electron, a proton, a neutron or a quark to go to it. W\u00a0A\u00a0S\u00a0D backs out.',
 };
 
 /** The same for fingers. */
@@ -39,6 +41,7 @@ const TOUCH_HINTS: typeof HINTS = {
   fly: 'Drag to look, use the stick to move, and ▲ and ▼ for up and down.',
   walk: 'Walking. Drag to look, use the stick to move, and ▲ to take off.',
   inside: 'Drag to turn, pinch to zoom. Double-tap an atom to go to it. The stick backs out and walks on.',
+  atom: 'Drag to turn, pinch to zoom. Double-tap an electron, a proton, a neutron or a quark to go to it. The stick backs out.',
 };
 
 /** What is real in the current view, and what is not. */
@@ -46,6 +49,7 @@ const NOTES = {
   street: ['partly', 'Photos, heights and buildings are real. Windows, wall colours and daylight are drawn in.'],
   guessedStreet: ['partly', 'Photos and buildings are real, but many buildings have a guessed height. Windows, wall colours and daylight are drawn in.'],
   google: ['real', 'Photos by Google, draped over a 3D scan of the ground, buildings and trees. Up close they look melted. Clicks and walls go by our own map.'],
+  homestead: ['illustration', 'This homestead is made up, but the meadow is real. Everything with a name opens up, and what is inside was measured, down to the atoms. Double-click one and keep zooming in.'],
   day: ['partly', 'Photos and heights are real. The daylight is drawn in.'],
   night: ['real', 'The real sky, without the light bending in the air near the horizon.'],
   nightStreet: ['partly', 'The sky is real, without the light bending in the air near the horizon. Windows and wall colours are drawn in.'],
@@ -166,7 +170,8 @@ export class Hud {
     setText(this.focusName, navigator.focus.name);
     const inside = this.world.garden?.around(pose.frame, pose) ?? null;
     // Things to zoom into say for themselves what there is to see at each step.
-    const step = inside ? stepAt(inside, log) : this.lookingAtThing(log);
+    const step = this.stepInto(log, inside !== null);
+    const inAtom = this.world.garden?.inside && pose.frame.isWithin(this.world.garden.inside.around);
     setText(this.place, (inside && step?.place) ?? pose.frame.name);
     // While the slider is being dragged the view is catching up with it, not the reverse.
     if (!slider.matches(':active')) slider.value = String(MAX_LOG - log);
@@ -174,19 +179,19 @@ export class Hud {
 
     const height = this.world.heightOverEarth(pose);
     const away = this.world.ringsFrom(pose);
-    for (const { ring, label } of this.rings) this.placeRingLabel(ring, label, pose, away);
+    for (const { ring, label } of this.rings) this.placeRingLabel(ring, label, pose, ring.radiusMetres < 1 ? 10 ** log : away);
     const low = height < DAYLIGHT_BELOW;
     const day = low && this.world.earth.daylight;
     this.placeNames(pose, day, height);
     const { figures, group } = this.world.stars;
     const keys = [low && `N for ${day ? 'night' : 'day'}.`, !day && group.visible && figures.material.opacity > 0.05 && 'C for constellations.'];
     const touch = usesFingers();
-    setText(this.hint, [(touch ? TOUCH_HINTS : HINTS)[inside ? 'inside' : navigator.mode], ...(inside || touch ? [] : keys)].filter(Boolean).join(' '));
+    setText(this.hint, [(touch ? TOUCH_HINTS : HINTS)[inAtom ? 'atom' : inside ? 'inside' : navigator.mode], ...(inside || touch ? [] : keys)].filter(Boolean).join(' '));
     const site = height < HEIGHTS_BELOW && !renderer.outermost ? locate(this.world.tree.transformPoint(pose.frame, this.world.tree.get('planet'), pose.position)) : null;
     const buildings = site && height < BUILDINGS_BELOW ? buildingSource(site, this.world.earth) : null;
     // Only the buildings of Amsterdam have all been measured.
     const [street, nightStreet] = buildings === 'overture' ? (['guessedStreet', 'nightGuessedStreet'] as const) : (['street', 'nightStreet'] as const);
-    const [truth, note] = step ? [step.truth, step.note] : NOTES[low && this.world.earth.replaced ? 'google' : day ? (buildings ? street : 'day') : low ? (buildings ? nightStreet : 'night') : this.surroundings(pose)];
+    const [truth, note] = step ? [step.truth, step.note] : NOTES[this.world.inGarden(pose) ? 'homestead' : low && this.world.earth.replaced ? 'google' : day ? (buildings ? street : 'day') : low ? (buildings ? nightStreet : 'night') : this.surroundings(pose)];
     setText(this.truth, TRUTHS[truth]);
     this.truth.dataset.truth = truth;
     const more = this.models > 0 && !this.world.earth.replaced ? ' Named landmarks are models made from photos.' : this.world.nightBelow(pose) ? ' It is night here now. Move the clock on to see it by day.' : '';
@@ -196,10 +201,12 @@ export class Hud {
     this.showCredits(pose, day, site, buildings);
   }
 
-  /** What to say if the view is close to something to zoom into. */
-  private lookingAtThing(log: number): Step | null {
+  /** What to say if the view is in something to zoom into, or close to it. */
+  private stepInto(log: number, inside: boolean): Step | null {
+    if (!inside && log >= 0.9) return null;
     const place = this.world.placeOf(this.navigator.focus);
-    return log < 0.9 && place.kind === 'thing' ? stepAt(place.thing, log) : null;
+    if (place.kind !== 'thing') return null;
+    return this.world.garden!.stepAt({ thing: place.thing, atom: place.atom, part: place.part ?? null }, 10 ** log);
   }
 
   /** Marks something on the screen, or nothing. */
@@ -250,8 +257,9 @@ export class Hud {
     }
     const inside = world.garden?.around(pose.frame, pose);
     if (world.farPlanets.length > 0 && pose.frame.isWithin(world.star!.frame)) ground.unshift('exoplanets');
-    if (inside) ground.unshift(...stepAt(inside, this.navigator.logDistance).sources);
-    if (inside && renderer.outermost) ground.length = stepAt(inside, this.navigator.logDistance).sources.length;
+    const step = inside && this.stepInto(this.navigator.logDistance, true);
+    if (step) ground.unshift(...step.sources);
+    if (step && renderer.outermost) ground.length = step.sources.length;
     const { group, figures } = world.stars;
     // From further away, our whole galaxy is a dot.
     const near = !day && world.metresTo(pose, world.tree.get('galaxy')) < MILKY_WAY_BELOW;
@@ -283,7 +291,7 @@ export class Hud {
   /** Sits on the ring, to the right of Earth. */
   private placeRingLabel(ring: ScaleRing, label: HTMLElement, pose: CameraPose, height: number): void {
     const opacity = ringOpacity(ring.radiusMetres, height) * 1.6;
-    if (opacity < 0.05) {
+    if (opacity < 0.05 || ring.hidden) {
       label.hidden = true;
       return;
     }
@@ -342,11 +350,12 @@ export class Hud {
     return count;
   }
 
-  /** Says which things near the house open up. */
+  /** Says which things at the homestead open up. */
   private placeThings(pose: CameraPose, seen: Set<string>): void {
     const { world, renderer } = this;
     const { garden } = world;
-    if (!garden || !world.inGarden(pose) || garden.around(pose.frame)) return;
+    if (!garden || !world.inGarden(pose)) return;
+    if (garden.around(pose.frame)) return this.placeParts(pose, seen);
     const top = ({ at, spot, height }: Thing) => at.clone().add(new Vector3(spot.x, spot.y, height));
     const boxes: { x: number; y: number; width: number }[] = [];
     // The lowest first, so that names which have to make room keep their order.
@@ -363,6 +372,39 @@ export class Hud {
       boxes.push(box);
       this.put(this.nameLabel(thing.label, 'thing'), { x: at.x, y: box.y }, 1);
     }
+  }
+
+  /** Names what is inside an atom, as far as it can be told apart from here. */
+  private placeParts(pose: CameraPose, seen: Set<string>): void {
+    const { world, renderer } = this;
+    const { inside } = world.garden!;
+    if (!inside || !pose.frame.isWithin(inside.around)) return;
+    const { model, part, nucleus, around, end } = inside;
+    const metres = 10 ** this.navigator.logDistance;
+    const show = (name: string, frame: Frame, position: Vector3, opacity: number, gap = 0) => {
+      const at = projectToScreen(world.tree, pose, renderer.view, frame, position);
+      if (!at || opacity < 0.05 || !this.onScreen(at)) return;
+      const box = { x: at.x + 8, y: at.y - 20 - gap, width: name.length * 7 + 8 };
+      if (this.overlaps(box)) return;
+      this.taken.push(box);
+      seen.add(name);
+      this.put(this.nameLabel(name, 'part'), { x: at.x, y: at.y - gap }, opacity);
+    };
+    const between = (low: number, high: number) => Math.min(1, Math.max(0, Math.log10(metres / low) * 4), Math.max(0, Math.log10(high / metres) * 4));
+    const middle = new Vector3();
+    // The way ends at one of these, which is as small as things get.
+    const [last, limit] = part.kind === 'electron' ? ['Electron', ELECTRON_LIMIT] : [model.quarks[part.kind === 'quark' ? part.index : 0]!.up ? 'Up quark' : 'Down quark', QUARK_LIMIT];
+    if (part.kind === 'electron') show(last, around, model.electrons[part.index]!.at, metres < 1e-10 ? 1 : 0);
+    const radius = inside.thing.crystal.radiusOf(inside.atom) * 1e-9;
+    show('Nucleus', nucleus, middle, between(3e-14, 1.5 * radius));
+    if (part.kind === 'quark') {
+      const open = model.nucleonOf(part)!;
+      show(last, end, middle, between(1e-19, 5e-15));
+      for (let i = 3 * open; i < 3 * open + 3; i++) if (i !== part.index) show(model.quarks[i]!.up ? 'Up quark' : 'Down quark', nucleus, model.quarks[i]!.at, between(2e-16, 5e-15));
+      show(model.nucleons[open]!.proton ? 'Proton' : 'Neutron', nucleus, model.nucleons[open]!.at.clone().add(new Vector3(0, 0, 0.84)), between(1.5e-15, 1.2e-14));
+    }
+    const over = new Vector3(0, 1, 0).applyQuaternion(pose.orientation).applyQuaternion(world.tree.rotation(pose.frame, end));
+    show(`No larger than ${formatLength(2 * limit)}`, end, over.multiplyScalar(limit * 1e18), between(1e-19, 1.5e-17));
   }
 
   private overlaps(box: { x: number; y: number; width: number }): boolean {

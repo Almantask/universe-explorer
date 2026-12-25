@@ -30,8 +30,6 @@ import { goTo, loadDesignations, loadHipparcos, loadPlanetPlaces, loadTowns, STR
 import './style.css';
 
 const FOV = Math.PI / 3;
-/** This many metres around the things to zoom into, Google's ground does not take the place of ours. */
-const OWN_GROUND = 15;
 /** The first view is from 1.3 billion light-years away, where the web that the galaxies form shows best. */
 const OPENING_LOG = 25.1;
 /** Where to stop when sent to a place without a distance: near enough to see the building and its street. */
@@ -68,13 +66,8 @@ function start(canvas: HTMLCanvasElement): void {
     const spot = earth.spotAt(place.site);
     return world.focusOn(spot, place.title ?? (spot.name || `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`));
   };
-  /** A garden full of things to zoom into would be out of place at a grave or a memorial, so in a town with landmarks they stay at its main building. */
-  const gardenSpot = () => {
-    const landmark = earth.landmarkAt(place.site);
-    const town = landmark && Object.values(CITIES).find(({ name }) => name === landmark.town);
-    return earth.spotAt(town ? town.home : place.site);
-  };
-  const garden = (world.garden = new Garden(tree, earth, gardenSpot()));
+  const garden = (world.garden = new Garden(tree, earth));
+  if (place.microscope) garden.open();
   const gardenScene = buildGardenScene(garden, renderer, () => earth.daylight);
   const navigator = new Navigator({ tree, world, home: { focus: homeFocus(), logDistance: OPENING_LOG, yaw: 0.45, pitch: 0.42 } });
   garden.shift = (move) => navigator.stayIn(tree.get('planet'), move);
@@ -84,7 +77,7 @@ function start(canvas: HTMLCanvasElement): void {
   const visit = (next: Place) => {
     sharing.interrupt();
     place = next;
-    garden.moveTo(gardenSpot());
+    if (place.microscope) garden.open();
     navigator.moveHome(homeFocus(), place.metres === null ? ARRIVAL_LOG : Math.log10(place.metres));
     earth.preload(place.site);
   };
@@ -130,10 +123,10 @@ function start(canvas: HTMLCanvasElement): void {
     after: canvas,
   });
 
-  // The things to zoom into stand on our own ground.
-  earth.keepsOwn = (position) => garden.placed && garden.apart(position) < OWN_GROUND;
+  // The homestead stands on our own ground.
+  earth.keepsOwn = (position) => garden.covers(position);
   const google = attachGoogle(earth);
-  const hud = new Hud({ navigator, renderer, world, rings: scene.rings, makers: () => google.credits });
+  const hud = new Hud({ navigator, renderer, world, rings: [...scene.rings, ...gardenScene.rings], makers: () => google.credits });
   const timeControls = attachTimeControls(clock);
   const card = new InfoCard({
     world,
@@ -158,7 +151,7 @@ function start(canvas: HTMLCanvasElement): void {
   };
   /** Says what the view turns around, or stops saying it. */
   const askAboutFocus = () => {
-    const subject = world.placeOf(navigator.focus);
+    const subject = world.seenFrom(navigator.focus, navigator.logDistance);
     if (card.subject === subject) card.hide();
     else card.show(subject, true);
   };
@@ -210,10 +203,7 @@ function start(canvas: HTMLCanvasElement): void {
   garden.onChange = () => (arrived = true);
   earth.onChange = () => {
     arrived = true;
-    if (!settled && earth.knows(place.site)) {
-      navigator.refineHome(homeFocus());
-      if (!garden.fixed) garden.moveTo(gardenSpot());
-    }
+    if (!settled && earth.knows(place.site)) navigator.refineHome(homeFocus());
     garden.settle();
   };
   new ResizeObserver(() => (resized = true)).observe(canvas);

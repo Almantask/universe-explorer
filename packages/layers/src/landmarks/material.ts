@@ -191,6 +191,19 @@ const COLOUR = /* glsl */ `
     tone = (1.0 - 0.3 * joint(at.x / 0.6, 0.03)) * (0.9 + 0.2 * clouds(at * 0.7));
   } else if (${is('leaves')}) {
     tone = 0.55 + clouds(at * 1.7) * 0.5 + clouds(at * 7.0) * 0.6;
+  } else if (${is('lawn')}) {
+    // Patches that are greener or drier, clumps, and close by the single blades.
+    float dry = clouds(at * 0.19 + 3.0) * 0.6 + clouds(at * 0.7) * 0.4;
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.42, 1.16, 0.95), 0.6 * smoothstep(0.45, 0.8, dry));
+    float clumps = clouds(at * 5.0) * 0.55 + clouds(at * 13.0 + 3.0) * 0.45;
+    float blades = clouds(at * vec2(150.0, 34.0)) * clouds(at * vec2(41.0, 170.0) + 9.0);
+    tone = 0.78 + 0.36 * clumps * (1.0 - smoothstep(0.1, 0.4, wide)) + 0.18 * smoothstep(0.1, 0.4, wide) + (0.6 * blades - 0.15) * (1.0 - smoothstep(0.004, 0.02, wide));
+  } else if (${is('earth')}) {
+    float lumps = clouds(at * 9.0) * 0.5 + clouds(at * 31.0 + 5.0) * 0.5;
+    float pebbles = smoothstep(0.72, 0.8, clouds(at * 58.0)) * (1.0 - smoothstep(0.006, 0.03, wide));
+    tone = 0.84 + 0.3 * mix(0.5, lumps, 1.0 - smoothstep(0.03, 0.15, wide)) + 0.3 * pebbles + (clouds(at * 0.8) - 0.5) * 0.18;
+  } else if (${is('foliage')}) {
+    tone = 0.82 + 0.36 * clouds(at * 2.3);
   } else if (${is('bronze')}) {
     vec3 p = vPlace * 3.0;
     float worn = clouds(p.xz + p.y) * 0.6 + clouds(p.yz * 2.7 + p.x) * 0.4;
@@ -216,6 +229,8 @@ const COLOUR = /* glsl */ `
 
 // Joints and dents turn the surface a little, as in the bumpmap of three.js.
 const RELIEF = /* glsl */ `
+// Leaves are lit as part of their crown, whichever side of them is seen.
+if (${is('foliage')}) normal *= faceDirection;
 if (bump > 0.0) {
   vec3 across = dFdx(-vViewPosition);
   vec3 down = dFdy(-vViewPosition);
@@ -227,7 +242,7 @@ if (bump > 0.0) {
 
 const LIGHT = /* glsl */ `
 {
-  vec3 facing = normalize(vFacing) * faceDirection;
+  vec3 facing = normalize(vFacing) * (${is('foliage')} ? 1.0 : faceDirection);
   float sky = 1.0;
   if (shaded > 0.5) {
     vec3 sun = (sunMatrix * vec4(vPlace + facing * sunSpacing * 1.6, 1.0)).xyz;

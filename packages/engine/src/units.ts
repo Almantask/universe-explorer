@@ -1,4 +1,7 @@
 /** Metres in each unit. */
+export const ATTOMETRE = 1e-18;
+export const FEMTOMETRE = 1e-15;
+export const PICOMETRE = 1e-12;
 export const NANOMETRE = 1e-9;
 export const MICROMETRE = 1e-6;
 export const MILLIMETRE = 1e-3;
@@ -11,6 +14,10 @@ export const MEGAPARSEC = PARSEC * 1e6;
 
 /** Human-readable length, switching units so the number stays short. */
 export function formatLength(metres: number): string {
+  if (metres < 0.9995 * FEMTOMETRE) return `${short(metres / ATTOMETRE)} am`;
+  if (metres < 0.9995 * PICOMETRE) return `${short(metres / FEMTOMETRE)} fm`;
+  // Atoms are a few tenths of a nanometre wide, and usually given in those.
+  if (metres < 0.09995 * NANOMETRE) return `${short(metres / PICOMETRE)} pm`;
   if (metres < MICROMETRE) return `${short(metres / NANOMETRE)} nm`;
   if (metres < MILLIMETRE) return `${short(metres / MICROMETRE)} µm`;
   if (metres < METRE) return `${short(metres / MILLIMETRE)} mm`;

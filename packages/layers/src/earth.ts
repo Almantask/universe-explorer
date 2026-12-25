@@ -16,7 +16,7 @@ import { BuildingStore, type BuildingLoader } from './buildingStore';
 import { Elevation, type HeightLoader } from './elevation';
 import { Imagery, type ImageLayer } from './imagery';
 import type { Landmark } from './landmarks/landmark';
-import { frontOf, LANDMARKS, shapeOf } from './landmarks/place';
+import { baseOf, frontOf, modelsShown, shapeOf } from './landmarks/place';
 import { fromMap, metresPerMap, tileAt, toMap, type Tile } from './mercator';
 import { RequestQueue } from './queue';
 import { Sky } from './sky';
@@ -27,6 +27,8 @@ import { Terrain } from './terrain';
 const WALL_MARGIN = 0.35;
 /** Eye height of the points people look at: a door, or a spot on the ground. */
 const LOOK_HEIGHT = 1.6;
+/** Metres from the middle of a landmark with a yard to its fence, or a little further. */
+const YARD = 19;
 /** Buildings matter below this height above the ground, in metres. */
 const BUILDING_REACH = 400;
 /** Landmarks are named from where they are at least this tall for their distance, this many metres above their tops. */
@@ -216,11 +218,32 @@ export class Earth {
     return this.elevation.at(site) ?? 0;
   }
 
+  /** Metres above sea level of the level that a landmark is built on. */
+  baseOf(landmark: Landmark): number {
+    return baseOf(landmark, (u, v) => this.elevation.atMap(u, v) ?? 0);
+  }
+
   /** Metres above sea level of the roof or ground at a place on the map. */
   private readonly surfaceAt = (u: number, v: number): number => {
     const ground = this.elevation.atMap(u, v) ?? 0;
     return Math.max(ground, this.buildings.index.roofAt(u, v) ?? ground);
   };
+
+  /** The same with the tops of trees, which can be flown through but hide what is behind them. */
+  private readonly screenAt = (u: number, v: number): number => Math.max(this.surfaceAt(u, v), this.buildings.crownAt(u, v) ?? -Infinity);
+
+  /** From which pitch nothing around a place is in the way, by yaw and log distance. `axes` are level ones there. */
+  outlook(position: Vector3, axes: Quaternion): Spot['lowestPitch'] {
+    this.loadAround(tileAt(locate(position), BLOCK_LEVEL));
+    return skyline(position, axes, this.screenAt);
+  }
+
+  /** Puts in the models that are made up. Until then, everything on Earth is real. */
+  showMadeUp(): void {
+    if (this.buildings.showsMadeUp) return;
+    this.buildings.addMadeUp();
+    this.onChange();
+  }
 
   /** What is directly below a point, and how far. */
   below(position: Vector3): { up: Vector3; altitude: number } {
@@ -368,15 +391,22 @@ export class Earth {
 
   /** The landmark at a place, as far as is known. */
   landmarkAt(site: Site): Landmark | null {
-    const named = LANDMARKS.find(({ site: { latitude, longitude } }) => latitude === site.latitude && longitude === site.longitude);
+    const shown = modelsShown(this.buildings.showsMadeUp);
+    const named = shown.find(({ site: { latitude, longitude } }) => latitude === site.latitude && longitude === site.longitude);
     const { u, v } = toMap(site);
-    return named ?? this.buildings.index.at(u, v)?.landmark ?? null;
+    return named ?? this.buildings.index.at(u, v)?.landmark ?? shown.find((landmark) => landmark.yard && this.isOnYard(landmark, u, v)) ?? null;
   }
 
-  /** The landmarks drawn around, the most striking first, with a point just above each and how far away that is. */
+  /** Whether a place is on the ground that belongs to a landmark, about as wide as its outer walls or fences are apart. */
+  private isOnYard({ site }: Landmark, u: number, v: number): boolean {
+    const middle = toMap(site);
+    return Math.hypot(u - middle.u, v - middle.v) * metresPerMap(site.latitude) < YARD;
+  }
+
+  /** The real landmarks drawn around, the most striking first, with a point just above each and how far away that is. */
   landmarksNear(position: Vector3): { landmark: Landmark; top: Vector3; metres: number }[] {
     return [...this.buildings.placed]
-      .filter(({ mesh }) => mesh?.parent?.visible)
+      .filter(({ mesh, landmark }) => mesh?.parent?.visible && landmark.placedBy !== 'nobody')
       .map(({ landmark, base }) => {
         const top = surfacePoint(landmark.site, base + shapeOf(landmark).height + NAME_GAP);
         const metres = top.distanceTo(position);
@@ -412,6 +442,12 @@ export class Earth {
   /** In front of a landmark, halfway up, so that all of it is in view. */
   private onLandmark(landmark: Landmark): Spot {
     const { u, v } = toMap(landmark.site);
+    if (landmark.yard) {
+      const [x, y, z] = landmark.yard;
+      const axes = levelAxes(surfaceNormal(landmark.site)).multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), (landmark.axis * Math.PI) / 180));
+      const position = surfacePoint(landmark.site, this.baseOf(landmark)).add(new Vector3(x, y, z).applyQuaternion(axes));
+      return { position, axes, name: landmark.name, kind: 'ground', onWall: false, lowestPitch: skyline(position, axes, this.screenAt) };
+    }
     const { east, north, facing } = frontOf(landmark);
     const scale = metresPerMap(landmark.site.latitude);
     return this.onWall(u + east / scale, v - north / scale, Math.max(LOOK_HEIGHT, shapeOf(landmark).height * 0.45), facing, landmark.name);

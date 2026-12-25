@@ -3,6 +3,7 @@ import { AU, MEGAPARSEC, PARSEC, type Focus, type Navigator } from '@universe/en
 import { straightUp, type StarNumber, type StarRef, type Stars } from '@universe/layers';
 import type { Designations, PlanetPlace, Result, Town } from './search';
 import type { Place as Address } from './place';
+import { insideOf, type PartKind } from './particles';
 import { inventedRadius, isCluster, type PlaceholderWorld } from './placeholder/world';
 import { readSearchFile } from './sources';
 import type { Place } from './subjects';
@@ -34,6 +35,10 @@ export const STREET_VIEW = 120;
 /** Near enough to a thing to see what it is, and to an atom to see it among its neighbours, in metres. */
 const THING_VIEW = 2.6;
 const ATOM_VIEW = 2e-9;
+/** The same for what is inside an atom. */
+const PART_VIEW: Record<PartKind, number> = { nucleus: 3e-14, proton: 3e-15, neutron: 3e-15, quark: 4e-18, electron: 4e-18 };
+/** The side from which things are seen first: from the south, where the light comes from, and well above the ground. */
+const THING_ANGLE = { yaw: 0.35, pitch: 0.42 };
 /** The maps and heights of other planets look best from here, in metres. */
 const GROUND_VIEW = 100_000;
 
@@ -73,8 +78,15 @@ export function goTo(navigator: Navigator, world: PlaceholderWorld, place: Place
       return approach(focus, GROUND_VIEW);
     case 'spot':
       return approach(focus, STREET_VIEW);
-    case 'thing':
-      return place.atom ? approach(focus, ATOM_VIEW) : go(focus, THING_VIEW);
+    case 'thing': {
+      const { thing, atom, part } = place;
+      const inside = world.garden!.inside;
+      // What is around stays in view if it is close by.
+      const near = inside?.thing === thing || navigator.logDistance < Math.log10(ATOM_VIEW) + 3;
+      const metres = part ? PART_VIEW[insideOf(atom!.element).kindOf(part)] : atom ? ATOM_VIEW : THING_VIEW;
+      if (near && atom) return void navigator.travelTo(focus, Math.log10(metres));
+      return void navigator.arriveAt(focus, { ...THING_ANGLE, logDistance: Math.log10(metres) });
+    }
     case 'star':
       return go(focus, STAR_VIEW * world.stars.facts(place.star).radiusMetres);
     case 'exoplanet':
@@ -111,7 +123,12 @@ export function travel({ navigator, world, visit }: TravelOptions): (result: Res
       case 'thing': {
         const thing = world.garden?.get(target.name);
         if (!thing) return `${name} is not here.`;
-        goTo(navigator, world, { kind: 'thing', thing, atom: null });
+        if (!target.part) {
+          goTo(navigator, world, { kind: 'thing', thing, atom: null });
+          return null;
+        }
+        const atom = world.garden!.middleOf(thing);
+        goTo(navigator, world, { kind: 'thing', thing, atom, part: insideOf(atom.element).find(target.part) });
         return null;
       }
       case 'galaxy':

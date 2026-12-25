@@ -1,8 +1,8 @@
 # universe-explorer
 
-Zoom from the whole observable universe down to a front door, and on into a grain of salt, a leaf or a hair until a single atom fills the screen, in the browser, without a cut.
+Zoom from the whole observable universe down to a front door, and on into a grain of salt, a leaf or a hair until a single atom fills the screen, and into that down to its quarks, in the browser, without a cut.
 
-**Status: Phase 10.** Everything along the way is real: eleven million galaxies and quasars, ten million stars (or 257 million, see [below](#rebuild-the-star-and-planet-data)) and 6,127 planets that go round them, our own planets and the Moon, each where it has been measured to be, and Earth with its terrain, imagery and buildings. The Moon and Mars have their measured mountains and craters. The best known buildings and monuments of Vilnius, Birštonas and Plungė are models made by eye from photos and measurements, and each says how its height is known. Some things are illustrations, and say so: the Milky Way beyond the stars around us, the stars inside other galaxies, what planets of other stars look like, and the things in the garden beside the house. Inside those are real scans, and atoms that lie where they were measured in something else of the same kind. See [PLAN.md](PLAN.md).
+**Status: Phase 11.** Everything along the way is real: eleven million galaxies and quasars, ten million stars (or 257 million, see [below](#rebuild-the-star-and-planet-data)) and 6,127 planets that go round them, our own planets and the Moon, each where it has been measured to be, and Earth with its terrain, imagery and buildings. The Moon and Mars have their measured mountains and craters. The best known buildings and monuments of Vilnius, Birštonas and Plungė are models made by eye from photos and measurements, and each says how its height is known. Some things are illustrations, and say so: the Milky Way beyond the stars around us, the stars inside other galaxies, what planets of other stars look like, the homestead with the things to zoom into, and the inside of atoms. Inside those things are real scans, and atoms that lie where they were measured in something else of the same kind. See [PLAN.md](PLAN.md).
 
 ## Run it
 
@@ -22,7 +22,7 @@ npm run dev        # http://localhost:5180
 | `Q` / `E` | Down / up. Touch the ground to walk, press `E` to take off |
 | `Shift` | Go faster |
 | Click | Ask what something is, how much of it is real and who measured it |
-| Double-click | Focus on a planet, star, galaxy, building, spot on the ground or atom |
+| Double-click | Focus on a planet, star, galaxy, building, spot on the ground, atom or particle |
 | `I` | Ask about the focus. Its name in the panel does the same |
 | `L` or *Copy link* | Copy a link to exactly this view |
 | `Esc` | Close the card about something, or else let go of the focus |
@@ -35,13 +35,15 @@ With the view focused, `+` and `-` also zoom and the arrow keys turn.
 
 On a phone or tablet, drag to turn, pinch to zoom, tap to ask and double-tap to focus. A stick at the bottom left moves, the arrows at the bottom right go up and down, and the ☰ button holds the rest.
 
-### Down to an atom
+### Down to an atom, and into it
 
-Near the Rembrandt House, or wherever you start, is a garden with sixteen things that open up. Each has its name above it. Double-click one, or search for it, and keep zooming in, all the way to its atoms:
+*Microscope*, beside the names of the cities, leads to a homestead on a meadow 3 km north of Birštonas, with sixteen things that open up. The meadow is real, and the homestead is made up. It is only there once somebody asks for it: through *Microscope*, by searching for one of its things, or with a link to one.
+
+Each thing has its name above it. Double-click one, or search for it, and keep zooming in, all the way to its atoms:
 
 | Name | Where | Ends at | On the way |
 |---|---|---|---|
-| `Salt` | On the table | Sodium | A grain |
+| `Salt` | A salt shaker on the table | Sodium | A grain |
 | `Sand` | In the sandpit | Silicon | A grain |
 | `Iron` | The gate | Iron | The crystals in the metal |
 | `Rock` | A boulder on the path | Potassium | Grains of granite, drawn in |
@@ -59,6 +61,17 @@ Near the Rembrandt House, or wherever you start, is a garden with sixteen things
 | `Solar panel` | On its stand | Silicon | Tiny pyramids, drawn in |
 
 Click an atom to see its element and who found out where it is. Zoom out again, or hold `S` to back out and walk on. The badge says at each step whether that is a real measurement of another specimen (*stand-in*), worked out by a computer (*simulated*) or drawn in.
+
+Any atom opens up too:
+
+| From this far | You see |
+|---|---|
+| 0.1 nm | The cloud of electrons, in shells, and a spark in the middle |
+| 0.01 to 0.00001 nm | The nucleus, with as many protons and neutrons as the most common kind of that atom has |
+| 3 fm, which is 0.000003 nm | One proton or neutron, with three quarks and the gluons between them |
+| 2 am, a thousand times closer | One quark. Double-click an electron in the cloud to end there instead |
+
+All of this is an illustration and says so, because nobody can take a picture of it. The numbers and sizes were measured. Quarks and electrons are the end: nobody has found that they have a size or are made of anything. `Electron`, `Nucleus of an atom`, `Proton`, `Neutron` and `Quark` can be searched for as well.
 
 ### Search
 
@@ -84,6 +97,7 @@ Put a place at the end of the address. No API keys are needed, but the map pictu
 | `#vilnius` | The House of Signatories |
 | `#birstonas` | St Anthony's Church |
 | `#plunge` | The Oginski Palace |
+| `#microscope` | The homestead with the things to zoom into |
 | `#27.9881,86.925,9000` | Latitude, longitude and, if you like, a distance in metres: here, 9 km from the top of Everest |
 
 ### Pick a moment
@@ -194,7 +208,7 @@ This needs one setting, once: **Settings → Pages → Source → GitHub Actions
 
 | Folder | Contents |
 |---|---|
-| `packages/engine/` | Nested frames from the universe to an atom, orbiting, flying, walking, layered renderer. No interface code |
+| `packages/engine/` | Nested frames from the universe to a quark, orbiting, flying, walking, layered renderer. No interface code |
 | `packages/layers/` | Real things. Earth: map tiles, terrain, photos, buildings, collisions, sky. Space: planet positions, maps and heights, planets of other stars, star tiles, galaxy tiles, the microwave background. Below a metre: crystals and their atoms |
 | `apps/web/` | The page, controls, data sources, and the scene with its illustrated galaxies |
 | `pipeline/` | Python scripts that turn open city, star and galaxy data into the files the app loads |

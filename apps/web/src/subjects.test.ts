@@ -35,7 +35,7 @@ function openApp(ground: Earth): App {
   const ephemeris = new Ephemeris(TIME);
   const tree = createCosmos(ephemeris.earth());
   const world = new PlaceholderWorld({ tree, earth: ground, stars, galaxies, ephemeris, exoplanets });
-  world.garden = new Garden(tree, ground, ground.spotAt(SITE));
+  world.garden = new Garden(tree, ground);
   world.garden.settle();
   const navigator = new Navigator({ tree, world, home: { focus: world.focusOn(ground.spotAt(SITE), 'the Rembrandt House'), logDistance: 25.1, yaw: 0.45, pitch: 0.42 } });
   return { world, navigator, ready: { stars: Promise.resolve(), galaxies: Promise.resolve() } };
@@ -141,6 +141,42 @@ describe('links', () => {
       expect(shift(app, other), `10^${log} m`).toBeLessThan(0.5);
     }
   }, 60_000);
+
+  it('reopen a thing, an atom of it and every particle in that', async () => {
+    const garden = app.world.garden!;
+    const salt = garden.get('salt')!;
+    const chlorine = salt.crystal.atom([2, -1, 0], 4)!;
+    const parts: [string, Focus, number][] = [
+      ['salt', app.world.focusOnThing(salt), -3],
+      ['an atom', app.world.focusOnThing(salt, chlorine), -9.4],
+      ['a nucleus', app.world.focusOnThing(salt, chlorine, { kind: 'nucleus' }), -13.5],
+      ['a proton', app.world.focusOnThing(salt, chlorine, { kind: 'nucleon', index: 7 }), -14.6],
+      ['a quark', app.world.focusOnThing(salt, chlorine, { kind: 'quark', index: 22 }), -17],
+      ['an electron', app.world.focusOnThing(salt, chlorine, { kind: 'electron', index: 900 }), -17],
+    ];
+    for (const [name, focus, log] of parts) {
+      app.navigator.focusOn(focus);
+      app.navigator.jumpTo(log);
+      app.navigator.turnBy(0.4, 0.2);
+      app.navigator.update(0);
+      const { other, link } = await send();
+      other.navigator.update(0);
+      expect(other.world.garden!.wanted, name).toBe(true);
+      expect(other.navigator.logDistance, `${name}: ${link}`).toBeCloseTo(log, 6);
+      expect(other.navigator.pose.frame.id, name).toBe(app.navigator.pose.frame.id);
+      expect(other.navigator.pose.position.distanceTo(app.navigator.pose.position) / app.navigator.pose.position.length(), name).toBeLessThan(1e-3);
+      expect(await nameOf(other.navigator.focus), name).toBe(await nameOf(app.navigator.focus));
+      const [mine, theirs] = [app, other].map(({ world, navigator }) => world.placeOf(navigator.focus) as Place & { kind: 'thing' });
+      expect(theirs!.part ?? null, name).toEqual(mine!.part ?? null);
+    }
+  }, 60_000);
+
+  it('still open the things of older links, and refuse particles that are not there', async () => {
+    expect(readLink('#at=salt&look=0,0.6,0.001')).toMatchObject({ focus: { kind: 'thing', name: 'salt', atom: null, part: null } });
+    expect(readLink('#at=salt:atom,1,2,0,3,quark,5&look=0,0.6,1e-17')).toMatchObject({ focus: { atom: [1, 2, 0, 3], part: { kind: 'quark', index: 5 } } });
+    for (const bad of ['salt:atom,1,2,0,3,quark', 'salt:atom,1,2,0,3,quark,-1', 'salt:atom,1,2,0,3,quark,1.5', 'salt:atom,1,2,0,3,toString,1', 'salt:atom,1,2,0,3,nucleus,1']) expect(readLink(`#at=${bad}&look=0,0.6,1e-17`), bad).toBeNull();
+    await expect(openLink(app, readLink('#at=salt:atom,0,0,0,0,quark,9999&look=0,0.6,1e-17')!)).rejects.toThrow('The particle in this link');
+  });
 
   it('do not move again once the buildings around have loaded', async () => {
     app.navigator.jumpTo(1.4);

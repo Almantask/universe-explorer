@@ -3,8 +3,8 @@ import { LANDMARKS } from '../../../packages/layers/src/landmarks';
 import { open, settled, THINGS, TIME } from './helpers';
 import { serveTiles } from './tiles';
 
-// One after the other, so that they do not slow each other down.
-test.describe.configure({ mode: 'serial' });
+// One after the other, so that they do not slow each other down, and all of them even if one is too slow.
+test.describe.configure({ mode: 'default' });
 
 test('the opening view shows real galaxies within three seconds on broadband', async ({ page }) => {
   await serveTiles(page);
@@ -94,16 +94,17 @@ test('the full zoom from universe to house stays smooth', async ({ page }) => {
 });
 
 for (const name of THINGS) {
-  test(`the zoom from the house to an atom stays smooth, and so does turning among the atoms (${name})`, async ({ page }) => {
-    const errors = await open(page);
+  test(`the zoom from the homestead to an atom stays smooth, and so do turning among the atoms and going into one (${name})`, async ({ page }) => {
+    const errors = await open(page, '#microscope');
     await page.evaluate((wanted) => {
       const { navigator, world } = window.universe!;
       navigator.focusOn(world.focusOnThing(world.garden!.things.find((thing) => thing.name === wanted)!));
       navigator.jumpTo(1.5);
     }, name);
     await settled(page);
-    expectSmooth(`house to ${name} atom`, await ride(page, 1.5, -10, 7));
+    expectSmooth(`homestead to ${name} atom`, await ride(page, 1.5, -9.3, 7));
     expectSmooth(`among ${name} atoms`, await ride(page, -8.3, -9.3, 4, 0.8));
+    expectSmooth(`into ${name} atom`, await ride(page, -9.3, -17.7, 5, 0.3));
     expect(errors).toEqual([]);
   });
 }

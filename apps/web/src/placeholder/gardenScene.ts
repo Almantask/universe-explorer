@@ -3,6 +3,8 @@ import { smoothstep, type CameraPose, type Frame, type LayeredRenderer, type Vie
 import { Atoms, Grain } from '@universe/layers';
 import { ATOMS_FROM, surfaceAhead, type Garden, type Thing } from '../garden';
 import type { StandName, ThingName } from '../things';
+import type { ScaleRing } from './rings';
+import { buildAtomScene } from './atomScene';
 import { gate, iron, salt, sand, sandpit, table } from './models/crystals';
 import { joined, type Build, type StandModel } from './models/helpers';
 import { bed, grass, hair, leaf, petal, tree } from './models/plants';
@@ -16,8 +18,6 @@ const CONVENTION_FROM = 1.5e-7;
 const GATHER_STEP = 2;
 /** Things are drawn from this many metres. */
 const DRAWN_FROM = 400;
-/** The programs that draw them are made from here on, so that they are ready by then. */
-const PREPARED_FROM = 1e7;
 /** Whoever is this near sees them in any case, even if the view has to wait for the programs. */
 const DRAWN_ANYWAY = 60;
 /** The opening and what lies right around it, a few millimetres wide, from here. Any further away it is hardly a pixel. */
@@ -32,7 +32,12 @@ const RETRY_AFTER = 15_000;
 const STANDS: Record<StandName, () => StandModel> = { table, sandpit, gate, path, frame, tree, bed, tub, posts, bin, rack };
 const THINGS: Record<ThingName, () => Build> = { salt, sand, iron, rock, glass, concrete, leaf, grass, petal, hair, blood, white, barrel, fence, heap, panel };
 
+/** The solar panel stands between two others just like it, this many metres apart. */
+const PANELS_APART = 1.24;
+
 export interface GardenScene {
+  /** Circles to judge sizes by, inside an atom. */
+  rings: ScaleRing[];
   /** Call before drawing. */
   update(pose: CameraPose): void;
 }
@@ -61,6 +66,16 @@ export function buildGardenScene(garden: Garden, renderer: LayeredRenderer, isDa
   const stands = garden.stands.map(({ name, at }) => {
     const { model: parts, skins = [] } = STANDS[name]();
     const model = joined(parts);
+    if (name === 'rack') {
+      const parts = [...model.children];
+      for (const side of [-1, 1]) {
+        for (const part of parts) {
+          const other = part.clone();
+          other.position.x += side * PANELS_APART;
+          model.add(other);
+        }
+      }
+    }
     root.add(model);
     return { at, model, skins };
   });
@@ -75,6 +90,8 @@ export function buildGardenScene(garden: Garden, renderer: LayeredRenderer, isDa
     renderer.rootOf(thing.lattice).add(atoms.mesh);
     return { thing, object, skins: build.skins ?? [], grain, atoms, gathered: new Vector3(Infinity, 0, 0) };
   });
+
+  const atomScene = buildAtomScene(garden, renderer);
 
   // Unpacked in the background, unlike what a TextureLoader gets.
   const loader = new ImageBitmapLoader().setPath(`${import.meta.env.BASE_URL}things/`).setOptions({ imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
@@ -123,7 +140,9 @@ export function buildGardenScene(garden: Garden, renderer: LayeredRenderer, isDa
   let ready = false;
   /** Makes the programs for the graphics card before they are needed, one thing after the other: all at once, the view would stand still. */
   const prepare = async () => {
+    root.add(atomScene.all);
     await garden.waitFor(renderer.precompile(garden.frame).finally(() => (ready = true)));
+    root.remove(atomScene.all);
     for (const frame of new Set(garden.things.flatMap(({ object, grain, lattice }) => [object, grain, lattice]))) await renderer.precompile(frame);
   };
   const seenFrom = (pose: CameraPose, way: Vector3) => way.applyQuaternion(renderer.treeRotation(garden.frame, pose.frame)).applyQuaternion(pose.orientation.clone().conjugate()).normalize();
@@ -131,14 +150,15 @@ export function buildGardenScene(garden: Garden, renderer: LayeredRenderer, isDa
   for (const frame of new Set([garden.frame, ...garden.things.flatMap(({ object, grain }) => [object, grain])])) lighting(frame);
 
   return {
+    rings: atomScene.rings,
     update(pose) {
       renderer.outermost = null;
       const at = garden.locate(pose);
-      // That needs something to have been drawn before.
-      if (at.length() < PREPARED_FROM && ++views === 2) {
+      // That needs something to have been drawn before. Without anybody asking for the things, it would only slow down everything else.
+      if (garden.wanted && ++views === 2) {
         garden.waitFor(prepare()).catch((reason) => console.warn('The garden could not be prepared', reason));
       }
-      const near = garden.placed && at.length() < DRAWN_FROM;
+      const near = garden.wanted && garden.placed && at.length() < DRAWN_FROM;
       root.visible = near && (ready || at.length() < DRAWN_ANYWAY);
       if (!near) return;
       const light = lightFor(pose);
@@ -186,10 +206,12 @@ export function buildGardenScene(garden: Garden, renderer: LayeredRenderer, isDa
           }
         }
         atoms.set(shown, light);
+        atoms.without(garden.inside?.thing === thing ? garden.inside.atom.position : null);
         grain.update({ open, pictured, convention, atoms: shown, centre: look.gathered, reach: atoms.reach, light, up, brightness });
         // What cannot be seen does not have to be drawn: that is the whole city, from about half a millimetre on.
         if (pose.frame.isWithin(thing.grain) && grain.fills(camera.multiplyScalar(1e-3), bordersOf(renderer, pose, thing.grain))) renderer.outermost = thing.grain;
       }
+      if (atomScene.update(pose, light)) renderer.outermost = garden.inside!.around;
     },
   };
 }

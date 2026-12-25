@@ -3,6 +3,7 @@ import { Exoplanets, LANDMARKS, type GalaxyNames, type GalaxyRow, type StarNames
 import { readGalaxies, readSearch, readStarList } from '../../../packages/layers/test/support';
 import { Catalogue, simplify, type Designations, type PlanetPlace, type Town } from './search';
 import { CITIES } from './sources';
+import { THINGS } from './things';
 
 const json = <T>(bytes: ArrayBuffer) => JSON.parse(new TextDecoder().decode(bytes)) as T;
 const BODIES = ['Sun', 'Earth', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Moon'].map((name) => ({ name, planet: name === 'Sun' ? undefined : {} }));
@@ -31,6 +32,14 @@ beforeAll(async () => {
 });
 
 describe('search', () => {
+  it('finds the things to zoom into, what atoms are made of, and where they are', () => {
+    for (const { name, label } of THINGS) expect(first(label.toLowerCase()), label).toMatchObject({ target: { kind: 'thing', name } });
+    for (const [text, part] of [['electron', 'electron'], ['atomic nucleus', 'nucleus'], ['proton', 'proton'], ['neutron', 'neutron'], ['quark', 'quark'], ['up quark', 'quark']] as const) expect(first(text), text).toMatchObject({ target: { kind: 'thing', part } });
+    // Cells have one too, and both are on the list.
+    expect(list('nucleus')).toEqual(expect.arrayContaining(['Nucleus of an atom (Zoom in to one)', expect.stringContaining('White blood cell')]));
+    for (const text of ['microscope', 'homestead', 'atoms']) expect(first(text), text).toMatchObject({ name: 'Microscope' });
+  });
+
   it('finds everything in the Solar System, and the galaxy', () => {
     for (const { name } of BODIES) expect(first(name.toLowerCase())).toMatchObject({ name, target: { kind: 'body', name } });
     expect(first('milky')?.target).toEqual({ kind: 'galaxy' });

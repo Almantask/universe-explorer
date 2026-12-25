@@ -17,6 +17,11 @@ describe('places in the address', () => {
     for (const hash of ['#plunge', '#Plungė']) expect(readPlace(hash).title, hash).toBe('the Oginski Palace');
   });
 
+  it('knows the homestead, which is the only one with things to zoom into', () => {
+    for (const hash of ['#microscope', '#Microscope']) expect(readPlace(hash)).toMatchObject({ title: 'the homestead', microscope: true });
+    for (const hash of ['', '#vilnius', '#54.62775,24.03681']) expect(readPlace(hash).microscope, hash).toBeFalsy();
+  });
+
   it('reads coordinates, with or without a distance', () => {
     expect(readPlace('#27.9881,86.925')).toEqual({ title: null, site: { latitude: 27.9881, longitude: 86.925 }, metres: null });
     expect(readPlace('#-33.8568, 151.2153, 50')).toEqual({ title: null, site: { latitude: -33.8568, longitude: 151.2153 }, metres: 50 });

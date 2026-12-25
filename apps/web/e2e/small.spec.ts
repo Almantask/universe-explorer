@@ -16,9 +16,8 @@ async function goTo(page: Page, name: string, log: number): Promise<void> {
   await settled(page);
 }
 
-test('names show what opens up near the house, and a double-click and the zoom lead inside', async ({ page }) => {
-  const errors = await open(page);
-  await page.evaluate(() => window.universe!.navigator.jumpTo(1.7));
+test('names show what opens up at the homestead, and a double-click and the zoom lead inside', async ({ page }) => {
+  const errors = await open(page, '#microscope');
   await settled(page);
   for (const name of ['Salt', 'Sand', 'Iron', 'Rock', 'Glass', 'Concrete', 'Leaf', 'Grass', 'Flower petal', 'Hair', 'Red blood cell', 'White blood cell', 'Rain barrel', 'Wood', 'Compost', 'Solar panel']) await expect(label(page, name)).toBeVisible();
   await page.screenshot({ path: 'test-results/stations/garden.png' });
@@ -33,7 +32,7 @@ test('names show what opens up near the house, and a double-click and the zoom l
   const name = (await label(page, 'Salt').boundingBox())!;
   const at = await page.evaluate((box) => {
     const { navigator, world, renderer } = window.universe!;
-    for (let y = box.y; y < box.y + 80; y += 6) {
+    for (let y = box.y + 30; y < box.y + 150; y += 6) {
       for (let x = box.x - 20; x < box.x + box.width + 20; x += 6) {
         const focus = world.pick(navigator.pose, renderer.view, x, y);
         const place = focus && world.placeOf(focus);
@@ -62,7 +61,7 @@ for (const [name, title, called] of [
   ['panel', 'the solar panel', 'Solar panel'],
 ] as const) {
   test(`a double-click opens ${title}`, async ({ page }) => {
-    const errors = await open(page);
+    const errors = await open(page, '#microscope');
     let near = { x: 480, y: 200, width: 320, height: 300 };
     if (called) {
       // The plaster is small, and the salt is in front of it. So that one is looked for from beside the table.
@@ -97,7 +96,7 @@ for (const [name, title, called] of [
 }
 
 test('from between the atoms one can come back out and walk to the next thing', async ({ page }) => {
-  const errors = await open(page);
+  const errors = await open(page, '#microscope');
   await goTo(page, 'salt', -9);
   await page.locator('#view').focus();
   // Holding a key backs out and then walks off.
@@ -147,9 +146,9 @@ test('from between the atoms one can come back out and walk to the next thing', 
   expect(errors).toEqual([]);
 });
 
-test('the readout switches to millimetres, micrometres and nanometres', async ({ page }) => {
-  const errors = await open(page);
-  for (const [log, text, bar] of [[0.5, /^3\.\d+ m$/, / m?m at/], [-2, /^10 mm$/, / mm at/], [-5, /^10 µm$/, / µm at/], [-8.3, /^5(\.\d+)? nm$/, / nm at/], [-10, /^0\.1 nm$/, / nm at/]] as const) {
+test('the readout switches to every smaller unit, from millimetres to attometres', async ({ page }) => {
+  const errors = await open(page, '#microscope');
+  for (const [log, text, bar] of [[0.5, /^3\.\d+ m$/, / m?m at/], [-2, /^10 mm$/, / mm at/], [-5, /^10 µm$/, / µm at/], [-8.3, /^5(\.\d+)? nm$/, / nm at/], [-10, /^0\.1 nm$/, / pm at a sodium atom$/], [-12.5, /^0\.32 pm$|^316 fm$/, / fm at the nucleus of a sodium atom$/], [-14.6, /^2\.5\d? fm$/, / (fm|am) at a (proton|neutron)$/], [-17.7, /^2 am$/, / am at (an up|a down) quark$/]] as const) {
     await goTo(page, 'salt', log);
     await expect(distance(page)).toHaveText(text);
     await expect(page.locator('#scale-text')).toHaveText(bar);
@@ -158,7 +157,7 @@ test('the readout switches to millimetres, micrometres and nanometres', async ({
 });
 
 test('an atom says what it is and who measured its place, and a link leads back to it', async ({ page, context }) => {
-  const errors = await open(page);
+  const errors = await open(page, '#microscope');
   await goTo(page, 'salt', -8.6);
   const seen = new Set<string>();
   const title = page.locator('#card-title');

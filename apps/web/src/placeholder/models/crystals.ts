@@ -1,7 +1,7 @@
-import { BoxGeometry, BufferGeometry, CircleGeometry, Color, CylinderGeometry, DataTexture, Group, IcosahedronGeometry, LinearFilter, LinearMipmapLinearFilter, Mesh, MeshLambertMaterial, Path, PlaneGeometry, Quaternion, RepeatWrapping, Shape, ShapeGeometry, SphereGeometry, SRGBColorSpace, Vector3 } from 'three';
+import { BoxGeometry, BufferGeometry, CircleGeometry, Color, CylinderGeometry, DataTexture, ExtrudeGeometry, Group, IcosahedronGeometry, LatheGeometry, LinearFilter, LinearMipmapLinearFilter, Mesh, MeshLambertMaterial, Path, PlaneGeometry, Quaternion, RepeatWrapping, Shape, ShapeGeometry, SphereGeometry, SRGBColorSpace, TorusGeometry, Vector2, Vector3 } from 'three';
 import { OPENING_SLOPE } from '@universe/layers';
 import { seededRandom } from '../clouds';
-import { box, grains, paint, type Build, type StandModel } from './helpers';
+import { box, grains, paint, place, TWO_SIDED, type Build, type StandModel } from './helpers';
 
 const SAND = [0xd8bd8e, 0xc9a671, 0xe6d3ad, 0xb58d5a, 0xefe6d2, 0xa8885e];
 
@@ -12,7 +12,77 @@ export function table(): StandModel {
   for (let i = 0; i < 6; i++) model.add(box([1.2, 0.125, 0.03], [0, -0.33 + i * 0.132, 0.745], wood[i % 3]!));
   model.add(box([1.05, 0.03, 0.06], [0, -0.3, 0.7], wood[2]!), box([1.05, 0.03, 0.06], [0, 0.3, 0.7], wood[2]!));
   for (const x of [-0.52, 0.52]) for (const y of [-0.32, 0.32]) model.add(box([0.06, 0.06, 0.73], [x, y, 0.365], wood[2]!));
+  model.add(...breakfast(0.76), ...firstAid(0.76));
   return { model };
+}
+
+const standing = (geometry: BufferGeometry) => geometry.rotateX(Math.PI / 2);
+/** Something turned on a lathe: how wide it is at which height. */
+const turned = (outline: [number, number][], color: number, [x, y, z]: [number, number, number]) =>
+  place(standing(new LatheGeometry(outline.map(([wide, high]) => new Vector2(wide, high)), 40)), paint(color, TWO_SIDED), [x, y, z]);
+
+/** What the salt is for: bread, an egg, tomatoes and a mug of tea. */
+function breakfast(top: number): Mesh[] {
+  const plate = (x: number, y: number, wide: number) => turned([[0, 0.004], [0.62 * wide, 0.004], [0.7 * wide, 0.008], [wide, 0.017], [wide, 0.02], [0.68 * wide, 0.011], [0, 0.008]], 0xe9e6dc, [x, y, top]);
+  const crust = paint(0x5d3a22);
+  const crumb = paint(0x8d6541);
+  const slices = [0, 1].flatMap((i) => {
+    const shape = new Shape().moveTo(-0.045, -0.035).lineTo(0.045, -0.035).lineTo(0.047, 0.015).absarc(0, 0.012, 0.047, 0.06, Math.PI - 0.06, false).lineTo(-0.045, -0.035);
+    const slice = place(new ExtrudeGeometry(shape, { depth: 0.012, bevelEnabled: false, curveSegments: 16 }), crust, [0.405 + 0.028 * i, 0.1 + 0.022 * i, top + 0.009 + 0.0125 * i]);
+    const face = place(new ShapeGeometry(shape, 16).scale(0.93, 0.93, 1), crumb, [slice.position.x, slice.position.y, slice.position.z + 0.0125]);
+    slice.rotation.z = face.rotation.z = 0.5 - 0.7 * i;
+    return [slice, face];
+  });
+  const tomatoes = ([[0.5, 0.045, 0.021], [0.458, 0.022, 0.019]] as const).flatMap(([x, y, size]) => [
+    place(new SphereGeometry(size, 24, 16).scale(1, 1, 0.88), paint(0xc8321f), [x, y, top + 0.009 + size * 0.88]),
+    place(new CylinderGeometry(0.0012, 0.0016, 0.012, 6).rotateX(Math.PI / 2), paint(0x4c6b2c), [x, y, top + 0.012 + 2 * size * 0.88]),
+  ]);
+  const [mugX, mugY] = [0.43, -0.23];
+  const mug = turned([[0, 0.002], [0.034, 0.002], [0.039, 0.012], [0.04, 0.092], [0.036, 0.092], [0.035, 0.074]], 0x2f5d7c, [mugX, mugY, top]);
+  const tea = place(new CircleGeometry(0.0355, 32), paint(0x8a4214), [mugX, mugY, top + 0.076]);
+  const handle = place(standing(new TorusGeometry(0.024, 0.0052, 10, 24, Math.PI)), paint(0x2f5d7c), [mugX, mugY, top + 0.047]);
+  handle.rotation.set(0, Math.PI / 2, 0.4, 'ZYX');
+  handle.position.x += 0.038 * Math.cos(0.4);
+  handle.position.y += 0.038 * Math.sin(0.4);
+  const egg = place(new SphereGeometry(1, 24, 18).scale(0.0215, 0.0215, 0.028), paint(0xd9a87c), [0.3, 0.22, top + 0.05]);
+  const cup = turned([[0, 0.002], [0.024, 0.002], [0.012, 0.014], [0.011, 0.022], [0.021, 0.034], [0.0235, 0.046], [0.022, 0.046]], 0xe9e6dc, [0.3, 0.22, top]);
+  const blade = box([0.011, 0.115, 0.0016], [0.575, 0.12, top + 0.004], paint(0xb9bfc4));
+  const grip = box([0.014, 0.095, 0.009], [0.575, 0.015, top + 0.005], paint(0x3a2417));
+  return [plate(0.44, 0.09, 0.115), ...slices, ...tomatoes, mug, tea, handle, egg, cup, blade, grip];
+}
+
+/** Where the plaster came from, and a mirror that belongs to the hairbrush. */
+function firstAid(top: number): Mesh[] {
+  const white = paint(0xe8e9e6);
+  const green = paint(0x1d7f4f);
+  const [x, y, high] = [-0.19, 0.27, 0.062];
+  const tin = [box([0.19, 0.125, high], [x, y, top + high / 2], white), box([0.194, 0.129, 0.004], [x, y, top + 0.72 * high], paint(0xb4b8b6))];
+  const cross = [box([0.062, 0.02, 0.0015], [x, y, top + high + 0.0006], green), box([0.02, 0.062, 0.0015], [x, y, top + high + 0.0006], green)];
+  const roll = turned([[0.006, 0], [0.019, 0], [0.019, 0.045], [0.006, 0.045]], 0xe6e2d6, [-0.055, 0.31, top]);
+  const [mx, my] = [-0.46, 0.1];
+  const mirror = place(standing(new CylinderGeometry(0.062, 0.062, 0.012, 40)), paint(0x9b5f3c), [mx, my, top + 0.006]);
+  const glass = place(new CircleGeometry(0.054, 40), paint(0xa9c3d2), [mx, my, top + 0.0124]);
+  const grip = place(new CylinderGeometry(0.0075, 0.0095, 0.105, 16), paint(0x9b5f3c), [mx, my - 0.108, top + 0.009]);
+  return [...tin, ...cross, roll, mirror, glass, grip];
+}
+
+/** What somebody has been playing with: a bucket and a spade, sand cakes and a ball. */
+function toys(top: number): Mesh[] {
+  const red = 0xc9372c;
+  const [bx, by] = [0.47, 0.4];
+  const bucket = turned([[0, 0.004], [0.062, 0.004], [0.085, 0.15], [0.09, 0.152], [0.09, 0.158], [0.082, 0.158], [0.06, 0.012], [0, 0.012]], red, [bx, by, top - 0.008]);
+  const filling = place(new CircleGeometry(0.076, 32), paint(0xb99a68), [bx, by, top + 0.105]);
+  const loop = place(standing(new TorusGeometry(0.086, 0.0028, 8, 32, Math.PI)), paint(0xe9e6dc), [bx, by, top + 0.146]);
+  loop.rotation.set(-0.95, 0, 0.5, 'ZYX');
+  const cakes = ([[0.12, 0.5, 1], [-0.09, 0.56, 1], [-0.3, 0.52, 0.94]] as const).map(([x, y, size]) => turned([[0.086 * size, -0.01], [0.079 * size, 0.03], [0.063 * size, 0.128 * size], [0.057 * size, 0.133 * size], [0, 0.135 * size]], 0xbb9d6d, [x, y, top]));
+  const stick = place(new CylinderGeometry(0.0085, 0.0085, 0.25, 12), paint(0x2f6fb0), [-0.55, 0.12, top + 0.04]);
+  stick.rotation.set(0.16, 0, 0.5);
+  const scoop = place(new SphereGeometry(1, 20, 10, 0, 2 * Math.PI, 0, Math.PI / 2).rotateX(-Math.PI / 2).scale(0.05, 0.075, 0.018), paint(0x2f6fb0, TWO_SIDED), [-0.645, 0.29, top + 0.012]);
+  scoop.rotation.z = 0.5;
+  const ball = place(new SphereGeometry(0.095, 40, 28), paint(0xe2b52c), [-0.52, -0.5, top + 0.088]);
+  const stripe = place(new CylinderGeometry(0.0957, 0.0957, 0.034, 48, 1, true), paint(0x2f6fb0, TWO_SIDED), [-0.52, -0.5, top + 0.088]);
+  stripe.rotation.set(0.9, 0.3, 0.2);
+  return [bucket, filling, loop, ...cakes, stick, scoop, ball, stripe];
 }
 
 /** A salt shaker, with some salt spilled beside it. */
@@ -74,7 +144,7 @@ export function sandpit(): StandModel {
   for (const side of [-1, 1]) model.add(box([1.7, 0.05, 0.34], [0, side * 0.825, 0.05], wood), box([0.05, 1.7, 0.34], [side * 0.825, 0, 0.05], wood));
   const sand = new Mesh(new PlaneGeometry(1.6, 1.6), paint(0xffffff, { map: sandPicture() }));
   sand.position.z = 0.16;
-  model.add(sand);
+  model.add(sand, ...toys(0.16));
   return { model };
 }
 

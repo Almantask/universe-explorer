@@ -56,7 +56,10 @@ for (const [name, viewport] of Object.entries(SIZES)) {
     await page.screenshot({ path: `test-results/stations/phone-${name}-menu.png` });
     expect((await layout()).small).toEqual([]);
     expect(await page.evaluate(() => window.universe!.stars.showFigures)).toBe(false);
-    await page.touchscreen.tap(viewport.width * 0.6, viewport.height * 0.55);
+    // Beside the menu, or else below it.
+    const menu = (await page.locator('#top').boundingBox())!;
+    const [x, y] = [viewport.width * 0.6, viewport.height * 0.55];
+    await page.touchscreen.tap(x, x < menu.x + menu.width ? Math.max(y, menu.y + menu.height + 10) : y);
     await expect(page.getByRole('button', { name: 'Constellations' })).toBeHidden();
   });
 }

@@ -62,6 +62,13 @@ export class Atoms {
     this.mesh.geometry.instanceCount = count;
   }
 
+  /** Leaves out the atom at a place, for another picture of it, or none. */
+  without(place: Vector3 | null): void {
+    const { left } = this.mesh.material.uniforms;
+    if (place) left!.value.subVectors(place, this.centre);
+    else left!.value.set(1e9, 0, 0);
+  }
+
   /** `shown` is how clearly to show them, from 0 to 1, and `light` where it comes from, in camera axes. */
   set(shown: number, light: Vector3): void {
     this.mesh.visible = shown > 0.01;
@@ -80,9 +87,11 @@ function atomMaterial(crystal: Crystal, reach: number): ShaderMaterial {
       reach: { value: reach },
       shown: { value: 1 },
       light: { value: new Vector3(0, 0, 1) },
+      left: { value: new Vector3(1e9, 0, 0) },
     },
     vertexShader: /* glsl */ `
       attribute vec4 atom;
+      uniform vec3 left;
       uniform float radii[KINDS];
       uniform vec3 colors[KINDS];
       varying vec3 vRay;
@@ -90,6 +99,7 @@ function atomMaterial(crystal: Crystal, reach: number): ShaderMaterial {
       varying float vRadius;
       varying vec3 vColor;
       varying float vAway;
+      varying float vNear;
       void main() {
         int kind = int(atom.w + 0.5);
         vRadius = radii[kind];
@@ -104,6 +114,9 @@ function atomMaterial(crystal: Crystal, reach: number): ShaderMaterial {
         float wide = 1.05 * vRadius * away / sqrt(max(away * away - vRadius * vRadius, 1e-4 * away * away));
         vRay = vCentre + (side * position.x + over * position.y) * wide;
         gl_Position = projectionMatrix * vec4(vRay, 1.0);
+        // On the way into one atom, the camera can pass through its neighbours. They fade before that.
+        vNear = smoothstep(1.0, 1.25, away / vRadius);
+        if (distance(atom.xyz, left) < 0.002 || vNear <= 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
       }`,
     fragmentShader: /* glsl */ `
       uniform float reach;
@@ -115,12 +128,13 @@ function atomMaterial(crystal: Crystal, reach: number): ShaderMaterial {
       varying float vRadius;
       varying vec3 vColor;
       varying float vAway;
+      varying float vNear;
       void main() {
         vec3 ray = normalize(vRay);
         float along = dot(ray, vCentre);
         float gap = length(vCentre - ray * along);
         float edge = clamp((vRadius - gap) / max(fwidth(gap), 1e-9) + 0.5, 0.0, 1.0);
-        edge *= shown * (1.0 - smoothstep(0.75, 1.0, vAway / reach));
+        edge *= shown * vNear * (1.0 - smoothstep(0.75, 1.0, vAway / reach));
         if (edge < 0.05) discard;
         vec3 at = ray * (along - sqrt(max(vRadius * vRadius - gap * gap, 0.0)));
         vec3 normal = (at - vCentre) / vRadius;

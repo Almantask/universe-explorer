@@ -5,6 +5,9 @@ const LARGE = [27, 25, 23, 21, 19, 16, 13, 11, 8.5, 7.3, 5, 3, 1.5, 0.3];
 /** From a metre to an atom, in every frame. */
 const SMALL = [0, -1, -2.2, -3.3, -4.5, -5.8, -7, -8.5, -10];
 
+/** From one atom to one quark. */
+const INSIDE = [-9.6, -10.3, -11, -12, -13, -13.6, -14.3, -15, -16, -17, -17.7];
+
 /** Goes to some distances from the focus, one after the other, and checks that there is something to see. */
 async function visit(page: Page, name: string, logs: number[]): Promise<void> {
   for (const log of logs) {
@@ -33,6 +36,19 @@ for (const half of [0, 1]) {
     const errors = await open(page);
     const size = LARGE.length / 2;
     await visit(page, '', LARGE.slice(half * size, (half + 1) * size));
+    expect(errors).toEqual([]);
+  });
+}
+
+// Every atom is drawn in the same way, so two are enough: a small one and the largest.
+for (const name of ['leaf', 'iron']) {
+  test(`something is visible at every scale (inside an atom of the ${name})`, async ({ page }) => {
+    const errors = await open(page);
+    await page.evaluate((wanted) => {
+      const { navigator, world } = window.universe!;
+      navigator.focusOn(world.focusOnThing(world.garden!.things.find((thing) => thing.name === wanted)!));
+    }, name);
+    await visit(page, `${name}-atom-`, INSIDE);
     expect(errors).toEqual([]);
   });
 }

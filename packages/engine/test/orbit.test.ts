@@ -22,6 +22,29 @@ function orbitAt(log: number, yaw = 0.4, pitch = 0.5): Orbit {
   return orbit;
 }
 
+describe('something very small on the ground', () => {
+  const small: Focus = { ...house, minLog: -5, lowestPitch: () => 0.5, highestPitch: () => 1.2, front: { halfWidth: 0.75, fullBelow: -0.6, freeAbove: 0.5 }, freeBelow: -2 };
+  const reached = (log: number, yaw: number, pitch: number) => {
+    const orbit = new Orbit(tree, small);
+    [orbit.yaw, orbit.pitch] = [yaw, pitch];
+    orbit.jumpTo(log);
+    const { position, frame } = orbit.pose();
+    return Math.asin(position.clone().sub(tree.transformPoint(small.anchor.frame, frame, small.anchor.position)).normalize().dot(new Vector3(0, 0, 1).applyQuaternion(tree.rotation(tree.get('planet'), frame).multiply(level))));
+  };
+
+  it('is seen from above, until there is no ground left to be under', () => {
+    for (const log of [0, -1, -2]) expect(reached(log, 0, -1), `10^${log} m`).toBeCloseTo(0.5, 3);
+    for (const log of [-2.5, -3, -5]) expect(reached(log, 0, -1), `10^${log} m`).toBeCloseTo(-1, 3);
+    // It opens up little by little.
+    let last = reached(-2, 0, -1);
+    for (let log = -2; log > -2.6; log -= 0.01) {
+      const pitch = reached(log, 0, -1);
+      expect(Math.abs(pitch - last)).toBeLessThan(0.08);
+      last = pitch;
+    }
+  });
+});
+
 /** Test points spread through every frame, from a door handle to the edge of the universe. */
 const landmarks = tree.all().flatMap((frame) => {
   const outer = frame.spec.contentRadiusMetres / frame.metresPerUnit;

@@ -4,10 +4,11 @@ import type { SourceKey } from './credits';
 import CRYSTALS from './crystals.json';
 import type { Truth } from './details';
 import MOLECULES from './molecules.json';
+import type { PartKind } from './particles';
 import PICTURES from './pictures.json';
 
 /**
- * Things to zoom into, that stand near the place the view starts from. The things are made up. What
+ * Things to zoom into, around a homestead that is made up, and so are they. What
  * they are made of was measured, as far as anybody has.
  */
 export type ThingName =
@@ -82,6 +83,46 @@ export interface ThingFacts {
 /** What to say about the view from this far, as log10 of metres. */
 export const stepAt = ({ steps }: Pick<ThingFacts, 'steps'>, log: number): Step => steps.filter(({ from }) => log <= from).at(-1)!;
 
+/** The same inside an atom, which nobody has ever seen. So all of it is an illustration, but one of something that was measured. */
+export const INSIDE_STEPS: Record<PartKind | 'atom', Step> = {
+  atom: {
+    from: -9.5,
+    truth: 'illustration',
+    note: 'The ball was only a convention. Each dot is a place where one of the electrons could be, after a simple rule. The nucleus is in the middle, drawn far larger than it is.',
+    sources: ['slater'],
+  },
+  nucleus: {
+    from: -12,
+    truth: 'illustration',
+    note: 'The nucleus holds nearly all the weight, in protons (red) and neutrons (blue). How many there are was measured. Their colours and how they lie are made up.',
+    sources: ['isotopes', 'protonSize'],
+  },
+  proton: {
+    from: -14.5,
+    truth: 'illustration',
+    note: 'A proton is as wide as this was measured to be. Two up quarks and a down quark are in it, held by gluons, drawn as springs. Nobody can see them: the rest is a picture of an idea.',
+    sources: ['protonSize', 'protonInside'],
+  },
+  neutron: {
+    from: -14.5,
+    truth: 'illustration',
+    note: 'A neutron is about as wide as a proton. Two down quarks and an up quark are in it, held by gluons, drawn as springs. Nobody can see them: the rest is a picture of an idea.',
+    sources: ['protonInside'],
+  },
+  quark: {
+    from: -15.9,
+    truth: 'illustration',
+    note: 'A quark. No experiment has found a size, or anything inside. If it has a size, it is smaller than the ball around it. Nobody has looked any closer, so this is where the zoom ends.',
+    sources: ['quarkLimit'],
+  },
+  electron: {
+    from: -12,
+    truth: 'illustration',
+    note: 'An electron. No experiment has found a size, or anything inside. If it has a size, it is smaller than the ball around it. Nobody has looked any closer, so this is where the zoom ends.',
+    sources: ['electronLimit'],
+  },
+};
+
 export const ELEMENTS: Record<string, string> = {
   H: 'hydrogen', C: 'carbon', N: 'nitrogen', O: 'oxygen', Na: 'sodium', Mg: 'magnesium', Al: 'aluminium', Si: 'silicon', P: 'phosphorus',
   S: 'sulphur', Cl: 'chlorine', K: 'potassium', Ca: 'calcium', Mn: 'manganese', Fe: 'iron',
@@ -131,7 +172,7 @@ const pictures = (name: keyof typeof PICTURES) => PICTURES[name] as { depth: num
 const SMOOTH = 'Smaller than a wave of light, so nothing here has a colour. The lines are drawn in, to show how far you are. Keep zooming in.';
 const BALLS = 'The balls and their colours are a convention.';
 const OTHER_CRYSTAL = 'Its place was measured with X-rays, in another crystal of the same kind.';
-const MADE_UP = 'The table, the sandpit, the gate and everything else that opens up here are made up. Double-click one and keep zooming in, all the way to its atoms.';
+const MADE_UP = 'The homestead and everything in it are made up. Keep zooming in: what is inside was measured, all the way to the atoms.';
 
 /** The way into a perfect crystal. */
 const intoCrystal = (outside: string): Step[] => [
@@ -383,7 +424,7 @@ export const THINGS: readonly ThingFacts[] = [
     known: 'Its place was measured with X-rays and neutrons, in a large crystal of cellulose.',
     truth: 'stand-in',
     measured: entry('grass', 'Nishiyama et al. 2002'),
-    roles: { C: 'It is part of a ring of sugar. Many such rings in a row make a chain of cellulose.', O: 'It is part of a sugar, or links one sugar to the next.', H: 'It is bound to one atom of carbon or oxygen. Those on oxygen hold on to the chain next to it.' },
+    roles: { C: 'It is part of a ring of sugar. Many such rings in a row make a chain of cellulose.', O: 'It is part of a sugar, or links one sugar to the next.', H: 'It is bound to a carbon atom of a sugar. Those that belong on oxygen, and hold on to the next chain, were not listed.' },
     also: ['blade of grass', 'lawn', 'reed', 'cellulose', 'cell wall', 'sugar', 'carbon', 'flower bed'],
   },
   {

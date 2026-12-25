@@ -1,6 +1,7 @@
 import type { Vector3 } from 'three';
 import type { Atom, Exoplanet, Galaxy, GalaxyMark, PlanetSystem, Spot, StarRef } from '@universe/layers';
 import type { Thing } from './garden';
+import type { Part } from './particles';
 import type { Body } from './placeholder/world';
 
 /** Something that can be gone to, turned around, linked to and asked about. */
@@ -19,8 +20,8 @@ export type Place =
   | { kind: 'cluster'; cluster: GalaxyMark }
   /** One of the made-up stars that fill another galaxy. */
   | { kind: 'imagined star'; galaxy: Galaxy; index: number }
-  /** Something to zoom into near the house, or one of its atoms. */
-  | { kind: 'thing'; thing: Thing; atom: Atom | null };
+  /** Something to zoom into at the homestead, one of its atoms, or something inside one of those. */
+  | { kind: 'thing'; thing: Thing; atom: Atom | null; part?: Part | null };
 
 /** Anything on the screen that can say what it is and where it comes from. */
 export type Subject =

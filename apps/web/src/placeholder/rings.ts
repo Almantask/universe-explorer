@@ -18,6 +18,8 @@ export interface ScaleRing {
   radiusMetres: number;
   label: string;
   material: LineBasicMaterial;
+  /** What it goes round is not there. */
+  hidden?: boolean;
 }
 
 /**
@@ -74,7 +76,7 @@ export function ringOpacity(radiusMetres: number, distanceMetres: number): numbe
   return 0.6 * fadeIn * fadeOut;
 }
 
-function unitCircle(): BufferGeometry {
+export function unitCircle(): BufferGeometry {
   const positions = new Float32Array(SEGMENTS * 3);
   for (let i = 0; i < SEGMENTS; i++) {
     const a = (i / SEGMENTS) * 2 * Math.PI;

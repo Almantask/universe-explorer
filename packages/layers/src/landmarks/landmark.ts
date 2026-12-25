@@ -22,8 +22,8 @@ export interface Landmark {
   also?: string[];
   town: 'Birštonas' | 'Plungė' | 'Vilnius';
   site: Site;
-  /** Who says that it stands there. */
-  placedBy: 'overture' | 'openStreetMap' | 'visitTowns';
+  /** Who says that it stands there. Nobody does if it is made up. */
+  placedBy: 'overture' | 'openStreetMap' | 'visitTowns' | 'nobody';
   /** Which way its x axis points, in degrees anticlockwise from east. */
   axis: number;
   /** The side to look at it from first, in degrees anticlockwise from its x axis. */
@@ -46,6 +46,12 @@ export interface Landmark {
   turned?: 'seen' | 'round';
   /** Middles of the plain buildings that it takes the place of. Their outlines are real, and so is the way it faces. */
   replaces?: Site[];
+  /** Where to look at it, if that is not one of its walls: metres along its axes, and above the ground it stands on. */
+  yard?: readonly [x: number, y: number, z: number];
+  /** Tops of trees, along its axes and in metres above its ground. One can go through them, but no view should start in one. */
+  crowns?: readonly { x0: number; y0: number; x1: number; y1: number; top: number }[];
+  /** Metres that it stands above the middle of the ground below it, to cover bumps. */
+  raised?: number;
   build: (model: Model) => void;
 }
 

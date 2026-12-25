@@ -2,7 +2,7 @@ import { BufferAttribute, BufferGeometry, Sphere, Vector3 } from 'three';
 import type { Landmark } from './landmark';
 import type { Shade } from './material';
 import { Model, type Point3 } from './model';
-import { FOUNDATION, LANDMARKS } from './place';
+import { FOUNDATION, MODELS } from './place';
 import { castShade } from './shade';
 
 /** What a landmark looks like, in metres along its own axes, ready to be sent from one thread to another. */
@@ -28,7 +28,7 @@ const MOST_SKY = 768;
 
 /** Works out what a landmark looks like. Takes up to a second for a palace, so it runs in a worker where possible. */
 export function drawLandmark(id: string, detail: 'far' | 'near'): LandmarkArrays {
-  const landmark = LANDMARKS.find((other) => other.id === id)!;
+  const landmark = MODELS.find((other) => other.id === id)!;
   return arraysOf(landmark, detail);
 }
 
@@ -37,12 +37,13 @@ export function arraysOf(landmark: Landmark, detail: 'far' | 'near'): LandmarkAr
   landmark.build(model);
   model.finish();
   const position = new Float32Array(model.position);
+  const solid = model.unseen.length ? new Float32Array([...model.position, ...model.unseen]) : position;
   return {
     position,
     normal: Int8Array.from(model.normal, (value) => Math.round(value * 127)),
     colour: new Float32Array(model.colour),
     pattern: new Float32Array(model.pattern),
-    shade: detail === 'near' ? { sun: castShade(position, turned(SUN, landmark.axis), FINEST_SUN, MOST_SUN), sky: castShade(position, turned(SKY, landmark.axis), FINEST_SKY, MOST_SKY) } : null,
+    shade: detail === 'near' ? { sun: castShade(solid, turned(SUN, landmark.axis), FINEST_SUN, MOST_SUN), sky: castShade(solid, turned(SKY, landmark.axis), FINEST_SKY, MOST_SKY) } : null,
   };
 }
 

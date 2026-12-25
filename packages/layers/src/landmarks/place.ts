@@ -3,12 +3,16 @@ import { levelAxes, surfaceNormal, surfacePoint, type Site } from '@universe/eng
 import { BLOCK_LEVEL, type Block, type Building } from '../buildings';
 import { fromMap, metresPerMap, tileAt, toMap, type Tile } from '../mercator';
 import { BIRSTONAS } from './birstonas';
+import { HOMESTEAD } from './homestead';
 import type { Landmark } from './landmark';
 import { Model } from './model';
 import { PLUNGE } from './plunge';
 import { VILNIUS } from './vilnius';
 
+/** Real buildings and monuments. */
 export const LANDMARKS: readonly Landmark[] = [...VILNIUS, ...BIRSTONAS, ...PLUNGE];
+/** Everything that is drawn as a model, with what is made up. */
+export const MODELS: readonly Landmark[] = [...LANDMARKS, HOMESTEAD];
 
 /** The middle of a building's outline is this close to where its landmark says, in metres. */
 const SAME_BUILDING = 1.5;
@@ -54,8 +58,11 @@ const isIn = (tile: Tile, site: Site): boolean => {
   return tile.x === x && tile.y === y;
 };
 
+/** The models that are there: `all` of them, or only what is real. */
+export const modelsShown = (all: boolean): readonly Landmark[] => (all ? MODELS : LANDMARKS);
+
 /** Whether a landmark stands in a block, so that there is something there even without buildings. */
-export const hasLandmark = (tile: Tile): boolean => LANDMARKS.some(({ site }) => isIn(tile, site));
+export const hasLandmark = (tile: Tile, all: boolean): boolean => modelsShown(all).some(({ site }) => isIn(tile, site));
 
 /** A block with nothing in it. */
 export function emptyBlock(tile: Tile): Block {
@@ -121,8 +128,23 @@ export function clearForLandmarks(block: Block): void {
 }
 
 /** The landmarks that stand in a block, on the ground given by `groundAt`. */
-export function placeLandmarks(tile: Tile, groundAt: (u: number, v: number) => number): PlacedLandmark[] {
-  return LANDMARKS.filter(({ site }) => isIn(tile, site)).map((landmark) => place(landmark, tile, groundAt));
+export function placeLandmarks(tile: Tile, all: boolean, groundAt: (u: number, v: number) => number): PlacedLandmark[] {
+  return modelsShown(all).filter(({ site }) => isIn(tile, site)).map((landmark) => place(landmark, tile, groundAt));
+}
+
+/** Metres above sea level of the level that a landmark is built on, and of the lowest ground under it. `heightAt` gives the ground at a place along its axes. */
+function levelOf({ raised = 0 }: Landmark, solids: Model['solids'], heightAt: (x: number, y: number) => number): { base: number; foot: number } {
+  const ground = solids.flatMap(({ ring }) => ring.map(([x, y]) => heightAt(x, y)));
+  return { base: ground.reduce((sum, height) => sum + height, 0) / ground.length + raised, foot: Math.min(...ground) };
+}
+
+/** The level that a landmark is built on, whether or not it has been drawn. */
+export function baseOf(landmark: Landmark, groundAt: (u: number, v: number) => number): number {
+  const { u, v } = toMap(landmark.site);
+  const scale = metresPerMap(landmark.site.latitude);
+  const turn = (landmark.axis * Math.PI) / 180;
+  const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
+  return levelOf(landmark, shapeOf(landmark).solids, (x, y) => groundAt(u + (x * cos - y * sin) / scale, v - (x * sin + y * cos) / scale)).base;
 }
 
 function place(landmark: Landmark, tile: Tile, groundAt: (u: number, v: number) => number): PlacedLandmark {
@@ -136,9 +158,10 @@ function place(landmark: Landmark, tile: Tile, groundAt: (u: number, v: number) 
   /** From the landmark's own axes to metres within the block. */
   const at = (x: number, y: number) => ({ x: origin.x + x * cos - y * sin, y: origin.y - x * sin - y * cos });
 
-  const ground = solids.flatMap(({ ring }) => ring.map(([x, y]) => at(x, y))).map((p) => groundAt((tile.x + p.x / metres) / cells, (tile.y + p.y / metres) / cells));
-  const base = ground.reduce((sum, height) => sum + height, 0) / ground.length;
-  const foot = Math.min(...ground);
+  const { base, foot } = levelOf(landmark, solids, (x, y) => {
+    const p = at(x, y);
+    return groundAt((tile.x + p.x / metres) / cells, (tile.y + p.y / metres) / cells);
+  });
 
   const corners: number[] = [];
   const heights: number[] = [];
