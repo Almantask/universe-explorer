@@ -474,7 +474,7 @@ A height counts as **measured** only if it is published, or if a photo and a sha
 How exact shadows are, seen at landmarks with a published height: the bell tower of the cathedral came out at 57.3 m instead of 57, the TV Tower at 324.4 instead of 326.4, and the bell tower of St Johns' at 64.7 instead of 69, which is 6% too low.
 
 How it works:
-- A landmark is a short program that builds walls, windows, mouldings, columns and roofs from measurements. The app runs it in the background, so there is no model to download.
+- A landmark is a short program that builds walls, windows, mouldings, columns and roofs from measurements. The app runs it in the background, so there are no model files to download. The programs of all 46, with their texts, add 73 KB to the first load wherever one goes.
 - Up to five landmarks within 220 m of the eye get all their details, and the shade that their parts throw on each other. From further off they are drawn with about a seventh of the triangles.
 - Brick, tiles, plaster, concrete, granite and paving have relief from photos by ambientCG (CC0). That is one file of 1 MB, which loads only near a landmark.
 - The same aerial photos show which way most of the free-standing monuments face.
