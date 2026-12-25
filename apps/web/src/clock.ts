@@ -1,3 +1,4 @@
+import { onLanguage, say } from './language';
 import { FIRST_MOMENT, LAST_MOMENT } from './place';
 
 /** How fast time can run: a name, and how many seconds go by in one. */
@@ -45,8 +46,9 @@ export class Clock {
   }
 
   get description(): string {
-    if (!this.running) return 'Paused';
-    return SPEEDS[this.speed]![0] + (this.direction < 0 ? ', backwards' : '');
+    if (!this.running) return say('Paused');
+    const speed = say(SPEEDS[this.speed]![0]);
+    return this.direction < 0 ? say('{0}, backwards', speed) : speed;
   }
 
   toggle(): void {
@@ -99,8 +101,8 @@ export function attachTimeControls(clock: Clock): { update: () => void } {
   clock.onChange = () => {
     update();
     play.textContent = clock.running ? '❚❚' : '▸';
-    play.setAttribute('aria-label', clock.running ? 'Stop time' : 'Let time run');
-    play.title = `${clock.running ? 'Stop time' : 'Let time run'} (T)`;
+    play.setAttribute('aria-label', say(clock.running ? 'Stop time' : 'Let time run'));
+    play.title = say(clock.running ? 'Stop time (T)' : 'Let time run (T)');
     speed.textContent = clock.description;
   };
   get('time-back').addEventListener('click', () => clock.shift(-1));
@@ -115,5 +117,6 @@ export function attachTimeControls(clock: Clock): { update: () => void } {
     if (!Number.isNaN(chosen.getTime())) clock.date = chosen;
   });
   clock.onChange();
+  onLanguage(() => clock.onChange());
   return { update };
 }

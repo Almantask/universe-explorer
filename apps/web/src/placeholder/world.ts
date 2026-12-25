@@ -127,7 +127,7 @@ const THROUGH_STARS = 0.12;
 /** Of two galaxies, the other has to look this many times larger before it takes over. */
 const CLEARLY_LARGER = 1.3;
 /** Galaxies with fewer parsecs across than this seldom have arms. */
-const DWARF = 12_000;
+export const DWARF = 12_000;
 /** This many parsecs from the middle of the Milky Way, its real stars are all around and other galaxies are left out. */
 const AMONG_STARS = 13_000;
 const PICK_PIXELS = 14;

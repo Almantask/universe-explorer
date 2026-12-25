@@ -1,4 +1,5 @@
-import { AU, formatLength, KILOMETRE, LIGHT_YEAR, METRE, MICROMETRE, MILLIMETRE, NANOMETRE } from '@universe/engine';
+import { AU, KILOMETRE, LIGHT_YEAR, METRE, MICROMETRE, MILLIMETRE, NANOMETRE } from '@universe/engine';
+import { length } from './language';
 
 export interface ScaleBar {
   /** How long the bar is on the screen. */
@@ -15,7 +16,7 @@ export function scaleBar(pixelsPerMetre: number, mostPixels: number): ScaleBar {
   const power = 10 ** Math.floor(Math.log10(longest / unit) + 1e-9);
   const step = [5, 2].find((candidate) => candidate * power * unit <= longest) ?? 1;
   const metres = step * power * unit;
-  return { pixels: metres * pixelsPerMetre, text: formatLength(metres) };
+  return { pixels: metres * pixelsPerMetre, text: length(metres) };
 }
 
 const smallUnit = (metres: number) => (metres >= MILLIMETRE ? MILLIMETRE : metres >= MICROMETRE ? MICROMETRE : NANOMETRE);

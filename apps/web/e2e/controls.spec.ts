@@ -100,7 +100,7 @@ test('fly off, land, walk, pick a new focus and go home', async ({ page }) => {
 
 test('the removed controls are gone and the slider announces a readable distance', async ({ page }) => {
   await open(page);
-  await expect(page.getByRole('button')).toHaveText(['◂◂', '▸', '▸▸', 'Now', 'Copy link', 'the Rembrandt House', 'All credits', 'Google 3D']);
+  await expect(page.getByRole('button')).toHaveText(['EN LT', '◂◂', '▸', '▸▸', 'Now', 'Copy link', 'the Rembrandt House', 'All credits', 'Google 3D']);
   await expect(page.locator('details')).toHaveCount(0);
   await expect(page.getByRole('slider', { name: 'Zoom' })).toHaveAttribute('aria-valuetext', /light-years from the Rembrandt House/);
 });

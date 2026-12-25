@@ -1,3 +1,4 @@
+import { say } from './language';
 import { linkTo, NotHere, openLink, readLink, writeLink, type LinkTools } from './link';
 
 /** Seconds that a message stays: a confirmation, and one with something to read. */
@@ -75,7 +76,8 @@ export class Sharing {
   private say(text: string, seconds?: number): void {
     window.clearTimeout(this.timer);
     // Screen readers only announce what is different.
-    this.message.textContent = text !== '' && text === this.message.textContent ? `${text}\u00A0` : text;
+    const words = say(text);
+    this.message.textContent = words !== '' && words === this.message.textContent ? `${words}\u00A0` : words;
     if (seconds !== undefined) this.timer = window.setTimeout(() => (this.message.textContent = ''), seconds * 1000);
   }
 }

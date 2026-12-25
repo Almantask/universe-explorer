@@ -14,6 +14,8 @@ import { attachGoogle } from './google';
 import { Hud } from './hud';
 import { InfoCard } from './infoCard';
 import { attachInput } from './input';
+import { language, onLanguage } from './language';
+import { attachLanguage } from './languageSwitch';
 import { holdsView } from './link';
 import { Garden } from './garden';
 import { buildGardenScene } from './placeholder/gardenScene';
@@ -36,6 +38,7 @@ const OPENING_LOG = 25.1;
 const ARRIVAL_LOG = Math.log10(STREET_VIEW);
 
 function start(canvas: HTMLCanvasElement): void {
+  attachLanguage();
   // Four samples a pixel make up for some of the sharpness that phones do without.
   const pixelRatio = Math.min(window.devicePixelRatio, isPhone() ? 1.5 : 2);
   let place = readPlace(location.hash);
@@ -87,7 +90,18 @@ function start(canvas: HTMLCanvasElement): void {
     else visit(readPlace(location.hash));
   });
 
-  const catalogue = new Catalogue(world.bodies, CITIES);
+  let catalogue = new Catalogue(world.bodies, CITIES);
+  /** All that it has been told so far, to tell it again in another language. */
+  const told: ((catalogue: Catalogue) => void)[] = [];
+  const tell = (part: (catalogue: Catalogue) => void) => {
+    told.push(part);
+    part(catalogue);
+  };
+  onLanguage(() => {
+    catalogue = new Catalogue(world.bodies, CITIES);
+    for (const part of told) part(catalogue);
+    arrived = true;
+  });
   const search = travel({
     navigator,
     world,
@@ -100,17 +114,21 @@ function start(canvas: HTMLCanvasElement): void {
   attachSearch({
     find: (text) => catalogue.search(text),
     prepare: async (more) => {
-      const countries = new Intl.DisplayNames('en', { type: 'region' });
       const [towns, designations, codes] = [loadTowns(), loadDesignations(), loadHipparcos()];
-      const named = starsLoaded.then(() => catalogue.addNames(stars.names));
+      const named = starsLoaded.then(() => tell((to) => to.addNames(stars.names)));
       const parts = [
         named,
-        galaxiesLoaded.then(() => catalogue.addGalaxies(galaxies.famousRows, galaxies.clusters.map(({ name }) => name))),
-        Promise.all([galaxiesLoaded, galaxies.loadMore()]).then(([, rows]) => catalogue.addMoreGalaxies(rows)),
-        towns.then((list) => catalogue.addTowns(list, (code) => countries.of(code) ?? code)),
-        loadPlanetPlaces().then((list) => catalogue.addPlanetPlaces(list)),
-        exoplanets.load().then(() => catalogue.addExoplanets(exoplanets.systems)),
-        Promise.all([designations, codes, named]).then(([list, places]) => catalogue.addDesignations(list, places, (code) => stars.fromCode(code))),
+        galaxiesLoaded.then(() => tell((to) => to.addGalaxies(galaxies.famousRows, galaxies.clusters.map(({ name }) => name)))),
+        Promise.all([galaxiesLoaded, galaxies.loadMore()]).then(([, rows]) => tell((to) => to.addMoreGalaxies(rows))),
+        towns.then((list) =>
+          tell((to) => {
+            const countries = new Intl.DisplayNames(language(), { type: 'region' });
+            to.addTowns(list, (code) => countries.of(code) ?? code);
+          }),
+        ),
+        loadPlanetPlaces().then((list) => tell((to) => to.addPlanetPlaces(list))),
+        exoplanets.load().then(() => tell((to) => to.addExoplanets(exoplanets.systems))),
+        Promise.all([designations, codes, named]).then(([list, places]) => tell((to) => to.addDesignations(list, places, (code) => stars.fromCode(code)))),
       ];
       for (const part of await Promise.allSettled(parts.map((part) => part.then(more)))) {
         if (part.status === 'rejected') console.warn('Part of the search did not load', part.reason);

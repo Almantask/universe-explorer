@@ -1,6 +1,7 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Exoplanets, LANDMARKS, type GalaxyNames, type GalaxyRow, type StarNames, type StarRef } from '@universe/layers';
 import { readGalaxies, readSearch, readStarList } from '../../../packages/layers/test/support';
+import { language, speak, untranslated } from './language';
 import { Catalogue, simplify, type Designations, type PlanetPlace, type Town } from './search';
 import { CITIES } from './sources';
 import { THINGS } from './things';
@@ -10,11 +11,13 @@ const BODIES = ['Sun', 'Earth', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn',
 
 let names: StarNames;
 let keys: string[];
-const catalogue = new Catalogue(BODIES, CITIES);
+let catalogue: Catalogue;
 const first = (text: string) => catalogue.search(text)[0];
 const list = (text: string) => catalogue.search(text).map(({ name, detail }) => `${name} (${detail})`);
 
-beforeAll(async () => {
+/** Everything there is to find, in the language of the moment. */
+async function fill(): Promise<Catalogue> {
+  const catalogue = new Catalogue(BODIES, CITIES);
   names = json(readStarList('names.json'));
   keys = Object.keys(json<{ nodes: object }>(readStarList('index.json')).nodes);
   const find = (code: number): StarRef | null => (code ? { key: keys[Math.floor((code - 1) / 32768)]!, index: (code - 1) % 32768 } : null);
@@ -23,12 +26,17 @@ beforeAll(async () => {
   const { galaxies, clusters } = json<GalaxyNames>(readGalaxies('names.json'));
   catalogue.addGalaxies(galaxies, clusters.map(([name]) => name));
   catalogue.addMoreGalaxies(json<GalaxyRow[]>(readSearch('galaxies.json')));
-  const countries = new Intl.DisplayNames('en', { type: 'region' });
+  const countries = new Intl.DisplayNames(language(), { type: 'region' });
   catalogue.addTowns(json<Town[]>(readSearch('towns.json')), (code) => countries.of(code) ?? code);
   catalogue.addPlanetPlaces(json<PlanetPlace[]>(readSearch('planets.json')));
   const exoplanets = new Exoplanets(async () => json(readStarList('planets.json')));
   await exoplanets.load();
   catalogue.addExoplanets(exoplanets.systems);
+  return catalogue;
+}
+
+beforeAll(async () => {
+  catalogue = await fill();
 });
 
 describe('search', () => {
@@ -158,6 +166,43 @@ describe('search', () => {
     });
     console.info(`search takes up to ${Math.max(...times).toFixed(1)} ms`);
     expect(Math.max(...times)).toBeLessThan(60);
+  });
+});
+
+describe('search in Lithuanian', () => {
+  let english: Catalogue;
+  beforeAll(async () => {
+    english = catalogue;
+    await speak('lt');
+    untranslated.clear();
+    catalogue = await fill();
+  });
+  afterAll(async () => {
+    catalogue = english;
+    await speak('en');
+  });
+
+  it('has every kind of thing in Lithuanian', () => expect([...untranslated]).toEqual([]));
+
+  it('finds things by their Lithuanian and by their English names', () => {
+    for (const [text, name] of [
+      ['žemė', 'Žemė'], ['earth', 'Žemė'], ['saule', 'Saulė'], ['menulis', 'Mėnulis'], ['paukščių takas', 'Paukščių Takas'], ['milky way', 'Paukščių Takas'],
+      ['grizulo ratai', 'Didieji Grįžulo Ratai'], ['big dipper', 'Didieji Grįžulo Ratai'], ['orionas', 'Orionas'], ['šiaurinė žvaigždė', 'Šiaurinė žvaigždė'], ['polaris', 'Šiaurinė žvaigždė'], ['sirijus', 'Sirijus'],
+      ['andromedos galaktika', 'Andromedos galaktika'], ['m31', 'Andromedos galaktika'], ['mergelės spiečius', 'Mergelės spiečius'],
+      ['londonas', 'Londonas'], ['london', 'Londonas'], ['paryžius', 'Paryžius'], ['mazeikiai', 'Mažeikiai'], ['katedros varpine', 'Katedros varpinė'], ['gate of dawn', 'Aušros Vartai'],
+      ['druska', 'Druska'], ['salt', 'Druska'], ['elektronas', 'Elektronas'], ['quark', 'Kvarkas'], ['mikroskopas', 'Mikroskopas'], ['sodyba', 'Mikroskopas'],
+    ]) expect(first(text!), text).toMatchObject({ name });
+  });
+
+  it('says what it found, and leads to the same places', () => {
+    expect(list('m31')[0]).toBe('Andromedos galaktika (Galaktika Andromedos žvaigždyne, atstumas 2,44 mln. šviesmečių)');
+    expect(first('tycho')).toMatchObject({ name: 'Tycho', detail: 'Krateris Mėnulyje, skersmuo 85,3 km', target: { kind: 'ground', body: 'Moon', title: 'Tycho' } });
+    expect(first('trappist')).toMatchObject({ detail: 'Žvaigždė, žinomų planetų: 7', target: { kind: 'planet system' } });
+    expect(first('sirijus')).toMatchObject({ detail: 'Žvaigždė Didžiojo Šuns žvaigždyne', target: { kind: 'star', name: 'Sirius' } });
+    expect(first('londonas')).toMatchObject({ detail: 'Jungtinė Karalystė', target: { kind: 'spot', title: 'London' } });
+    // Those named after it are called what they are called there.
+    expect(list('paris').slice(0, 2)).toEqual(['Paryžius (Prancūzija)', 'Paris (TX, Jungtinės Valstijos)']);
+    expect(first('paris tx')?.target).toMatchObject({ title: 'Paris (TX)' });
   });
 });
 

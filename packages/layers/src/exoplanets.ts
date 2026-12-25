@@ -18,7 +18,7 @@ export type PlanetRow = [
 /** Catalogue (0 for Gaia, 1 for Hipparcos), number, name of the star, the same written out, whether there are two stars, and planets from the inside out. */
 export type SystemRow = [0 | 1, string, string, string, 0 | 1, PlanetRow[]];
 
-const METHODS = [
+export const METHODS = [
   'its star dims when it passes in front', 'its star wobbles', 'a photo', 'its gravity bent the light of another star', 'it pulls at another planet that passes in front of the star',
   'it shifts the eclipses of its two stars', 'its star moves on the sky', 'its star changes brightness', 'it shifts the beats of its pulsar', 'it shifts the beats of its star', 'it stirs the disc around its star',
 ];

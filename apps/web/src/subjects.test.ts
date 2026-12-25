@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { appendFileSync, readFileSync } from 'node:fs';
 import { Vector3 } from 'three';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createCosmos, locate, Navigator, pixelsPerRadian, projectToScreen, rebase, SUN_IN_GALAXY, type Focus, type ViewState } from '@universe/engine';
@@ -7,6 +7,9 @@ import { VIEWPORT } from '../../../packages/engine/test/gpu';
 import { loadAround, testEarth, testGalaxies, testStars } from '../../../packages/layers/test/support';
 import { describe as describeSubject, findOut, type Details } from './details';
 import { linkTo, NotHere, openLink, readLink, writeLink } from './link';
+import { explain, topicOf } from './explained';
+import { speak, untranslated } from './language';
+import { insideOf } from './particles';
 import { exoplanetByName, travel } from './travel';
 import { PHOTOS } from './landmarkPhotos';
 import { readExoplanets } from './sources';
@@ -383,16 +386,61 @@ describe('details', () => {
   const factsOf = ({ facts }: Details) => Object.fromEntries(facts);
   const sourcesOf = ({ sources }: Details) => sources.map(([, { name }]) => name);
 
-  it('name a source for everything that is not made up', async () => {
-    const subjects: Subject[] = [
-      ...Object.values(places()).map(([focus]) => app.world.placeOf(focus)),
-      ...app.world.bodies.map((one): Subject => ({ kind: 'body', body: one })),
+  /** One of everything that there is a card for, apart from the landmarks. */
+  const everything = (): Subject[] => {
+    const { world } = app;
+    const systems = ['TRAPPIST-1', '51 Peg', 'Kepler-16', 'HR 8799', 'Proxima Cen'].flatMap((host) => exoplanets.systems.filter((one) => one.host === host));
+    return [
+      ...Object.values(places()).map(([focus]) => world.placeOf(focus)),
+      ...world.bodies.map((one): Subject => ({ kind: 'body', body: one })),
+      ...world.bodies.filter(({ planet }) => planet).map((one): Subject => world.placeOf(world.focusOnGround(one, new Vector3(0.3, -0.5, 0.6).normalize()))),
+      ...['Sirius', 'Betelgeuse', 'Rigel', 'Arcturus', 'Alpha Centauri', 'Vega', 'Rigil Kentaurus', 'Toliman', 'Ran', 'Proxima Centauri'].flatMap((name): Subject[] => (stars.named(name) ? [{ kind: 'star', star: stars.named(name)! }] : [])),
+      ...galaxies.famous.map(({ galaxy }): Subject => ({ kind: 'galaxy', galaxy })),
+      ...galaxies.clusters.map((cluster): Subject => ({ kind: 'cluster', cluster })),
+      ...systems.flatMap((system) => system.planets.map((planet): Subject => ({ kind: 'path', name: planet.name, system }))),
+      ...world.garden!.things.flatMap((thing): Subject[] => {
+        const { data } = thing.crystal;
+        const kinds = data.kinds ?? data.atoms.map(([element, , , , part]) => [element, part] as [string, string?]);
+        const atoms = [...new Map(kinds.map(([element, part]) => [`${element} ${part}`, { element: element!, ...(part && { part }), block: [0, 0, 0] as [number, number, number], index: 0, position: new Vector3() }])).values()];
+        const [atom] = atoms;
+        const parts = atom ? ([{ kind: 'nucleus' }, { kind: 'nucleon', index: 0 }, { kind: 'nucleon', index: insideOf(atom.element).nucleons.length - 1 }, { kind: 'quark', index: 0 }, { kind: 'quark', index: 2 }, { kind: 'electron', index: 0 }] as const).filter((part) => insideOf(atom.element).has(part)) : [];
+        return [{ kind: 'thing', thing, atom: null }, ...atoms.map((one): Subject => ({ kind: 'thing', thing, atom: one })), ...parts.map((part): Subject => ({ kind: 'thing', thing, atom: atom!, part }))];
+      }),
       { kind: 'constellation', name: 'Orion' },
       { kind: 'path', name: 'Mars' },
       { kind: 'daytime sky' },
       { kind: 'oldest light' },
     ];
-    for (const subject of subjects) {
+  };
+
+  it('are all there in Lithuanian, with an explanation in both languages', async () => {
+    const subjects = everything();
+    const topics = new Set(subjects.map((subject) => topicOf(app.world, subject)));
+    try {
+      const english = new Map<string, string>();
+      for (const topic of topics) english.set(topic, (await explain(topic))?.text ?? `nothing about ${topic}`);
+      expect([...english.values()].filter((text) => text.startsWith('nothing'))).toEqual([]);
+      await speak('lt');
+      untranslated.clear();
+      for (const topic of topics) expect((await explain(topic))?.text ?? english.get(topic), topic).not.toBe(english.get(topic));
+      for (const subject of subjects) {
+        const details = await ask(subject);
+        const text = JSON.stringify(details);
+        if (process.env.CARDS) appendFileSync(process.env.CARDS, `${text}\n`);
+        expect(text, text).not.toMatch(/undefined|NaN|null,|Infinity|\{\d\}/);
+        expect(details.about, text).toMatch(/^[„\p{Lu}\d].*\.$/u);
+        // Nothing that was put together out of parts is still in English.
+        expect(`${details.title} ${details.about} ${JSON.stringify(details.facts)}`, text).not.toMatch(/(?<!\p{L})(the|and|of|with|is|are|star|planet|light-years)(?!\p{L})/iu);
+      }
+      expect([...untranslated]).toEqual([]);
+    } finally {
+      await speak('en');
+    }
+  }, 60_000);
+
+  it('name a source for everything that is not made up', async () => {
+    // What is inside an atom is all an illustration, but of what was measured.
+    for (const subject of everything().filter((one) => one.kind !== 'thing' || !one.part)) {
       const details = await ask(subject);
       const text = JSON.stringify(details);
       expect(text, text).not.toMatch(/undefined|NaN|null,|Infinity/);
@@ -482,6 +530,30 @@ describe('details', () => {
           for (const page of from) expect(page, `${what} of ${name}`).toMatchObject({ name: expect.stringMatching(/\S/), url: expect.stringMatching(/^https:\/\/\S+$/) });
         }
         if (height?.from.startsWith('photos')) expect(PHOTOS[id]?.length, name).toBeGreaterThan(0);
+      }
+    }, 30_000);
+
+    it('are explained, and all there in Lithuanian', async () => {
+      try {
+        for (const { id, name, localName, site } of LANDMARKS) {
+          await speak('en');
+          await about(id);
+          const subject = app.world.placeOf(app.world.focusOn(earth.spotAt(site), name));
+          expect(topicOf(app.world, subject), name).toBe(id);
+          const english = await explain(id);
+          expect(english?.text, name).toMatch(/\S/);
+          await speak('lt');
+          untranslated.clear();
+          const card = await ask(subject);
+          if (process.env.CARDS) appendFileSync(process.env.CARDS, `${JSON.stringify(card)}\n`);
+          expect([...untranslated], name).toEqual([]);
+          expect(card, name).toMatchObject({ title: localName, truth: 'model' });
+          expect(card.about, name).toMatch(/^[„\p{Lu}\d].*\.$/u);
+          expect(`${card.about} ${JSON.stringify(card.facts.filter(([what]) => what !== 'Angliškai'))}`, name).not.toMatch(/(?<!\p{L})(the|and|of|with|is|are)(?!\p{L})/iu);
+          expect((await explain(id))?.text, name).not.toBe(english!.text);
+        }
+      } finally {
+        await speak('en');
       }
     }, 30_000);
 

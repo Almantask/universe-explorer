@@ -47,7 +47,16 @@ for (const [name, viewport] of Object.entries(SIZES)) {
           .flatMap((control) => (control.getBoundingClientRect().height < 43.5 || control.getBoundingClientRect().width < 43.5 ? [control.id || control.textContent] : []));
         return { overlaps, outside, small, scrolls: document.documentElement.scrollWidth > innerWidth };
       });
-    expect(await layout()).toEqual({ overlaps: [], outside: [], small: [], scrolls: false });
+    const fits = { overlaps: [], outside: [], small: [], scrolls: false };
+    expect(await layout()).toEqual(fits);
+
+    // Lithuanian words are longer.
+    await page.getByRole('button', { name: 'lietuviškai' }).tap();
+    await expect(page.locator('#copy-link')).toHaveText('Kopijuoti nuorodą');
+    await page.screenshot({ path: `test-results/stations/phone-${name}-lt.png` });
+    expect(await layout()).toEqual(fits);
+    await page.getByRole('button', { name: 'in English' }).tap();
+    await expect(page.locator('#copy-link')).toHaveText('Copy link');
 
     // The menu may cover other things, but has to be reachable to its end.
     await expect(page.getByRole('button', { name: 'Constellations' })).toBeHidden();

@@ -2,6 +2,7 @@ import type { Vector3 } from 'three';
 import { AU, MEGAPARSEC, PARSEC, type Focus, type Navigator } from '@universe/engine';
 import { straightUp, type StarNumber, type StarRef, type Stars } from '@universe/layers';
 import type { Designations, PlanetPlace, Result, Town } from './search';
+import { say } from './language';
 import type { Place as Address } from './place';
 import { insideOf, type PartKind } from './particles';
 import { inventedRadius, isCluster, type PlaceholderWorld } from './placeholder/world';
@@ -122,7 +123,7 @@ export function travel({ navigator, world, visit }: TravelOptions): (result: Res
         return null;
       case 'thing': {
         const thing = world.garden?.get(target.name);
-        if (!thing) return `${name} is not here.`;
+        if (!thing) return say('{0} is not here.', name);
         if (!target.part) {
           goTo(navigator, world, { kind: 'thing', thing, atom: null });
           return null;
@@ -142,7 +143,7 @@ export function travel({ navigator, world, visit }: TravelOptions): (result: Res
         return null;
       case 'constellation': {
         const towards = stars.directionOf(target.name);
-        if (!towards) return `${name} has not loaded.`;
+        if (!towards) return say('{0} has not loaded.', name);
         stars.showFigures = true;
         const earth = world.bodies.find((body) => body.name === 'Earth')!;
         navigator.travelTo(world.focusOnBody(earth), Math.log10(FIGURE_VIEW), world.lookingPast(towards));
@@ -165,7 +166,7 @@ export function travel({ navigator, world, visit }: TravelOptions): (result: Res
       case 'planet system':
         try {
           const place = await exoplanetByName(world, target.planet);
-          if (!place) return `${name} is not here.`;
+          if (!place) return say('{0} is not here.', name);
           if (mine !== latest) return null;
           if (target.kind === 'exoplanet') {
             goTo(navigator, world, place);
@@ -177,21 +178,21 @@ export function travel({ navigator, world, visit }: TravelOptions): (result: Res
           return null;
         } catch (error) {
           console.warn(`Could not look up ${name}`, error);
-          return `${name} could not be looked up. Check the connection and try again.`;
+          return say('{0} could not be looked up. Check the connection and try again.', name);
         }
       case 'star':
       case 'numbered star':
         try {
           const star = target.kind === 'star' ? target.star : await starByNumber(stars, target);
-          if (!star) return `${name} is not among the stars here.`;
-          if (!(await stars.ready(star))) return `${name} did not load. Check the connection and try again.`;
+          if (!star) return say('{0} is not among the stars here.', name);
+          if (!(await stars.ready(star))) return say('{0} did not load. Check the connection and try again.', name);
           if (mine !== latest) return null;
-          if (target.kind === 'star' || target.catalogue === 'Hipparcos') stars.callIt(star, name);
+          if (target.kind === 'star' || target.catalogue === 'Hipparcos') stars.callIt(star, target.kind === 'star' ? target.name : name);
           goTo(navigator, world, { kind: 'star', star });
           return null;
         } catch (error) {
           console.warn(`Could not look up ${name}`, error);
-          return `${name} could not be looked up. Check the connection and try again.`;
+          return say('{0} could not be looked up. Check the connection and try again.', name);
         }
     }
   };

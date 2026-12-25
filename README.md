@@ -2,7 +2,7 @@
 
 Zoom from the whole observable universe down to a front door, and on into a grain of salt, a leaf or a hair until a single atom fills the screen, and into that down to its quarks, in the browser, without a cut.
 
-**Status: Phase 11.** Everything along the way is real: eleven million galaxies and quasars, ten million stars (or 257 million, see [below](#rebuild-the-star-and-planet-data)) and 6,127 planets that go round them, our own planets and the Moon, each where it has been measured to be, and Earth with its terrain, imagery and buildings. The Moon and Mars have their measured mountains and craters. The best known buildings and monuments of Vilnius, Birštonas and Plungė are models made by eye from photos and measurements, and each says how its height is known. Some things are illustrations, and say so: the Milky Way beyond the stars around us, the stars inside other galaxies, what planets of other stars look like, the homestead with the things to zoom into, and the inside of atoms. Inside those things are real scans, and atoms that lie where they were measured in something else of the same kind. See [PLAN.md](PLAN.md).
+**Status: Phase 12.** It speaks English and Lithuanian, and explains what you click. Everything along the way is real: eleven million galaxies and quasars, ten million stars (or 257 million, see [below](#rebuild-the-star-and-planet-data)) and 6,127 planets that go round them, our own planets and the Moon, each where it has been measured to be, and Earth with its terrain, imagery and buildings. The Moon and Mars have their measured mountains and craters. The best known buildings and monuments of Vilnius, Birštonas and Plungė are models made by eye from photos and measurements, and each says how its height is known. Some things are illustrations, and say so: the Milky Way beyond the stars around us, the stars inside other galaxies, what planets of other stars look like, the homestead with the things to zoom into, and the inside of atoms. Inside those things are real scans, and atoms that lie where they were measured in something else of the same kind. See [PLAN.md](PLAN.md).
 
 ## Run it
 
@@ -21,7 +21,7 @@ npm run dev        # http://localhost:5180
 | `W` `A` `S` `D` | Fly, at a speed that suits the surroundings |
 | `Q` / `E` | Down / up. Touch the ground to walk, press `E` to take off |
 | `Shift` | Go faster |
-| Click | Ask what something is, how much of it is real and who measured it |
+| Click | Ask what something is, how it works, how much of it is real and who measured it |
 | Double-click | Focus on a planet, star, galaxy, building, spot on the ground, atom or particle |
 | `I` | Ask about the focus. Its name in the panel does the same |
 | `L` or *Copy link* | Copy a link to exactly this view |
@@ -76,6 +76,14 @@ All of this is an illustration and says so, because nobody can take a picture of
 ### Search
 
 Type the name of a planet, star, constellation, galaxy or town, or coordinates such as `54.6, 24.03`. Planets of other stars are in there too, such as `TRAPPIST-1 e`, and so are places on the Moon, Mars, Venus and Mercury, such as `Olympus Mons`. Stars also go by their other names and numbers: `Alpha Centauri`, `61 Cygni`, `HD 10700`, `HIP 8102` or `Gaia DR4 5853498713190525696`. So do galaxies: `Andromeda`, `M31` or `NGC 224`. There are ten great clusters and groups too, such as the `Virgo Cluster`. The arrow keys move through the list, `Enter` goes there and `Esc` closes it. A constellation is shown behind Earth, as it looks from here. Nothing you type leaves the browser.
+
+### Explanations
+
+The card about anything you click has a part called *Explained*: what it is, how it works or came to be, and why that matters. There are 128 of them, about the planets, kinds of stars and galaxies, the sixteen things to zoom into, atoms and what is inside them, and the history of each landmark. Each is a few sentences long and links to a page of Wikipedia that says more.
+
+### English and Lithuanian
+
+*EN LT* beside the search box switches the whole page at once, without losing the view. The browser remembers what you chose. On the first visit the page follows the language of your browser: Lithuanian if it asks for that before English, and otherwise English. The search box takes names in both, such as `Saturnas` or `Saturn`, and a link opens in the language of whoever opens it. Only the credits that data providers ask for stay as they worded them.
 
 ### What is real
 

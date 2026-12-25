@@ -184,6 +184,7 @@ body {
 
 /* An empty message stays on the page, because screen readers only follow what is already there. */
 #message:empty {
+  padding-inline: 0;
   opacity: 0;
 }
 
@@ -215,6 +216,10 @@ button {
   background: #26394a;
   color: var(--ink);
   pointer-events: auto;
+}
+
+#copy-link {
+  white-space: nowrap;
 }
 
 #copy-link:hover,
@@ -297,12 +302,47 @@ a {
   padding: 8px 12px 4px;
   border-end-end-radius: 6px;
   font-size: 13px;
+  display: grid;
+  grid-template: 32px auto / 1fr auto;
+  gap: 0 8px;
+}
+
+/* Both languages always show, so that it can be found by people who cannot read the one in use. */
+#language {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-block-size: 32px;
+  padding: 0 5px;
+  border: 1px solid #4a5866;
+  border-radius: 6px;
+  color: var(--muted);
+}
+
+#language span {
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+#language .chosen {
+  background: #34506a;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+#language:hover {
+  border-color: var(--accent);
+}
+
+#more {
+  grid-column: 1 / -1;
 }
 
 nav {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 11px;
+  gap: 0 8px;
 }
 
 #clock {
@@ -360,7 +400,10 @@ search {
 
 #search-results {
   position: absolute;
-  inset: calc(100% + 4px) 0 auto;
+  inset: calc(100% + 4px) auto auto 0;
+  /* Under the button beside it too. */
+  inline-size: min(calc(100vw - 24px), 316px);
+  box-sizing: border-box;
   z-index: 1;
   max-block-size: min(380px, 50vh);
   margin: 0;
@@ -500,6 +543,10 @@ footer p {
 
 #card p {
   margin: 0;
+}
+
+#card-more {
+  margin-block-start: 4px;
 }
 
 #card dl {
@@ -732,9 +779,7 @@ footer p {
 /* On a small screen one row stays at the top, out of the way of the keyboard. The rest waits behind the button. */
 @media (width < 760px), (height < 500px) {
   #top {
-    display: grid;
-    grid-template: 32px auto / 1fr auto;
-    gap: 0 8px;
+    grid-template-columns: 1fr auto auto;
     padding-block-end: 6px;
     z-index: 2;
   }
@@ -746,10 +791,6 @@ footer p {
     border: 1px solid #4a5866;
     border-radius: 6px;
     font-size: 18px;
-  }
-
-  #more {
-    grid-column: 1 / -1;
   }
 
   #top:not(.open) #more {
@@ -765,7 +806,6 @@ footer p {
   }
 
   #search-results {
-    /* Under the button too. */
     inline-size: min(calc(100vw - 24px), 480px);
     max-block-size: 45dvh;
   }

@@ -1,6 +1,5 @@
 import { Vector3 } from 'three';
 import {
-  formatLength,
   locate,
   MAX_LOG,
   MEGAPARSEC,
@@ -19,6 +18,7 @@ import { TRUTHS, type Truth } from './details';
 import { NEAREST_LOG, type Thing } from './garden';
 import { ELECTRON_LIMIT, QUARK_LIMIT } from './particles';
 import { linkTo } from './infoCard';
+import { figureName, groundName, length, onLanguage, say, skyName, spotName } from './language';
 import { ringOpacity, type ScaleRing } from './placeholder/rings';
 import { GALAXY_RADIUS, isCluster, SPIRAL_FROM, type Landmark, type PlaceholderWorld } from './placeholder/world';
 import { scaleBar } from './scaleBar';
@@ -27,7 +27,7 @@ import { isPlace, type Place, type Subject } from './subjects';
 import type { Step } from './things';
 import { usesFingers } from './touch';
 
-const HINTS = {
+export const HINTS = {
   orbit: 'Drag to turn, scroll to zoom, W A S D to fly off. Click anything to see what it is, double-click to go round it.',
   fly: 'Drag to look, W A S D to move, Q and E for down and up, Shift to go faster, H to return.',
   walk: 'Walking. Drag to look, W A S D to move, E to take off, H to return.',
@@ -36,7 +36,7 @@ const HINTS = {
 };
 
 /** The same for fingers. */
-const TOUCH_HINTS: typeof HINTS = {
+export const TOUCH_HINTS: typeof HINTS = {
   orbit: 'Drag to turn, pinch to zoom. Tap anything to see what it is, double-tap to go round it. The stick flies off.',
   fly: 'Drag to look, use the stick to move, and ▲ and ▼ for up and down.',
   walk: 'Walking. Drag to look, use the stick to move, and ▲ to take off.',
@@ -45,7 +45,7 @@ const TOUCH_HINTS: typeof HINTS = {
 };
 
 /** What is real in the current view, and what is not. */
-const NOTES = {
+export const NOTES = {
   street: ['partly', 'Photos, heights and buildings are real. Windows, wall colours and daylight are drawn in.'],
   guessedStreet: ['partly', 'Photos and buildings are real, but many buildings have a guessed height. Windows, wall colours and daylight are drawn in.'],
   google: ['real', 'Photos by Google, draped over a 3D scan of the ground, buildings and trees. Up close they look melted. Clicks and walls go by our own map.'],
@@ -155,6 +155,10 @@ export class Hud {
     this.renderer = renderer;
     this.world = world;
     this.rings = rings.map((ring) => ({ ring, label: addLabel(ring.label, 'ring') }));
+    onLanguage(() => {
+      for (const { ring, label } of this.rings) setText(label, length(ring.radiusMetres));
+      for (const [name, label] of this.names) setText(label, shownName(name, label.dataset.kind!));
+    });
 
     // Left is far away, right is close: dragging right zooms in.
     this.slider.min = '0';
@@ -165,17 +169,18 @@ export class Hud {
   update(pose: CameraPose): void {
     const { navigator, slider, renderer } = this;
     const log = navigator.logDistance;
-    const text = formatLength(10 ** log);
+    const text = length(10 ** log);
     setText(this.distance, text);
-    setText(this.focusName, navigator.focus.name);
+    const focus = this.focusText;
+    setText(this.focusName, focus);
     const inside = this.world.garden?.around(pose.frame, pose) ?? null;
     // Things to zoom into say for themselves what there is to see at each step.
     const step = this.stepInto(log, inside !== null);
     const inAtom = this.world.garden?.inside && pose.frame.isWithin(this.world.garden.inside.around);
-    setText(this.place, (inside && step?.place) ?? pose.frame.name);
+    setText(this.place, skyName((inside && step?.place) ?? pose.frame.name));
     // While the slider is being dragged the view is catching up with it, not the reverse.
     if (!slider.matches(':active')) slider.value = String(MAX_LOG - log);
-    slider.setAttribute('aria-valuetext', `${text} from ${navigator.focus.name}`);
+    slider.setAttribute('aria-valuetext', say('{0} from {1}', text, focus));
 
     const height = this.world.heightOverEarth(pose);
     const away = this.world.ringsFrom(pose);
@@ -184,21 +189,28 @@ export class Hud {
     const day = low && this.world.earth.daylight;
     this.placeNames(pose, day, height);
     const { figures, group } = this.world.stars;
-    const keys = [low && `N for ${day ? 'night' : 'day'}.`, !day && group.visible && figures.material.opacity > 0.05 && 'C for constellations.'];
+    const keys = [low && say(`N for ${day ? 'night' : 'day'}.`), !day && group.visible && figures.material.opacity > 0.05 && say('C for constellations.')];
     const touch = usesFingers();
-    setText(this.hint, [(touch ? TOUCH_HINTS : HINTS)[inAtom ? 'atom' : inside ? 'inside' : navigator.mode], ...(inside || touch ? [] : keys)].filter(Boolean).join(' '));
+    setText(this.hint, [say((touch ? TOUCH_HINTS : HINTS)[inAtom ? 'atom' : inside ? 'inside' : navigator.mode]), ...(inside || touch ? [] : keys)].filter(Boolean).join(' '));
     const site = height < HEIGHTS_BELOW && !renderer.outermost ? locate(this.world.tree.transformPoint(pose.frame, this.world.tree.get('planet'), pose.position)) : null;
     const buildings = site && height < BUILDINGS_BELOW ? buildingSource(site, this.world.earth) : null;
     // Only the buildings of Amsterdam have all been measured.
     const [street, nightStreet] = buildings === 'overture' ? (['guessedStreet', 'nightGuessedStreet'] as const) : (['street', 'nightStreet'] as const);
     const [truth, note] = step ? [step.truth, step.note] : NOTES[this.world.inGarden(pose) ? 'homestead' : low && this.world.earth.replaced ? 'google' : day ? (buildings ? street : 'day') : low ? (buildings ? nightStreet : 'night') : this.surroundings(pose)];
-    setText(this.truth, TRUTHS[truth]);
+    setText(this.truth, say(TRUTHS[truth]));
     this.truth.dataset.truth = truth;
-    const more = this.models > 0 && !this.world.earth.replaced ? ' Named landmarks are models made from photos.' : this.world.nightBelow(pose) ? ' It is night here now. Move the clock on to see it by day.' : '';
-    setText(this.note, note + more);
+    const more = this.models > 0 && !this.world.earth.replaced ? 'Named landmarks are models made from photos.' : this.world.nightBelow(pose) ? 'It is night here now. Move the clock on to see it by day.' : '';
+    setText(this.note, more ? `${say(note)} ${say(more)}` : say(note));
     this.placeScale(pose);
     this.placeRing(pose);
     this.showCredits(pose, day, site, buildings);
+  }
+
+  /** What the view turns around. */
+  private get focusText(): string {
+    const { focus } = this.navigator;
+    const { kind } = this.world.placeOf(focus);
+    return kind === 'spot' ? groundName(focus.name) : kind === 'ground' ? spotName(focus.name) : skyName(focus.name);
   }
 
   /** What to say if the view is in something to zoom into, or close to it. */
@@ -236,7 +248,7 @@ export class Hud {
     const metres = roaming ? Math.max(SCALE_NEAREST, world.clearance(pose)) : 10 ** navigator.logDistance;
     const { pixels, text } = scaleBar(pixelsPerRadian(renderer.view) / metres, SCALE_BAR);
     this.scale.style.inlineSize = `${pixels.toFixed(1)}px`;
-    setText(this.scaleText, roaming ? `${text}, seen from ${formatLength(metres)}` : `${text} at ${navigator.focus.name}`);
+    setText(this.scaleText, roaming ? say('{0}, seen from {1}', text, length(metres)) : say('{0} at {1}', text, this.focusText));
   }
 
   /** Names whoever supplied what can be seen now. The rest are a click away. */
@@ -275,7 +287,7 @@ export class Hud {
     const names = sources.map(({ name }) => name).join() + makers;
     if (names === this.credited) return;
     this.credited = names;
-    this.credits.replaceChildren(...sources.flatMap(({ url, credit }, i) => [i > 0 ? ', ' : '', linkTo(url, credit), credit === SOURCES.google.credit && makers ? ` (Map data: ${makers})` : '']));
+    this.credits.replaceChildren(...sources.flatMap(({ url, credit }, i) => [i > 0 ? ', ' : '', linkTo(url, credit), credit === SOURCES.google.credit && makers ? ` (${say('Map data: {0}', makers)})` : '']));
   }
 
   private surroundings(pose: CameraPose): keyof typeof NOTES {
@@ -366,7 +378,7 @@ export class Hud {
       if (!at || at.distanceMetres < THING_NAME_FROM || !world.canSee(pose, garden.frame, top(thing))) continue;
       seen.add(thing.label);
       // Names that would run into each other go on top of each other.
-      const width = thing.label.length * 7 + 34;
+      const width = say(thing.label).length * 7 + 34;
       const box = { x: at.x - width / 2, y: at.y, width };
       while (boxes.some((other) => Math.abs(other.y - box.y) < 24 && box.x < other.x + other.width && other.x < box.x + box.width)) box.y -= 4;
       boxes.push(box);
@@ -384,7 +396,7 @@ export class Hud {
     const show = (name: string, frame: Frame, position: Vector3, opacity: number, gap = 0) => {
       const at = projectToScreen(world.tree, pose, renderer.view, frame, position);
       if (!at || opacity < 0.05 || !this.onScreen(at)) return;
-      const box = { x: at.x + 8, y: at.y - 20 - gap, width: name.length * 7 + 8 };
+      const box = { x: at.x + 8, y: at.y - 20 - gap, width: shownName(name, 'part').length * 7 + 8 };
       if (this.overlaps(box)) return;
       this.taken.push(box);
       seen.add(name);
@@ -404,7 +416,7 @@ export class Hud {
       show(model.nucleons[open]!.proton ? 'Proton' : 'Neutron', nucleus, model.nucleons[open]!.at.clone().add(new Vector3(0, 0, 0.84)), between(1.5e-15, 1.2e-14));
     }
     const over = new Vector3(0, 1, 0).applyQuaternion(pose.orientation).applyQuaternion(world.tree.rotation(pose.frame, end));
-    show(`No larger than ${formatLength(2 * limit)}`, end, over.multiplyScalar(limit * 1e18), between(1e-19, 1.5e-17));
+    show(say('No larger than {0}', length(2 * limit)), end, over.multiplyScalar(limit * 1e18), between(1e-19, 1.5e-17));
   }
 
   private overlaps(box: { x: number; y: number; width: number }): boolean {
@@ -413,8 +425,12 @@ export class Hud {
 
   private nameLabel(name: string, kind: string): HTMLElement {
     let label = this.names.get(name);
-    if (!label) this.names.set(name, (label = addLabel(name, kind)));
-    label.className = `label ${kind}`;
+    if (!label) this.names.set(name, (label = addLabel('', kind)));
+    if (label.dataset.kind !== kind) {
+      label.className = `label ${kind}`;
+      label.dataset.kind = kind;
+      setText(label, shownName(name, kind));
+    }
     return label;
   }
 
@@ -530,9 +546,14 @@ function sizeUp(world: PlaceholderWorld, place: Place): Picked | null {
   return { frame, position, radiusMetres, up: onGround ? position.clone().normalize() : null };
 }
 
+/** What a label says in the current language. */
+function shownName(name: string, kind: string): string {
+  return kind === 'landmark' ? groundName(name) : kind === 'figure' ? figureName(name) : skyName(name);
+}
+
 /** Roughly the room a name takes up, with the shift that style.css gives it. */
 function boxOf(name: string, kind: string, { x, y }: { x: number; y: number }): { x: number; y: number; width: number } {
-  const width = name.length * 7 + 8;
+  const width = shownName(name, kind).length * 7 + 8;
   if (kind === 'landmark') return { x: x - width / 2, y: y - 20, width };
   const [right, down] = kind === 'object' ? [10, -30] : kind === 'cluster' ? [8, 6] : [8, -20];
   return { x: x + right, y: y + down, width };

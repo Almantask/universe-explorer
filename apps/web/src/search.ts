@@ -1,5 +1,6 @@
-import { formatLength, MEGAPARSEC } from '@universe/engine';
+import { MEGAPARSEC } from '@universe/engine';
 import { LANDMARKS, type GalaxyRow, type PlanetSystem, type StarNames, type StarRef } from '@universe/layers';
+import { figureName, groundName, inFigure, length, say, skyName } from './language';
 import type { PartKind } from './particles';
 import { MICROSCOPE } from './place';
 import { THINGS, type ThingName } from './things';
@@ -41,6 +42,7 @@ export type Target =
   | { kind: 'spot'; title: string | null; latitude: number; longitude: number; metres: number };
 
 export interface Result {
+  /** In the current language. The target has the name that never changes. */
   name: string;
   /** What it is, to tell it apart from others of the same name. */
   detail: string;
@@ -52,6 +54,8 @@ interface Entry extends Result {
   keys: string[];
   /** The same in one string, to rule it out quickly. Every word follows a space. */
   text: string;
+  /** How many planets a star has, to add to what else is said about it. */
+  planets?: number;
   /** The better known, the higher: about 10 for planets, 7 for a city of ten million. */
   fame: number;
 }
@@ -132,25 +136,25 @@ export class Catalogue {
     this.cities = cities;
     for (const { name, planet } of bodies) {
       const detail = name === 'Sun' ? 'Our star' : name === 'Moon' ? 'Moon of Earth' : planet || name === 'Earth' ? 'Planet' : 'Star';
-      this.fixed.push(entry(name, detail, { kind: 'body', name }, 10));
+      this.fixed.push(entry(name, say(detail), { kind: 'body', name }, 10));
     }
-    this.fixed.push(entry('Milky Way', 'Our galaxy', { kind: 'galaxy' }, 9));
-    for (const { name, label, title, also } of THINGS) this.fixed.push(entry(label, 'Zoom in to its atoms', { kind: 'thing', name }, 7.5, [title, `${label} atom`, 'atom', ...also]));
-    for (const [name, part, also] of PARTS) this.fixed.push(entry(name, 'Zoom in to one', { kind: 'thing', name: 'salt', part }, 7.4, also));
-    this.fixed.push(entry('Microscope', `${THINGS.length} things to zoom into`, { kind: 'city', key: MICROSCOPE }, 8.1, ['homestead', 'atoms', 'particles', 'sodyba']));
-    for (const [key, { name }] of Object.entries(cities)) this.fixed.push(entry(name, 'City with real buildings', { kind: 'city', key }, 8, [key]));
+    this.fixed.push(entry('Milky Way', say('Our galaxy'), { kind: 'galaxy' }, 9));
+    for (const { name, label, title, also } of THINGS) this.fixed.push(entry(label, say('Zoom in to its atoms'), { kind: 'thing', name }, 7.5, [title, say(title), `${label} atom`, 'atom', ...also, ...also.map((word) => say(word))]));
+    for (const [name, part, also] of PARTS) this.fixed.push(entry(name, say('Zoom in to one'), { kind: 'thing', name: 'salt', part }, 7.4, [...also, ...also.map((word) => say(word))]));
+    this.fixed.push(entry('Microscope', say('{0} things to zoom into', THINGS.length), { kind: 'city', key: MICROSCOPE }, 8.1, ['homestead', 'atoms', 'particles', 'sodyba']));
+    for (const [key, { name }] of Object.entries(cities)) this.fixed.push(entry(name, say('City with real buildings'), { kind: 'city', key }, 8, [key], groundName(name)));
     for (const { name, localName, also = [], town, site, distance } of LANDMARKS) {
-      this.fixed.push(entry(name, `Landmark in ${town}`, { kind: 'spot', title: name, ...site, metres: distance }, 5, [localName, ...also]));
+      this.fixed.push(entry(name, say(`Landmark in ${town}`), { kind: 'spot', title: name, ...site, metres: distance }, 5, [localName, ...also], groundName(name)));
     }
   }
 
   /** Constellations and stars with official names. */
   addNames({ stars, figures }: StarNames): void {
-    this.stars = Object.keys(figures).map((name) => entry(name, 'Constellation', { kind: 'constellation', name }, 6.5));
+    this.stars = Object.keys(figures).map((name) => entry(name, say('Constellation'), { kind: 'constellation', name }, 6.5, [], figureName(name)));
     for (const [key, index, x, y, z, absolute, name] of stars) {
       if (!name) continue;
       const magnitude = absolute + 5 * Math.log10(Math.hypot(x, y, z) / 10);
-      const star = entry(name, 'Star', { kind: 'star', star: { key, index }, name }, 7 - 0.6 * magnitude);
+      const star = entry(name, say('Star'), { kind: 'star', star: { key, index }, name }, 7 - 0.6 * magnitude);
       this.named.set(`${key}-${index}`, star);
       this.stars.push(star);
     }
@@ -173,10 +177,10 @@ export class Catalogue {
         star.keys.push(...keys);
         star.text = joined(star.keys);
       } else {
-        star = entry(written[0]!, 'Star', { kind: 'star', star: ref, name: written[0]! }, letter ? 3.6 : number ? 3.3 : 2.5, keys);
+        star = entry(written[0]!, say('Star'), { kind: 'star', star: ref, name: written[0]! }, letter ? 3.6 : number ? 3.3 : 2.5, keys);
         this.stars.push(star);
       }
-      if (constellation) star.detail = `Star in ${constellation}`;
+      if (constellation) star.detail = say('Star in {0}', inFigure(constellation));
       this.byHipparcos.set(hip, star);
     }
   }
@@ -185,7 +189,7 @@ export class Catalogue {
   addGalaxies(rows: GalaxyRow[], clusters: string[]): void {
     this.galaxies = [
       ...rows.map((row, i) => galaxyEntry(row, 6.6 - 0.03 * i)),
-      ...clusters.map((name) => entry(name, name.endsWith('Cluster') ? 'Cluster of galaxies' : 'Group of galaxies', { kind: 'cluster', name }, 6)),
+      ...clusters.map((name) => entry(name, say(name.endsWith('Cluster') ? 'Cluster of galaxies' : 'Group of galaxies'), { kind: 'cluster', name }, 6)),
     ];
   }
 
@@ -196,22 +200,27 @@ export class Catalogue {
 
   addTowns(towns: Town[], countryName: (code: string) => string): void {
     const built = Object.values(this.cities);
+    // Only the largest town of a name, which comes first, goes by that alone. The others are not called the same in other languages.
+    const taken = new Set<string>();
     this.towns = towns
       .filter(([name, , , latitude, longitude]) => !built.some((city) => simplify(city.name) === simplify(name) && Math.hypot(city.home.latitude - latitude, city.home.longitude - longitude) < SAME_PLACE))
       .map(([name, country, state, latitude, longitude, people]) => {
         const where = [state, countryName(country)].filter(Boolean).join(', ');
-        const target: Target = { kind: 'spot', title: name, latitude, longitude, metres: viewOf(people) };
-        return entry(name, where, target, Math.log10(Math.max(people, 1000)), [`${name} ${where}`]);
+        const largest = !taken.has(name);
+        taken.add(name);
+        const target: Target = { kind: 'spot', title: largest ? name : `${name} (${state || country})`, latitude, longitude, metres: viewOf(people) };
+        return entry(name, where, target, Math.log10(Math.max(people, 1000)), [`${name} ${where}`], largest ? groundName(name) : name);
       });
   }
 
   addPlanetPlaces(places: PlanetPlace[]): void {
     this.onPlanets = places.map(([name, number, kind, latitude, longitude, across]) => {
       const body = BODIES_WITH_PLACES[number]!;
-      const size = across > 0 ? `, ${formatLength(across * 1000)} across` : '';
+      const where = [say(kind), say(`on ${body === 'Moon' ? 'the Moon' : body}`)];
+      const detail = across > 0 ? say('{0} {1}, {2} across', ...where, length(across * 1000)) : where.join(' ');
       const target: Target = { kind: 'ground', body, title: name, latitude, longitude, metres: Math.min(4e6, Math.max(20_000, across * 1500)) };
       const fame = WELL_KNOWN.has(name) ? 6.2 : 2.4 + Math.log10(Math.max(1, across)) / 2;
-      return entry(name, `${kind} on ${body === 'Moon' ? 'the Moon' : body}${size}`, target, fame, [`${name} ${body}`, ...(ON_PLANETS[name] ?? [])]);
+      return entry(name, detail, target, fame, [`${name} ${body}`, ...(ON_PLANETS[name] ?? [])], name);
     });
   }
 
@@ -219,12 +228,11 @@ export class Catalogue {
   addExoplanets(systems: PlanetSystem[]): void {
     this.exoplanets = systems.flatMap(({ host, otherName, planets }) => {
       const star = otherName || host;
-      const count = planets.length === 1 ? 'a known planet' : `${planets.length} known planets`;
       // Those with many planets are the best known.
       const fame = 2.7 + Math.min(planets.length, 8) / 8 + (NEAR_EARTHS.has(host) ? 2 : 0);
       return [
-        entry(star, `Star with ${count}`, { kind: 'planet system', planet: planets[0]!.name }, fame + 0.1, [host]),
-        ...planets.map(({ name, title, year }) => entry(title, `Planet of another star, found in ${year}`, { kind: 'exoplanet', planet: name }, fame, [name, `${title} exoplanet`])),
+        { ...entry(star, planets.length === 1 ? say('Star with a known planet') : say('Star with {0} known planets', planets.length), { kind: 'planet system', planet: planets[0]!.name }, fame + 0.1, [host]), planets: planets.length },
+        ...planets.map(({ name, title, year }) => entry(title, say('Planet of another star, found in {0}', year), { kind: 'exoplanet', planet: name }, fame, [name, `${title} exoplanet`])),
       ];
     });
   }
@@ -252,7 +260,8 @@ export class Catalogue {
       const same = found.find(({ entry }) => entry.target.kind === 'star' && system.keys.some((key) => entry.keys.includes(key)));
       if (!same) continue;
       found.splice(found.findIndex(({ entry }) => entry === system), 1);
-      same.entry = { ...same.entry, detail: `${same.entry.detail}, ${system.detail.replace('Star with', 'with')}`, target: system.target };
+      const { detail } = same.entry;
+      same.entry = { ...same.entry, detail: system.planets === 1 ? say('{0}, with a known planet', detail) : say('{0}, with {1} known planets', detail, system.planets!), target: system.target };
     }
     return found.slice(0, most).map(({ entry: { name, detail, target } }) => ({ name, detail, target }));
   }
@@ -263,16 +272,17 @@ export class Catalogue {
     if (hip) {
       const known = this.byHipparcos.get(Number(hip));
       if (known) return { name: known.name, detail: `${known.detail}, Hipparcos ${hip}`, target: known.target };
-      return { name: `Hipparcos ${hip}`, detail: 'Star by number', target: { kind: 'numbered star', catalogue: 'Hipparcos', number: BigInt(hip) } };
+      return { name: `Hipparcos ${hip}`, detail: say('Star by number'), target: { kind: 'numbered star', catalogue: 'Hipparcos', number: BigInt(hip) } };
     }
     const [, gaia] = /^\s*(?:gaia\s*(?:dr\s*4)?\s*)?(\d{9,19})\s*$/i.exec(text) ?? [];
-    return gaia ? { name: `Gaia DR4 ${gaia}`, detail: 'Star by number', target: { kind: 'numbered star', catalogue: 'Gaia', number: BigInt(gaia) } } : null;
+    return gaia ? { name: `Gaia DR4 ${gaia}`, detail: say('Star by number'), target: { kind: 'numbered star', catalogue: 'Gaia', number: BigInt(gaia) } } : null;
   }
 }
 
-function entry(name: string, detail: string, target: Target, fame: number, others: string[] = []): Entry {
-  const keys = [name, ...others, ...(NICKNAMES[name] ?? [])].map(simplify).filter(Boolean);
-  return { name, detail, target, fame, keys, text: joined(keys) };
+/** Things go by their English names in every language too. */
+function entry(name: string, detail: string, target: Target, fame: number, others: string[] = [], shown = skyName(name)): Entry {
+  const keys = [...new Set([shown, name, ...others, ...(NICKNAMES[name] ?? [])].map(simplify))].filter(Boolean);
+  return { name: shown, detail, target, fame, keys, text: joined(keys) };
 }
 
 /** Galaxies go by their numbers too, written as "M31", "M 31" or "Messier 31". */
@@ -283,8 +293,8 @@ function galaxyEntry(row: GalaxyRow, fame: number): Entry {
     if (!list) return [];
     return list === 'Messier' ? [`M${number}`, `M ${number}`] : [`${list}${number}`];
   });
-  const away = formatLength(Math.hypot(x, y, z) * MEGAPARSEC);
-  return entry(name, `Galaxy in ${constellation}, ${away} away`, { kind: 'other galaxy', row }, fame, [...others, ...short]);
+  const away = length(Math.hypot(x, y, z) * MEGAPARSEC);
+  return entry(name, say('Galaxy in {0}, {1} away', inFigure(constellation), away), { kind: 'other galaxy', row }, fame, [...others, ...short]);
 }
 
 const joined = (keys: string[]) => ` ${keys.join(' ')}`;
@@ -316,5 +326,5 @@ function viewOf(people: number): number {
 function coordinates(text: string): Result | null {
   const [, latitude, longitude] = /^\s*(-?\d{1,2}(?:\.\d+)?)\s*°?\s*[,;\s]\s*(-?\d{1,3}(?:\.\d+)?)\s*°?\s*$/.exec(text)?.map(Number) ?? [];
   if (latitude === undefined || longitude === undefined || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) return null;
-  return { name: `${latitude}, ${longitude}`, detail: 'Place on Earth', target: { kind: 'spot', title: null, latitude, longitude, metres: 1000 } };
+  return { name: `${latitude}, ${longitude}`, detail: say('Place on Earth'), target: { kind: 'spot', title: null, latitude, longitude, metres: 1000 } };
 }

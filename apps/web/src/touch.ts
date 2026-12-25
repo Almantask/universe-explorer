@@ -1,4 +1,5 @@
 import type { Navigator } from '@universe/engine';
+import { onLanguage, say } from './language';
 
 /** Fingers rather than a mouse. This can change while the page is open, for example on a tablet with a keyboard. */
 const fingers = window.matchMedia('(pointer: coarse)');
@@ -82,7 +83,8 @@ export function attachTouch({ navigator, onMove, switches }: TouchOptions): void
   for (const link of top.querySelectorAll('nav a')) link.addEventListener('click', () => open(false));
   get<HTMLInputElement>('search-box').addEventListener('focus', () => open(false));
 
-  const name = () => (get<HTMLInputElement>('search-box').placeholder = usesFingers() ? 'Search for anything' : 'Search for anything ( / )');
+  const name = () => (get<HTMLInputElement>('search-box').placeholder = say(usesFingers() ? 'Search for anything' : 'Search for anything ( / )'));
   fingers.addEventListener('change', name);
+  onLanguage(name);
   name();
 }

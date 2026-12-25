@@ -1,19 +1,23 @@
 import { SOURCES } from './credits';
 import { linkTo } from './infoCard';
+import { onLanguage, say, sayIfKnown } from './language';
 
 /** The window that lists everybody whose data is used, and on what terms. */
 export function attachCredits(): void {
   const dialog = document.querySelector<HTMLDialogElement>('#credits-window')!;
   const button = document.querySelector<HTMLButtonElement>('#all-credits')!;
-  dialog.querySelector('ul')!.append(
-    ...Object.values(SOURCES).map(({ name, use, url, credit, licence }) => {
-      const item = document.createElement('li');
-      const terms = document.createElement('span');
-      terms.textContent = `${use}. ${credit === name ? '' : `Credit: ${credit}. `}${licence ? `Licence: ${licence}.` : 'No licence is stated.'}`;
-      item.append(linkTo(url, name), ' ', terms);
-      return item;
-    }),
-  );
+  const list = () =>
+    dialog.querySelector('ul')!.replaceChildren(
+      ...Object.values(SOURCES).map(({ name, use, url, credit, licence }) => {
+        const item = document.createElement('li');
+        const terms = document.createElement('span');
+        terms.textContent = `${say(use)}. ${credit === name ? '' : `${say('Credit: {0}.', credit)} `}${licence ? say('Licence: {0}.', sayIfKnown(licence)) : say('No licence is stated.')}`;
+        item.append(linkTo(url, name), ' ', terms);
+        return item;
+      }),
+    );
+  list();
+  onLanguage(list);
   openDialogs(dialog, button);
 }
 

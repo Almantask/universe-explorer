@@ -579,6 +579,43 @@ Checks:
 - [ ] The first time that one comes within about 3 m of a thing, the view can stand still for 0.15 to 0.27 seconds. For the solar panel, that is the graphics card finishing a program when it is first used. The others were not looked into
 - [ ] The half second for which the view now and then stands still, known since Phase 8, is still not explained. It came twice in 58 rides: once 25 m from the homestead, but once inside an atom, where nothing is loaded. So it does not seem to depend on the place
 
+### Phase 12: Explanations, and Lithuanian (medium) — done 2026-12-25
+Until now a card said how much of something is real and who measured it, but not what it is or how it works. And everything was in English only.
+
+**Explanations.** Each card has a part called *Explained*, of three to seven short sentences, and a link to a page of Wikipedia that says more. There are 128 of them in each language:
+
+| About | How many |
+|---|---|
+| The Sun, the planets and the Moon, and their ground | 15 |
+| Kinds of stars, planets of other stars, galaxies and clusters, and paths | 22 |
+| The Milky Way, the oldest light, constellations, the daytime sky and imagined stars | 5 |
+| Buildings and the ground on Earth | 2 |
+| The sixteen things, the homestead, 15 kinds of atoms and 6 things inside them | 38 |
+| Landmarks | 46 |
+
+A star, galaxy or planet of another star gets the explanation of its kind, which is worked out from what was measured: brightness and temperature for stars, for instance. The borders between the kinds are rough, as they are in nature.
+
+**Lithuanian.** *EN LT* beside the search box switches everything on the page, and shows both at all times, on phones too.
+
+How it works:
+- English stays where it is used in the code, and is also what the Lithuanian is looked up by. So there are no made-up keys, and a text without a translation still shows up, in English.
+- Links, and the names that the code goes by, stay in English. A link sent from a Lithuanian page opens in an English one, and the other way around.
+- Nothing is loaded again when the language changes: the view, the card and a moment that is running stay as they are.
+- Names that exist in Lithuanian are used for constellations, planets, bright stars, galaxies, large cities, landmarks and elements. Stars without one keep their official name, and so do places on other planets. Of several towns with one name, only the largest is translated: Paris in Texas is not Paryžius.
+- Lithuanian adds 41 KB to the first load, only for those who read it. The explanations are another 21 to 23 KB, and load with the first card.
+
+Known limits:
+- The explanations were written from general knowledge, not taken from the linked pages. Only some of the facts in them were looked up, mainly about the landmarks of Birštonas and Plungė. The pages behind the links were checked to exist, not compared sentence by sentence.
+- No native speaker has read through the Lithuanian yet.
+- Most towns in the list are not translated, only about 90 large ones. The names of data sources and artists are as their owners write them.
+
+Checks:
+- [x] A test goes through every text in the code, on the page, on the cards, in the search and in the credits, and fails if one has no Lithuanian
+- [x] Every kind of card was put together in Lithuanian, all 46 landmarks among them, without an English word or an empty place left in it
+- [x] Every kind of thing that can be clicked has an explanation in both languages, and all linked pages of Wikipedia exist
+- [x] The search finds things by their Lithuanian and by their English names, and leads to the same place
+- [ ] Everything fits on three sizes of phone in both languages, and can be tapped. Looked at in Lithuanian on the smallest, 320 by 568. The browser test for all three is written but had not run yet when this was published
+
 ## 7. Targets and tests
 
 - **Performance:** 60 fps on a mid-range laptop GPU, under 20 MB before the first view, under 1.5 GB GPU memory, at most 5M points drawn.

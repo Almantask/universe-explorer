@@ -1,3 +1,4 @@
+import { say } from './language';
 import type { Result } from './search';
 
 export interface SearchBoxOptions {
@@ -23,7 +24,7 @@ export function attachSearch({ find, prepare, choose, after }: SearchBoxOptions)
   /** Only the latest choice counts, if an earlier one is still being looked up. */
   let choice = 0;
 
-  const say = (text: string) => {
+  const tell = (text: string) => {
     note.textContent = text;
     note.hidden = text === '';
   };
@@ -48,10 +49,10 @@ export function attachSearch({ find, prepare, choose, after }: SearchBoxOptions)
     if (!list.hidden && same(before, results)) return;
     if (empty || results.length === 0) {
       close();
-      say(empty ? '' : loaded ? 'Nothing found. Try a planet, star, galaxy, constellation, town or coordinates.' : 'Loading names…');
+      tell(empty ? '' : say(loaded ? 'Nothing found. Try a planet, star, galaxy, constellation, town or coordinates.' : 'Loading names…'));
       return;
     }
-    say('');
+    tell('');
     list.replaceChildren(
       ...results.map(({ name, detail }, i) => {
         const option = document.createElement('li');
@@ -76,11 +77,11 @@ export function attachSearch({ find, prepare, choose, after }: SearchBoxOptions)
   const go = async (result: Result) => {
     const mine = ++choice;
     close();
-    say(`Going to ${result.name}…`);
+    tell(say('Going to {0}…', result.name));
     after.focus();
     const problem = await choose(result);
     if (mine !== choice) return;
-    say(problem ?? '');
+    tell(problem ?? '');
     // Leave what was typed if it led nowhere, so that it can be corrected.
     if (!problem) box.value = '';
   };
@@ -123,7 +124,7 @@ export function attachSearch({ find, prepare, choose, after }: SearchBoxOptions)
       if (open) close();
       else if (box.value) {
         box.value = '';
-        say('');
+        tell('');
       } else after.focus();
     }
   });

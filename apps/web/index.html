@@ -21,6 +21,7 @@
         <ul id="search-results" role="listbox" aria-label="Search results" hidden></ul>
         <p id="search-note" role="status" hidden></p>
       </search>
+      <button type="button" id="language" lang="lt" aria-label="LT, lietuviškai" title="Lietuviškai"><span class="chosen">EN</span> <span>LT</span></button>
       <button type="button" id="menu" aria-label="Places, time and switches" aria-expanded="false" aria-controls="more">☰</button>
       <div id="more">
       <nav aria-label="Places"><a href="#amsterdam">Amsterdam</a> <a href="#vilnius">Vilnius</a> <a href="#birstonas">Birštonas</a> <a href="#plunge">Plungė</a> <a id="microscope" href="#microscope" title="Sixteen things to zoom into, down to their atoms and what those are made of">Microscope</a></nav>
@@ -69,6 +70,11 @@
         <button type="button" id="card-close" aria-label="Close">×</button>
         <h2 id="card-title" tabindex="-1"></h2>
         <p><strong id="card-truth" class="badge"></strong> <span id="card-about"></span></p>
+        <section id="card-explained" hidden>
+          <h3>Explained</h3>
+          <p id="card-explanation"></p>
+          <p id="card-more"></p>
+        </section>
         <dl id="card-facts"></dl>
         <h3>Sources</h3>
         <ul id="card-sources"></ul>
