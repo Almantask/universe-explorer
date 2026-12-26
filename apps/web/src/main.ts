@@ -197,7 +197,7 @@ function start(canvas: HTMLCanvasElement): void {
     navigator.goHome();
   };
   const plot = (focus: Focus) => goTo(navigator, world, world.placeOf(focus));
-  const ship = attachShip({ navigator, world, renderer, onMove: () => sharing.interrupt(), plot: () => plot(navigator.focus) });
+  const ship = attachShip({ navigator, world, renderer, onMove: () => sharing.interrupt(), plot: () => plot(navigator.focus), goal: () => hud.focusText });
   const updateTouch = attachTouch({
     navigator,
     onMove: () => sharing.interrupt(),

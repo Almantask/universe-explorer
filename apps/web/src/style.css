@@ -1415,6 +1415,7 @@ body.leaping #leap .start {
 
 /* The keys themselves are part of the picture of the ship. */
 .ship #panel .key {
+  border: 0;
   background: none;
 
   &:hover {
@@ -1614,10 +1615,6 @@ body.leaping #leap .start {
   .ship #panel,
   .ship #actions {
     align-items: center;
-  }
-
-  .ship #actions button {
-    border: 0;
   }
 }
 

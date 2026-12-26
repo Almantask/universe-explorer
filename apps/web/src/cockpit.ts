@@ -35,7 +35,7 @@ import {
 } from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { FLATTENED } from './radar';
+import { FLATTENED, FRAME_ENDS, frameInset } from './radar';
 
 /** Part of the page, in pixels from its top left. */
 export interface Box {
@@ -243,8 +243,8 @@ export class Cockpit {
     const { dark, rubber, pale, lamp } = this.materials;
     const [halfWidth, half] = [width / 2, (height - dash) / 2];
     const top = half - canopy;
-    const corner = Math.min(90, 0.11 * width);
-    const lower = half - 0.62 * (height - dash);
+    const corner = frameInset(width, 0);
+    const lower = half - FRAME_ENDS * (height - dash);
     const round = Math.min(30, corner * 0.6);
     const outside = halfWidth + 8;
     const [inner, slope] = [halfWidth - corner, corner + 8];

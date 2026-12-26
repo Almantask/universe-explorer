@@ -208,8 +208,8 @@ export class Hud {
     this.showCredits(pose, day, site, buildings);
   }
 
-  /** What the view turns around. */
-  private get focusText(): string {
+  /** What the view turns around, or where a ship is going. */
+  get focusText(): string {
     const { focus } = this.navigator;
     const { kind } = this.world.placeOf(focus);
     return kind === 'spot' ? groundName(focus.name) : kind === 'ground' ? spotName(focus.name) : skyName(focus.name);

@@ -3,7 +3,7 @@ import { AU, pixelsPerRadian, projectToScreen, type CameraPose, type LayeredRend
 import type { Box, Cockpit } from './cockpit';
 import { length, onLanguage, say, skyName } from './language';
 import type { PlaceholderWorld } from './placeholder/world';
-import { blipOf, drawRadar, FLATTENED, type Blip } from './radar';
+import { blipOf, drawRadar, FLATTENED, frameInset, type Blip } from './radar';
 import { attachStick, nameSearch } from './touch';
 
 /** How far the stick has to be pushed to turn as fast as it goes, in pixels. */
@@ -26,6 +26,8 @@ export interface ShipOptions {
   onMove: () => void;
   /** Finds the best way to get to what the view turned around before, as a first course. */
   plot: () => void;
+  /** What the page calls the place where the course leads. */
+  goal: () => string;
 }
 
 export interface Ship {
@@ -41,7 +43,7 @@ export interface Ship {
  * A spaceship to fly in: a stick, a lever for speed, a radar that shows where to go, and a button to go there faster
  * than light. The controls are part of the page. A cockpit in 3D is drawn around them once it has loaded.
  */
-export function attachShip({ navigator, world, renderer, onMove, plot }: ShipOptions): Ship {
+export function attachShip({ navigator, world, renderer, onMove, plot, goal }: ShipOptions): Ship {
   const get = <T extends HTMLElement>(id: string) => document.querySelector<T>(`#${id}`)!;
   const [body, canvas, radar, waypoint, helm, throttle, status] = [document.body, get<HTMLCanvasElement>('cockpit'), get<HTMLCanvasElement>('radar'), get('waypoint'), get('helm'), get('throttle'), get('course')];
   const speed = get<HTMLInputElement>('speed');
@@ -170,14 +172,18 @@ export function attachShip({ navigator, world, renderer, onMove, plot }: ShipOpt
     const { x: right, y: up } = towards(pose, focus.anchor);
     const at = projectToScreen(world.tree, pose, view, focus.anchor.frame, focus.anchor.position);
     const [halfWidth, halfHeight] = [view.width / 2, view.height / 2];
-    const inside = at !== null && Math.abs(at.x - halfWidth) < halfWidth - MARGIN / 2 && Math.abs(at.y - halfHeight) < halfHeight - MARGIN / 2;
+    const frameAt = (y: number) => frameInset(view.width, y / view.height);
+    const inside = at !== null && Math.abs(at.x - halfWidth) < halfWidth - frameAt(at.y) - MARGIN / 2 && Math.abs(at.y - halfHeight) < halfHeight - MARGIN / 2;
     waypoint.classList.toggle('aside', !inside);
     waypoint.hidden = navigator.leapNow !== null || (inside && (2 * 10 ** focus.minLog * pixelsPerRadian(view)) / at.distanceMetres > MARK_UNTIL);
     if (waypoint.hidden) return;
     let place = at;
     if (!inside) {
       const share = 1 / Math.max(Math.abs(right) / (halfWidth - MARGIN), Math.abs(up) / (halfHeight - MARGIN), 1e-300);
-      place = { x: halfWidth + right * share, y: halfHeight - up * share, distanceMetres: 0 };
+      const y = halfHeight - up * share;
+      // In front of the frame, which would hide it.
+      const reach = halfWidth - frameAt(y) - MARGIN;
+      place = { x: halfWidth + Math.min(reach, Math.max(-reach, right * share)), y, distanceMetres: 0 };
     }
     waypoint.style.translate = `${(place!.x - MARK / 2).toFixed(1)}px ${(place!.y - MARK / 2).toFixed(1)}px`;
     waypoint.style.setProperty('--turn', `${Math.atan2(right, up).toFixed(3)}rad`);
@@ -207,7 +213,7 @@ export function attachShip({ navigator, world, renderer, onMove, plot }: ShipOpt
       body.classList.toggle('leaping', now.leaping);
       moved = true;
       if (now.leaping) {
-        const [from, to] = [world.beside(navigator.pose.frame).name, navigator.focus.name].map(skyName) as [string, string];
+        const [from, to] = [skyName(world.beside(navigator.pose.frame).name), goal()];
         setText(get('route-to'), say('To {0}', to));
         setText(get('route-from'), from === to ? '' : from);
         setText(get('route-end'), to);
@@ -216,7 +222,7 @@ export function attachShip({ navigator, world, renderer, onMove, plot }: ShipOpt
     shown = now;
     if (now.aboard && heading !== navigator.focus) {
       heading = navigator.focus;
-      setText(status, say('Course: {0}', skyName(navigator.focus.name)));
+      setText(status, say('Course: {0}', goal()));
     }
   };
 

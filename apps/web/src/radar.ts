@@ -7,6 +7,11 @@ export const FLATTENED = 0.72;
 /** About where the edge of the window is, as a share of the way from straight ahead to right behind. */
 const WINDOW = 0.33;
 
+/** The frame of the window leans outwards from its top, and is out of sight from this share of the way down. */
+export const FRAME_ENDS = 0.62;
+/** How far that frame reaches in from each side of a page this wide, from 0 at the top of the window to 1 at the bottom. */
+export const frameInset = (width: number, down: number): number => Math.min(90, 0.11 * width) * Math.max(0, 1 - Math.max(0, down) / FRAME_ENDS);
+
 /** A dot on the radar. Straight ahead is in the middle and right behind at the edge, 1 away from it. */
 export interface Blip {
   x: number;
