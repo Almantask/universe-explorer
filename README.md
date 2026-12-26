@@ -2,7 +2,7 @@
 
 Zoom from the whole observable universe down to a front door, and on into a grain of salt, a leaf or a hair until a single atom fills the screen, and into that down to its quarks, in the browser, without a cut.
 
-**Status: Phase 12.** It speaks English and Lithuanian, and explains what you click. Everything along the way is real: eleven million galaxies and quasars, ten million stars (or 257 million, see [below](#rebuild-the-star-and-planet-data)) and 6,127 planets that go round them, our own planets and the Moon, each where it has been measured to be, and Earth with its terrain, imagery and buildings. The Moon and Mars have their measured mountains and craters. The best known buildings and monuments of Vilnius, Birštonas and Plungė are models made by eye from photos and measurements, and each says how its height is known. Some things are illustrations, and say so: the Milky Way beyond the stars around us, the stars inside other galaxies, what planets of other stars look like, the homestead with the things to zoom into, and the inside of atoms. Inside those things are real scans, and atoms that lie where they were measured in something else of the same kind. See [PLAN.md](PLAN.md).
+**Status: Phase 13.** It speaks English and Lithuanian, explains what you click, tells facts about wherever you are, and shows how things move. You can also explore it in a spaceship. Everything along the way is real: eleven million galaxies and quasars, ten million stars (or 257 million, see [below](#rebuild-the-star-and-planet-data)) and 6,127 planets that go round them, our own planets and the Moon, each where it has been measured to be, and Earth with its terrain, imagery and buildings. The Moon and Mars have their measured mountains and craters. The best known buildings and monuments of Vilnius, Birštonas and Plungė are models made by eye from photos and measurements, and each says how its height is known. Some things are illustrations, and say so: the Milky Way beyond the stars around us, the stars inside other galaxies, what planets of other stars look like, the faces of stars, auroras, the homestead with the things to zoom into, and the inside of atoms. Inside those things are real scans, and atoms that lie where they were measured in something else of the same kind. See [PLAN.md](PLAN.md).
 
 ## Run it
 
@@ -31,6 +31,8 @@ npm run dev        # http://localhost:5180
 | `H` | Return to the starting view |
 | `N` | Near the ground, switch between day and night. Night shows the real sky |
 | `C` | Show or hide the constellations |
+| `F` or *Facts* | Show facts about wherever you are, one after the other, or stop that |
+| `M` or ❚❚ beside the pace | Where something moves, stop it or let it go on. The pace itself opens an explanation |
 | `T` or ▸ at the top | Let time run, or stop it. ◂◂ and ▸▸ change the speed, also backwards |
 
 With the view focused, `+` and `-` also zoom and the arrow keys turn.
@@ -59,6 +61,28 @@ Something is in the way nearly everywhere, and it depends on where you are:
 They are lit by the real Sun, by the light that the nearest planet throws back, and by the lamps of the ship.
 
 Whatever is about to hit the ship is a red dot on the radar, so steer away from it. A hit shakes the ship, cracks the glass for a few seconds and lets a phone hum. A balloon only pops. Pull the lever all the way back and nothing hits you. Once in a while, about every four minutes of flying, aliens come to have a look. All of this is made up, and only there in the ship. In 1st person there are no obstacles, no hits and no aliens: that is for exploring what is real. If your device asks for less motion, nothing shakes and no sparks fly.
+
+### What moves
+
+In space, everything goes on as it really does, only faster. How fast is written at the bottom left, and changes with what fills the view:
+
+| In view | Moves | Up to |
+|---|---|---|
+| A planet or the Moon | It turns, and day and night go over it. Auroras glow around the poles of the Earth | A week a second |
+| The Earth and the Moon | The Moon goes round | 6 hours a second |
+| The Solar System, or the planets of another star | The planets go round | Half a year a second |
+| The Sun or another star | Its face boils, with cells as large and as lasting as its size and temperature make them, and spots go round with it | A month a second |
+| The Milky Way or another spiral galaxy | It turns | 5 million years a second |
+
+Press the pace to read why it moves like that, and what is left out or made up. Everything holds still while you drag or zoom. Go down to the ground, and it is the same moment again as before.
+
+A moment that you choose stands still: pick a date, press *Now*, or open a link that somebody sent you. ▶ beside the pace lets it run on from there. Nothing moves by itself if your device asks for less motion.
+
+Small things move too, only slower than in truth, by as much as it says: atoms tremble as far as was measured, water flows as a simulation worked it out, and algae and bacteria swim.
+
+### Facts
+
+*Facts* shows one short fact after the other about wherever you are, also in the ship. There are 606 of them, about the Sun, the planets and their ground, stars, galaxies, constellations, cities, monuments, and every step on the way into the things under the microscope. Others are worked out for the very place and moment, such as how long light takes to get to you from there.
 
 ### Down to an atom, and into it
 
@@ -135,7 +159,7 @@ Put a place at the end of the address. No API keys are needed, but the map pictu
 
 ### Pick a moment
 
-The Sun, Moon and planets stand where they are when you open the page. Choose another date and time at the top, or let time run. A link can hold a moment too: put it before the place. `?time=2027-08-02T08:50Z#36.72,-4.42,30` is Málaga during the total solar eclipse of 2027: press `N` and look east. Any time from 1700 to 2200 works. The stars are shown as they are in 2027 and always stay put.
+The Sun, Moon and planets stand where they are when you open the page. Choose another date and time at the top, or let time run. Seen from space it already does, until you choose a moment. A link can hold a moment too: put it before the place. `?time=2027-08-02T08:50Z#36.72,-4.42,30` is Málaga during the total solar eclipse of 2027: press `N` and look east. Any time from 1700 to 2200 works. The stars are shown as they are in 2027 and always stay put.
 
 ### Use Google's 3D tiles
 
@@ -172,9 +196,11 @@ The files are already in `apps/web/public/things/` (6 MB). Nothing of them loads
 | `pipeline/simulate.py glass`, and again with `sap` and `water` | Melts and cools a tiny block of glass, lets a molecule of pigment float in water, and stirs plain water | 10 to 15 minutes each |
 | `pipeline/arrange.py haemoglobin`, and again with `chromatin`, `cellulose` and `ribosomes` | Downloads molecules and lays them side by side the way they lie in a cell | Seconds to 15 minutes each |
 | `pipeline/molecules.py` | Packs all of these, and downloads and packs the proteins of leaf and hair | Seconds |
+| `pipeline/motion.py barrel`, and again with `petal` | Lets the water in the rain and in the sap of a petal move on, for the film of it | Minutes each |
 | `pipeline/things.py cement`, and again with `leaf`, `grass`, `petal`, `hair`, `blood`, `white`, `barrel`, `fence`, `heap` and `panel` | Cuts the openings out of the scans, and draws what has none | Seconds to 5 minutes each |
+| `pipeline/swimmers.py`, once, right after `pipeline/things.py barrel` | Takes the other algae out of the picture of the rain water, so that they can swim | Seconds |
 
-The last one needs scans that take up 9 GB. Put them here by hand:
+The scans for `pipeline/things.py` take up 9 GB. Put them here by hand:
 
 | Folder in `data/phase8/` | What goes there |
 |---|---|

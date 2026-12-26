@@ -104,7 +104,7 @@ test('everything is real where it says so, from the edge of the universe inwards
     [25, /Every dot is a real galaxy.*speed of their galaxies blurs the distance/],
     [23.5, /^Every dot is a real galaxy\. Where it is empty, nobody has mapped them yet\.$/],
     [21, /Milky Way is an illustration, with its arms where they have been measured/],
-    [13, /^Planets and stars are real\.$/],
+    [13, /^Planets and stars are real\. Auroras/],
   ];
   for (const [log, text] of notes) {
     await page.evaluate((value) => window.universe!.navigator.jumpTo(value), log);

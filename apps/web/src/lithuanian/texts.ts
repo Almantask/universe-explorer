@@ -216,7 +216,7 @@ const VIEW: Record<string, string> = {
   'The sky is real, without the light bending in the air near the horizon. Windows and wall colours are drawn in.': 'Dangus tikras, tik be šviesos lūžimo ore prie horizonto. Langai ir sienų spalvos nupiešti.',
   'The sky is real, without the light bending in the air near the horizon. Many buildings have a guessed height. Windows and wall colours are drawn in.':
     'Dangus tikras, tik be šviesos lūžimo ore prie horizonto. Daugelio pastatų aukštis spėjamas. Langai ir sienų spalvos nupiešti.',
-  'Planets and stars are real.': 'Planetos ir žvaigždės tikros.',
+  'Planets and stars are real. Auroras and the faces of stars are drawn in.': 'Planetos ir žvaigždės tikros. Pašvaistės ir žvaigždžių paviršiai nupiešti.',
   'These planets and their orbits are real. Nobody has seen their faces, so those are made up, and so is how the orbits are turned.':
     'Šios planetos ir jų orbitos tikros. Jų paviršiaus niekas nematė, todėl jis išgalvotas, kaip ir tai, į kurią pusę orbitos pasuktos.',
   'The stars around the Sun are real. The rest of the Milky Way is an illustration, with its arms where they have been measured.':

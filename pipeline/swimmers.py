@@ -2,7 +2,7 @@
 
 Usage: python pipeline/swimmers.py
 
-Run it once, right after `garden.py barrel`. In apps/web/public/things/barrel-1.webp it leaves only the alga in the middle,
+Run it once, right after `things.py barrel`. In apps/web/public/things/barrel-1.webp it leaves only the alga in the middle,
 which the pictures further in are of, with the water around it. The others go to swimmers.webp: a row of squares of SIDE pixels, each with
 one alga that lies along the row, without the water. What the wall of the pit had cut open is left out, and so are the bacteria,
 which are easier to draw anew.

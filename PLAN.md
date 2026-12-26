@@ -620,6 +620,32 @@ Checks:
 - [x] The search finds things by their Lithuanian and by their English names, and leads to the same place
 - [x] Everything fits on three sizes of phone in both languages, and can be tapped
 
+### Phase 13: A spaceship, facts, and motion (large) — done 2026-12-26
+**A spaceship.** *Ship* puts a cockpit around the camera, with a stick, a lever, a radar and *Lightspeed*. Meteors, asteroids, ice, comets and satellites get in the way depending on where one is, and rarely aliens come by. All of that is made up and only there in the ship: in 1st person everything stays as real as it was. The rocks are few shapes drawn many times over, and their surfaces are worked out once, on the graphics chip, so they cost less than the plain ones before.
+
+**Facts.** *Facts* tells one short fact after the other about wherever one is: 606 written ones in each language, by topic, and others worked out for the place and the moment. Whatever moves in the view is told about too.
+
+**Motion.** Small things move as slowly, and things in space as fast, as it takes to see what they do. One control says how fast, explains it, and stops it. Nothing moves that is not explained.
+
+How it works:
+- Water and sap are films of a simulation that carries on from the atoms on the page. Atoms in solids tremble as far as was measured. Everything else follows a rule, such as how fast algae swim.
+- In space, time itself runs, so all bodies stand where they were at each moment. The view holds still against how things stood when time began to run, and follows a planet until its whole path is in view.
+- A chosen moment stands still. So links show what they showed when they were made. Near the ground it is the moment from before again.
+- Cells on a star are as large, and last as long, as its size and temperature make them. Up to five sizes of them are drawn, whichever can be seen.
+
+Known limits:
+- Winds of the giant planets, the motion of rings, and the bar of the Milky Way turning faster than its arms are left out, and the explanations say so.
+- Stars keep their places while time runs.
+- Where the cells and spots of a star and the folds of auroras are is made up.
+- How smoothly all of it runs was only tried without a graphics chip, not on a real phone.
+- The facts were written from general knowledge, and only some were looked up. No native speaker has read through the Lithuanian yet.
+
+Checks:
+- [x] Obstacles, hits and aliens are never there outside the ship
+- [x] Every text has its Lithuanian, and the longest explanation fits on three sizes of phone in both languages
+- [x] The view never jumps: not when landing after days have gone by, not on the way to another place, and not on the way into the Milky Way from outside
+- [x] Nothing moves by itself for whoever asked for less motion, or at a chosen moment
+
 ## 7. Targets and tests
 
 - **Performance:** 60 fps on a mid-range laptop GPU, under 20 MB before the first view, under 1.5 GB GPU memory, at most 5M points drawn.

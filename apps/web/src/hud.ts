@@ -57,7 +57,7 @@ export const NOTES = {
   night: ['real', 'The real sky, without the light bending in the air near the horizon.'],
   nightStreet: ['partly', 'The sky is real, without the light bending in the air near the horizon. Windows and wall colours are drawn in.'],
   nightGuessedStreet: ['partly', 'The sky is real, without the light bending in the air near the horizon. Many buildings have a guessed height. Windows and wall colours are drawn in.'],
-  near: ['real', 'Planets and stars are real.'],
+  near: ['real', 'Planets and stars are real. Auroras and the faces of stars are drawn in.'],
   farPlanets: ['partly', 'These planets and their orbits are real. Nobody has seen their faces, so those are made up, and so is how the orbits are turned.'],
   far: ['partly', 'The stars around the Sun are real. The rest of the Milky Way is an illustration, with its arms where they have been measured.'],
   inGalaxy: ['partly', 'This galaxy is real, and so is its place. Its stars are an illustration.'],
