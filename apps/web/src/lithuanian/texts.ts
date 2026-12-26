@@ -187,7 +187,7 @@ const VIEW: Record<string, string> = {
   'Drag to turn.\nPinch, or hold + or −, to zoom.\nTap anything to see what it is.\nDouble-tap to go round it.\nFly lets you steer.':
     'Vilkite, kad suktumėte.\nMastelis – dviem pirštais arba + ir −.\nPalieskite bet ką ir sužinosite, kas tai.\nPalieskite dukart ir suksitės aplink.\n„Skristi“ – vairuokite patys.',
   'Drag to look around.\nPush the stick to move, or hold + or − to get closer or back away.\nStop when something you like is in the middle, to turn and zoom around it.':
-    'Vilkite, kad apsidairytumėte.\nSvirtele judėkite, laikydami + arba − pritraukite ar atitolinkite vaizdą.\nKai viduryje bus kas nors įdomaus, spauskite „Baigti“ ir suksitės aplink.',
+    'Vilkite, kad apsidairytumėte.\nJudėkite svirtele arba laikydami + ar −.\nKai viduryje bus kas nors įdomaus, spauskite „Baigti“ ir suksitės aplink.',
   'You are walking. Drag to look around.\nPush the stick to walk, or hold − to take off.\nStop when something you like is in the middle, to turn and zoom around it.':
     'Einate pėsčiomis. Vilkite, kad apsidairytumėte.\nSvirtele eikite, o laikydami − pakilkite.\nKai viduryje bus kas nors įdomaus, spauskite „Baigti“ ir suksitės aplink.',
   'Drag to turn.\nPinch, or hold + or −, to zoom.\nDouble-tap an atom to go to it.\nFly backs out.':

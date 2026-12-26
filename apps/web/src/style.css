@@ -970,11 +970,13 @@ body.leaping #leap .start {
   border: 1px solid #4a5866;
   border-radius: 10px;
   background: var(--panel);
-}
-
-#zoomers button {
   font-size: 12px;
   line-height: 1.35;
+
+  /* Leaves room for the explanations above them. */
+  @media (height < 640px) {
+    min-block-size: 48px;
+  }
 }
 
 #zoomers .sign {

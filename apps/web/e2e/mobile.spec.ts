@@ -173,7 +173,7 @@ test('a tablet has room for the explanations, and flies with the same buttons', 
   for (const id of ['#hint', '#note', '#credits', '#zoom', '#zoomers', '#copy-link']) await expect(page.locator(id)).toBeVisible();
   await page.getByRole('button', { name: 'Fly' }).tap();
   await expect(page.locator('#stick')).toBeVisible();
-  await expect(page.locator('#zoomers')).toBeHidden();
+  await expect(page.locator('#zoomers')).toBeVisible();
   await page.getByRole('button', { name: 'Stop' }).tap();
   await expect(page.locator('#stick')).toBeHidden();
   expect((await pose(page)).focus).toBe('Mars');
