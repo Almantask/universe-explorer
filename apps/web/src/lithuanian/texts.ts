@@ -70,7 +70,6 @@ const PAGE: Record<string, string> = {
   'A block of ice hit the ship.': 'Į laivą atsitrenkė ledo luitas.',
   'Space junk hit the ship.': 'Į laivą atsitrenkė kosminė šiukšlė.',
   'A comet hit the ship.': 'Į laivą atsitrenkė kometa.',
-  'A balloon hit the ship.': 'Į laivą atsitrenkė balionas.',
   'Aliens are passing by.': 'Pro šalį skrenda ateiviai.',
   '1st person': 'Be laivo',
   'Get into a spaceship, or out of it (V)': 'Įlipti į erdvėlaivį arba išlipti iš jo (V)',

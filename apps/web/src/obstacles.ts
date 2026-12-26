@@ -18,7 +18,7 @@ import {
   type WebGLRenderer,
 } from 'three';
 import { sculptedAlien, type AlienParts } from './alien';
-import { buildCraft, buildSaucer, buildSaucerParts, buildSurroundings, shineOnBalloons, type Craft, type Saucer, type SaucerParts } from './craft';
+import { buildCraft, buildSaucer, buildSaucerParts, buildSurroundings, type Craft, type Saucer, type SaucerParts } from './craft';
 import { buildCrack, drawCrack } from './glass';
 import { GLOW, Glows, Sparks, SPARK_SECONDS } from './glows';
 import { placeOfVisit, type Hazard, type HazardKind, type Hit, type Visit } from './hazards';
@@ -34,8 +34,6 @@ export interface Outside {
   sun: Vector3 | null;
   /** The planet or moon that looks largest: which way it is, its radius as a share of how far it is, and its colour. */
   planet: { way: Vector3; size: number; colour: number } | null;
-  /** Whether this is in the air, where the sky shines as well. */
-  air: boolean;
   fovY: number;
   aspect: number;
   /** How many pixels high the window is. */
@@ -53,8 +51,6 @@ const PIECES = 26;
 const PUFFS = 9;
 const GLOWS = 260;
 const SUNLIGHT = new Color(4.2, 4.05, 3.85);
-const DARK_SKY = new Color(0.011, 0.012, 0.015);
-const DAY_SKY = new Color(0.42, 0.62, 0.95);
 /** Splinters and dust of each kind. */
 const SPLINTERS: Record<HazardKind, readonly [sparks: string, dust: string]> = {
   meteor: ['#ffd2a0', '#6d5a4c'],
@@ -62,7 +58,6 @@ const SPLINTERS: Record<HazardKind, readonly [sparks: string, dust: string]> = {
   ice: ['#e9f4ff', '#c3d6e2'],
   satellite: ['#fff0c8', '#77757a'],
   comet: ['#e4f1ff', '#a9bcc6'],
-  balloon: ['#ffffff', '#d9d5cb'],
 };
 /** What burning air looks like depends on what the meteor is made of. */
 const FIRES = ['#7fe8c0', '#ffd89a', '#9fc4ff', '#a8f0a0'];
@@ -104,7 +99,7 @@ export class Obstacles {
     sunColour: { value: new Color() },
     planet: { value: new Vector3(0, -1, 0) },
     planetColour: { value: new Color() },
-    sky: { value: new Color() },
+    sky: { value: new Color(0.011, 0.012, 0.015) },
     beam: { value: new Color(0.16, 0.165, 0.17) },
   } satisfies Daylight;
   private readonly shown = new Map<number, Object3D>();
@@ -113,7 +108,7 @@ export class Obstacles {
   private readonly flat = new OrthographicCamera();
   private readonly random = seededRandom(41);
   private readonly sparks = new Sparks(this.glows.pixel, this.random);
-  private readonly surroundings: Partial<Record<'space' | 'air', Texture>> = {};
+  private surroundings: Texture | null = null;
   private rocks: Boulders | null = null;
   private ice: Boulders | null = null;
   private craft: Craft | null = null;
@@ -129,7 +124,6 @@ export class Obstacles {
     this.room = new Darkroom(gl);
     const { scene } = this;
     scene.add(this.sunlight, this.sunlight.target, this.shine, this.shine.target, this.beam, this.glows.mesh, this.sparks.mesh);
-    shineOnBalloons(this.light);
   }
 
   /** Whether something goes on by itself after a hit. */
@@ -152,7 +146,7 @@ export class Obstacles {
    * Returns whether `kind` can be shown.
    */
   prepare(kind: HazardKind | null): boolean {
-    const needs = kind === null ? null : kind === 'ice' ? 'ice' : kind === 'satellite' || kind === 'balloon' ? 'craft' : 'rocks';
+    const needs = kind === null ? null : kind === 'ice' ? 'ice' : kind === 'satellite' ? 'craft' : 'rocks';
     const ready = needs !== null && this[needs] !== null && this.crack !== null;
     if (!this.working) {
       const next = needs && !this[needs] ? needs : needs && !this.crack ? 'crack' : ready && !this.saucerParts ? 'aliens' : null;
@@ -222,7 +216,7 @@ export class Obstacles {
       this.glass.add(crack);
     }
     const way = () => new Vector3(random() - 0.5, random() - 0.5, -0.6 * random()).normalize();
-    const torn = kind === 'satellite' ? craft?.scrap : kind === 'balloon' ? craft?.latex : null;
+    const torn = kind === 'satellite' ? craft?.scrap : null;
     const pieces = Array.from({ length: calm ? 0 : torn ? 11 : PIECES }, (): Piece => {
       const mesh = torn ? torn.clone() : null;
       if (mesh) this.scene.add(mesh);
@@ -230,7 +224,7 @@ export class Obstacles {
       return { position: at.clone(), velocity: way().multiplyScalar(0.12 + 0.75 * random() ** 1.5), axis: way(), spin: 2 + 9 * random(), size: 0.004 + 0.027 * random() ** 3.2, look: random(), mesh };
     });
     const puffs = Array.from({ length: calm ? 0 : PUFFS }, () => ({ way: way().multiplyScalar(0.1 + 0.3 * random()), size: 0.03 + 0.05 * random(), look: random() }));
-    if (!calm && kind !== 'balloon') this.sparks.strike(at, from.clone().normalize().multiplyScalar(-0.12), new Color(SPLINTERS[kind][0]), random());
+    if (!calm) this.sparks.strike(at, from.clone().normalize().multiplyScalar(-0.12), new Color(SPLINTERS[kind][0]), random());
     this.strikes.push({ age: 0, kind, at, crack, pieces, puffs });
   }
 
@@ -262,8 +256,7 @@ export class Obstacles {
       there.add(thing.id);
       made.position.copy(thing.position);
       made.scale.setScalar(thing.radius * thing.shown);
-      if (thing.kind === 'balloon') made.rotation.set(0.1 * Math.sin(thing.turned), thing.turned, 0.1 * Math.cos(thing.turned));
-      else made.quaternion.copy(turnOf(thing));
+      made.quaternion.copy(turnOf(thing));
     }
     for (const [id, model] of shown) {
       if (there.has(id)) continue;
@@ -285,9 +278,9 @@ export class Obstacles {
     gl.render(this.glass, this.flat);
   }
 
-  /** Lights everything the way it is out there: by the Sun unless a planet is in front of it, by that planet, and by the sky. */
-  private lightUp({ sun, planet, air }: Outside): void {
-    const { light, sunlight, shine, scene, surroundings } = this;
+  /** Lights everything the way it is out there: by the Sun unless a planet is in front of it, and by that planet. */
+  private lightUp({ sun, planet }: Outside): void {
+    const { light, sunlight, shine, scene } = this;
     if (sun) light.sun.value.copy(sun);
     else light.sun.value.set(-0.5, 0.7, 0.45).normalize();
     let free = sun ? 1 : 0.55;
@@ -306,16 +299,12 @@ export class Obstacles {
     } else {
       light.planetColour.value.set(0, 0, 0);
     }
-    light.sunColour.value.copy(SUNLIGHT).multiplyScalar(free * (air ? 0.8 : 1));
+    light.sunColour.value.copy(SUNLIGHT).multiplyScalar(free);
     sunlight.position.copy(light.sun.value);
     sunlight.intensity = 4.2 * free;
     shine.intensity = 2.2 * glow;
-    // It is only day where the Sun is above the horizon.
-    const day = air && planet ? smooth((0.12 - light.sun.value.dot(planet.way)) / 0.3) : 0;
-    light.sky.value.copy(DARK_SKY).lerp(DAY_SKY, day);
-    const around = day > 0.05 ? 'air' : 'space';
-    scene.environment = surroundings[around] ??= buildSurroundings(this.gl, around === 'air');
-    scene.environmentIntensity = around === 'air' ? day : 0.45 + 1.1 * glow;
+    scene.environment = this.surroundings ??= buildSurroundings(this.gl);
+    scene.environmentIntensity = 0.45 + 1.1 * glow;
     if (planet) scene.environmentRotation.copy(new Euler().setFromQuaternion(new Quaternion().setFromUnitVectors(DOWN, planet.way)));
   }
 
@@ -343,7 +332,7 @@ export class Obstacles {
     } else if (craft) {
       let model = this.shown.get(id);
       if (!model) {
-        model = (kind === 'balloon' ? craft.balloon : look < 0.6 ? craft.satellite : craft.stage).clone();
+        model = (look < 0.6 ? craft.satellite : craft.stage).clone();
         this.shown.set(id, model);
         this.scene.add(model);
       }
@@ -361,7 +350,7 @@ export class Obstacles {
       const { age } = strike;
       const left = Math.max(0, 1 - age / SPARK_SECONDS);
       // One short flash where it hits, small enough not to blind anybody.
-      if (kind !== 'balloon' && age < 0.4) glows.round(GLOW.ball, at, 0.16, SPLINTERS[kind][0], 1.6 * Math.exp(-13 * age), 0.5);
+      if (age < 0.4) glows.round(GLOW.ball, at, 0.16, SPLINTERS[kind][0], 1.6 * Math.exp(-13 * age), 0.5);
       if (left > 0) {
         for (const { way, size, look } of puffs) {
           const far = 1 - Math.exp(-2.4 * age);

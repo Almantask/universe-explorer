@@ -3,7 +3,10 @@ import { Quaternion, Vector3 } from 'three';
 import type { PlaceholderWorld } from './placeholder/world';
 
 /** What can be in the way of a ship. All of it is made up, but each kind is where something like it could be. */
-export type HazardKind = 'meteor' | 'asteroid' | 'ice' | 'satellite' | 'comet' | 'balloon';
+export type HazardKind = 'meteor' | 'asteroid' | 'ice' | 'satellite' | 'comet';
+
+/** What a place has in the way: one kind of thing, nothing new, or not even what came along from the last place, nor aliens. */
+export type Surroundings = HazardKind | 'clear' | null;
 
 /**
  * Something in the way. Places are along the axes of the camera, with the ship at 0, and a distance of 1 is as far as
@@ -62,7 +65,6 @@ const SWARMS: Record<HazardKind, Swarm> = {
   ice: { rate: 2.8, aimed: 0.07, sizes: [0.035, 0.17], drift: 0.04, force: 0.95 },
   satellite: { rate: 0.9, aimed: 0.16, sizes: [0.1, 0.17], drift: 0.12, force: 1 },
   comet: { rate: 0.7, aimed: 0.16, sizes: [0.06, 0.1], drift: 0.45, force: 1, shower: true },
-  balloon: { rate: 1.3, aimed: 0.12, sizes: [0.07, 0.13], drift: 0.04, force: 0.45 },
 };
 /** How far away they appear, and how far from its path the others pass. */
 const HORIZON = 9;
@@ -87,27 +89,30 @@ const LINGER_SECONDS = 7;
 const ALIENS_EVERY = 240;
 const ALIENS_NOT_BEFORE = 40;
 export const VISIT_SECONDS = 11;
+/** How many times faster they do everything, and so are off again, once the ship gets near the ground. */
+const HURRY = 8;
 
 /** What is in the way at each place, if anything. */
-export function hazardAt(world: PlaceholderWorld, pose: CameraPose): HazardKind | null {
-  if (world.inGarden(pose)) return null;
+export function hazardAt(world: PlaceholderWorld, pose: CameraPose): Surroundings {
+  if (world.inGarden(pose)) return 'clear';
   let nearest: { name: string; far: boolean; share: number } | null = null;
   for (const { name, frame, radiusMetres, place } of world.bodiesNear(pose.frame)) {
     const share = world.metresTo(pose, frame) / radiusMetres;
     if (share < NEAR_BODY && share < (nearest?.share ?? Infinity)) nearest = { name, far: place !== undefined, share };
   }
-  if (nearest?.name === 'Earth' && !nearest.far) {
-    const height = world.heightOverEarth(pose);
-    // Down in the streets there are walls to look out for.
-    return height < 40 ? null : height < 15e3 ? 'balloon' : height < 500e3 ? 'meteor' : 'satellite';
-  }
+  // The ground is for looking at, so nothing made up is in the way there.
+  if (nearest?.name === 'Earth' && !nearest.far) return world.heightOverEarth(pose) < ORBITS_FROM ? 'clear' : 'satellite';
+  if (nearest && nearest.name !== 'Sun' && nearest.share < NEAR_GROUND) return 'clear';
   if (nearest) return nearest.far ? 'asteroid' : (AROUND[nearest.name] ?? 'meteor');
   if (world.galaxyAround(pose.frame)?.id !== 'galaxy') return null;
   const fromSun = world.metresTo(pose, world.tree.get('system')) / AU;
   return fromSun > 2 && fromSun < 3.6 ? 'asteroid' : fromSun > 30 && fromSun < 60 ? 'comet' : null;
 }
-/** Within so many times its radius, a body decides what is around. */
+/** Within so many times its radius from its middle, a body decides what is around, and nearer than the other nothing is. */
 const NEAR_BODY = 22;
+const NEAR_GROUND = 1.5;
+/** How many metres above Earth there are satellites. */
+const ORBITS_FROM = 500e3;
 /** The Sun has comets that dive towards it, and Jupiter asteroids that share its orbit. The last three have rings. The rest get meteors. */
 const AROUND: Record<string, HazardKind> = { Sun: 'comet', Jupiter: 'asteroid', Saturn: 'ice', Uranus: 'ice', Neptune: 'ice' };
 
@@ -139,10 +144,12 @@ export class Hazards {
    * Moves everything on. `pace` is how the ship moves, along the camera's axes, at most 1 long, and `turn` takes a
    * direction along the axes the camera had before to the same direction along those it has now.
    */
-  update(seconds: number, kind: HazardKind | null, pace: Vector3, turn: Quaternion): { hit: Hit | null; visited: boolean } {
+  update(seconds: number, there: Surroundings, pace: Vector3, turn: Quaternion): { hit: Hit | null; visited: boolean } {
     const speed = pace.length();
     const parked = speed < PARKED;
-    if (kind) [this.kind, this.lingering] = [kind, LINGER_SECONDS];
+    const clear = there === 'clear';
+    if (clear) this.kind = null;
+    else if (there) [this.kind, this.lingering] = [there, LINGER_SECONDS];
     else if ((this.lingering -= seconds) <= 0) this.kind = null;
     this.spared -= seconds;
     this.awake += ((parked ? 0 : 1) - this.awake) * (1 - Math.exp(-seconds / REST_SECONDS));
@@ -157,7 +164,7 @@ export class Hazards {
     }
 
     let hit: Hit | null = null;
-    this.moving = this.visit !== null || turn.w < 1 - 1e-12 || !parked;
+    this.moving = this.visit !== null || turn.w < 1 - 1e-12 || !parked || (clear && this.things.length > 0);
     const kept: Hazard[] = [];
     for (const thing of this.things) {
       thing.position.applyQuaternion(turn);
@@ -166,10 +173,11 @@ export class Hazards {
       const step = thing.drift.clone().multiplyScalar(own).sub(pace).multiplyScalar(seconds);
       if (own > 0) this.moving = true;
       thing.turned += own * seconds * (0.3 + 1.2 * thing.look);
-      thing.shown = Math.min(1, thing.shown + 2 * seconds);
+      thing.shown = Math.min(1, thing.shown + (clear ? -2 : 2) * seconds);
+      if (thing.shown <= 0) continue;
       const nearest = nearestOnTheWay(thing.position, step);
       const coming = thing.position.dot(step) < 0;
-      if (coming && !hit && !parked && this.spared <= 0 && nearest.length() < thing.radius + SHIP) {
+      if (coming && !clear && !hit && !parked && this.spared <= 0 && nearest.length() < thing.radius + SHIP) {
         // Half of where it came from, so that it shows in the window even if it only grazes the ship.
         const from = nearest.divideScalar(thing.radius + SHIP).addScaledVector(step.normalize(), -0.6).normalize();
         const { sizes, force } = SWARMS[thing.kind];
@@ -183,7 +191,7 @@ export class Hazards {
       if (away < 1.4 * HORIZON && !passed) kept.push(thing);
     }
     this.things = kept;
-    return { hit, visited: this.receive(seconds, parked) };
+    return { hit, visited: this.receive(seconds, parked, clear) };
   }
 
   /** Sends one more towards the ship, to pass it or, if it is aimed, to hit it. `near` brings it closer from the start. */
@@ -237,13 +245,13 @@ export class Hazards {
   }
 
   /** Whether aliens have just come. */
-  private receive(seconds: number, parked: boolean): boolean {
+  private receive(seconds: number, parked: boolean, clear: boolean): boolean {
     if (this.visit) {
-      this.visit.elapsed += seconds;
+      this.visit.elapsed += clear ? HURRY * seconds : seconds;
       if (this.visit.elapsed > VISIT_SECONDS) this.visit = null;
       return false;
     }
-    if (parked) return false;
+    if (parked || clear) return false;
     this.flown += seconds;
     if (!this.welcome || this.flown < ALIENS_NOT_BEFORE || this.random() > seconds / ALIENS_EVERY) return false;
     this.invite();

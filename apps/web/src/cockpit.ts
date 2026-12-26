@@ -74,7 +74,7 @@ export interface CockpitState {
   /** Which way the Sun, or whatever else shines here, is along the camera's axes. */
   sun: Vector3 | null;
   /** What comes past the window, whether any of that has moved, and what has just hit the ship. */
-  outside: Pick<Outside, 'things' | 'visit' | 'sun' | 'planet' | 'air' | 'fovY'>;
+  outside: Pick<Outside, 'things' | 'visit' | 'sun' | 'planet' | 'fovY'>;
   passing: boolean;
   hit: Hit | null;
   /** Since the last picture. */

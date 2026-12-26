@@ -30,7 +30,7 @@ import { LIGHT_ON_TOP } from './glows';
 import type { Daylight } from './rocks';
 import { CELLS, FOIL, HULL_LOOK, HULL_SHAPE, type Darkroom } from './surfaces';
 
-/** Things that somebody has built: satellites, old rockets, balloons, and what the aliens come in. */
+/** Things that somebody has built: satellites, old rockets, and what the aliens come in. */
 
 type Spot = readonly [number, number, number];
 const AT: Spot = [0, 0, 0];
@@ -74,10 +74,8 @@ const eased = (points: readonly (readonly [number, number])[], count: number) =>
 export interface Craft {
   satellite: Group;
   stage: Group;
-  balloon: Group;
   /** Torn off by a hit. */
   scrap: Mesh;
-  latex: Mesh;
 }
 
 /** Prepares everything that people have left up there. */
@@ -126,58 +124,11 @@ export function* buildCraft(room: Darkroom): Generator<void, Craft> {
   for (const side of [-1, 1]) stage.add('white', new BoxGeometry(0.035, 0.95, 0.03), [side * 0.29, -0.05, 0]).add('dark', new CylinderGeometry(0.024, 0.024, 0.2, 10), [0.13 * side, -0.72, 0.1], [0.4, 0, 0]);
   yield;
 
-  const latexMaterial = balloonSkin();
-  const balloon = new Group();
-  const outline = eased([[0, 1.05], [0.42, 0.98], [0.82, 0.62], [0.98, 0.1], [0.86, -0.42], [0.55, -0.85], [0.24, -1.12], [0.075, -1.27], [0.06, -1.42], [0.075, -1.47]], 40);
-  balloon.add(new Mesh(turned(outline, 56), latexMaterial));
-  const below = new Workshop<'cloth' | 'cord' | 'box'>();
-  below.add('cord', new CylinderGeometry(0.006, 0.006, 2.5, 5), [0, -2.7, 0]);
-  // A folded parachute, and the box that measures the weather.
-  below.add('cloth', turned(eased([[0.015, -2.0], [0.06, -2.12], [0.075, -2.5], [0.06, -2.72], [0.1, -2.86]], 14), 7)).add('box', new BoxGeometry(0.24, 0.3, 0.2, 1, 1, 1), [0, -4.08, 0]).add('cord', new CylinderGeometry(0.008, 0.008, 0.3, 5), [0.16, -4.02, 0], [0, 0, 1.1]);
-  balloon.add(below.build({ cloth: metal('#a33a22', 0.9, 0, { side: DoubleSide }), cord: metal('#d8d4c8', 0.9, 0), box: metal('#e4e2db', 0.8, 0) }));
-
   const torn = new BoxGeometry(1.3, 0.8, 0.03, 5, 4, 1);
   const spots = torn.getAttribute('position');
   for (let i = 0; i < spots.count; i++) spots.setZ(i, spots.getZ(i) + 0.22 * Math.sin(3.1 * spots.getX(i) + 1) * Math.cos(4.3 * spots.getY(i)));
   torn.computeVertexNormals();
-  return { satellite: satellite.build(materials), stage: stage.build(materials), balloon, scrap: new Mesh(torn, materials.burnt), latex: new Mesh(torn, latexMaterial) };
-}
-
-/** Thin rubber: light comes through it, and it is brightest where one looks along it. */
-function balloonSkin(): ShaderMaterial {
-  return new ShaderMaterial({
-    ...LIGHT_ON_TOP,
-    uniforms: balloonLight,
-    vertexShader: /* glsl */ `
-      varying vec3 facing, seen;
-      void main() {
-        facing = normalize(mat3(modelMatrix) * normal);
-        vec4 at = modelViewMatrix * vec4(position, 1.0);
-        seen = at.xyz;
-        gl_Position = projectionMatrix * at;
-      }`,
-    fragmentShader: /* glsl */ `
-      uniform vec3 sun, sunColour, sky;
-      varying vec3 facing, seen;
-      void main() {
-        vec3 eye = normalize(-seen), out_ = normalize(facing) * (gl_FrontFacing ? 1.0 : -1.0);
-        float along = 1.0 - abs(dot(out_, eye));
-        float lit = 0.5 + 0.5 * dot(out_, sun);
-        float behind = pow(max(0.0, dot(-eye, sun)), 4.0);
-        vec3 rubber = vec3(0.8, 0.765, 0.69);
-        vec3 light = rubber * (sunColour * (0.13 * lit * lit + 0.1 * behind + 0.03) + sky * (0.5 + 0.34 * out_.y)) * (0.82 + 0.3 * along);
-        float shine = pow(max(0.0, dot(out_, normalize(sun + eye))), 160.0);
-        float hides = 0.62 + 0.36 * along * along;
-        gl_FragColor = vec4(light * hides + sunColour * 0.16 * shine, hides);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-      }`,
-  });
-}
-/** Filled in by whoever owns the light, as the material is made before it is known. */
-const balloonLight = { sun: { value: new Vector3() }, sunColour: { value: new Color() }, sky: { value: new Color() } } as Pick<Daylight, 'sun' | 'sunColour' | 'sky'>;
-export function shineOnBalloons({ sun, sunColour, sky }: Daylight): void {
-  Object.assign(balloonLight, { sun, sunColour, sky });
+  return { satellite: satellite.build(materials), stage: stage.build(materials), scrap: new Mesh(torn, materials.burnt) };
 }
 
 const tiles = new WeakMap<Darkroom, [Texture, Texture]>();
@@ -188,10 +139,10 @@ const hullTiles = (room: Darkroom): [Texture, Texture] => {
 };
 
 /**
- * What shiny things reflect: black space, with a planet below that is brightest in the middle, or by day the sky and the
- * ground. Turned so that what is below here is where the planet is, it fits every place.
+ * What shiny things reflect: black space, with a planet below that is brightest in the middle. Turned so that what is
+ * below here is where the planet is, it fits every place.
  */
-export function buildSurroundings(gl: WebGLRenderer, day: boolean): Texture {
+export function buildSurroundings(gl: WebGLRenderer): Texture {
   const scene = new Scene();
   const all = new Mesh(
     new SphereGeometry(10, 48, 32),
@@ -199,17 +150,15 @@ export function buildSurroundings(gl: WebGLRenderer, day: boolean): Texture {
       side: BackSide,
       depthWrite: false,
       vertexShader: 'varying vec3 way; void main() { way = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: day
-        ? /* glsl */ `varying vec3 way; void main() { float up = normalize(way).y; gl_FragColor = vec4(mix(mix(vec3(0.75, 0.85, 1.0), vec3(0.22, 0.42, 0.85), smoothstep(0.0, 0.7, up)), vec3(0.2, 0.22, 0.15), (1.0 - smoothstep(-0.05, 0.03, up))), 1.0); }`
-        : /* glsl */ `
-          varying vec3 way;
-          void main() {
-            vec3 to = normalize(way);
-            float planet = smoothstep(0.52, 0.56, -to.y);
-            // The stars and the milky way are faint, but keep metal from turning altogether black.
-            float band = exp(-18.0 * pow(dot(to, normalize(vec3(0.5, 0.35, 0.8))), 2.0));
-            gl_FragColor = vec4(vec3(0.011, 0.012, 0.015) + vec3(0.02, 0.019, 0.018) * band + vec3(0.62, 0.66, 0.74) * planet * (0.25 + 0.75 * smoothstep(0.5, 1.0, -to.y + 0.25 * to.x)), 1.0);
-          }`,
+      fragmentShader: /* glsl */ `
+        varying vec3 way;
+        void main() {
+          vec3 to = normalize(way);
+          float planet = smoothstep(0.52, 0.56, -to.y);
+          // The stars and the milky way are faint, but keep metal from turning altogether black.
+          float band = exp(-18.0 * pow(dot(to, normalize(vec3(0.5, 0.35, 0.8))), 2.0));
+          gl_FragColor = vec4(vec3(0.011, 0.012, 0.015) + vec3(0.02, 0.019, 0.018) * band + vec3(0.62, 0.66, 0.74) * planet * (0.25 + 0.75 * smoothstep(0.5, 1.0, -to.y + 0.25 * to.x)), 1.0);
+        }`,
     }),
   );
   scene.add(all);

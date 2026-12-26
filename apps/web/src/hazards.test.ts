@@ -2,7 +2,7 @@ import { AU, createCosmos, type CameraPose } from '@universe/engine';
 import { Ephemeris } from '@universe/layers';
 import { Quaternion, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { hazardAt, Hazards, VISIT_SECONDS, type HazardKind, type Hit } from './hazards';
+import { hazardAt, Hazards, placeOfVisit, VISIT_SECONDS, type Hit, type Surroundings } from './hazards';
 import { seededRandom } from './placeholder/clouds';
 import type { PlaceholderWorld } from './placeholder/world';
 
@@ -12,11 +12,11 @@ const PARKED = new Vector3();
 const FRAME = 1 / 60;
 
 /** Flies for so many seconds, and returns every hit and how often aliens came. */
-function fly(hazards: Hazards, seconds: number, kind: HazardKind | null, pace = AHEAD, turn = STRAIGHT, frame = FRAME) {
+function fly(hazards: Hazards, seconds: number, there: Surroundings, pace = AHEAD, turn = STRAIGHT, frame = FRAME) {
   const hits: (Hit & { at: number })[] = [];
   let visits = 0;
   for (let at = 0; at < seconds; at += frame) {
-    const { hit, visited } = hazards.update(frame, kind, pace, turn);
+    const { hit, visited } = hazards.update(frame, there, pace, turn);
     if (hit) hits.push({ ...hit, at });
     if (visited) visits++;
   }
@@ -24,7 +24,7 @@ function fly(hazards: Hazards, seconds: number, kind: HazardKind | null, pace = 
 }
 
 describe('what is in the way of a ship', () => {
-  it.each(['meteor', 'asteroid', 'ice', 'satellite', 'comet', 'balloon'] as const)('hits now and then when flying straight on: %s', (kind) => {
+  it.each(['meteor', 'asteroid', 'ice', 'satellite', 'comet'] as const)('hits now and then when flying straight on: %s', (kind) => {
     const { hits } = fly(new Hazards(seededRandom(3)), 180, kind);
     expect(hits.length).toBeGreaterThan(8);
     expect(hits.length).toBeLessThan(60);
@@ -32,6 +32,18 @@ describe('what is in the way of a ship', () => {
     for (const { from } of hits) expect(from.z).toBeLessThan(0);
     // Never so often that it flickers.
     for (let i = 1; i < hits.length; i++) expect(hits[i]!.at - hits[i - 1]!.at).toBeGreaterThan(1);
+  });
+
+  it('is gone at once where nothing may be, without hitting', () => {
+    for (const pace of [AHEAD, PARKED]) {
+      const hazards = new Hazards(seededRandom(3));
+      fly(hazards, 10, 'meteor');
+      expect(hazards.things.length).toBeGreaterThan(20);
+      expect(fly(hazards, 0.6, 'clear', pace).hits).toEqual([]);
+      expect(hazards.things).toEqual([]);
+      fly(hazards, 5, 'clear', pace);
+      expect(hazards.things).toEqual([]);
+    }
   });
 
   it('has no aliens come before they can be shown', () => {
@@ -127,6 +139,29 @@ describe('aliens', () => {
   });
 });
 
+describe('aliens near the ground', () => {
+  it('do not come at all', () => {
+    for (let seed = 1; seed <= 5; seed++) expect(fly(new Hazards(seededRandom(seed)), 1800, 'clear', AHEAD, STRAIGHT, 0.05).visits).toBe(0);
+  });
+
+  it('are off within two seconds if they were already there, without jumping about', () => {
+    for (const elapsed of [0, 1, 4, 8]) {
+      const hazards = new Hazards(seededRandom(2));
+      hazards.invite();
+      hazards.visit!.elapsed = elapsed;
+      let last = placeOfVisit(hazards.visit!);
+      for (let t = 0; t < 1.5 && hazards.visit; t += FRAME) {
+        hazards.update(FRAME, 'clear', AHEAD, STRAIGHT);
+        if (!hazards.visit) break;
+        const now = placeOfVisit(hazards.visit);
+        expect(Math.hypot(now.x - last.x, now.y - last.y)).toBeLessThan(0.6);
+        last = now;
+      }
+      expect(hazards.visit).toBeNull();
+    }
+  });
+});
+
 describe('where each kind is', () => {
   const tree = createCosmos(new Ephemeris(new Date('2027-06-01T10:00Z')).earth());
   const [system, planet, galaxy] = [tree.get('system'), tree.get('planet'), tree.get('galaxy')];
@@ -149,10 +184,17 @@ describe('where each kind is', () => {
     expect(at({ name: 'TRAPPIST-1 e', radiusMetres: 1e7, place: {} }, 8)).toBe('asteroid');
   });
 
-  it('goes from balloons to meteors to satellites on the way up from Earth', () => {
+  it('has nothing over the ground of a planet or moon', () => {
+    for (const name of ['Mercury', 'Venus', 'Moon', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune']) for (const distance of [1, 1.001, 1.1, 1.45]) expect(at({ name, radiusMetres: 1e7 }, distance)).toBe('clear');
+    expect(at({ name: 'TRAPPIST-1 e', radiusMetres: 1e7, place: {} }, 1.2)).toBe('clear');
+    expect(at({ name: 'Mars', radiusMetres: 1e7 }, 1.6)).toBe('meteor');
+  });
+
+  it('has nothing over the ground of Earth, and satellites far above it', () => {
     const over = (height: number, garden = false) => at({ name: 'Earth', radiusMetres: 6.4e6 }, 1 + height / 6.4e6, { height, garden });
-    expect([10, 120, 100e3, 2e6].map((height) => over(height))).toEqual([null, 'balloon', 'meteor', 'satellite']);
-    expect(over(120, true)).toBeNull();
+    for (const height of [2, 120, 14e3, 100e3, 499e3]) expect(over(height)).toBe('clear');
+    expect(over(2e6)).toBe('satellite');
+    expect(over(120, true)).toBe('clear');
   });
 
   it('has the two belts between the planets, and nothing elsewhere', () => {

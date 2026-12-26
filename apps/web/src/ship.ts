@@ -23,8 +23,6 @@ const JOLT = 9;
 const JOLTS = ['--jolt-right', '--jolt-down'] as const;
 /** How long a phone hums then, in milliseconds. */
 const HUM = 160;
-/** How high above the ground, in metres, the sky still shines on everything. */
-const AIR = 15e3;
 /** Seconds between two readings of the speed. */
 const SPEED_SECONDS = 0.2;
 const OBSTACLE = '#ff6b57';
@@ -35,7 +33,6 @@ const HITS: Record<HazardKind, string> = {
   ice: 'A block of ice hit the ship.',
   satellite: 'Space junk hit the ship.',
   comet: 'A comet hit the ship.',
-  balloon: 'A balloon hit the ship.',
 };
 /** What else is on the radar has to be no further away than this many times its own radius. */
 const RADAR_REACH = 1e10;
@@ -193,10 +190,10 @@ export function attachShip({ navigator, world, renderer, onMove, plot, goal }: S
     // Nothing is in the way of a leap. What was there is gone once the stars streak past.
     if (leapNow && leapNow.rush > 0.9) hazards.clear();
     // Without a cockpit there would be nothing to see of it, and nothing comes before it can be shown.
-    const kind = leapNow || !cockpit ? null : hazardAt(world, pose);
-    const ready = cockpit?.prepare(kind) ?? false;
+    const there = leapNow || !cockpit ? null : hazardAt(world, pose);
+    const ready = cockpit?.prepare(there === 'clear' ? null : there) ?? false;
     hazards.welcome = cockpit?.expecting ?? false;
-    const { hit, visited } = hazards.update(seconds, ready ? kind : null, cockpit ? navigator.pace : new Vector3(), turn);
+    const { hit, visited } = hazards.update(seconds, ready || there === 'clear' ? there : null, cockpit ? navigator.pace : new Vector3(), turn);
     if (visited) setText(status, say('Aliens are passing by.'));
     if (!hit) return null;
     setText(status, say(HITS[hit.kind]));
@@ -355,7 +352,7 @@ export function attachShip({ navigator, world, renderer, onMove, plot, goal }: S
     const sun = light.length() < SUNLIT ? light.normalize() : null;
     const { share = 0, rush = 0 } = navigator.leapNow ?? {};
     const planet = largest(pose);
-    const outside = { things: hazards.things, visit: hazards.visit, sun, planet, air: planet?.name === 'Earth' && world.heightOverEarth(pose) < AIR, fovY: renderer.view.fovY };
+    const outside = { things: hazards.things, visit: hazards.visit, sun, planet, fovY: renderer.view.fovY };
     cockpit.update({ ...controls, rush, share, sun, seconds, outside, passing: hazards.moving, hit });
     return pose;
   };

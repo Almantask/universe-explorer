@@ -178,12 +178,12 @@ test('it also flies over a city, from the smallest phone', async ({ browser }) =
 });
 
 /** Fills the surroundings of the ship as if it had flown on for a while, and sends one thing straight at it. */
-const aim = (page: Page, kind: 'ice' | 'balloon') =>
-  page.evaluate((kind) => {
+const aim = (page: Page) =>
+  page.evaluate(() => {
     const { navigator, ship } = window.universe!;
     ship.hazards.clear();
-    ship.hazards.send(kind, navigator.pace, true, 0.25);
-  }, kind);
+    ship.hazards.send('ice', navigator.pace, true, 0.25);
+  });
 const jolted = (page: Page) => page.waitForFunction(() => document.body.style.getPropertyValue('--jolt-right') !== '', null, { polling: 20 });
 
 test('hitting something shakes the ship until it comes to rest, and a parked ship is left alone', async ({ page }) => {
@@ -198,7 +198,7 @@ test('hitting something shakes the ship until it comes to rest, and a parked shi
   const still = await panel.boundingBox();
   await lever(0.4);
   await page.waitForTimeout(500);
-  await Promise.all([jolted(page), aim(page, 'ice')]);
+  await Promise.all([jolted(page), aim(page)]);
   await page.screenshot({ path: 'test-results/stations/ship-hit.png' });
   await expect(page.locator('#course')).toHaveText('A block of ice hit the ship.');
   await lever(0);
@@ -297,7 +297,7 @@ test('nothing shakes for people who asked for less motion', async ({ browser }) 
       if (document.body.style.getPropertyValue('--jolt-right')) document.body.dataset.shook = 'yes';
     }).observe(document.body, { attributes: true, attributeFilter: ['style'] });
   });
-  await aim(page, 'ice');
+  await aim(page);
   await expect(page.locator('#course')).toHaveText('A block of ice hit the ship.');
   await page.waitForTimeout(1000);
   expect(await page.evaluate(() => document.body.dataset.shook)).toBeUndefined();
