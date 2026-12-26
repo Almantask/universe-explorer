@@ -22,10 +22,6 @@
    {
     "file": "blood-2.webp",
     "width": 9.0
-   },
-   {
-    "file": "blood-3.webp",
-    "width": 0.42
    }
   ]
  },
@@ -155,10 +151,6 @@
    {
     "file": "white-3.webp",
     "width": 2.4
-   },
-   {
-    "file": "white-4.webp",
-    "width": 0.33
    }
   ]
  }

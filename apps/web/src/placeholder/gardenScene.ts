@@ -1,11 +1,11 @@
-import { AmbientLight, ImageBitmapLoader, LinearFilter, LinearMipmapLinearFilter, SRGBColorSpace, Texture, Vector3, type Group, type ShaderMaterial } from 'three';
+import { AmbientLight, ImageBitmapLoader, LinearFilter, LinearMipmapLinearFilter, SRGBColorSpace, Texture, Vector3, type Group, type Mesh, type ShaderMaterial } from 'three';
 import { smoothstep, type CameraPose, type Frame, type LayeredRenderer, type ViewState } from '@universe/engine';
 import { Atoms, Grain } from '@universe/layers';
 import { ATOMS_FROM, loadFile, surfaceAhead, type Garden, type Thing } from '../garden';
 import type { StandName, ThingName } from '../things';
 import type { ScaleRing } from './rings';
 import { buildAtomScene } from './atomScene';
-import { Swimmers } from './swimmers';
+import { buildCrowds } from './micro';
 import { gate, iron, salt, sand, sandpit, table } from './models/crystals';
 import { joined, type Build, type StandModel } from './models/helpers';
 import { bed, grass, hair, leaf, petal, tree } from './models/plants';
@@ -39,9 +39,6 @@ const PANELS_APART = 1.24;
 /** What stirs on a picture is seen from this many times its width, to that many. */
 const STIRS_FROM = 3;
 const STIRS_UNTIL = 0.04;
-/** What swims in the water is drawn from this many metres to that many. */
-const SWIM_FROM = 6e-4;
-const SWIM_UNTIL = 3e-6;
 /** Seconds until everything moves, once it is near enough to be seen. */
 const STARTS_IN = 1.2;
 
@@ -70,6 +67,8 @@ interface Look {
   object: Group;
   skins: ShaderMaterial[];
   grain: Grain;
+  /** What lies right beside it. */
+  close: Mesh[];
   atoms: Atoms;
   gathered: Vector3;
   /** Whether its atoms are known to move, and not only where they are. */
@@ -106,18 +105,17 @@ export function buildGardenScene(garden: Garden, renderer: LayeredRenderer, isDa
   const looks = garden.things.map((thing): Look => {
     const build = THINGS[thing.name]();
     const object = joined(build.object);
-    const { crystal, depth, skin, pictures, stirs, beyondLight } = thing;
-    const grain = new Grain({ ...build.grain(thing), crystal, depth, skin, pictures: pictures.map(({ width }) => width), stirs, beyondLight });
+    const { crystal, depth, skin, pictures, stirs, laid, wet, filling, beyondLight } = thing;
+    const grain = new Grain({ ...build.grain(thing), crystal, depth, skin, pictures: pictures.map(({ width }) => width), stirs, laid, wet, filling, beyondLight });
     const atoms = new Atoms(crystal);
     renderer.rootOf(thing.object).add(object);
     renderer.rootOf(thing.grain).add(grain.mesh, ...build.close);
     renderer.rootOf(thing.lattice).add(atoms.mesh);
-    return { thing, object, skins: build.skins ?? [], grain, atoms, gathered: new Vector3(Infinity, 0, 0), moves: !thing.film };
+    return { thing, object, skins: build.skins ?? [], grain, close: build.close, atoms, gathered: new Vector3(Infinity, 0, 0), moves: !thing.film };
   });
 
-  const water = garden.get('barrel')!;
-  const swimmers = new Swimmers(water.depth);
-  renderer.rootOf(water.grain).add(swimmers.mesh);
+  const crowds = buildCrowds((name) => garden.get(name)!.depth);
+  for (const { thing, within, objects } of crowds) renderer.rootOf(garden.get(thing)![within]).add(...objects);
   const atomScene = buildAtomScene(garden, renderer);
 
   // Unpacked in the background, unlike what a TextureLoader gets.
@@ -148,7 +146,6 @@ export function buildGardenScene(garden: Garden, renderer: LayeredRenderer, isDa
     const arrive = async (index: number) => grain.setPicture(index, await load(thing.pictures[index]!.file));
     const complete = garden.complete(thing).then(() => gathered.set(Infinity, 0, 0));
     const parts: Promise<unknown>[] = [...thing.pictures.map((_, index) => arrive(index)), complete];
-    if (thing === water) parts.push(load('swimmers.webp').then((picture) => (swimmers.picture = picture)));
     if (thing.film && !look.moves) {
       parts.push(Promise.all([loadFile(thing.film), complete]).then(([film]) => {
         thing.crystal.motion!.fill(film, thing.crystal.kinds.length);
@@ -264,14 +261,8 @@ export function buildGardenScene(garden: Garden, renderer: LayeredRenderer, isDa
         // A picture is seen until the next one fills the view, or until it is only a blur.
         const stirs = (i: number) => metres < STIRS_FROM * thing.pictures[i]!.width * 1e-6 && metres > (thing.pictures[i + 1] ? 0.3 * thing.pictures[i + 1]!.width : STIRS_UNTIL * thing.pictures[i]!.width) * 1e-6;
         if (explained && thing.stirs?.some((stir, i) => stir && stirs(i))) moving = true;
-        if (thing === water) {
-          const seen = pictured * (1 - smoothstep((SWIM_UNTIL - metres) / (0.6 * SWIM_UNTIL)));
-          swimmers.show(seen * smoothstep((SWIM_FROM - metres) / (0.4 * SWIM_FROM)), brightness);
-          if (swimmers.mesh.visible && explained) {
-            moving = true;
-            swimmers.swim(seconds);
-          }
-        }
+        const view = { shown: pictured, metres, light, up, brightness, time: flow.time, seconds, atoms: { at: look.gathered, reach: atoms.reach, shown } };
+        for (const crowd of crowds) if (crowd.thing === thing.name && crowd.update(view) && explained) moving = true;
         const { motion } = thing.crystal;
         if (motion) {
           const trembles = explained && shown > 0 && look.moves;
@@ -284,9 +275,11 @@ export function buildGardenScene(garden: Garden, renderer: LayeredRenderer, isDa
         }
         atoms.set(shown, light);
         atoms.without(garden.inside?.thing === thing ? garden.inside.atom.position : null);
-        grain.update({ open, pictured, convention, atoms: shown, centre: look.gathered, reach: atoms.reach, light, up, brightness, time: flow.time });
+        grain.update({ open, pictured, convention, atoms: shown, centre: look.gathered, reach: atoms.reach, light, up, brightness, time: flow.time, focus: metres * 1e6 });
         // What cannot be seen does not have to be drawn: that is the whole city, from about half a millimetre on.
-        if (pose.frame.isWithin(thing.grain) && grain.fills(camera.multiplyScalar(1e-3), bordersOf(renderer, pose, thing.grain))) renderer.outermost = thing.grain;
+        const fills = pose.frame.isWithin(thing.grain) && grain.fills(camera.multiplyScalar(1e-3), bordersOf(renderer, pose, thing.grain));
+        if (fills) renderer.outermost = thing.grain;
+        for (const mesh of look.close) mesh.visible = !fills;
       }
       if (garden.inside && atomScene.moves) moving = true;
       if (atomScene.update(pose, light, flow.time)) renderer.outermost = garden.inside!.around;

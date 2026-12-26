@@ -13,7 +13,6 @@ import numpy as np
 from scipy import ndimage
 from scipy.spatial.transform import Rotation
 
-from closeups import picture
 from crowds import balls, crowd
 from things import SLOPE, save, tint, wall
 from volumes import SCANS, organelle
@@ -203,9 +202,7 @@ def blood():
     dark = np.percentile(values[share > 0.9], 50)
     shade = np.clip(0.55 + (values - dark) / 60, 0, 1)
     second = save("blood-2", tint(shade, RED), there & (share > 0.5) & (values < dark + 28), wide)
-    tones = {"protein": (206, 62, 48), "haem": (255, 150, 120), "oxygen it carries": (255, 190, 170)}
-    third = save("blood-3", picture("haemoglobin", 420, 1000, 14, tones), np.ones((1000, 1000), bool), 0.42)
-    return {"blood": {"depth": depth, "pictures": [first, second, third]}}
+    return {"blood": {"depth": depth, "pictures": [first, second]}}
 
 
 T_CELL = (0.05504, 0.064, 0.064)
@@ -277,10 +274,7 @@ def white():
     part = ndimage.gaussian_filter(organelle("jrc_jurkat-1", 0, low, high, original=True).astype(np.float32), 1.6)
     cut, there = wall(part, size, middle - low, (2, 0, 1), wide, pixels, 99)
     third = save("white-3", tint(grey(cut), STAIN), there, wide)
-
-    tones = {"DNA": (178, 142, 214), "DNA between": (206, 168, 226), "protein": (112, 74, 150)}
-    fourth = save("white-4", picture("chromatin", 330, 1000, 26, tones), np.ones((1000, 1000), bool), 0.33)
-    return {"white": {"depth": depth, "pictures": [first, second, third, fourth]}}
+    return {"white": {"depth": depth, "pictures": [first, second, third]}}
 
 
 JOBS = {"blood": blood, "white": white}

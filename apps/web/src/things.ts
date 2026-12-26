@@ -1,10 +1,10 @@
 import { Vector3 } from 'three';
-import { Crystal, Motion, type AtomLook, type CrystalData, type Skin, type Stir } from '@universe/layers';
+import { Crystal, Motion, type AtomLook, type CrystalData, type Filling, type Laid, type Skin, type Stir } from '@universe/layers';
 import type { SourceKey } from './credits';
 import CRYSTALS from './crystals.json';
 import type { Truth } from './details';
 import MOLECULES from './molecules.json';
-import { BENDS, CHANCES, CRAWLS, CROWDS, DRIFTS, FLICKERS, GLASS_TREMBLES, JIGGLES, JOSTLES, LIVES, PUSHES, RACES, RUSHES, SQUIRMS, SWIMS, TREMBLES, TREMBLES_IN_WATER, TUGS, TUMBLES, type Movement } from './movements';
+import { BENDS, CHANCES, CRAWLS, CROWDS, DRIFTS, FLICKERS, GLASS_TREMBLES, JIGGLES, JOSTLES, LIVES, PUSHED_ABOUT, PUSHES, PUSHES_DROPLETS, RACES, RUNS, RUSHES, SQUIRMS, STREAMS, STUCK, SWIMS, TREMBLES, TREMBLES_IN_WATER, TUGS, TUMBLES, type Movement } from './movements';
 import type { PartKind } from './particles';
 import PICTURES from './pictures.json';
 
@@ -62,6 +62,12 @@ export interface ThingFacts {
   pictures: { file: string; width: number }[];
   /** What moves on each of them, if anything. */
   stirs?: (Stir | null)[];
+  /** How each picture lies on the walls, where it differs from others. */
+  laid?: (Laid | null)[];
+  /** What is inside is wet, and shines. */
+  wet?: boolean;
+  /** Molecules that fill all of it. */
+  filling?: Filling;
   /** The pictures were made without light, and so they show more than one could see with it. */
   beyondLight?: boolean;
   /** Half the size of the box to walk around, in metres, and where its middle is. None if it can be stepped over. */
@@ -386,9 +392,9 @@ export const THINGS: readonly ThingFacts[] = [
       { from: Infinity, truth: 'illustration', note: MADE_UP, sources: [] },
       { from: -0.6, truth: 'illustration', note: 'The top of a maple leaf. Its veins, the cells of its skin and the pores between them are drawn in.', sources: [] },
       { from: -3.3, truth: 'stand-in', note: 'A real X-ray scan of another maple leaf. Green are its cells, dark is the air between them, and pale are the veins. The colours are added.', sources: ['leafScans'] },
-      { from: -4.6, place: 'Among the cells of a leaf', truth: 'stand-in', note: `A real scan with an electron microscope, of a relative of tobacco. The dark green bodies are chloroplasts, where a leaf turns light into sugar. The colours are added.`, sources: ['cellScan'], motion: DRIFTS },
+      { from: -4.6, place: 'Among the cells of a leaf', truth: 'stand-in', note: `A real scan with an electron microscope, of a relative of tobacco. The dark green bodies are chloroplasts, where a leaf turns light into sugar. The colours are added.`, sources: ['cellScan'], motion: STREAMS },
       { from: -5.5, place: 'Inside a chloroplast', truth: 'stand-in', note: 'A real scan of a chloroplast of tobacco. The dark stacks are membranes full of chlorophyll, and the large smooth body is starch. The colours are added.', sources: ['chloroplastScan'] },
-      { from: -6.6, place: 'In a stack of membranes', truth: 'partly', note: 'The membranes lie too close together for this scan. The lines are drawn in, to show how far you are. Keep zooming in.', sources: ['chloroplastScan', 'proteinBank'] },
+      { from: -6.0, place: 'In a stack of membranes', truth: 'simulated', note: 'A stack of thin membranes, seen from the side. Each large green body is one photosystem II in its measured shape, a machine that splits water with light. A computer set them in rows, about as crowded as they are in a leaf. The smaller bodies are made up, and the colours are added.', sources: ['chloroplastScan', 'proteinBank'], motion: STUCK },
       { from: -7.3, place: 'Photosystem II', truth: 'stand-in', note: `The machine that splits water with light, here from a pea. Every atom is where an electron microscope found it. Only the first few layers at the opening are drawn. ${BALLS}`, sources: ['proteinBank'], motion: BENDS },
     ],
     crystal: molecule('leaf'),
@@ -396,6 +402,8 @@ export const THINGS: readonly ThingFacts[] = [
     outward: 'up',
     skin: 'leaf',
     ...pictures('leaf'),
+    wet: true,
+    filling: { size: 0.0089, rows: (14 * Math.PI) / 180, within: 0.6, behind: 0.22, colors: [0x5d8a3c, 0x7f8f45, 0x0d2409] },
     stirs: [null, { far: 0.16, wide: 6, pace: 0.5, dark: true }, null],
     beyondLight: true,
     box: { half: new Vector3(0.3, 0.32, 1.2), middle: new Vector3(0, 0.22, 1.2) },
@@ -464,7 +472,7 @@ export const THINGS: readonly ThingFacts[] = [
       { from: Infinity, truth: 'illustration', note: MADE_UP, sources: [] },
       { from: -0.6, truth: 'illustration', note: 'A flower with five petals. All of it is drawn in.', sources: [] },
       { from: -3.6, truth: 'stand-in', note: 'A real scan with a light microscope, of a petal of Gilia stellata. Each cell stands up like a cone. One of them is cut open. The violet is added.', sources: ['petalScan'] },
-      { from: -5.1, place: 'Inside a cell of a petal', truth: 'partly', note: 'Most of a cell is a bubble of clear sap, with the pigment in it. The scan shows no more from here on, so the lines are drawn in, to show how far you are.', sources: ['petalScan'] },
+      { from: -5.1, place: 'Inside a cell of a petal', truth: 'partly', note: 'Most of a cell is a bubble of clear sap, with the pigment in it. In many petals some of it gathers in tiny droplets. The scan shows no more from here on, so they are drawn in, smaller than most.', sources: ['petalScan'], motion: PUSHES_DROPLETS },
       { from: -7.3, truth: 'simulated', note: `Atoms in a liquid never stay in place. A computer let one molecule of a red pigment float in water. In a petal the pigment also carries sugars. ${BALLS}`, sources: ['waterForces', 'proteinBank'], motion: PUSHES },
     ],
     crystal: molecule('petal'),
@@ -473,6 +481,8 @@ export const THINGS: readonly ThingFacts[] = [
     outward: 'up',
     skin: 'petal',
     ...pictures('petal'),
+    laid: [{ relief: 0.7 }],
+    wet: true,
     box: null,
     grab: { half: new Vector3(0.325, 0.4, 0.17), middle: new Vector3(0.325, 0, 0.17) },
     height: 0.62,
@@ -535,8 +545,8 @@ export const THINGS: readonly ThingFacts[] = [
     steps: [
       { from: Infinity, truth: 'illustration', note: MADE_UP, sources: [] },
       { from: -0.6, truth: 'illustration', note: 'A plaster with a fresh drop of blood on it. All of it is drawn in, in the usual sizes.', sources: [] },
-      { from: -3.4, truth: 'partly', note: 'Every cell is a real one, out of a scan of a vessel in the kidney of a mouse. A computer put copies of them side by side, as close together as in human blood. Human ones are a little wider. The colours are added.', sources: ['bloodScan'], motion: JOSTLES },
-      { from: -4.6, place: 'Inside a red blood cell', truth: 'stand-in', note: 'One cell of the mouse, in a real scan with an electron microscope. It has no nucleus. Nearly all that is in it is haemoglobin, so it looks the same everywhere. The colours are added.', sources: ['bloodScan'], motion: FLICKERS },
+      { from: -3.4, truth: 'partly', note: 'Each red cell has the shape and size that were measured in human blood. Some stick together in stacks, as they like to do. The small pale ones are platelets, which close wounds. How they lie is made up, and so that you can see through, there are fewer than in truth. The colours are added.', sources: ['redCells'], motion: JOSTLES },
+      { from: -4.6, place: 'Inside a red blood cell', truth: 'stand-in', note: 'A real scan with an electron microscope, of a red cell of a mouse. It has no nucleus. Nearly all that is in it is haemoglobin, so it looks the same everywhere. The colours are added.', sources: ['bloodScan'], motion: FLICKERS },
       { from: -5.9, place: 'In a crowd of haemoglobin', truth: 'simulated', note: 'Each red body is one molecule of human haemoglobin, in its measured shape. A computer packed them together, as many as there are in a red cell. The colours are added.', sources: ['proteinBank'], motion: CROWDS },
       { from: -7.3, truth: 'simulated', note: `Within a molecule every atom is where X-rays found it, in haemoglobin of a human. How the molecules lie beside each other comes from a computer. Hydrogen and the water in between are left out. ${BALLS}`, sources: ['proteinBank'], motion: BENDS },
     ],
@@ -546,12 +556,15 @@ export const THINGS: readonly ThingFacts[] = [
     close: 0.34,
     skin: 'blood',
     ...pictures('blood'),
-    stirs: [{ far: 0.3, wide: 10, pace: 0.7 }, { far: 0.06, wide: 2.6, pace: 1.4 }, { far: 0.0022, wide: 0.03, pace: 1.3 }],
+    stirs: [{ far: 0.3, wide: 10, pace: 0.7 }, { far: 0.06, wide: 2.6, pace: 1.4 }],
+    laid: [{ relief: 0.4, deep: true }, null],
+    wet: true,
+    filling: { size: 0.0064, within: 2.6, behind: 0.115, colors: [0xd23a26, 0xa81f1c, 0x2c0504] },
     beyondLight: true,
     box: null,
     grab: { half: new Vector3(0.6, 0.18, 0.39), middle: new Vector3(0, 0.22, 0.39) },
     height: 0.95,
-    about: 'A drop of blood on a plaster, on the garden table. The plaster and the drop are made up. In the drop are real red cells, out of a scan of a mouse, and in those is human haemoglobin, the protein that carries oxygen and makes blood red.',
+    about: 'A drop of blood on a plaster, on the garden table. The plaster and the drop are made up. The red cells in it have the shape that was measured in human blood. Inside one of them is a real scan of a cell of a mouse, and in that human haemoglobin, the protein that carries oxygen and makes blood red.',
     facts: [['Red cells in a cubic millimetre', 'about 5 million'], ['Haemoglobin in one red cell', 'about 270 million molecules']],
     pair: ['Iron to nitrogen', 0.2],
     known: 'Its place in the molecule was measured with X-rays, in a crystal of human haemoglobin. Where the molecule lies comes from a computer.',
@@ -574,7 +587,7 @@ export const THINGS: readonly ThingFacts[] = [
     steps: [
       { from: Infinity, truth: 'illustration', note: MADE_UP, sources: [] },
       { from: -0.6, truth: 'illustration', note: 'A plaster with a fresh drop of blood on it. All of it is drawn in, in the usual sizes.', sources: [] },
-      { from: -3.4, truth: 'partly', note: 'The pale cell is a real human T cell, cut open to its nucleus. The red ones are real cells of a mouse. A computer put them side by side. There are about 700 red cells for each white one. The colours are added.', sources: ['tCellScan', 'bloodScan'], motion: CRAWLS },
+      { from: -3.4, truth: 'partly', note: 'The pale cell with all the folds is a white one, drawn in the usual size. The red ones have the shape that was measured in human blood. There are about 700 of them for each white one. How they lie is made up, and the colours are added.', sources: ['redCells'], motion: CRAWLS },
       { from: -4.4, place: 'A white blood cell', truth: 'stand-in', note: 'A real scan with an electron microscope, of a human T cell that was grown in a laboratory. T cells find other cells that are ill. The large round body is its nucleus. The colours are added.', sources: ['tCellScan'], motion: LIVES },
       { from: -5.2, place: 'Inside its nucleus', truth: 'stand-in', note: 'The same scan. Where it is dark, DNA is packed away tightly. Where it is pale, it lies open, and can be read. The colours are added.', sources: ['tCellScan'], motion: SQUIRMS },
       { from: -6.0, place: 'In a tangle of DNA', truth: 'simulated', note: 'Beads of protein, each with DNA wound around it almost twice, and more DNA from one to the next. The shapes were measured. A computer laid out the string, as crowded as it is in a nucleus. The colours are added.', sources: ['proteinBank'], motion: TUGS },
@@ -587,7 +600,10 @@ export const THINGS: readonly ThingFacts[] = [
     close: 0.34,
     skin: 'blood',
     ...pictures('white'),
-    stirs: [{ far: 0.3, wide: 10, pace: 0.7 }, { far: 0.07, wide: 2.6 }, { far: 0.03, wide: 0.4, pace: 1.4 }, { far: 0.0025, wide: 0.034, pace: 1.3 }],
+    stirs: [{ far: 0.3, wide: 10, pace: 0.7 }, { far: 0.07, wide: 2.6 }, { far: 0.03, wide: 0.4, pace: 1.4 }],
+    laid: [{ relief: 0.4, deep: true }, null, null],
+    wet: true,
+    filling: { size: 0.0125, within: 0.62, behind: 0.17, colors: [0x9a7fae, 0xa98a78, 0x120d2a] },
     beyondLight: true,
     box: null,
     grab: { half: new Vector3(0.6, 0.18, 0.39), middle: new Vector3(0, 0.22, 0.39) },
@@ -616,9 +632,9 @@ export const THINGS: readonly ThingFacts[] = [
     steps: [
       { from: Infinity, truth: 'illustration', note: MADE_UP, sources: [] },
       { from: -0.6, truth: 'illustration', note: 'A barrel full of rain, and a drop of it on a leaf that floats there. All of it is drawn in.', sources: [] },
-      { from: -3.3, truth: 'partly', note: 'Each green body is an alga, a living thing of a single cell. They are copies of a real one, from the scan further in. A computer put them here, and the small bacteria are drawn in, more of each than there would be in clean rain. The colours are added.', sources: ['algaScan'], motion: SWIMS },
-      { from: -4.3, place: 'Beside an alga', truth: 'stand-in', note: 'A real scan of an alga that was frozen in water in an instant. The folded layers on the left catch light, as in a leaf. The colours are added, and the water around it is left plain.', sources: ['algaScan'], motion: TREMBLES_IN_WATER },
-      { from: -5.4, place: 'In the water', truth: 'illustration', note: 'From here on there is only water. The lines are drawn in, to show how far you are. Keep zooming in.', sources: [] },
+      { from: -3.3, truth: 'partly', note: 'Life in old rain water. The green cells with two tails are algae, and the golden boats are diatoms, algae in a box of glass. The large one covered with hairs is a ciliate, which eats the others. The smallest are bacteria. They are drawn in the usual sizes, and closer together than in truth. Only the alga in the middle is a real scan.', sources: ['algaScan'], motion: SWIMS },
+      { from: -4.3, place: 'Beside an alga', truth: 'stand-in', note: 'A real scan of an alga that was frozen in water in an instant. The folded layers on the left catch light, as in a leaf. The colours are added, and what floats around it is drawn in.', sources: ['algaScan'], motion: TREMBLES_IN_WATER },
+      { from: -5.1, place: 'In the water', truth: 'illustration', note: 'Hardly anything but water is left here: tiny grains of clay, and viruses that prey on bacteria, with a head, a tail and six thin legs. They are drawn in the usual sizes, and far closer together than in truth.', sources: [], motion: PUSHED_ABOUT },
       { from: -7.3, truth: 'simulated', note: `Molecules of water, each with two atoms of hydrogen and one of oxygen. They never stay in place. A computer let them move, as they do at 15 °C. ${BALLS}`, sources: ['waterForces'], motion: TUMBLES },
     ],
     crystal: molecule('barrel'),
@@ -627,9 +643,11 @@ export const THINGS: readonly ThingFacts[] = [
     outward: 'up',
     skin: 'bead',
     ...pictures('barrel'),
+    laid: [{ relief: 0, deep: true }, null],
+    wet: true,
     box: { half: new Vector3(0.36, 0.36, 0.47), middle: new Vector3(0, 0, 0.47) },
     height: 1.25,
-    about: 'An oak barrel that is full of rain. It is made up, and so are the leaves that float on it. In a drop on one of them are copies of a real alga, Chlamydomonas, which lives in ponds, puddles and barrels like this one. Zooming in leads into the water beside it.',
+    about: 'An oak barrel that is full of rain. It is made up, and so are the leaves that float on it. What swims in the drop on one of them is drawn after the real life in ponds, puddles and barrels like this one. In the middle is a real scan of an alga, Chlamydomonas. Zooming in leads into the water beside it.',
     facts: [['Molecules in this drop', 'about 2,300,000,000,000,000,000,000'], ['Atoms in the simulation', '1,761, in a block that repeats']],
     pair: ['Oxygen to hydrogen', 0.103],
     known: 'Its place comes from a simulation of water at 15 °C, with forces that are known to give the right distances.',
@@ -680,9 +698,9 @@ export const THINGS: readonly ThingFacts[] = [
       { from: Infinity, truth: 'illustration', note: MADE_UP, sources: [] },
       { from: -0.6, truth: 'illustration', note: 'A box of compost: crumbs of soil, dead leaves, twigs and peel. All of it is drawn in.', sources: [] },
       { from: -2.4, truth: 'stand-in', note: 'A real X-ray scan of a crumb of soil from a forest. The smooth bodies are grains of rock, and the dark gaps let air and water in. The one in the middle was left by a root. The colours are added.', sources: ['soilScan'] },
-      { from: -3.8, place: 'On a piece of a plant', truth: 'stand-in', note: 'A real X-ray scan of a splinter of charred walnut shell, with bacteria on it. The brightest spots in the middle are the bacteria. They are only just large enough to be seen like this. The colours are added.', sources: ['bacteriaScan'] },
+      { from: -3.8, place: 'On a piece of a plant', truth: 'stand-in', note: 'A real X-ray scan of a splinter of charred walnut shell, with bacteria on it. They are the brightest spots in the middle, only just large enough to be seen like this. The bacteria that swim around in front of it are drawn in, in the usual size. The colours are added.', sources: ['bacteriaScan'], motion: RUNS },
       { from: -5.3, place: 'Inside a bacterium', truth: 'stand-in', note: 'A real scan with an electron microscope, of Bacillus subtilis, which lives in soil and compost. The dark lines are its wall and its skin. The many dark dots inside are ribosomes. The colours are added.', sources: ['subtilisScan'], motion: JIGGLES },
-      { from: -6.5, place: 'Between ribosomes', truth: 'partly', note: 'The scan gets too coarse here. The lines are drawn in, to show how far you are. Keep zooming in.', sources: ['subtilisScan', 'proteinBank'], motion: JIGGLES },
+      { from: -6.2, place: 'Between ribosomes', truth: 'simulated', note: 'Each large body is a ribosome in its measured shape, a machine that builds proteins. The small ones stand for all the other proteins, and are made up. A computer packed them together, as crowded as it is in a bacterium. The colours are added.', sources: ['proteinBank'], motion: JIGGLES },
       { from: -7.3, truth: 'simulated', note: `A ribosome of the same kind of bacterium, a machine that builds proteins. Within it, atoms are where an electron microscope found them. Where each ribosome lies is made up. Hydrogen and all that swims in between are left out. ${BALLS}`, sources: ['proteinBank'], motion: BENDS },
     ],
     crystal: molecule('heap'),
@@ -691,6 +709,8 @@ export const THINGS: readonly ThingFacts[] = [
     skin: 'soil',
     ...pictures('heap'),
     stirs: [null, null, { far: 0.009, wide: 0.1, pace: 1.3 }],
+    wet: true,
+    filling: { size: 0.0105, within: 0.55, behind: 0.4, colors: [0x8d9a62, 0x9a8a5e, 0x23240f] },
     beyondLight: true,
     box: { half: new Vector3(0.52, 0.52, 0.44), middle: new Vector3(0, 0, 0.44) },
     height: 1.2,

@@ -33,7 +33,7 @@ export const PUSHES: Movement = {
 };
 export const JOSTLES: Movement = {
   pace: 'Real speed',
-  text: 'This drop lies still, but its cells do not quite. Molecules of water keep bumping into them from all sides, so they tremble a little. In your blood vessels they would rush past, many times their own width in a second.',
+  text: 'The plaster soaks up the drop, and so the cells drift along, a little faster higher up. They turn over, bump into each other, and flutter, because their skin is so soft. How fast they drift is made up. In your larger blood vessels they rush past, thousands of times their own width in a second.',
 };
 export const FLICKERS: Movement = {
   pace: 'Real speed',
@@ -45,7 +45,7 @@ export const CROWDS: Movement = {
 };
 export const CRAWLS: Movement = {
   pace: 'Real speed',
-  text: 'White cells crawl on their own to wherever they are needed, about a hundredth of a millimetre in a minute. That is too slow to see here. What you see is how molecules of water keep bumping into all the cells, so that they tremble a little.',
+  text: 'White cells crawl on their own to wherever they are needed, about a hundredth of a millimetre in a minute. That is too slow to see here, but its folds keep rippling. The red cells cannot crawl. They drift past, because the plaster soaks up the drop, at a speed that is made up.',
 };
 export const LIVES: Movement = {
   pace: 'Real speed',
@@ -63,13 +63,33 @@ export const DRIFTS: Movement = {
   pace: 'Real speed',
   text: 'In a living leaf the green bodies drift and jiggle in the fluid that streams around in the cell. In strong light they slowly move aside, so as not to be damaged. The walls of the cell stand still. How the green bodies move here is made up.',
 };
+export const STREAMS: Movement = {
+  pace: 'Real speed',
+  text: 'In this living cell everything is carried around by a stream, about twice the width of a hair in a minute. The large green bodies are chloroplasts, and the small ones are mitochondria, which release energy, and bubbles of fat. Tiny motors pull them along threads that are too thin to see here. In many leaves it is slower. The ways they take are made up, and the cell of the scan stands still.',
+};
+export const STUCK: Movement = {
+  pace: 'Many thousands of times slower',
+  text: 'The membrane is a film of fat, as soft as oil, and warmth makes everything in it tremble. But proteins fill about three quarters of it, so these large ones hardly get anywhere. They are stuck as if in a crowded lift. The small ones slip through between them. How they move here is made up.',
+};
+export const PUSHED_ABOUT: Movement = {
+  pace: 'A thousand times slower',
+  text: 'What is this small never rests. Molecules of water bump into it from all sides, never quite evenly, and so it is pushed around. In truth each of these goes by its own width in less than a thousandth of a second. A virus cannot swim either: it meets a bacterium only by chance. The ways they take here are made up.',
+};
+export const PUSHES_DROPLETS: Movement = {
+  pace: 'A thousand times slower',
+  text: 'The droplets are so small that the water around them keeps pushing them about. In truth each of them goes by its own width in less than a thousandth of a second. The ways they take here are made up.',
+};
+export const RUNS: Movement = {
+  pace: 'Real speed',
+  text: 'Wherever there is a film of water in the soil, bacteria swim. They run straight ahead for about a second, tumble, and run on in another direction. In that way they find food without knowing where it is. Others hold on and only tremble, because molecules of water keep bumping into them.',
+};
 export const JIGGLES: Movement = {
   pace: 'A thousand times slower',
   text: 'In a living bacterium everything bumps into everything else, and so the ribosomes jiggle. In truth one of them takes about a thousandth of a second to move by half its width. The ways they take here are made up.',
 };
 export const SWIMS: Movement = {
   pace: 'Real speed',
-  text: 'This alga swims with two thin tails at its front. They beat about fifty times a second, so all you see is a blur. It gets on by about ten times its own length in a second, and winds its way like a screw. Some of the bacteria swim too, and others only drift. The alga of the scan stays, so that you can zoom in.',
+  text: 'The algae pull themselves along with two tails, about ten times their own length in a second, and wind their way like a screw. The tails beat about fifty times a second, here only two or three times, so that you can see how. The hairs of the ciliate beat in waves, also slowed down. Diatoms glide along a slit in their glass. Half of the bacteria swim and turn at random, and the others only drift. The alga of the scan stays, so that you can zoom in.',
 };
 export const TREMBLES_IN_WATER: Movement = {
   pace: 'Real speed',

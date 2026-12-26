@@ -1,6 +1,7 @@
 export * from './atoms';
 export { Aurora } from './aurora';
 export * from './background';
+export * from './bodies';
 export * from './buildings';
 export * from './buildingStore';
 export * from './buildingTiles';

@@ -79,7 +79,8 @@ const STEPS: Record<string, string> = {
   'A real scan of a chloroplast of tobacco. The dark stacks are membranes full of chlorophyll, and the large smooth body is starch. The colours are added.':
     'Tikras tabako chloroplasto skenavimas. Tamsios rietuvės – membranos, pilnos chlorofilo, o didelis lygus kūnas – krakmolas. Spalvos pridėtos.',
   'In a stack of membranes': 'Membranų rietuvėje',
-  'The membranes lie too close together for this scan. The lines are drawn in, to show how far you are. Keep zooming in.': 'Šiam skenavimui membranos per arti viena kitos. Linijos nupieštos, kad matytumėte, kiek nuėjote. Artinkite toliau.',
+  'A stack of thin membranes, seen from the side. Each large green body is one photosystem II in its measured shape, a machine that splits water with light. A computer set them in rows, about as crowded as they are in a leaf. The smaller bodies are made up, and the colours are added.':
+    'Plonų membranų rietuvė iš šono. Kiekvienas didelis žalias kūnelis – išmatuotos formos II fotosistema, šviesa vandenį skaidantis įrenginys. Kompiuteris jas sustatė eilėmis, maždaug taip tankiai, kaip lape. Mažesni kūneliai išgalvoti, o spalvos pridėtos.',
   'Photosystem II': 'II fotosistema',
   'On a blade of grass': 'Ant žolės lapo',
   'Inside the grass': 'Žolės viduje',
@@ -102,8 +103,8 @@ const STEPS: Record<string, string> = {
   'A real scan with a light microscope, of a petal of Gilia stellata. Each cell stands up like a cone. One of them is cut open. The violet is added.':
     'Tikras augalo „Gilia stellata“ žiedlapio skenavimas šviesiniu mikroskopu. Kiekviena ląstelė stūkso kaip kūgis. Viena jų perpjauta. Violetinė spalva pridėta.',
   'Inside a cell of a petal': 'Žiedlapio ląstelės viduje',
-  'Most of a cell is a bubble of clear sap, with the pigment in it. The scan shows no more from here on, so the lines are drawn in, to show how far you are.':
-    'Didžiąją ląstelės dalį užima skaidrių sulčių pūslelė, kurioje yra pigmentas. Toliau skenavimas nieko nerodo, todėl linijos nupieštos, kad matytumėte, kiek nuėjote.',
+  'Most of a cell is a bubble of clear sap, with the pigment in it. In many petals some of it gathers in tiny droplets. The scan shows no more from here on, so they are drawn in, smaller than most.':
+    'Didžiąją ląstelės dalį užima skaidrių sulčių pūslelė, kurioje yra pigmentas. Daugelyje žiedlapių dalis jo susitelkia į mažyčius lašelius. Toliau skenavimas nieko nerodo, todėl jie nupiešti, mažesni nei dauguma tikrų.',
   'On the hairbrush': 'Ant plaukų šepečio',
   'The end of a hair': 'Plauko galas',
   'Inside keratin': 'Keratino viduje',
@@ -118,18 +119,18 @@ const STEPS: Record<string, string> = {
   'Among red blood cells': 'Tarp raudonųjų kraujo ląstelių',
   'Inside haemoglobin': 'Hemoglobino viduje',
   'A plaster with a fresh drop of blood on it. All of it is drawn in, in the usual sizes.': 'Pleistras su šviežiu kraujo lašu. Viskas nupiešta, įprastų dydžių.',
-  'Every cell is a real one, out of a scan of a vessel in the kidney of a mouse. A computer put copies of them side by side, as close together as in human blood. Human ones are a little wider. The colours are added.':
-    'Kiekviena ląstelė tikra, iš pelės inksto kraujagyslės skenavimo. Kompiuteris jų kopijas sudėjo greta taip tankiai, kaip žmogaus kraujyje. Žmogaus ląstelės kiek platesnės. Spalvos pridėtos.',
+  'Each red cell has the shape and size that were measured in human blood. Some stick together in stacks, as they like to do. The small pale ones are platelets, which close wounds. How they lie is made up, and so that you can see through, there are fewer than in truth. The colours are added.':
+    'Kiekvienos raudonosios ląstelės forma ir dydis tokie, kokie išmatuoti žmogaus kraujyje. Kai kurios sulimpa į stulpelius – taip joms būdinga. Mažos blyškios – trombocitai, užkemšantys žaizdas. Kaip jos išsidėsčiusios, išgalvota, o kad matytumėte kiaurai, jų mažiau nei iš tikrųjų. Spalvos pridėtos.',
   'Inside a red blood cell': 'Raudonosios kraujo ląstelės viduje',
-  'One cell of the mouse, in a real scan with an electron microscope. It has no nucleus. Nearly all that is in it is haemoglobin, so it looks the same everywhere. The colours are added.':
-    'Viena pelės ląstelė tikrame elektroninio mikroskopo skenavime. Branduolio ji neturi. Beveik viskas joje yra hemoglobinas, todėl ji visur atrodo vienodai. Spalvos pridėtos.',
+  'A real scan with an electron microscope, of a red cell of a mouse. It has no nucleus. Nearly all that is in it is haemoglobin, so it looks the same everywhere. The colours are added.':
+    'Tikras pelės raudonosios ląstelės skenavimas elektroniniu mikroskopu. Branduolio ji neturi. Beveik viskas joje yra hemoglobinas, todėl ji visur atrodo vienodai. Spalvos pridėtos.',
   'In a crowd of haemoglobin': 'Hemoglobino spūstyje',
   'Each red body is one molecule of human haemoglobin, in its measured shape. A computer packed them together, as many as there are in a red cell. The colours are added.':
     'Kiekvienas raudonas kūnelis – viena žmogaus hemoglobino molekulė, išmatuotos formos. Kompiuteris jas sudėjo taip tankiai, kaip raudonojoje ląstelėje. Spalvos pridėtos.',
   'A white cell among red ones': 'Baltoji ląstelė tarp raudonųjų',
   'Inside DNA': 'DNR viduje',
-  'The pale cell is a real human T cell, cut open to its nucleus. The red ones are real cells of a mouse. A computer put them side by side. There are about 700 red cells for each white one. The colours are added.':
-    'Blyškioji ląstelė – tikra žmogaus T ląstelė, perpjauta iki branduolio. Raudonosios – tikros pelės ląstelės. Kompiuteris jas sudėjo greta. Vienai baltajai tenka apie 700 raudonųjų. Spalvos pridėtos.',
+  'The pale cell with all the folds is a white one, drawn in the usual size. The red ones have the shape that was measured in human blood. There are about 700 of them for each white one. How they lie is made up, and the colours are added.':
+    'Blyškioji raukšlėta ląstelė – baltoji, nupiešta įprasto dydžio. Raudonųjų forma tokia, kokia išmatuota žmogaus kraujyje. Vienai baltajai jų tenka apie 700. Kaip jos išsidėsčiusios, išgalvota, o spalvos pridėtos.',
   'A white blood cell': 'Baltoji kraujo ląstelė',
   'A real scan with an electron microscope, of a human T cell that was grown in a laboratory. T cells find other cells that are ill. The large round body is its nucleus. The colours are added.':
     'Tikras laboratorijoje išaugintos žmogaus T ląstelės skenavimas elektroniniu mikroskopu. T ląstelės randa kitas, sergančias ląsteles. Didelis apvalus kūnas – jos branduolys. Spalvos pridėtos.',
@@ -143,13 +144,14 @@ const STEPS: Record<string, string> = {
   'Among algae in rain water': 'Tarp dumblių lietaus vandenyje',
   'Inside water': 'Vandens viduje',
   'A barrel full of rain, and a drop of it on a leaf that floats there. All of it is drawn in.': 'Pilna lietaus statinė ir jo lašas ant plūduriuojančio lapo. Viskas nupiešta.',
-  'Each green body is an alga, a living thing of a single cell. They are copies of a real one, from the scan further in. A computer put them here, and the small bacteria are drawn in, more of each than there would be in clean rain. The colours are added.':
-    'Kiekvienas žalias kūnelis – dumblis, vienos ląstelės gyvis. Tai tikro dumblio kopijos iš skenavimo, kurį pamatysite giliau. Jas čia sudėjo kompiuteris, o mažos bakterijos nupieštos; ir vienų, ir kitų daugiau, nei būtų švariame lietuje. Spalvos pridėtos.',
+  'Life in old rain water. The green cells with two tails are algae, and the golden boats are diatoms, algae in a box of glass. The large one covered with hairs is a ciliate, which eats the others. The smallest are bacteria. They are drawn in the usual sizes, and closer together than in truth. Only the alga in the middle is a real scan.':
+    'Gyvybė pastovėjusiame lietaus vandenyje. Žalios ląstelės su dviem uodegėlėmis – dumbliai, auksinės valtelės – titnagdumbliai, gyvenantys stikliniame kiautelyje. Didžioji, apaugusi plaukeliais, – infuzorija, kuri minta kitais. Mažiausios – bakterijos. Jos nupieštos įprasto dydžio, tik arčiau viena kitos nei iš tikrųjų. Tikras skenavimas – tik dumblis viduryje.',
   'Beside an alga': 'Šalia dumblio',
-  'A real scan of an alga that was frozen in water in an instant. The folded layers on the left catch light, as in a leaf. The colours are added, and the water around it is left plain.':
-    'Tikras akimirksniu vandenyje užšaldyto dumblio skenavimas. Kairėje esantys sulankstyti sluoksniai gaudo šviesą, kaip ir lape. Spalvos pridėtos, o vanduo aplink paliktas vienodas.',
+  'A real scan of an alga that was frozen in water in an instant. The folded layers on the left catch light, as in a leaf. The colours are added, and what floats around it is drawn in.':
+    'Tikras akimirksniu vandenyje užšaldyto dumblio skenavimas. Kairėje esantys sulankstyti sluoksniai gaudo šviesą, kaip ir lape. Spalvos pridėtos, o tai, kas plūduriuoja aplink, nupiešta.',
   'In the water': 'Vandenyje',
-  'From here on there is only water. The lines are drawn in, to show how far you are. Keep zooming in.': 'Toliau – tik vanduo. Linijos nupieštos, kad matytumėte, kiek nuėjote. Artinkite toliau.',
+  'Hardly anything but water is left here: tiny grains of clay, and viruses that prey on bacteria, with a head, a tail and six thin legs. They are drawn in the usual sizes, and far closer together than in truth.':
+    'Čia, be vandens, beveik nieko neliko: tik mažytės molio dalelės ir bakterijas puolantys virusai su galva, uodega ir šešiomis plonomis kojelėmis. Jie nupiešti įprasto dydžio, tik daug arčiau vienas kito nei iš tikrųjų.',
   'On the fence post': 'Ant tvoros stulpo',
   'Among the cells of wood': 'Tarp medienos ląstelių',
   'The sawn top of a fence post of pine. Each ring is a year. The post and its rings are drawn in.': 'Nupjautas pušinio tvoros stulpo viršus. Kiekviena rievė – vieneri metai. Stulpas ir jo rievės nupiešti.',
@@ -169,13 +171,14 @@ const STEPS: Record<string, string> = {
   'A real X-ray scan of a crumb of soil from a forest. The smooth bodies are grains of rock, and the dark gaps let air and water in. The one in the middle was left by a root. The colours are added.':
     'Tikras miško dirvožemio trupinėlio rentgeno skenavimas. Lygūs kūnai – uolienos grūdeliai, o pro tamsius tarpus patenka oras ir vanduo. Tarpą viduryje paliko šaknis. Spalvos pridėtos.',
   'On a piece of a plant': 'Ant augalo gabalėlio',
-  'A real X-ray scan of a splinter of charred walnut shell, with bacteria on it. The brightest spots in the middle are the bacteria. They are only just large enough to be seen like this. The colours are added.':
-    'Tikras apanglėjusio graikinio riešuto kevalo skeveldros su bakterijomis rentgeno skenavimas. Ryškiausios dėmelės viduryje – bakterijos. Jos vos vos pakankamai didelės, kad taip matytųsi. Spalvos pridėtos.',
+  'A real X-ray scan of a splinter of charred walnut shell, with bacteria on it. They are the brightest spots in the middle, only just large enough to be seen like this. The bacteria that swim around in front of it are drawn in, in the usual size. The colours are added.':
+    'Tikras apanglėjusio graikinio riešuto kevalo skeveldros su bakterijomis rentgeno skenavimas. Bakterijos – ryškiausios dėmelės viduryje, vos vos pakankamai didelės, kad taip matytųsi. Priešais plaukiojančios bakterijos nupieštos įprasto dydžio. Spalvos pridėtos.',
   'Inside a bacterium': 'Bakterijos viduje',
   'A real scan with an electron microscope, of Bacillus subtilis, which lives in soil and compost. The dark lines are its wall and its skin. The many dark dots inside are ribosomes. The colours are added.':
     'Tikras bakterijos „Bacillus subtilis“, gyvenančios dirvožemyje ir komposte, skenavimas elektroniniu mikroskopu. Tamsios linijos – jos sienelė ir membrana. Daugybė tamsių taškelių viduje – ribosomos. Spalvos pridėtos.',
   'Between ribosomes': 'Tarp ribosomų',
-  'The scan gets too coarse here. The lines are drawn in, to show how far you are. Keep zooming in.': 'Čia skenavimas pasidaro per grubus. Linijos nupieštos, kad matytumėte, kiek nuėjote. Artinkite toliau.',
+  'Each large body is a ribosome in its measured shape, a machine that builds proteins. The small ones stand for all the other proteins, and are made up. A computer packed them together, as crowded as it is in a bacterium. The colours are added.':
+    'Kiekvienas didelis kūnelis – išmatuotos formos ribosoma, baltymus gaminantis įrenginys. Mažieji vaizduoja visus kitus baltymus ir yra išgalvoti. Kompiuteris juos sudėjo taip tankiai, kaip bakterijoje. Spalvos pridėtos.',
   'On the solar panel': 'Ant saulės baterijos',
   'On a solar cell': 'Ant saulės elemento',
   'Inside the silicon': 'Silicio viduje',
@@ -254,12 +257,12 @@ const CARDS: Record<string, string> = {
     'Violetinės gėlės gėlyne. Jos išgalvotos. Žiedlapio ląstelės – tikras kitos gėlės skenavimas, o artindami pateksite į vienos iš jų sultis. Pigmentas – cianidinas, nudažantis daugybę raudonų ir purpurinių gėlių.',
   'A hairbrush on the garden table, with one hair that stands up. Everything down to the threads inside the hair is drawn, in sizes that were measured by others. Only the atoms are real.':
     'Plaukų šepetys ant sodo stalo su vienu stačiu plauku. Viskas iki pat siūlų plauko viduje nupiešta pagal kitų išmatuotus dydžius. Tikri tik atomai.',
-  'A drop of blood on a plaster, on the garden table. The plaster and the drop are made up. In the drop are real red cells, out of a scan of a mouse, and in those is human haemoglobin, the protein that carries oxygen and makes blood red.':
-    'Kraujo lašas ant pleistro, ant sodo stalo. Pleistras ir lašas išgalvoti. Laše – tikros raudonosios ląstelės iš pelės skenavimo, o jose – žmogaus hemoglobinas, baltymas, kuris neša deguonį ir nudažo kraują raudonai.',
+  'A drop of blood on a plaster, on the garden table. The plaster and the drop are made up. The red cells in it have the shape that was measured in human blood. Inside one of them is a real scan of a cell of a mouse, and in that human haemoglobin, the protein that carries oxygen and makes blood red.':
+    'Kraujo lašas ant pleistro, ant sodo stalo. Pleistras ir lašas išgalvoti. Raudonųjų ląstelių jame forma tokia, kokia išmatuota žmogaus kraujyje. Vienos iš jų viduje – tikras pelės ląstelės skenavimas, o jame žmogaus hemoglobinas – baltymas, kuris neša deguonį ir nudažo kraują raudonai.',
   'The same drop of blood on the plaster, at one of its white cells. The plaster and the drop are made up. The cell is a real scan of a human T cell, and zooming in leads into its nucleus, to the DNA.':
     'Tas pats kraujo lašas ant pleistro, prie vienos iš jo baltųjų ląstelių. Pleistras ir lašas išgalvoti. Ląstelė – tikras žmogaus T ląstelės skenavimas, o artindami pateksite į jos branduolį, prie DNR.',
-  'An oak barrel that is full of rain. It is made up, and so are the leaves that float on it. In a drop on one of them are copies of a real alga, Chlamydomonas, which lives in ponds, puddles and barrels like this one. Zooming in leads into the water beside it.':
-    'Ąžuolinė statinė, pilna lietaus. Ji išgalvota, kaip ir joje plūduriuojantys lapai. Laše ant vieno iš jų – tikro dumblio, chlamidomonos, kopijos. Ji gyvena tvenkiniuose, balose ir tokiose statinėse kaip ši. Artindami pateksite į vandenį šalia jos.',
+  'An oak barrel that is full of rain. It is made up, and so are the leaves that float on it. What swims in the drop on one of them is drawn after the real life in ponds, puddles and barrels like this one. In the middle is a real scan of an alga, Chlamydomonas. Zooming in leads into the water beside it.':
+    'Ąžuolinė statinė, pilna lietaus. Ji išgalvota, kaip ir joje plūduriuojantys lapai. Tai, kas plaukioja laše ant vieno iš jų, nupiešta pagal tikrą kūdrų, balų ir tokių statinių gyvybę. Viduryje – tikras dumblio chlamidomonos skenavimas. Priartinus patenkama į vandenį šalia jo.',
   'A fence of pine, grey from rain and sun. It is made up. In the top of one post are real pictures of wood: first cells of pine, then the wall of a cell of poplar. Zooming in leads to the cellulose that makes wood strong.':
     'Pušinė tvora, papilkėjusi nuo lietaus ir saulės. Ji išgalvota. Vieno stulpo viršuje – tikri medienos vaizdai: iš pradžių pušies ląstelės, paskui tuopos ląstelės sienelė. Artindami pasieksite celiuliozę, dėl kurios mediena tvirta.',
   'A wooden box of compost, where bacteria and fungi turn what is left of plants into soil. It is made up. In one of its crumbs are real scans: of soil, of bacteria on a piece of a plant, and of a bacterium from inside. Zooming in leads to a protein while it is being built.':

@@ -77,7 +77,7 @@ Press the pace to read why it moves like that, and what is left out or made up. 
 
 A moment that you choose stands still: pick a date, press *Now*, or open a link that somebody sent you. ▶ beside the pace lets it run on from there. Nothing moves by itself if your device asks for less motion.
 
-Small things move too, only slower than in truth, by as much as it says: atoms tremble as far as was measured, water flows as a simulation worked it out, and algae and bacteria swim.
+Small things move too, only slower than in truth, by as much as it says: atoms tremble as far as was measured, water flows as a simulation worked it out, red blood cells drift past each other, algae and a hunter covered with hairs swim, green bodies stream around in a leaf, and large molecules jostle in their crowds. The graphics card draws all of one kind at once, so that hundreds of them cost little.
 
 ### Facts
 
@@ -101,7 +101,7 @@ Each thing has its name above it. Double-click one, or search for it, and keep z
 | `Grass` | The flower bed | Carbon | Real scans of a blade, and of the cells and a cell wall of another plant |
 | `Flower petal` | The flower bed | Oxygen | A real scan of the cells of a petal |
 | `Hair` | A brush on the table | Sulphur | Its cells and threads, drawn in |
-| `Red blood cell` | A drop of blood on a plaster, on the table | Iron | Real red cells of a mouse, and human haemoglobin |
+| `Red blood cell` | A drop of blood on a plaster, on the table | Iron | Red cells in their measured shape, a real one of a mouse from inside, and human haemoglobin |
 | `White blood cell` | The same drop | Carbon | A real scan of a human T cell and its nucleus, and DNA |
 | `Rain barrel` | A drop on a leaf that floats in it | Oxygen | A real scan of an alga |
 | `Wood` | The top of a fence post | Carbon | Real scans of pine cells and of a cell wall of poplar |
@@ -197,7 +197,8 @@ The files are already in `apps/web/public/things/` (6 MB). Nothing of them loads
 | `pipeline/molecules.py` | Packs all of these, and downloads and packs the proteins of leaf and hair | Seconds |
 | `pipeline/motion.py barrel`, and again with `petal` | Lets the water in the rain and in the sap of a petal move on, for the film of it | Minutes each |
 | `pipeline/things.py cement`, and again with `leaf`, `grass`, `petal`, `hair`, `blood`, `white`, `barrel`, `fence`, `heap` and `panel` | Cuts the openings out of the scans, and draws what has none | Seconds to 5 minutes each |
-| `pipeline/swimmers.py`, once, right after `pipeline/things.py barrel` | Takes the other algae out of the picture of the rain water, so that they can swim | Seconds |
+| `pipeline/swimmers.py`, once, right after `pipeline/things.py barrel` | Takes the other algae out of the picture of the rain water, so that others can swim there | Seconds |
+| `pipeline/bodies.py` | Measures the shapes of haemoglobin, of a bead of DNA, of a ribosome and of photosystem II, for the crowds of them. Writes `apps/web/src/bodies.json` | Seconds |
 
 The scans for `pipeline/things.py` take up 9 GB. Put them here by hand:
 

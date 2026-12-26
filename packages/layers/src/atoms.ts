@@ -1,5 +1,5 @@
 import { Color, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, BufferAttribute, Mesh, ShaderMaterial, Vector3 } from 'three';
-import type { Crystal } from './crystal';
+import { OPENING_SLOPE, type Crystal } from './crystal';
 import { motionCode } from './motion';
 
 /** About this many atoms exist at once: those nearest to what is being looked at. */
@@ -84,13 +84,14 @@ export class Atoms {
     if (this.mesh.visible) this.crystal.motion?.prepare(this.centre);
     this.mesh.material.uniforms.shown!.value = shown;
     this.mesh.material.uniforms.light!.value.copy(light);
+    this.mesh.material.uniforms.centre!.value.copy(this.centre);
   }
 }
 
 function atomMaterial(crystal: Crystal, reach: number): ShaderMaterial {
   const { looks, motion } = crystal;
   return new ShaderMaterial({
-    defines: { KINDS: looks.length, ...(motion && { MOVING: 1 }) },
+    defines: { KINDS: looks.length, ...(crystal.square && { SQUARE: 1 }), ...(motion && { MOVING: 1 }) },
     uniforms: {
       radii: { value: looks.map(({ radius }) => radius) },
       colors: { value: looks.map(({ color }) => new Color(color)) },
@@ -98,6 +99,8 @@ function atomMaterial(crystal: Crystal, reach: number): ShaderMaterial {
       shown: { value: 1 },
       light: { value: new Vector3(0, 0, 1) },
       left: { value: new Vector3(1e9, 0, 0) },
+      centre: { value: new Vector3() },
+      deep: { value: crystal.depth },
       ...motion?.uniforms,
     },
     vertexShader: /* glsl */ `
@@ -111,6 +114,10 @@ function atomMaterial(crystal: Crystal, reach: number): ShaderMaterial {
       varying vec3 vColor;
       varying float vAway;
       varying float vNear;
+      varying float vOpen;
+      varying vec3 vOut;
+      uniform vec3 centre;
+      uniform float deep;
       #ifdef MOVING
         attribute float number;
         ${motionCode}
@@ -124,6 +131,17 @@ function atomMaterial(crystal: Crystal, reach: number): ShaderMaterial {
         vRadius = radii[kind];
         vColor = colors[kind];
         vAway = length(atom.xyz);
+        // The further below the surface, the more of the light others take. What faces out of the opening gets the most.
+        vec2 from = centre.xy + at.xy;
+        #ifdef SQUARE
+          float out_ = max(abs(from.x), abs(from.y));
+          vec2 slope = abs(from.x) > abs(from.y) ? vec2(sign(from.x), 0.0) : vec2(0.0, sign(from.y));
+        #else
+          float out_ = length(from);
+          vec2 slope = from / max(out_, 1e-6);
+        #endif
+        vOpen = 1.0 - clamp((${OPENING_SLOPE.toFixed(6)} * out_ - centre.z - at.z) / deep, 0.0, 1.0);
+        vOut = normalize(mat3(modelViewMatrix) * vec3(-${OPENING_SLOPE.toFixed(6)} * slope, 1.0));
         vCentre = (modelViewMatrix * vec4(at, 1.0)).xyz;
         // A square that faces the camera and just covers the ball, which looks wider from close by.
         float away = length(vCentre);
@@ -148,6 +166,8 @@ function atomMaterial(crystal: Crystal, reach: number): ShaderMaterial {
       varying vec3 vColor;
       varying float vAway;
       varying float vNear;
+      varying float vOpen;
+      varying vec3 vOut;
       void main() {
         vec3 ray = normalize(vRay);
         float along = dot(ray, vCentre);
@@ -157,9 +177,16 @@ function atomMaterial(crystal: Crystal, reach: number): ShaderMaterial {
         if (edge < 0.05) discard;
         vec3 at = ray * (along - sqrt(max(vRadius * vRadius - gap * gap, 0.0)));
         vec3 normal = (at - vCentre) / vRadius;
-        float lit = 0.42 + 0.58 * max(dot(normal, light), 0.0);
-        float shine = pow(max(dot(reflect(-light, normal), -ray), 0.0), 40.0);
-        gl_FragColor = vec4(vColor * lit + 0.18 * shine, edge);
+        // How much of the open side can be seen from here: less further down, and hardly any from the side of a ball that lies on others.
+        float open = mix(0.34, 1.0, vOpen * vOpen) * mix(0.42, 1.0, smoothstep(-0.7, 0.7, dot(normal, vOut)));
+        float lit = 0.36 * open + 0.78 * max(dot(normal, light), 0.0) * mix(0.55, 1.0, open);
+        vec3 middle = normalize(light - ray);
+        float facing = clamp(dot(normal, -ray), 0.0, 1.0);
+        float shine = 0.34 * pow(max(dot(normal, middle), 0.0), 70.0) + 0.06 * pow(max(dot(normal, middle), 0.0), 8.0) + 0.1 * pow(1.0 - facing, 4.0);
+        vec3 seen = vColor * lit + shine * open;
+        // What is further away than the middle fades a little, so that one can judge how far it is.
+        seen *= 1.0 - 0.45 * smoothstep(0.35, 1.0, vAway / reach);
+        gl_FragColor = vec4(seen, edge);
         vec4 clip = projectionMatrix * vec4(at, 1.0);
         #ifdef USE_REVERSED_DEPTH_BUFFER
           gl_FragDepth = clip.z / clip.w;

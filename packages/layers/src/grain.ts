@@ -13,6 +13,27 @@ export interface Stir {
   dark?: boolean;
 }
 
+/** How a picture lies on the walls. */
+export interface Laid {
+  /** How strongly what is dark on it looks deeper, compared with 1. A picture that was drawn with light on it needs less. */
+  relief?: number;
+  /** It is behind something that is drawn in three dimensions: out of focus, and with less light. */
+  deep?: boolean;
+}
+
+/** Many small bodies that lie side by side everywhere on the walls, such as the molecules in a cell. */
+export interface Filling {
+  /** Micrometres from the middle of one to the next, and from the middle of the opening to where they end. */
+  size: number;
+  within: number;
+  /** They lie in rows, such as in a stack of membranes, turned by so many radians. */
+  rows?: number;
+  /** Up to this many micrometres from the middle others lie in front of them, and take their light. */
+  behind?: number;
+  /** Two colours that they have, and that of what is between them. */
+  colors: readonly [number, number, number];
+}
+
 export interface GrainOptions {
   crystal: Crystal;
   /** How far the middle of the opening lies below the top, in micrometres. */
@@ -31,6 +52,11 @@ export interface GrainOptions {
   pictures?: readonly number[];
   /** What moves on each of them, if anything. */
   stirs?: readonly (Stir | null)[];
+  /** One for each picture, where it differs. */
+  laid?: readonly (Laid | null)[];
+  /** What is inside is wet, and shines. */
+  wet?: boolean;
+  filling?: Filling;
   /** The pictures were made without light, so they go on where there is nothing to see with it. */
   beyondLight?: boolean;
 }
@@ -54,6 +80,8 @@ export interface GrainView {
   brightness: number;
   /** For how many seconds things have been moving. */
   time: number;
+  /** Micrometres from the camera to the middle of the opening, which is in focus. */
+  focus: number;
 }
 
 /** With more atoms than this in a block, working out their pattern for each pixel takes too long. */
@@ -98,7 +126,7 @@ export class Grain {
     return rays.every((ray) => ray.z < lowest * Math.hypot(ray.x, ray.y));
   }
 
-  update({ open, pictured, convention, atoms, centre, reach, light, up, brightness, time }: GrainView): void {
+  update({ open, pictured, convention, atoms, centre, reach, light, up, brightness, time, focus }: GrainView): void {
     const { uniforms } = this.mesh.material;
     uniforms.open!.value = open;
     uniforms.pictured!.value = pictured;
@@ -110,6 +138,7 @@ export class Grain {
     uniforms.up!.value.copy(up);
     uniforms.brightness!.value = brightness;
     uniforms.time!.value = time;
+    uniforms.focus!.value = focus;
   }
 
   /** Puts a picture on the walls. Until then they are plain. */
@@ -171,7 +200,7 @@ function grainGeometry({ crystal, depth, outline, sides }: GrainOptions): Buffer
   return geometry;
 }
 
-function grainMaterial({ crystal, depth, color, within = color, skin, pictures = [], stirs = [], beyondLight = false }: GrainOptions): ShaderMaterial {
+function grainMaterial({ crystal, depth, color, within = color, skin, pictures = [], stirs = [], laid = [], wet = false, filling, beyondLight = false }: GrainOptions): ShaderMaterial {
   const { data, looks } = crystal;
   const kinds = Array.from(crystal.kinds);
   const [a, b, c] = data.sides.map((side) => new Vector3().fromArray(side)) as [Vector3, Vector3, Vector3];
@@ -199,6 +228,9 @@ function grainMaterial({ crystal, depth, color, within = color, skin, pictures =
       ...(pattern && { PATTERN: 1 }),
       ...(beyondLight && { BEYOND_LIGHT: 1 }),
       ...(stirred && { STIRRED: 1 }),
+      ...(wet && { WET: 1 }),
+      ...(filling && { FILLED: 1 }),
+      ...(filling?.rows !== undefined && { ROWS: filling.rows.toFixed(5) }),
       ...(skin && { SKIN: skin }),
     },
     uniforms: {
@@ -213,6 +245,9 @@ function grainMaterial({ crystal, depth, color, within = color, skin, pictures =
       up: { value: new Vector3(0, 1, 0) },
       brightness: { value: 1 },
       time: { value: 0 },
+      focus: { value: 1 },
+      filling: { value: new Vector3(filling?.size ?? 1, filling?.within ?? 0, filling?.behind ?? 0) },
+      fillings: { value: (filling?.colors ?? []).map((value) => new Color(value)) },
       material: { value: new Color(color) },
       average: { value: average },
       colors: { value: colors },
@@ -236,7 +271,9 @@ function grainMaterial({ crystal, depth, color, within = color, skin, pictures =
       varying vec3 vNormal;
       varying vec3 vNormalInside;
       varying float vInside;
+      flat varying mat3 normalToView;
       void main() {
+        normalToView = normalMatrix / length(normalMatrix[0]);
         vec3 at = position;
         // Written this way round, the middle stays exact once it is fully open.
         at.z += inside * (depth - at.z) * (1.0 - open);
@@ -268,6 +305,8 @@ function grainMaterial({ crystal, depth, color, within = color, skin, pictures =
       uniform mat3 block;
       uniform mat3 shares;
       uniform float nearest;
+      uniform float time;
+      uniform float focus;
       #if PICTURES > 0
         uniform float loaded[PICTURES];
         uniform float pictured;
@@ -279,6 +318,7 @@ function grainMaterial({ crystal, depth, color, within = color, skin, pictures =
       varying vec3 vNormal;
       varying vec3 vNormalInside;
       varying float vInside;
+      flat varying mat3 normalToView;
 
       float size(vec2 p) {
         #ifdef SQUARE
@@ -294,7 +334,6 @@ function grainMaterial({ crystal, depth, color, within = color, skin, pictures =
         struct Stir { float far; float close; float pace; float calm; float full; float dark; };
         const Stir none = Stir(0.0, 1.0, 0.0, 0.0, 1.0, 0.0);
         #ifdef STIRRED
-          uniform float time;
           // A few waves that never come together in the same way again. The longer ones go further, so that nothing gets out of shape.
           vec2 swayed(vec2 at) {
             float t = time;
@@ -303,9 +342,14 @@ function grainMaterial({ crystal, depth, color, within = color, skin, pictures =
               + 0.27 * vec2(sin(dot(at, vec2(0.93, -0.41)) - 1.73 * t + 2.2), sin(dot(at, vec2(0.38, 0.97)) + 1.51 * t + 5.3));
           }
         #endif
-        // Lays a picture over what is there, so many micrometres wide. Counts how much of the view it still has something to show for.
-        void lay(sampler2D picture, float wide, float there, float strength, Stir stir, inout vec3 seen, inout float told, inout float covered) {
+        // Lays a picture under those that are there already, so many micrometres wide, where any of it is still to be seen: 'left' is how much.
+        // Counts how much of the view it still has something to show for.
+        void lay(sampler2D picture, float wide, float there, float strength, Stir stir, float high, bool deep, float blur, inout vec3 seen, inout float told, inout float left, inout vec3 bump) {
           vec2 at = vPlace.xy / wide + 0.5;
+          vec2 dx = dFdx(at);
+          vec2 dy = dFdy(at);
+          float share = left * there * strength * (1.0 - smoothstep(0.38, 0.49, distance(at, vec2(0.5))));
+          if (share < 0.004) return;
           vec2 from = at;
           #ifdef STIRRED
             if (stir.far > 0.0 && time > 0.0) {
@@ -316,28 +360,121 @@ function grainMaterial({ crystal, depth, color, within = color, skin, pictures =
               if (free > 0.0) from += swayed(at * stir.close + vec2(0.0, 1.3)) * stir.far * free;
             }
           #endif
-          vec4 found = textureGrad(picture, from, dFdx(at), dFdy(at));
-          float share = found.a * there * strength * (1.0 - smoothstep(0.42, 0.5, distance(at, vec2(0.5))));
+          float soft = deep ? 5.0 + blur : blur;
+          vec4 found = textureGrad(picture, from, dx * soft, dy * soft);
+          if (deep) found.rgb *= 0.42;
+          share *= found.a;
           // Pixels on the screen for one in the picture.
-          float blown = 1.0 / max(length(fwidth(at)) * float(textureSize(picture, 0).x), 1e-6);
-          seen = mix(seen, found.rgb, share);
-          covered = max(covered, share);
-          told = max(told * (1.0 - share), share * (1.0 - smoothstep(4.0, 24.0, blown)));
+          float blown = 1.0 / max(length(abs(dx) + abs(dy)) * float(textureSize(picture, 0).x), 1e-6);
+          seen += found.rgb * share;
+          left -= share;
+          if (share > 0.01 && high > 0.0) {
+            // What is darker lies a little deeper, so light from one side shows its shape. Never finer than the picture is.
+            float grain = 1.0 / float(textureSize(picture, 0).x);
+            float level = max(0.0, log2(max(soft / blown, 1.0))) + 1.0;
+            float step = exp2(level) * grain;
+            float here = sqrt(textureLod(picture, from, level).g);
+            vec2 slope = vec2(sqrt(textureLod(picture, from + vec2(step, 0.0), level).g), sqrt(textureLod(picture, from + vec2(0.0, step), level).g)) - here;
+            // The sharper it is seen, the less it needs.
+            bump.xy -= slope * share * high * 3.2 / (1.0 + 0.25 * max(blown - 2.0, 0.0));
+          }
+          told = max(told, share * (1.0 - smoothstep(4.0, 24.0, blown)));
+        }
+      #endif
+
+      #ifdef FILLED
+        uniform vec3 filling;
+        uniform vec3 fillings[3];
+        // The nearest of many balls that jostle, as seen from above: which way its surface faces there, and which one it is.
+        // Returns whether there is one.
+        bool ballAt(vec2 at, float seed, bool near, out vec3 way, out float one) {
+          // None reaches further than into the half of a cell beside its own.
+          vec2 home = floor(at - 0.5);
+          float best = 9.0;
+          vec2 gap = vec2(0.0);
+          for (int i = 0; i < 2; i++) for (int j = 0; j < 2; j++) {
+            vec2 cell = home + vec2(float(i), float(j));
+            vec2 luck = scatter(cell + seed);
+            #ifdef ROWS
+              luck.y = 0.5 + 0.2 * (luck.y - 0.5);
+              vec2 middle = cell + 0.5 + vec2(0.9, 1.0) * (luck - 0.5) + 0.05
+            #else
+              vec2 middle = cell + 0.5 + 0.36 * (luck - 0.5) + 0.13
+            #endif
+              * vec2(sin(1.3 * time + 40.0 * luck.x), cos(1.1 * time + 40.0 * luck.y));
+            vec2 off = at - middle;
+            float far = dot(off, off);
+            if (far < best) { best = far; gap = off; one = luck.x; }
+          }
+          float round_ = 0.27 - best;
+          way = vec3(gap, sqrt(max(round_, 0.0)));
+          // They are lumps rather than balls.
+          if (near) {
+            vec2 fine = gap * 9.0 + 30.0 * one;
+            way.xy += 0.3 * vec2(waves(fine) - 0.5, waves(fine + 17.0) - 0.5);
+          }
+          return round_ > 0.0;
         }
       #endif
 
       void main() {
         vec3 normal = normalize(vNormal);
-        vec3 seen = material;
-
-        #ifdef SKIN
-          seen = SKIN(material, vPlace);
+        #ifdef WET
+          // Cut smoothly, without the edges of the shape that it is drawn with.
+          if (vInside > 0.99) normal = normalize(normalToView * mix(vec3(0.0, 0.0, 1.0), vec3(-${OPENING_SLOPE.toFixed(6)} * normalize(vPlace.xy + 1e-9), 1.0), open));
         #endif
+        vec3 seen = material;
+        vec3 bump = vec3(0.0);
+        // Only what is as far away as the middle is quite sharp, as under any microscope.
+        float blur = 1.0 + 4.0 * vInside * open * smoothstep(0.35, 1.7, abs(log2(length(vView) * vUnit / focus)));
+
         // How much there is to see already, without lines to judge the way by.
         float told = 0.0;
         float covered = 0.0;
         #if PICTURES > 0
-          ${each((i) => `lay(picture${i}, ${pictures[i]!.toFixed(4)}, loaded[${i}], pictured, ${stirOf(i)}, seen, told, covered);`)}
+          float left = 1.0;
+          vec3 laid = vec3(0.0);
+          // From the narrowest, which lies on top of all others.
+          ${pictures.map((_, n) => pictures.length - 1 - n).map((i) => `lay(picture${i}, ${pictures[i]!.toFixed(4)}, loaded[${i}], pictured, ${stirOf(i)}, ${(laid[i]?.relief ?? 1).toFixed(2)}, ${Boolean(laid[i]?.deep)}, blur, laid, told, left, bump);`).join('\n')}
+          covered = 1.0 - left;
+          if (left > 0.004) {
+            #ifdef SKIN
+              seen = SKIN(material, vPlace);
+            #endif
+            seen = laid + left * seen;
+          } else seen = laid / covered;
+        #elif defined(SKIN)
+          seen = SKIN(material, vPlace);
+        #endif
+
+        #ifdef FILLED
+          vec2 at = vPlace.xy / filling.x;
+          #ifdef ROWS
+            at = mat2(cos(ROWS), -sin(ROWS), sin(ROWS), cos(ROWS)) * at;
+          #endif
+          // From far away they are an even colour, then a grain, and then one can tell them apart.
+          float fine = 1.0 - smoothstep(0.3, 0.85, length(fwidth(at)));
+          float fills = fine * pictured * vInside * open * (1.0 - smoothstep(0.6, 1.0, length(vPlace.xy) / filling.y));
+          if (fills > 0.0) {
+            vec3 body = fillings[2];
+            vec3 way;
+            float one = 0.0;
+            bool near = length(fwidth(at)) < 0.12;
+            // What the picture shows as dark is dark among them too.
+            float own = clamp(dot(seen, vec3(0.333)) / dot(fillings[0] + fillings[1], vec3(0.1667)), 0.35, 1.5);
+            if (ballAt(at, 3.0, near, way, one)) {
+              body = own * mix(fillings[0], fillings[1], one) * (0.55 + 0.9 * way.z);
+              bump = mix(bump, vec3(way.xy * 2.6, 0.0), fills);
+            } else if (ballAt(at * 0.93 + 0.37, 71.0, near, way, one)) {
+              // Through the gaps one sees those behind.
+              body = own * mix(fillings[0], fillings[1], one) * (0.18 + 0.4 * way.z);
+              bump = mix(bump, vec3(way.xy * 2.0, 0.0), fills);
+            }
+            if (filling.z > 0.0) body *= mix(0.3, 1.0, smoothstep(0.72, 1.0, length(vPlace.xy) / filling.z));
+            seen = mix(seen, body, fills);
+            told = max(told, fills);
+            covered = max(covered, fills);
+          }
         #endif
 
         vec3 place = vPlace * 1000.0;
@@ -356,6 +493,16 @@ function grainMaterial({ crystal, depth, color, within = color, skin, pictures =
         float skinned = (1.0 - covered) * (1.0 - vInside * open);
         relief *= skinned;
         shine *= skinned;
+        #if PICTURES > 0
+          if (covered > 0.0) {
+            #ifdef WET
+              // Where nothing is uneven, one sees the cut itself, which does not shine.
+              shine = max(shine, 0.03 * covered * smoothstep(0.02, 0.2, length(bump.xy)));
+              polish = mix(polish, 60.0, covered);
+            #endif
+            normal = normalize(normal + normalToView * bump * covered);
+          }
+        #endif
         seen = finish(seen, normal, vView, vUnit, light, up) * (1.0 - lines) * mix(brightness, 1.0, convention);
 
         if (convention > 0.0) {
