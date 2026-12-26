@@ -276,8 +276,10 @@ All eight parts are built.
 | Sharper photos | The national photos of the United States, France, Switzerland, Austria, Spain, Czechia, Bavaria and Japan, besides those of the Netherlands and Lithuania |
 | Google 3D Tiles | A switch at the top right, for people with a key of their own. The key stays in their browser |
 | Mobile | One row and a menu on small screens, + and − to zoom, a stick and arrows that only show while flying, double-tap, large buttons, room for notches, and fewer stars and pixels to draw. It starts with the view alone: hints, explanations and credits wait behind *Help*, apart from Google's name, which has to stay beside its pictures |
+| Spaceship | A cockpit to switch to from the first person, on every screen: stick, speed lever, a radar and a mark in the window that show where to go, and *Lightspeed* to get there in seconds. Searching sets the course. The controls are ordinary parts of the page and the ship is drawn around them, so it still works if the picture does not load |
 
 Known limits:
+- The ship has been tried in an emulated phone without a graphics card, so how smoothly it runs on a real one is not known yet.
 - Google's tiles were tested with a stand-in for its server, never with a real key, because none was at hand. Google wants its logo shown "whenever possible"; the page shows the name *Google Maps* as text.
 - How an exoplanet's orbit is turned, what its surface looks like and, for most, its size or mass are not measured. The page says so. Planets are left out if their star is missing from Gaia or has no known distance.
 - Overture often has no height for a building. In one map tile from the middle of each city, 97% have one in New York, 27% in Vilnius, 5% in Tokyo, 3% in Paris and 0.4% in Lagos. The rest are guessed from the number of floors, from neighbours or from the size of the building. The page and the info card say so.

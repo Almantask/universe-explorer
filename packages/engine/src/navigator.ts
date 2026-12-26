@@ -9,6 +9,21 @@ const BACK_OUT_RATE = 7;
 /** Seconds taken to turn towards a new focus. */
 const TURN_SECONDS = 0.7;
 
+/** How fast a ship turns with its stick pushed all the way, in radians per second, and how quickly it follows the stick. */
+const STEER_RATE = 1.1;
+const STEER_FOLLOW = 7;
+/** Before a leap, seconds to line up with what is straight ahead, and as many more for what is right behind. */
+const AIM_SECONDS = 0.5;
+const AIM_ROUND_SECONDS = 1.3;
+/** Then seconds to gather speed, before the ship is off. */
+const CHARGE_SECONDS = 0.9;
+/** Seconds that a leap takes, however short, for each factor of ten in distance, and at most. */
+const LEAP_SECONDS = 2.4;
+const LEAP_DECADE_SECONDS = 0.3;
+const LONGEST_LEAP = 7;
+/** Seconds before the end in which it slows down. */
+const SLOW_SECONDS = 0.8;
+
 /** Where to look at a focus from: angles in radians, and log10 of the distance in metres. */
 export interface Angle {
   yaw: number;
@@ -22,6 +37,22 @@ export type SavedView =
   /** Metres from something near the camera, and the way it faces, both along the root frame's axes. */
   | { mode: 'fly' | 'walk'; offset: Vector3; orientation: Quaternion };
 
+/** How a ship is steered: which way the stick is pushed, from -1 to 1, and how far the lever for speed is, from 0 to 1. */
+export interface Helm {
+  right: number;
+  up: number;
+  speed: number;
+}
+
+/** How far a leap has got. */
+export interface Leap {
+  /** From 0 to 1. */
+  share: number;
+  secondsLeft: number;
+  /** From 0 to 1, how much the stars streak past. */
+  rush: number;
+}
+
 export interface NavigatorOptions {
   tree: FrameTree;
   world: World;
@@ -32,10 +63,14 @@ export interface NavigatorOptions {
  * The camera. It is always in one of two modes: orbiting a focus, or roaming
  * freely. Movement keys start roaming; choosing a focus or using the zoom
  * slider returns to orbiting. Changing mode never moves the camera.
+ *
+ * Roaming can also be done in a ship. Whatever would start a journey then only
+ * sets the course, and `leap` makes that journey.
  */
 export class Navigator {
   readonly tree: FrameTree;
   readonly movement: Movement = { forward: 0, right: 0, up: 0, fast: false };
+  readonly helm: Helm = { right: 0, up: 0, speed: 0 };
   private readonly world: World;
   private home: NavigatorOptions['home'];
   private readonly orbit: Orbit;
@@ -43,6 +78,13 @@ export class Navigator {
   private roaming = false;
   /** On the way out of something too small to fly off from, to start flying once there is room. */
   private takingOff = false;
+  private aboard = false;
+  /** How to get to the focus from wherever the ship is. */
+  private course: ((focus: Focus) => void) | null = null;
+  /** The leap that a ship is making. Until it is off, it stays where it is and turns; `way` holds the log distances at both ends after that. */
+  private leaping: { elapsed: number; aim: number; way: { from: number; to: number; seconds: number } | null } | null = null;
+  /** How fast the ship is turning now, as a share of the fastest. */
+  private readonly turning = { right: 0, up: 0 };
   private current: CameraPose;
   /**
    * Eases into orbiting: where the view pointed, and how far the camera was from
@@ -75,6 +117,21 @@ export class Navigator {
     return this.orbit.focus;
   }
 
+  /** Whether the camera is in a ship. */
+  get piloting(): boolean {
+    return this.aboard;
+  }
+
+  /** The leap that is going on, if any. */
+  get leapNow(): Leap | null {
+    if (!this.leaping) return null;
+    const { elapsed, aim, way } = this.leaping;
+    const start = aim + CHARGE_SECONDS;
+    const seconds = way?.seconds ?? leapSeconds(this.logDistance, this.focus.minLog);
+    const secondsLeft = Math.max(0, start + seconds - elapsed);
+    return { share: way ? smoothstep((elapsed - start) / seconds) : 0, secondsLeft, rush: smoothstep((elapsed - aim) / CHARGE_SECONDS) * smoothstep(secondsLeft / SLOW_SECONDS) };
+  }
+
   /** log10 of the distance to the focus, in metres. */
   get logDistance(): number {
     if (!this.roaming) return this.orbit.logDistance;
@@ -86,6 +143,7 @@ export class Navigator {
 
   /** Scroll or pinch: around the focus when orbiting, along the line of sight when roaming. */
   zoomBy(decades: number): void {
+    if (this.leaping) return;
     this.takingOff = false;
     if (this.roaming) this.flight.dolly(decades);
     else this.orbit.zoomBy(decades);
@@ -108,13 +166,24 @@ export class Navigator {
 
   /** Drag, in radians: swings around the focus, or turns the view when roaming. */
   turnBy(yaw: number, pitch: number): void {
+    if (this.leaping) return;
     if (this.roaming) this.flight.lookBy(yaw, pitch);
     else this.orbit.turnBy(-yaw, pitch);
   }
 
   focusOn(focus: Focus): void {
-    this.orbit.attach(this.current, focus);
-    this.easeIn();
+    this.set(focus, (to) => {
+      this.orbit.attach(this.current, to);
+      this.easeIn();
+    });
+  }
+
+  /** Makes a journey now, or in a ship, makes it the course. */
+  private set(focus: Focus, course: (focus: Focus) => void): void {
+    if (!this.aboard) return course(focus);
+    if (this.leaping) this.roam();
+    this.orbit.focus = focus;
+    this.course = course;
   }
 
   /**
@@ -122,10 +191,62 @@ export class Navigator {
    * see it, along the root frame's axes. Without it the camera flies straight there.
    */
   travelTo(focus: Focus, logDistance: number, side?: Vector3): void {
-    this.orbit.attach(this.current, focus);
-    if (side) this.orbit.lookFrom(side, logDistance);
-    this.easeIn();
-    this.orbit.zoomTo(logDistance);
+    this.set(focus, (to) => {
+      this.orbit.attach(this.current, to);
+      if (side) this.orbit.lookFrom(side, logDistance);
+      this.easeIn();
+      this.orbit.zoomTo(logDistance);
+    });
+  }
+
+  /** Travel straight to something, but never to further away from it than now. */
+  approach(focus: Focus, logDistance: number): void {
+    this.set(focus, (to) => {
+      this.orbit.attach(this.current, to);
+      this.easeIn();
+      this.orbit.zoomTo(Math.min(this.orbit.logDistance, logDistance));
+    });
+  }
+
+  /** Get into a ship and move freely in it, with whatever the camera turned around as the course. Something very small is backed out of first. */
+  board(): void {
+    if (this.aboard) return;
+    this.aboard = true;
+    this.flight.lands = false;
+    this.flight.walking = false;
+    Object.assign(this.helm, { right: 0, up: 0, speed: 0 });
+    Object.assign(this.turning, { right: 0, up: 0 });
+    this.focusOn(this.focus);
+    this.takeOff();
+  }
+
+  /** Get out again, and move freely from there. */
+  disembark(): void {
+    if (!this.aboard) return;
+    if (this.leaping) this.roam();
+    this.aboard = false;
+    this.flight.lands = true;
+    this.course = null;
+  }
+
+  /** Follow the course of the ship all the way, in seconds. `roam` stops on the way. */
+  leap(): void {
+    if (!this.roaming || !this.course || this.leaping) return;
+    this.helm.speed = 0;
+    this.leaping = { elapsed: 0, aim: AIM_SECONDS + (AIM_ROUND_SECONDS * this.offCourse(this.current)) / Math.PI, way: null };
+  }
+
+  /** The turn that brings the focus straight ahead, along the axes of the pose's frame. */
+  private turnToFocus({ frame, position, orientation }: CameraPose): Quaternion {
+    const { anchor } = this.focus;
+    const to = this.tree.transformPoint(anchor.frame, frame, anchor.position).sub(position);
+    if (to.lengthSq() === 0) return new Quaternion();
+    return new Quaternion().setFromUnitVectors(new Vector3(0, 0, -1).applyQuaternion(orientation), to.normalize());
+  }
+
+  /** How far from straight ahead the focus is, in radians. */
+  private offCourse(pose: CameraPose): number {
+    return new Quaternion().angleTo(this.turnToFocus(pose));
   }
 
   /** Starts moving, once there is room to: from inside a grain of salt, that means backing out of it first. */
@@ -137,6 +258,7 @@ export class Navigator {
 
   /** Let go of the focus and move freely. Something very small is backed out of instead. */
   roam(): void {
+    this.leaping = null;
     if (this.roaming) return;
     const { roamFrom } = this.focus;
     if (roamFrom !== undefined && this.orbit.logDistance < roamFrom - 0.01) {
@@ -177,11 +299,13 @@ export class Navigator {
 
   /** Travel to something, arriving at the same angle wherever the journey began. */
   arriveAt(focus: Focus, { yaw, pitch, logDistance }: Angle): void {
-    this.orbit.attach(this.current, focus);
-    this.orbit.yaw = yaw;
-    this.orbit.pitch = pitch;
-    this.easeIn();
-    this.orbit.zoomTo(logDistance);
+    this.set(focus, (to) => {
+      this.orbit.attach(this.current, to);
+      this.orbit.yaw = yaw;
+      this.orbit.pitch = pitch;
+      this.easeIn();
+      this.orbit.zoomTo(logDistance);
+    });
   }
 
   /** What it takes to come back to this view. A roaming camera is measured from `near`, which should be whatever it is beside. */
@@ -193,9 +317,10 @@ export class Navigator {
     return { mode, offset: offset.multiplyScalar(current.frame.metresPerUnit).applyQuaternion(toRoot), orientation: toRoot.multiply(current.orientation) };
   }
 
-  /** Put a saved view back at once. `near` is what a roaming camera was measured from. */
+  /** Put a saved view back at once, outside of any ship. `near` is what a roaming camera was measured from. */
   restore(view: SavedView, focus: Focus, near: Focus = focus): void {
     const { tree, world } = this;
+    this.disembark();
     this.turn = null;
     this.takingOff = false;
     this.orbit.attach(this.current, focus);
@@ -250,7 +375,8 @@ export class Navigator {
 
   update(seconds: number): CameraPose {
     const { forward, right, up } = this.movement;
-    if (forward || right || up) this.leave(seconds);
+    if (this.leaping) this.followCourse(seconds, this.leaping);
+    else if (forward || right || up) this.leave(seconds);
     else if (this.takingOff) this.takeOff();
     this.step(seconds);
     // New surroundings can mean a better frame, so place the camera again.
@@ -258,9 +384,47 @@ export class Navigator {
     return this.current;
   }
 
+  /** Lines up with the focus, gathers speed, goes there, and is free to move again. */
+  private followCourse(seconds: number, leaping: NonNullable<Navigator['leaping']>): void {
+    const { elapsed: before, aim } = leaping;
+    const start = aim + CHARGE_SECONDS;
+    const now = (leaping.elapsed += seconds);
+    if (now < start) {
+      // The share of what is left to turn, so that it adds up to a smooth turn.
+      const left = 1 - smoothstep(before / aim);
+      const share = left > 0 ? 1 - (1 - smoothstep(now / aim)) / left : 1;
+      const { orientation } = this.flight.pose;
+      orientation.premultiply(new Quaternion().slerp(this.turnToFocus(this.flight.pose), share)).normalize();
+      return;
+    }
+    if (!leaping.way) {
+      const { focus } = this;
+      this.course!(focus);
+      const from = this.orbit.logDistance;
+      // No nearer to something very small than a ship can leave it from.
+      const to = Math.max(this.orbit.goal, focus.roamFrom ?? -Infinity);
+      leaping.way = { from, to, seconds: leapSeconds(from, to) };
+    }
+    const { from, to, seconds: whole } = leaping.way;
+    this.orbit.jumpTo(from + (to - from) * smoothstep((now - start) / whole));
+    if (now >= start + whole && !this.turn) this.roam();
+  }
+
+  /** Turns the ship with its stick, or with the keys to go sideways, and moves it as its lever says. */
+  private sail(seconds: number): CameraPose {
+    const { helm, movement, turning, flight, leaping } = this;
+    const follow = 1 - Math.exp(-STEER_FOLLOW * seconds);
+    const wanted = leaping ? { right: 0, up: 0 } : { right: limited(helm.right + movement.right), up: limited(helm.up) };
+    turning.right += (wanted.right - turning.right) * follow;
+    turning.up += (wanted.up - turning.up) * follow;
+    if (Math.hypot(turning.right, turning.up) > 1e-4) flight.lookBy(-turning.right * STEER_RATE * seconds, turning.up * STEER_RATE * seconds);
+    const forward = leaping ? 0 : limited(helm.speed + movement.forward);
+    return flight.update(seconds, { forward, right: 0, up: leaping ? 0 : movement.up, fast: movement.fast });
+  }
+
   private step(seconds: number): void {
     if (this.roaming) {
-      this.current = this.flight.update(seconds, this.movement);
+      this.current = this.aboard ? this.sail(seconds) : this.flight.update(seconds, this.movement);
       return;
     }
     let pose = this.orbit.update(seconds);
@@ -277,6 +441,8 @@ export class Navigator {
       pose.orientation.copy(fromRoot.multiply(this.turn.from).slerp(pose.orientation, share));
       pose = settle(this.tree, pose);
       if (share >= 1) this.turn = null;
+      // A leaping ship keeps heading for where it goes.
+      if (this.leaping) pose.orientation.premultiply(this.turnToFocus(pose)).normalize();
     }
     this.current = this.world.keepOut(pose);
   }
@@ -286,4 +452,13 @@ export class Navigator {
     if (this.roaming || this.turn) return rebase(this.tree, this.current, frame);
     return this.orbit.poseIn(frame);
   }
+}
+
+/** How long it takes to go from one log distance to another. */
+function leapSeconds(from: number, to: number): number {
+  return Math.min(LONGEST_LEAP, LEAP_SECONDS + LEAP_DECADE_SECONDS * Math.abs(from - to));
+}
+
+function limited(value: number): number {
+  return Math.min(1, Math.max(-1, value));
 }

@@ -12,7 +12,8 @@
   </head>
   <body>
     <canvas id="view" tabindex="0" aria-label="3D view. Plus and minus zoom, arrow keys turn, W A S D move, I tells what is in the middle."></canvas>
-    <div id="labels" aria-hidden="true"></div>
+    <div id="labels" aria-hidden="true"><div id="waypoint" hidden><svg viewBox="0 0 46 46"><path class="round" d="M4 14V4h10M32 4h10v10M42 32v10H32M14 42H4V32" /><path class="arrow" d="M23 5 36 31 23 25 10 31Z" /></svg></div></div>
+    <canvas id="cockpit" aria-hidden="true" hidden></canvas>
     <p id="failure" role="alert" hidden>This page needs WebGL 2, which this browser could not start.</p>
 
     <div id="top">
@@ -57,6 +58,19 @@
         <p class="chip"><span id="scale" aria-hidden="true"></span><span id="scale-text"></span></p>
         <p><span id="message" class="chip" role="status"></span> <button type="button" id="copy-link" class="chip" title="Copy a link to exactly this view (L)">Copy link</button></p>
       </div>
+      <div id="dash" role="group" aria-label="Spaceship">
+        <span class="plate"></span><span class="plate"></span><span class="plate"></span>
+        <div id="helm" aria-hidden="true"><span class="grip"></span><span class="name">Steer</span></div>
+        <canvas id="radar" aria-hidden="true"></canvas>
+        <div id="throttle"><span class="grip"></span><input id="speed" type="range" min="0" max="1" step="0.05" value="0" /><label for="speed" class="name">Speed</label></div>
+        <div id="route">
+          <p><strong id="route-to"></strong> <span id="route-left"></span></p>
+          <div id="route-line" aria-hidden="true"><svg viewBox="0 0 22 18"><path d="M1 1 21 9 1 17 6 9Z" /></svg></div>
+          <p><span id="route-from"></span> <span id="route-distance"></span> <span id="route-end"></span></p>
+        </div>
+        <button type="button" id="leap" class="key" title="Go there faster than light (J)"><span class="start">Lightspeed</span><span class="stop">Stop here</span></button>
+        <p id="course" role="status"></p>
+      </div>
       <div id="bar">
         <p id="readout"><strong id="distance"></strong> <span>from <button type="button" id="focus-name" title="What is this? (I)"></button><span id="where"> · <span id="place"></span></span></span></p>
         <div id="actions">
@@ -64,7 +78,11 @@
             <svg class="start" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 3 10.5l7.5 3L13.5 21z" /></svg><span class="start">Fly</span>
             <span class="stop sign" aria-hidden="true">×</span><span class="stop">Stop</span>
           </button>
-          <button type="button" id="help" aria-expanded="false" aria-controls="hint about"><span class="sign" aria-hidden="true"></span><span>Help</span></button>
+          <button type="button" id="ship" class="key" title="Get into a spaceship, or out of it (V)">
+            <svg class="outside" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5c3.6 2.6 5 6.3 5 10v2.2l3 3.3v4l-4.5-2h-7L4 21v-4l3-3.3v-2.2c0-3.7 1.4-7.4 5-10Zm0 6.2a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z" /></svg><span class="outside">Ship</span>
+            <svg class="aboard" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5c5 0 8.5 4 10 7-1.5 3-5 7-10 7S3.5 15 2 12c1.5-3 5-7 10-7Zm0 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z" /></svg><span class="aboard">1st person</span>
+          </button>
+          <button type="button" id="help" class="key" aria-expanded="false" aria-controls="hint about"><span class="sign" aria-hidden="true"></span><span>Help</span></button>
         </div>
         <div id="controls">
           <label for="zoom">Zoom</label>
@@ -90,7 +108,7 @@
         <dl id="card-facts"></dl>
         <h3>Sources</h3>
         <ul id="card-sources"></ul>
-        <button type="button" id="card-go">Go there</button>
+        <button type="button" id="card-go"><span class="outside">Go there</span><span class="aboard">Set course</span></button>
       </aside>
     </div>
     <dialog id="credits-window" class="window" aria-labelledby="credits-title" closedby="any">

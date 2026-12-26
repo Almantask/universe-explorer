@@ -33,6 +33,7 @@ export const HINTS = {
   walk: 'Walking. Drag to look, W A S D to move, E to take off, H to return.',
   inside: 'Drag to turn, scroll to zoom. Double-click an atom to go to it. W A S D backs out and walks on.',
   atom: 'Drag to turn, scroll to zoom. Double-click an electron, a proton, a neutron or a quark to go to it. W\u00a0A\u00a0S\u00a0D backs out.',
+  ship: 'The orange dot on the radar is where to go. Steer towards it with the stick or A and D until it is in the middle, then raise Speed or hold W. Lightspeed (J) does all of that for you. To go somewhere else, search for it or double-click it. V gets out.',
 };
 
 /** The same for fingers, one gesture to a line. */
@@ -42,6 +43,7 @@ export const TOUCH_HINTS: typeof HINTS = {
   walk: 'You are walking. Drag to look around.\nPush the stick to walk, Up to take off.\nStop when something you like is in the middle, to turn and zoom around it.',
   inside: 'Drag to turn.\nPinch, or hold + or −, to zoom.\nDouble-tap an atom to go to it.\nFly backs out.',
   atom: 'Drag to turn.\nPinch, or hold + or −, to zoom.\nDouble-tap an electron, a proton, a neutron or a quark to go to it.\nFly backs out.',
+  ship: 'The orange dot on the radar is where to go.\nPush the stick towards it until it is in the middle, then raise Speed.\nLightspeed does all of that for you.\nTo go somewhere else, search for it or double-tap it.',
 };
 
 /** What is real in the current view, and what is not. */
@@ -191,7 +193,7 @@ export class Hud {
     const { figures, group } = this.world.stars;
     const keys = [low && say(`N for ${day ? 'night' : 'day'}.`), !day && group.visible && figures.material.opacity > 0.05 && say('C for constellations.')];
     const touch = usesFingers();
-    setText(this.hint, [say((touch ? TOUCH_HINTS : HINTS)[inAtom ? 'atom' : inside ? 'inside' : navigator.mode]), ...(inside || touch ? [] : keys)].filter(Boolean).join(' '));
+    setText(this.hint, [say((touch ? TOUCH_HINTS : HINTS)[navigator.piloting ? 'ship' : inAtom ? 'atom' : inside ? 'inside' : navigator.mode]), ...(inside || touch || navigator.piloting ? [] : keys)].filter(Boolean).join(' '));
     const site = height < HEIGHTS_BELOW && !renderer.outermost ? locate(this.world.tree.transformPoint(pose.frame, this.world.tree.get('planet'), pose.position)) : null;
     const buildings = site && height < BUILDINGS_BELOW ? buildingSource(site, this.world.earth) : null;
     // Only the buildings of Amsterdam have all been measured.

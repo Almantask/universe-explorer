@@ -34,8 +34,10 @@ export interface InputOptions {
   ask: (x: number, y: number) => Subject | null;
   /** Called after a single click, with whatever `ask` found. */
   answer: (subject: Subject | null) => void;
-  /** Called after a double-click on something. */
-  onFocus: () => void;
+  /** What a double-click on something does. */
+  goRound: (focus: Focus) => void;
+  /** Goes back to the start. */
+  home: () => void;
   /** Closes whatever is open. Returns false if nothing was, and Escape then lets go of the focus. */
   escape: () => boolean;
   /** Called whenever somebody moves the camera. */
@@ -45,7 +47,7 @@ export interface InputOptions {
 }
 
 /** Wheel, drag, pinch and keyboard control of the view. */
-export function attachInput({ canvas, navigator, pick, ask, answer, onFocus, escape, onMove, keys }: InputOptions): void {
+export function attachInput({ canvas, navigator, pick, ask, answer, goRound, home, escape, onMove, keys }: InputOptions): void {
   canvas.addEventListener(
     'wheel',
     (event) => {
@@ -73,7 +75,7 @@ export function attachInput({ canvas, navigator, pick, ask, answer, onFocus, esc
       const { timeStamp: at, offsetX: x, offsetY: y } = event;
       if (at - tapped.at < SECOND_TAP_MS && Math.hypot(x - tapped.x, y - tapped.y) < SECOND_TAP_PIXELS) {
         tapped.at = -Infinity;
-        goRound(x, y);
+        goRoundAt(x, y);
         return;
       }
       tapped = { at, x, y };
@@ -84,14 +86,13 @@ export function attachInput({ canvas, navigator, pick, ask, answer, onFocus, esc
   });
   canvas.addEventListener('dblclick', (event) => {
     window.clearTimeout(waiting);
-    if (!finger) goRound(event.offsetX, event.offsetY);
+    if (!finger) goRoundAt(event.offsetX, event.offsetY);
   });
-  const goRound = (x: number, y: number) => {
+  const goRoundAt = (x: number, y: number) => {
     const focus = pick(x, y);
     if (!focus) return;
     onMove();
-    navigator.focusOn(focus);
-    onFocus();
+    goRound(focus);
   };
 
   const pointers = new Map<number, { x: number; y: number }>();
@@ -149,10 +150,8 @@ export function attachInput({ canvas, navigator, pick, ask, answer, onFocus, esc
     if (event.code in MOVES) {
       onMove();
       held.add(event.code);
-    } else if (event.code === 'KeyH') {
-      onMove();
-      navigator.goHome();
-    } else if (event.key === 'Escape') {
+    } else if (event.code === 'KeyH') home();
+    else if (event.key === 'Escape') {
       if (!event.repeat && !escape()) navigator.roam();
     } else if (!event.repeat) keys[event.code]?.();
     applyHeld(event.shiftKey);

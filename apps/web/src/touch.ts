@@ -32,6 +32,34 @@ export interface TouchOptions {
 /** The switches after which there is something to see that the menu would hide. */
 const CLOSING = ['home', 'link'];
 
+/** What the search box says when it is empty. */
+export function nameSearch(): void {
+  const text = document.body.classList.contains('ship') ? 'Where to?' : usesFingers() ? 'Search for anything' : 'Search for anything ( / )';
+  document.querySelector<HTMLInputElement>('#search-box')!.placeholder = say(text);
+}
+
+/** Reports how far a stick is pushed to the right and down, from -1 to 1. It takes this many pixels to push it all the way. */
+export function attachStick(stick: HTMLElement, distance: number, push: (right: number, down: number) => void): void {
+  let from = { x: 0, y: 0 };
+  const move = ({ clientX, clientY }: PointerEvent) => {
+    const [x, y] = [clientX - from.x, clientY - from.y];
+    const length = Math.max(distance, Math.hypot(x, y));
+    push(x / length, y / length);
+  };
+  stick.addEventListener('pointerdown', (event) => {
+    event.preventDefault();
+    stick.setPointerCapture(event.pointerId);
+    const { left, top, width, height } = stick.getBoundingClientRect();
+    from = { x: left + width / 2, y: top + height / 2 };
+    move(event);
+  });
+  stick.addEventListener('pointermove', (event) => {
+    if (stick.hasPointerCapture(event.pointerId)) move(event);
+  });
+  // Also when the page is left or a call comes in.
+  stick.addEventListener('lostpointercapture', () => push(0, 0));
+}
+
 /** Keeps something going for as long as a button is pressed. */
 function whilePressed(button: HTMLElement, start: () => void, stop: () => void): void {
   button.addEventListener('pointerdown', (event) => {
@@ -56,28 +84,13 @@ export function attachTouch({ navigator, onMove, land, switches }: TouchOptions)
   const get = <T extends HTMLElement>(id: string) => document.querySelector<T>(`#${id}`)!;
   const { movement } = navigator;
 
-  const [stick, knob] = [get('stick'), get('knob')];
-  let from = { x: 0, y: 0 };
-  const push = (x: number, y: number) => {
-    const length = Math.max(1, Math.hypot(x, y) / THROW);
-    const [right, down] = [x / length, y / length];
-    knob.style.translate = `${right}px ${down}px`;
-    movement.right = right / THROW;
-    movement.forward = -down / THROW;
-  };
-  stick.addEventListener('pointerdown', (event) => {
-    event.preventDefault();
-    stick.setPointerCapture(event.pointerId);
-    const { left, top, width, height } = stick.getBoundingClientRect();
-    from = { x: left + width / 2, y: top + height / 2 };
-    onMove();
-    push(event.clientX - from.x, event.clientY - from.y);
+  const knob = get('knob');
+  attachStick(get('stick'), THROW, (right, down) => {
+    if (right || down) onMove();
+    knob.style.translate = `${right * THROW}px ${down * THROW}px`;
+    movement.right = right;
+    movement.forward = -down;
   });
-  stick.addEventListener('pointermove', (event) => {
-    if (stick.hasPointerCapture(event.pointerId)) push(event.clientX - from.x, event.clientY - from.y);
-  });
-  // Also when the page is left or a call comes in.
-  stick.addEventListener('lostpointercapture', () => push(0, 0));
 
   for (const [id, up] of [['go-up', 1], ['go-down', -1]] as const) {
     const start = () => {
@@ -132,10 +145,9 @@ export function attachTouch({ navigator, onMove, land, switches }: TouchOptions)
   for (const link of top.querySelectorAll('nav a')) link.addEventListener('click', () => open(false));
   get<HTMLInputElement>('search-box').addEventListener('focus', () => open(false));
 
-  const name = () => (get<HTMLInputElement>('search-box').placeholder = say(usesFingers() ? 'Search for anything' : 'Search for anything ( / )'));
-  fingers.addEventListener('change', name);
-  onLanguage(name);
-  name();
+  fingers.addEventListener('change', nameSearch);
+  onLanguage(nameSearch);
+  nameSearch();
 
   return (seconds) => {
     // Flying also starts with a key or a link, and ends with a search or a double-tap.

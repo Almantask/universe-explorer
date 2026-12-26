@@ -65,6 +65,8 @@ export class Flight {
   private readonly eased = new Vector3();
   pose: CameraPose;
   walking = false;
+  /** Whether touching the ground starts walking. A ship hovers over it instead. */
+  lands = true;
   private lookingUp = false;
 
   constructor(tree: FrameTree, world: World, pose: CameraPose) {
@@ -198,7 +200,7 @@ export class Flight {
   /** Touching the ground starts walking; walking keeps the eyes at a steady height. */
   private stand(pose: CameraPose): CameraPose {
     const ground = this.world.ground(pose);
-    if (!ground || ground.eyeHeight === null) {
+    if (!ground || ground.eyeHeight === null || !this.lands) {
       this.walking = false;
       return pose;
     }

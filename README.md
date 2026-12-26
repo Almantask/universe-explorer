@@ -21,6 +21,8 @@ npm run dev        # http://localhost:5180
 | `W` `A` `S` `D` | Fly, at a speed that suits the surroundings |
 | `Q` / `E` | Down / up. Touch the ground to walk, press `E` to take off |
 | `Shift` | Go faster |
+| `V` or *Ship* | Get into a spaceship, or out again with *1st person* |
+| `J` or *Lightspeed* | In the ship, go to the end of its course at once, or stop on the way |
 | Click | Ask what something is, how it works, how much of it is real and who measured it |
 | Double-click | Focus on a planet, star, galaxy, building, spot on the ground, atom or particle |
 | `I` | Ask about the focus. Its name in the panel does the same |
@@ -36,6 +38,12 @@ With the view focused, `+` and `-` also zoom and the arrow keys turn.
 On a phone or tablet, drag to turn, pinch or hold `+` or `−` to zoom, tap to ask and double-tap to focus. *Fly* brings a stick to move with and buttons to go up and down, and *Stop* goes back to turning around whatever is in the middle.
 
 A phone starts with as much of the view as possible. *Help* shows what the gestures do, what is real in the view and whose data it is, and hides it all again. The ☰ button holds places, time and the other switches, and *Copy link*.
+
+### In a spaceship
+
+*Ship* puts a cockpit around you, on any screen. The stick turns the ship, the lever sets its speed until you pull it back, and the ground does not end the flight. While you are in it, whatever would normally fly you somewhere only sets the course: the search box, *Set course* on a card, a double-click or double-tap, and the places at the top.
+
+The orange dot on the radar is where the course leads. In the middle is straight ahead and at the edge is right behind, so pushing the stick towards the dot turns the ship to it. A mark in the window shows the same place, or at the edge which way it is. *Lightspeed* does all of the flying in a few seconds, with stars streaking past. That part is made up: nothing goes faster than light, and the streaks are not real stars. They stay away if your device asks for less motion.
 
 ### Down to an atom, and into it
 
@@ -218,7 +226,7 @@ This needs one setting, once: **Settings → Pages → Source → GitHub Actions
 
 | Folder | Contents |
 |---|---|
-| `packages/engine/` | Nested frames from the universe to a quark, orbiting, flying, walking, layered renderer. No interface code |
+| `packages/engine/` | Nested frames from the universe to a quark, orbiting, flying, walking, steering a ship, layered renderer. No interface code |
 | `packages/layers/` | Real things. Earth: map tiles, terrain, photos, buildings, collisions, sky. Space: planet positions, maps and heights, planets of other stars, star tiles, galaxy tiles, the microwave background. Below a metre: crystals and their atoms |
 | `apps/web/` | The page, controls, data sources, and the scene with its illustrated galaxies |
 | `pipeline/` | Python scripts that turn open city, star and galaxy data into the files the app loads |

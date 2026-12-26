@@ -151,6 +151,7 @@ body {
 /* Kept low, so the view stays the main thing. */
 #bar {
   display: grid;
+  grid-template-columns: 1fr auto;
   gap: 2px 20px;
   padding: 8px 16px;
   border-radius: 10px;
@@ -274,9 +275,14 @@ button {
   accent-color: var(--accent);
 }
 
+#controls,
+#hint {
+  grid-column: 1 / -1;
+}
+
 @container panel (inline-size > 760px) {
   #bar {
-    grid-template-columns: 260px 1fr;
+    grid-template-columns: 260px 1fr auto;
   }
 
   #readout {
@@ -285,6 +291,11 @@ button {
 
   #distance {
     display: block;
+  }
+
+  #controls,
+  #hint {
+    grid-column: 2;
   }
 }
 
@@ -695,15 +706,25 @@ footer p {
 /* Only for fingers and on small screens. */
 #touch,
 #switches,
-#actions,
+#fly,
 #menu,
 #switch-link {
   display: none;
 }
 
+/* Only in a ship, and only outside of one. */
+#dash,
+#cockpit,
+body:not(.ship) .aboard,
+body.ship .outside {
+  display: none;
+}
+
 /* The stick is only there while flying, and + and − only while not. */
-body:not(.flying) :is(#stick, #lift, .stop),
-body.flying :is(#zoomers, .start) {
+body:not(.flying) :is(#stick, #lift, #fly .stop),
+body.flying :is(#zoomers, #fly .start),
+body:not(.leaping) :is(#route, #leap .stop),
+body.leaping #leap .start {
   display: none;
 }
 
@@ -785,11 +806,17 @@ body.flying :is(#zoomers, .start) {
 }
 
 #actions {
+  display: flex;
+  grid-area: 1 / 2;
   gap: 8px;
+
+  @container panel (inline-size > 760px) {
+    grid-area: 1 / 3 / span 2;
+    align-self: center;
+  }
 }
 
 #actions button {
-  display: grid;
   place-content: center;
   justify-items: center;
   gap: 2px;
@@ -804,8 +831,12 @@ body.flying :is(#zoomers, .start) {
   line-height: 16px;
 }
 
+#ship {
+  display: grid;
+}
+
 /* Where there is room, everything that it shows is there already. */
-#actions #help {
+#help {
   display: none;
 }
 
@@ -849,39 +880,12 @@ body.flying :is(#zoomers, .start) {
 
 @media (pointer: coarse) {
   #touch,
-  #switches,
-  #actions {
+  #switches {
     display: flex;
   }
 
-  /* On a tablet, the panel has room for the button to fly with beside the rest. */
-  #bar {
-    grid-template-columns: 1fr auto;
-  }
-
-  #actions {
-    grid-area: 1 / 2;
-  }
-
-  #controls,
-  #hint {
-    grid-column: 1 / -1;
-  }
-
-  @container panel (inline-size > 760px) {
-    #bar {
-      grid-template-columns: 260px 1fr auto;
-    }
-
-    #actions {
-      grid-area: 1 / 3 / span 2;
-      align-self: center;
-    }
-
-    #controls,
-    #hint {
-      grid-column: 2;
-    }
+  #fly {
+    display: grid;
   }
 }
 
@@ -1081,12 +1085,17 @@ body.flying :is(#zoomers, .start) {
   }
 
   #actions {
-    display: flex;
     grid-area: actions;
+    align-self: end;
   }
 
-  #actions #help {
+  #fly,
+  #help {
     display: grid;
+  }
+
+  #actions button {
+    min-inline-size: 52px;
   }
 
   /* All of it can be tapped to ask what it is. */
@@ -1194,4 +1203,513 @@ body.flying :is(#zoomers, .start) {
   position: fixed;
   inset: 30% 0 auto;
   text-align: center;
+}
+
+/*
+ * In a spaceship, the view is what shows through its window, and the controls sit on the dashboard below it. A picture
+ * of the ship is drawn around them, wherever they are, so this is what decides how it looks on each screen.
+ */
+.ship {
+  --canopy: 14px;
+  --instruments: 128px;
+  --floor: max(10px, env(safe-area-inset-bottom));
+  --dash: calc(var(--instruments) + 10px + var(--floor));
+}
+
+.ship #view,
+.ship #labels {
+  inset-block: var(--canopy) var(--dash);
+  block-size: calc(100% - var(--canopy) - var(--dash));
+}
+
+.ship #cockpit {
+  display: block;
+  position: fixed;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  pointer-events: none;
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: board 0.5s ease-out;
+  }
+}
+
+@keyframes board {
+  from {
+    opacity: 0;
+    scale: 1.12;
+  }
+}
+
+/* A place for each control, in a single row where there is room for that. */
+.ship #panel {
+  --side: max(8px, env(safe-area-inset-left), env(safe-area-inset-right));
+  display: grid;
+  grid-template:
+    'helm . ship radar leap help . speed' auto
+    'helm . ship readout leap help . speed' 1fr
+    / 116px 1fr auto minmax(112px, 200px) auto auto 1fr 92px;
+  align-items: center;
+  gap: 2px 8px;
+  box-sizing: border-box;
+  inset: auto 0 0;
+  inline-size: 100%;
+  block-size: var(--dash);
+  padding: 10px max(var(--side), (100% - 900px) / 2) var(--floor);
+  container-type: normal;
+  /* Until the ship is drawn, or if it cannot be. */
+  background: linear-gradient(#3a444f, #171c23 40%);
+  pointer-events: auto;
+}
+
+.modelled.ship #panel {
+  background: none;
+}
+
+.ship :is(#dash, #bar, #actions) {
+  display: contents;
+}
+
+.ship :is(#touch, #fly, #controls, #where, #copy-link, #tools > p:first-child) {
+  display: none;
+}
+
+#panel .plate {
+  align-self: stretch;
+  justify-self: stretch;
+}
+
+.plate:nth-child(1) {
+  grid-area: helm;
+}
+
+.plate:nth-child(2) {
+  grid-area: 1 / 3 / -1 / 7;
+  margin-inline: -6px;
+}
+
+.plate:nth-child(3) {
+  grid-area: speed;
+}
+
+#helm,
+#throttle {
+  position: relative;
+  align-self: stretch;
+  justify-self: stretch;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+#helm {
+  grid-area: helm;
+  cursor: grab;
+}
+
+#throttle {
+  grid-area: speed;
+  cursor: ns-resize;
+}
+
+#dash .name {
+  position: absolute;
+  inset: auto 0 5px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 18px;
+  text-align: center;
+  text-shadow: 0 1px 2px #000;
+}
+
+/* What the hand holds, until the ship is drawn. */
+#dash .grip {
+  position: absolute;
+  inset: 0 0 24px;
+  margin: auto;
+  inline-size: 44px;
+  block-size: 44px;
+  border-radius: 50%;
+  background: #d9702a;
+}
+
+#helm .grip {
+  translate: calc(var(--right, 0) * 22px) calc(var(--down, 0) * 22px);
+}
+
+#throttle .grip {
+  inset: calc((1 - var(--speed, 0)) * (100% - 48px)) 0 auto;
+  block-size: 24px;
+  border-radius: 12px;
+}
+
+.modelled #dash .grip {
+  display: none;
+}
+
+/* The lever that shows is a picture. This one is for keys and screen readers. */
+#speed {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+#throttle:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  border-radius: 8px;
+}
+
+#radar {
+  grid-area: radar;
+  justify-self: center;
+  inline-size: 104px;
+}
+
+.ship #readout {
+  position: relative;
+  grid-area: readout;
+  justify-self: center;
+  align-self: start;
+  min-block-size: 0;
+  padding: 2px 0 0;
+  background: none;
+  text-align: center;
+  line-height: 15px;
+  text-shadow: 0 1px 2px #000;
+}
+
+.ship #distance {
+  display: block;
+  font-size: 14px;
+  line-height: 17px;
+}
+
+.ship #readout span,
+.ship #focus-name {
+  min-block-size: 0;
+  color: #c9d5df;
+  font-size: 12px;
+  text-align: center;
+}
+
+.ship #focus-name {
+  color: var(--ink);
+}
+
+.ship .key {
+  box-sizing: border-box;
+  min-inline-size: 60px;
+  min-block-size: 54px;
+  border: 0;
+  border-radius: 8px;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.7);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* The keys themselves are part of the picture of the ship. */
+.ship #panel .key {
+  background: none;
+
+  &:hover {
+    background: rgb(255 255 255 / 0.07);
+  }
+
+  &:active {
+    background: rgb(0 0 0 / 0.25);
+  }
+}
+
+.ship:not(.modelled) #panel .key {
+  background: #34506a;
+}
+
+.ship #ship {
+  grid-area: ship;
+}
+
+.ship #help {
+  display: grid;
+  grid-area: help;
+}
+
+#leap {
+  grid-area: leap;
+  min-inline-size: 112px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 18px;
+}
+
+.ship:not(.modelled) #panel #leap {
+  background: #b9571a;
+}
+
+/* While leaping there is nothing to steer, so a screen takes the place of the rest. */
+.leaping :is(#helm, #throttle, #radar, .plate, #readout, #ship, #help) {
+  display: none;
+}
+
+.leaping.ship #panel {
+  grid-template: 'route leap' minmax(0, 1fr) / minmax(0, 1fr) auto;
+  gap: 8px 20px;
+  padding-inline: max(var(--side) + 8px, (100% - 760px) / 2);
+}
+
+#route {
+  grid-area: route;
+  align-self: stretch;
+  display: grid;
+  align-content: center;
+  gap: 8px;
+  margin-block: 6px;
+  padding: 4px 16px;
+  border: 3px solid;
+  border-color: #aab5c1 #77828e #59636e;
+  border-radius: 8px;
+  background: linear-gradient(#062033, #0b3148);
+  box-shadow: inset 0 2px 8px #000, 0 2px 6px rgb(0 0 0 / 0.6);
+  overflow: hidden;
+}
+
+#route p {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 12px;
+  color: #a9dcf6;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+#route-to {
+  color: #fff;
+  font-size: 18px;
+  line-height: 22px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#route-left {
+  white-space: nowrap;
+}
+
+#route-end {
+  text-align: end;
+}
+
+/* The way there, with the ship on it. */
+#route-line {
+  position: relative;
+  block-size: 18px;
+  margin-inline: 5px;
+  background:
+    linear-gradient(#7fd4ff, #7fd4ff) no-repeat 0 50% / calc(var(--share, 0) * 100%) 3px,
+    linear-gradient(#24516b, #24516b) no-repeat 0 50% / 100% 3px;
+}
+
+#route-line::before,
+#route-line::after {
+  content: '';
+  position: absolute;
+  inset: 3px auto auto -6px;
+  inline-size: 12px;
+  block-size: 12px;
+  border-radius: 50%;
+  background: #7fd4ff;
+}
+
+#route-line::after {
+  inset-inline: auto -6px;
+  background: #ffb35c;
+}
+
+#route-line svg {
+  position: absolute;
+  inset: 0 auto auto calc(var(--share, 0) * 100%);
+  inline-size: 22px;
+  block-size: 18px;
+  margin-inline-start: -11px;
+  fill: #fff;
+  z-index: 1;
+}
+
+/* Only for screen readers: everybody else sees it on the radar. */
+#course {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+#waypoint {
+  position: absolute;
+  inset: 0 auto auto 0;
+  inline-size: 46px;
+  block-size: 46px;
+  color: #ffb35c;
+  filter: drop-shadow(0 0 2px #000);
+}
+
+#waypoint svg {
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+}
+
+#waypoint .arrow {
+  fill: currentColor;
+  stroke: none;
+}
+
+#waypoint:not(.aside) .arrow,
+#waypoint.aside .round {
+  display: none;
+}
+
+#waypoint.aside svg {
+  rotate: var(--turn);
+}
+
+.leaping #labels {
+  visibility: hidden;
+}
+
+.ship #tools {
+  position: absolute;
+  inset: auto 12px calc(100% + 24px);
+  margin: 0;
+  justify-content: end;
+}
+
+.ship #hint {
+  position: absolute;
+  inset: auto auto calc(100% + 24px) 12px;
+  max-inline-size: min(560px, 100% - 48px);
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--ink);
+  line-height: 1.4;
+}
+
+.ship:not(.help) #hint {
+  display: none;
+}
+
+@media (width < 760px), (height < 500px) {
+  .ship #panel,
+  .ship #actions {
+    align-items: center;
+  }
+
+  .ship #actions button {
+    border: 0;
+  }
+}
+
+/* Upright, a phone has room for two rows: the instruments, and the keys below them. */
+@media (width < 600px) and (height >= 500px) {
+  .ship {
+    /* Down to below the search box. */
+    --canopy: calc(max(8px, env(safe-area-inset-top)) + 56px);
+    --instruments: 200px;
+  }
+
+  .ship #panel {
+    grid-template:
+      'helm radar speed' auto
+      'helm readout speed' 1fr
+      'ship leap help' 56px
+      / clamp(84px, 27vw, 116px) minmax(0, 1fr) clamp(70px, 21vw, 92px);
+    gap: 2px clamp(10px, 3.4vw, 14px);
+  }
+
+  .ship #radar {
+    inline-size: min(100%, 124px);
+  }
+
+  .plate:nth-child(2) {
+    grid-area: 1 / 2 / 3 / 3;
+  }
+
+  .ship #panel .plate {
+    margin: 0 -5px 4px;
+  }
+
+  .ship #panel .key {
+    inline-size: 100%;
+    min-inline-size: 0;
+    block-size: 50px;
+    min-block-size: 0;
+    align-self: end;
+  }
+
+  .leaping.ship #panel {
+    /* However long the names of places are, they never push the way to stop off the screen. */
+    grid-template: 'route' minmax(0, 1fr) 'leap' 56px / minmax(0, 1fr);
+    gap: 10px;
+  }
+}
+
+@media (width < 360px) {
+  .ship #leap {
+    font-size: 14px;
+  }
+}
+
+@media (width < 600px) and (500px <= height < 640px) {
+  .ship {
+    --instruments: 178px;
+  }
+
+  .ship #radar {
+    inline-size: 88px;
+  }
+
+  #route {
+    gap: 3px;
+    margin-block: 0;
+  }
+}
+
+@media (height < 500px) {
+  .ship {
+    --instruments: 112px;
+  }
+
+  /* Beside the explanations, which are at the top right. */
+  .ship #hint {
+    max-inline-size: calc(50% - 36px);
+    inset-block-end: calc(100% + 18px);
+  }
+
+  .ship #radar {
+    inline-size: 92px;
+  }
+}
+
+@media (width < 700px) and (height < 500px) {
+  .ship #panel {
+    grid-template-columns: 92px 1fr auto minmax(96px, 130px) auto auto 1fr 76px;
+    column-gap: 6px;
+  }
+
+  .ship #leap {
+    min-inline-size: 92px;
+    font-size: 14px;
+  }
 }

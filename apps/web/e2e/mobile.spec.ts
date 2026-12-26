@@ -37,9 +37,9 @@ for (const [name, viewport] of Object.entries(SIZES)) {
     await page.screenshot({ path: `test-results/stations/phone-${name}.png` });
     const layout = () =>
       page.evaluate(() => {
-        const shown = [...document.querySelectorAll<HTMLElement>('#top, #about, #stick, #lift, #zoomers, #tools > p:first-child, #hint, #readout, #actions')].filter((part) => part.checkVisibility());
-        const boxes = shown.map((part) => ({ name: part.id || part.tagName, box: part.getBoundingClientRect() }));
-        const overlaps = boxes.flatMap(({ name, box: a }, i) => boxes.slice(i + 1).flatMap(({ name: other, box: b }) => (a.right > b.left + 1 && b.right > a.left + 1 && a.bottom > b.top + 1 && b.bottom > a.top + 1 ? [`${name} and ${other}`] : [])));
+        const shown = [...document.querySelectorAll<HTMLElement>('#top, #about, #stick, #lift, #zoomers, #tools > p:first-child, #hint, #readout, #actions, #helm, #radar, #throttle, #leap, #route, .ship .key')].filter((part) => part.checkVisibility());
+        const boxes = shown.map((part) => ({ name: part.id || part.tagName, holds: part, box: part.getBoundingClientRect() }));
+        const overlaps = boxes.flatMap(({ name, holds, box: a }, i) => boxes.slice(i + 1).flatMap(({ name: other, holds: inner, box: b }) => (!holds.contains(inner) && a.right > b.left + 1 && b.right > a.left + 1 && a.bottom > b.top + 1 && b.bottom > a.top + 1 ? [`${name} and ${other}`] : [])));
         const outside = boxes.flatMap(({ name, box }) => (box.left < 0 || box.top < 0 || box.right > innerWidth || box.bottom > innerHeight ? [name] : []));
         // Words in a sentence that can be tapped are allowed to be smaller.
         const small = [...document.querySelectorAll<HTMLElement>('button, input, nav a')]
@@ -78,6 +78,27 @@ for (const [name, viewport] of Object.entries(SIZES)) {
       expect(await layout()).toMatchObject({ fits, names: ['top', 'stick', 'lift', 'readout', 'actions'] });
       await fly.tap();
       await expect(page.locator('#stick')).toBeHidden();
+
+      // A ship has its controls on the dashboard, and half of the screen or more for its window.
+      const ship = page.locator('#ship');
+      await ship.tap();
+      await expect(page.locator('#helm')).toBeVisible();
+      await expect(page.locator('body')).toHaveClass(/modelled/);
+      expect(await layout()).toMatchObject({ fits, names: ['top', 'helm', 'radar', 'throttle', 'leap', 'readout', 'ship', 'help'] });
+      expect((await page.locator('#view').boundingBox())!.height / viewport.height).toBeGreaterThan(0.5);
+      await help.tap();
+      await expect(page.locator('#hint')).toBeVisible();
+      await page.screenshot({ path: `test-results/stations/phone-${name}-${language}-ship.png` });
+      expect((await layout()).fits).toEqual(fits);
+      await help.tap();
+      await page.locator('#leap').tap();
+      await expect(page.locator('#route')).toBeVisible();
+      expect(await layout()).toMatchObject({ fits, names: ['top', 'route', 'leap'] });
+      await page.locator('#leap').tap();
+      await expect(page.locator('#route')).toBeHidden();
+      await ship.tap();
+      await expect(page.locator('#helm')).toBeHidden();
+      await fly.tap();
       await page.getByRole('button', { name: other }).tap();
     }
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');

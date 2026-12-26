@@ -1,0 +1,162 @@
+import { devices, expect, test, type Page } from '@playwright/test';
+import { open } from './helpers';
+
+const { defaultBrowserType: _, ...phone } = devices['Pixel 7'];
+const SATURN = '#at=saturn&look=0.5,0.3,6e8';
+
+/** Where the ship is, along the axes of the Solar System in metres, and what it is up to. */
+const look = (page: Page) =>
+  page.evaluate(() => {
+    const { navigator, tree } = window.universe!;
+    const { frame, position, orientation } = navigator.pose;
+    const system = tree.get('system');
+    return {
+      at: tree.transformPoint(frame, system, position).multiplyScalar(system.metresPerUnit).toArray() as [number, number, number],
+      turn: orientation.toArray(),
+      mode: navigator.mode,
+      aboard: navigator.piloting,
+      leaping: navigator.leapNow !== null,
+      log: navigator.logDistance,
+      focus: navigator.focus.name,
+    };
+  });
+const apart = (a: number[], b: number[]) => Math.hypot(...a.map((value, i) => value - b[i]!));
+const drag = async (page: Page, id: string, right: number, down: number, hold = 0) => {
+  const { x, y, width, height } = (await page.locator(id).boundingBox())!;
+  await page.mouse.move(x + width / 2, y + height / 2);
+  await page.mouse.down();
+  await page.mouse.move(x + width / 2 + right, y + height / 2 + down, { steps: 4 });
+  await page.waitForTimeout(hold);
+  await page.mouse.up();
+};
+const board = async (page: Page) => {
+  await page.getByRole('button', { name: 'Ship' }).click();
+  await expect(page.locator('body')).toHaveClass(/modelled/);
+};
+
+test('one button gets into a ship and out again, without moving', async ({ page }) => {
+  const errors = await open(page, SATURN);
+  const before = await look(page);
+  await expect(page.locator('#helm')).toBeHidden();
+  await board(page);
+  const inside = await look(page);
+  expect(inside).toMatchObject({ aboard: true, mode: 'fly', focus: 'Saturn' });
+  expect(apart(inside.at, before.at)).toBeLessThan(1000);
+  await expect(page.locator('#zoom')).toBeHidden();
+  await expect(page.locator('#radar')).toBeVisible();
+  await page.screenshot({ path: 'test-results/stations/ship.png' });
+
+  await page.getByRole('button', { name: '1st person' }).click();
+  await expect(page.locator('#helm')).toBeHidden();
+  await expect(page.locator('#cockpit')).toBeHidden();
+  const outside = await look(page);
+  expect(outside).toMatchObject({ aboard: false, mode: 'fly' });
+  expect(apart(outside.at, before.at)).toBeLessThan(1000);
+  // The same with a key.
+  await page.keyboard.press('v');
+  await expect(page.locator('#helm')).toBeVisible();
+  await page.keyboard.press('h');
+  await expect(page.locator('#helm')).toBeHidden();
+  await expect.poll(async () => (await look(page)).mode).toBe('orbit');
+  expect(errors).toEqual([]);
+});
+
+test('a search sets the course, and the radar and a mark show where that is', async ({ page }) => {
+  const errors = await open(page, SATURN);
+  await board(page);
+  const before = await look(page);
+  // Saturn is right in front, and too large to need a mark.
+  await expect(page.locator('#waypoint')).toBeHidden();
+  const box = page.getByRole('combobox', { name: 'Search' });
+  await expect(box).toHaveAttribute('placeholder', 'Where to?');
+  await box.fill('jupiter');
+  await box.press('Enter');
+  await expect(page.locator('#focus-name')).toHaveText('Jupiter');
+  await expect(page.locator('#course')).toHaveText('Course: Jupiter');
+  // It is out of view, so the mark is an arrow at the edge.
+  await expect(page.locator('#waypoint')).toBeVisible();
+  await expect(page.locator('#waypoint')).toHaveClass(/aside/);
+  await page.waitForTimeout(500);
+  const after = await look(page);
+  expect(after).toMatchObject({ aboard: true, mode: 'fly' });
+  expect(apart(after.at, before.at)).toBeLessThan(1000);
+
+  // The card about something in the window does the same.
+  await page.locator('#focus-name').click();
+  await page.getByRole('button', { name: 'Set course' }).click();
+  await expect(page.locator('#card')).toBeHidden();
+  expect((await look(page)).focus).toBe('Jupiter');
+  expect(errors).toEqual([]);
+});
+
+test('Lightspeed goes all the way there, and can be stopped on the way', async ({ page }) => {
+  const errors = await open(page, SATURN);
+  await board(page);
+  await page.evaluate(() => {
+    const { navigator, world } = window.universe!;
+    navigator.travelTo(world.focusOnBody(world.bodies.find(({ name }) => name === 'Jupiter')!), 8.7);
+  });
+  const start = await look(page);
+  await page.getByRole('button', { name: 'Lightspeed' }).click();
+  await expect(page.locator('#route')).toBeVisible();
+  await expect(page.locator('#route-to')).toHaveText('To Jupiter');
+  await expect(page.locator('#route-from')).toHaveText('Saturn');
+  await expect(page.locator('#route-left')).toHaveText(/^\d s left$/);
+  await expect(page.locator('#helm')).toBeHidden();
+  await page.waitForFunction(() => (window.universe!.navigator.leapNow?.share ?? 0) > 0.1);
+  await page.getByRole('button', { name: 'Stop here' }).click();
+  await expect(page.locator('#helm')).toBeVisible();
+  const stopped = await look(page);
+  expect(stopped).toMatchObject({ aboard: true, leaping: false, mode: 'fly', focus: 'Jupiter' });
+  expect(stopped.log).toBeLessThan(start.log - 0.05);
+  expect(stopped.log).toBeGreaterThan(8.8);
+
+  await page.keyboard.press('j');
+  await expect(page.locator('#route')).toBeVisible();
+  await expect(page.locator('#route')).toBeHidden({ timeout: 20_000 });
+  const there = await look(page);
+  expect(there).toMatchObject({ aboard: true, mode: 'fly', focus: 'Jupiter' });
+  expect(there.log).toBeCloseTo(8.7, 1);
+  // It is straight ahead.
+  await expect(page.locator('#waypoint')).not.toHaveClass(/aside/);
+  await page.screenshot({ path: 'test-results/stations/ship-arrived.png' });
+  expect(errors).toEqual([]);
+});
+
+test('the stick turns the ship, and the lever keeps it going until it is pulled back', async ({ page }) => {
+  await open(page, SATURN);
+  await board(page);
+  const before = await look(page);
+  await drag(page, '#helm', 40, 0, 500);
+  const turned = await look(page);
+  expect(apart(turned.turn, before.turn)).toBeGreaterThan(0.1);
+  expect(apart(turned.at, before.at)).toBeLessThan(1000);
+
+  await drag(page, '#throttle', 0, -40);
+  expect(await page.locator('#speed').evaluate((lever: HTMLInputElement) => lever.valueAsNumber)).toBeGreaterThan(0.5);
+  await expect.poll(async () => apart((await look(page)).at, turned.at)).toBeGreaterThan(1e7);
+  await page.locator('#speed').focus();
+  await page.keyboard.press('Home');
+  await page.waitForTimeout(1500);
+  const still = await look(page);
+  await page.waitForTimeout(300);
+  expect(apart((await look(page)).at, still.at)).toBeLessThan(1e5);
+});
+
+test('it also flies over a city, from the smallest phone', async ({ browser }) => {
+  const context = await browser.newContext({ ...phone, viewport: { width: 320, height: 568 } });
+  const page = await context.newPage();
+  const errors = await open(page, '#at=earth:52.37307,4.89258,1.5,,The%20Dam&look=0.6,0.45,400');
+  await page.getByRole('button', { name: 'Ship' }).tap();
+  await expect(page.locator('body')).toHaveClass(/modelled/);
+  await page.locator('#speed').evaluate((lever: HTMLInputElement) => {
+    lever.valueAsNumber = 1;
+    lever.dispatchEvent(new Event('input'));
+  });
+  // Down to the ground, where it hovers instead of starting to walk.
+  await page.waitForTimeout(4000);
+  expect(await look(page)).toMatchObject({ aboard: true, mode: 'fly' });
+  await page.screenshot({ path: 'test-results/stations/ship-city.png' });
+  expect(errors).toEqual([]);
+  await context.close();
+});

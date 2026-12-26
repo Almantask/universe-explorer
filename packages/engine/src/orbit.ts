@@ -87,6 +87,11 @@ export class Orbit {
     return this.log;
   }
 
+  /** The same for where the zoom is heading. */
+  get goal(): number {
+    return this.goalLog;
+  }
+
   get distanceMetres(): number {
     return 10 ** this.log;
   }

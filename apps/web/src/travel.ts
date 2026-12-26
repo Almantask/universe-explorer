@@ -61,11 +61,6 @@ export async function exoplanetByName({ stars, exoplanets }: PlaceholderWorld, n
 /** Travel to something, and stop where it looks best. */
 export function goTo(navigator: Navigator, world: PlaceholderWorld, place: Place): void {
   const go = (focus: Focus, metres: number, side?: Vector3) => navigator.travelTo(focus, Math.log10(metres), side);
-  // Never further away than now.
-  const approach = (focus: Focus, metres: number) => {
-    navigator.focusOn(focus);
-    navigator.zoomTo(Math.min(navigator.logDistance, Math.log10(metres)));
-  };
   const focus = world.focusOnPlace(place);
   switch (place.kind) {
     case 'body': {
@@ -76,9 +71,9 @@ export function goTo(navigator: Navigator, world: PlaceholderWorld, place: Place
       return go(focus, (lit ? PLANET_VIEW : STAR_VIEW) * reach, lit);
     }
     case 'ground':
-      return approach(focus, GROUND_VIEW);
+      return navigator.approach(focus, Math.log10(GROUND_VIEW));
     case 'spot':
-      return approach(focus, STREET_VIEW);
+      return navigator.approach(focus, Math.log10(STREET_VIEW));
     case 'thing': {
       const { thing, atom, part } = place;
       const inside = world.garden!.inside;

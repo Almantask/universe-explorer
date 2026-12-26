@@ -26,6 +26,7 @@ import { readPlace, readTime, type Place } from './place';
 import { Catalogue } from './search';
 import { attachSearch } from './searchBox';
 import { Sharing } from './sharing';
+import { attachShip } from './ship';
 import { CITIES, EARTH_SOURCES, GALAXY_SOURCE, readExoplanets, RELIEF_SOURCES, STAR_SOURCE } from './sources';
 import type { Subject } from './subjects';
 import { attachTouch, isPhone } from './touch';
@@ -154,6 +155,8 @@ function start(canvas: HTMLCanvasElement): void {
     go: (somewhere) => {
       sharing.interrupt();
       goTo(navigator, world, somewhere);
+      // Out of the way of the window, to see where that is.
+      if (navigator.piloting) card.hide();
     },
     onChange: () => {
       hud.mark(card.subject);
@@ -188,6 +191,13 @@ function start(canvas: HTMLCanvasElement): void {
   const follow = () => {
     if (card.subject) card.show(world.placeOf(navigator.focus));
   };
+  const home = () => {
+    sharing.interrupt();
+    navigator.disembark();
+    navigator.goHome();
+  };
+  const plot = (focus: Focus) => goTo(navigator, world, world.placeOf(focus));
+  const ship = attachShip({ navigator, world, renderer, onMove: () => sharing.interrupt(), plot: () => plot(navigator.focus) });
   const updateTouch = attachTouch({
     navigator,
     onMove: () => sharing.interrupt(),
@@ -199,10 +209,7 @@ function start(canvas: HTMLCanvasElement): void {
       follow();
     },
     switches: {
-      home: () => {
-        sharing.interrupt();
-        navigator.goHome();
-      },
+      home,
       night: showNight,
       lines: showFigures,
       link: () => void sharing.copy(),
@@ -217,7 +224,12 @@ function start(canvas: HTMLCanvasElement): void {
       if (subject) card.show(subject);
       else card.hide();
     },
-    onFocus: follow,
+    goRound: (focus) => {
+      if (navigator.piloting) plot(focus);
+      else navigator.focusOn(focus);
+      follow();
+    },
+    home,
     escape: () => card.hide(),
     onMove: () => sharing.interrupt(),
     keys: {
@@ -226,6 +238,8 @@ function start(canvas: HTMLCanvasElement): void {
       KeyL: () => void sharing.copy(),
       KeyN: showNight,
       KeyC: showFigures,
+      KeyV: ship.toggle,
+      KeyJ: ship.leap,
     },
   });
   let resized = true;
@@ -276,6 +290,7 @@ function start(canvas: HTMLCanvasElement): void {
     }
     updateTouch(seconds);
     const pose = navigator.update(seconds);
+    ship.update(seconds, pose);
     if (resized) renderer.resize(canvas.clientWidth, canvas.clientHeight, pixelRatio, FOV);
     if (changed(pose) || resized || arrived) {
       if (arrived) card.refresh();
