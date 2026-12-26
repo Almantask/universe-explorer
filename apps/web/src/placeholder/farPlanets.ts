@@ -16,7 +16,7 @@ const ORBIT_POINTS = 1024;
 const ENTER_RADII = 40;
 const ENTER_SHARE = 0.3;
 /** Planets that go round in fewer days than this always show their star the same side, as far as anybody knows. */
-const LOCKED_DAYS = 30;
+export const LOCKED_DAYS = 30;
 /** Lines are straight segments, so they are hidden from nearer than this share of the size of an orbit, before the corners show. */
 const LINES_FROM = 0.01;
 /** They are gone this many times as far away as the whole system is wide. */

@@ -32,6 +32,7 @@ export function addScaleRings(tree: FrameTree, renderer: LayeredRenderer): { rin
   // Shared by all rings around it, so that they come along when it moves.
   const earth = new Vector3();
   const around: LineLoop[] = [];
+  const beyond: LineLoop[] = [];
   const sun = tree.transformPoint(galaxy, universe, SUN_IN_GALAXY);
   const galacticPlane = tree.rotation(galaxy, universe);
 
@@ -50,6 +51,7 @@ export function addScaleRings(tree: FrameTree, renderer: LayeredRenderer): { rin
     const material = new LineBasicMaterial({ color: 0x7fb4d8, transparent: true, depthWrite: false });
     const line = new LineLoop(circle, material);
     if (centre === earth) around.push(line);
+    if (centre === sun) beyond.push(line);
     line.position.copy(centre);
     line.quaternion.copy(tilt);
     line.scale.setScalar(radiusMetres / frame.metresPerUnit);
@@ -59,6 +61,8 @@ export function addScaleRings(tree: FrameTree, renderer: LayeredRenderer): { rin
   const followEarth = () => {
     tree.transformPoint(planet, system, earth.set(0, 0, 0), earth);
     for (const line of around) line.position.copy(earth);
+    tree.transformPoint(galaxy, universe, SUN_IN_GALAXY, sun);
+    for (const line of beyond) line.position.copy(sun);
   };
   followEarth();
   return { rings, followEarth };

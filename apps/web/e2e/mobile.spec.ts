@@ -137,9 +137,10 @@ for (const [name, viewport] of Object.entries(SIZES)) {
 }
 
 for (const [name, viewport] of Object.entries(SIZES)) {
-  test(`what says how fast small things move fits on a ${name} phone`, async ({ page }) => {
+  // The Sun has the longest explanation.
+  for (const [what, place] of [['small things', 'barrel&look=0.4,1.1,2.2e-9'], ['the Sun', 'sun&look=0.4,0.3,4e9']] as const) test(`what says how fast ${what} move${what === 'the Sun' ? 's' : ''} fits on a ${name} phone`, async ({ page }) => {
     await page.setViewportSize(viewport);
-    await open(page, '#at=barrel&look=0.4,1.1,2.2e-9');
+    await open(page, `#at=${place}`);
     await settled(page);
     for (const [language, other] of [['en', 'lietuviškai'], ['lt', 'in English']] as const) {
       await expect(page.locator('html')).toHaveAttribute('lang', language);
@@ -148,7 +149,7 @@ for (const [name, viewport] of Object.entries(SIZES)) {
 
       await page.locator('#motion-more').tap();
       await expect(page.locator('#motion-text')).toHaveText(/\p{L}.{80}/u);
-      await page.screenshot({ path: `test-results/stations/phone-${name}-${language}-motion.png` });
+      await page.screenshot({ path: `test-results/stations/phone-${name}-${language}-${what === 'the Sun' ? 'sun' : 'motion'}.png` });
       expect(await layoutOf(page)).toMatchObject({ fits, names: ['top', 'zoomers', 'motion-bar', 'motion-text', 'readout', 'actions', 'facts'] });
       // Together with everything else that explains, as far as there is room.
       await page.locator('#facts-switch').tap();

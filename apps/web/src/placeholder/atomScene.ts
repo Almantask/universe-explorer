@@ -341,7 +341,7 @@ function dots(size: number, strength: number): Dots {
         float away = 2.0 * length(gl_PointCoord - 0.5);
         if (away > 1.0 || opacity < 0.004) discard;
         // A bright middle with a glow around it.
-        float glow = pow(1.0 - away, 2.5) + smoothstep(0.42, 0.3, away);
+        float glow = pow(1.0 - away, 2.5) + (1.0 - smoothstep(0.3, 0.42, away));
         gl_FragColor = vec4(vTint * min(glow, 1.0) * strength * opacity, 1.0);
       }`,
     transparent: true,

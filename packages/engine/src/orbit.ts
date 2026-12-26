@@ -63,12 +63,27 @@ const FREE_WITHIN = 0.5;
 /** How quickly the view catches up with the requested zoom, per second. */
 const FOLLOW_RATE = 9;
 
+/** Where a frame was and how it was turned at some moment, within its parent. */
+export interface Rest {
+  origin: Vector3;
+  turn: Quaternion;
+}
+
+/** The path of a planet is in view from this much further away than it is wide, in decades, and the view has settled on it after so many more. */
+const PATH_IN_VIEW = 0.2;
+const PATH_WITHIN = 0.6;
+
 /**
  * Turns and zooms around a focus. Distance is stored as a logarithm, so one
  * input step changes it by the same percentage at every scale.
  */
 export class Orbit {
   private readonly tree: FrameTree;
+  /**
+   * How a frame stood before time was sped up. The view holds still against that, or a planet would swing the
+   * camera around with every day that goes by. Null where only the present counts.
+   */
+  rest: ((frame: Frame, log: number) => Rest | null) | null = null;
   private log = MAX_LOG;
   private goalLog = MAX_LOG;
   private frame: Frame;
@@ -126,8 +141,9 @@ export class Orbit {
     this.focus = focus;
     this.frame = pose.frame;
     const { tree } = this;
-    const anchor = tree.transformPoint(focus.anchor.frame, pose.frame, focus.anchor.position);
-    const offset = pose.position.clone().sub(anchor);
+    const metresNow = pose.position.distanceTo(tree.transformPoint(focus.anchor.frame, pose.frame, focus.anchor.position)) * pose.frame.metresPerUnit;
+    this.log = Math.log10(Math.max(metresNow, 1e-20));
+    const offset = pose.position.clone().sub(this.anchorIn(pose.frame));
     const metres = Math.max(offset.length() * pose.frame.metresPerUnit, 10 ** focus.minLog);
     this.log = this.goalLog = Math.min(MAX_LOG, Math.log10(metres));
     this.lookFrom(offset.applyQuaternion(tree.rotation(pose.frame, tree.root)), this.log);
@@ -169,7 +185,7 @@ export class Orbit {
    * depend on which frames the camera passed through to get here.
    */
   poseIn(frame: Frame): CameraPose {
-    const { tree, focus } = this;
+    const { tree } = this;
     const { yaw, pitch } = this.angles;
     const cos = Math.cos(pitch);
     const offset = new Vector3(cos * Math.sin(yaw), -cos * Math.cos(yaw), Math.sin(pitch));
@@ -180,10 +196,44 @@ export class Orbit {
     up.applyQuaternion(toFrame);
 
     const orientation = new Quaternion().setFromRotationMatrix(new Matrix4().lookAt(offset, new Vector3(), up));
-    const position = tree
-      .transformPoint(focus.anchor.frame, frame, focus.anchor.position)
-      .addScaledVector(offset, this.distanceMetres / frame.metresPerUnit);
+    const position = this.anchorIn(frame).addScaledVector(offset, this.distanceMetres / frame.metresPerUnit);
     return { frame, position, orientation };
+  }
+
+  /** What the view turns around, in a frame. */
+  private anchorIn(frame: Frame): Vector3 {
+    const { tree } = this;
+    const { anchor } = this.focus;
+    const held = this.holding(anchor.frame);
+    if (!held) return tree.transformPoint(anchor.frame, frame, anchor.position);
+    const { outer, middle, turn } = held;
+    const at = anchor.position.clone().multiplyScalar(anchor.frame.metresPerUnit / outer.metresPerUnit).applyQuaternion(turn);
+    return tree.transformPoint(outer, frame, at.add(middle));
+  }
+
+  /** Where the view takes a frame to be and how it takes it to be turned, seen from the outermost frame around it that has moved. Null if none has. */
+  private holding(frame: Frame): { outer: Frame; middle: Vector3; turn: Quaternion } | null {
+    const { rest } = this;
+    if (!rest) return null;
+    const chain: { frame: Frame; before: Rest | null }[] = [];
+    for (let f = frame; f.parent; f = f.parent) chain.unshift({ frame: f, before: rest(f, this.log) });
+    const moved = chain.slice(chain.findIndex(({ before }) => before));
+    if (!moved[0]?.before) return null;
+    const outer = moved[0].frame.parent!;
+    const middle = new Vector3();
+    const now = new Quaternion();
+    const turn = new Quaternion();
+    for (const { frame: f, before } of moved) {
+      const scale = f.parent!.metresPerUnit / outer.metresPerUnit;
+      const away = f.originInParent.clone().applyQuaternion(now).multiplyScalar(scale);
+      const was = (before?.origin ?? f.originInParent).clone().applyQuaternion(turn).multiplyScalar(scale);
+      // The view goes along with a planet until its whole path is in view. From then on the planet moves along that.
+      const wide = Math.log10(was.length() * outer.metresPerUnit) + PATH_IN_VIEW;
+      middle.add(away.lerp(was, smoothstep((this.log - wide) / PATH_WITHIN)));
+      now.multiply(f.orientationInParent);
+      turn.multiply(before?.turn ?? f.orientationInParent);
+    }
+    return { outer, middle, turn };
   }
 
   private limitedPitch(pitch: number): number {
@@ -232,7 +282,8 @@ export class Orbit {
 
   /** Turns level axes into the root frame's, as things stand now. */
   private axesOf({ frame, axes }: HorizonStop): Quaternion {
-    const turn = this.tree.rotation(frame, this.tree.root);
+    const held = this.holding(frame);
+    const turn = held ? this.tree.rotation(held.outer, this.tree.root).multiply(held.turn) : this.tree.rotation(frame, this.tree.root);
     return axes ? turn.multiply(axes) : turn;
   }
 }

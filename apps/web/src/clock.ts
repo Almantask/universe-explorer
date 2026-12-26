@@ -26,11 +26,14 @@ export class Clock {
   private speed = START;
   private direction: 1 | -1 = 1;
   running = false;
+  /** Whether somebody has chosen this very moment. Otherwise it may run on by itself, to show how things move. */
+  chosen: boolean;
   /** Somebody has changed something. */
   onChange: () => void = () => {};
 
-  constructor(start: Date) {
+  constructor(start: Date, chosen = false) {
     this.time = start.getTime();
+    this.chosen = chosen;
   }
 
   get date(): Date {
@@ -42,8 +45,23 @@ export class Clock {
     this.time = Math.min(LAST_MOMENT, Math.max(FIRST_MOMENT, date.getTime()));
     this.waiting = 0;
     this.moved = true;
+    this.chosen = true;
     this.onChange();
   }
+
+  /** Shows another moment without anybody having asked for that very one. */
+  show(date: Date): void {
+    this.time = Math.min(LAST_MOMENT, Math.max(FIRST_MOMENT, date.getTime()));
+    this.moved = true;
+  }
+
+  /** How many seconds go by in one, less than none if time runs backwards. */
+  get pace(): number {
+    return this.running ? SPEEDS[this.speed]![1] * this.direction : 0;
+  }
+
+  /** The last moment that can be shown. */
+  readonly last = LAST_MOMENT;
 
   get description(): string {
     if (!this.running) return say('Paused');
@@ -53,6 +71,7 @@ export class Clock {
 
   toggle(): void {
     this.running = !this.running;
+    this.chosen = true;
     this.onChange();
   }
 
@@ -60,6 +79,7 @@ export class Clock {
   shift(by: 1 | -1): void {
     if (!this.running) {
       this.running = true;
+      this.chosen = true;
       this.speed = START;
       this.direction = by;
     } else {

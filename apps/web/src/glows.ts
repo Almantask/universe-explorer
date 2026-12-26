@@ -84,7 +84,7 @@ export class Glows {
           float away = length(at);
           if (kind.x < 0.5) {
             // A small bright middle in a wide faint glow, as lenses and eyes see it.
-            float glow = exp(-70.0 * away * away) + 0.1 / (1.0 + 60.0 * away * away) * smoothstep(1.0, 0.2, away);
+            float glow = exp(-70.0 * away * away) + 0.1 / (1.0 + 60.0 * away * away) * (1.0 - smoothstep(0.2, 1.0, away));
             colour = light.rgb * light.a * glow;
           } else if (kind.x < 1.5) {
             // White hot at first. The air it goes through glows on behind it, uneven, and cools.
@@ -95,26 +95,26 @@ export class Glows {
             float core = exp(-34.0 * y * y / (0.25 + x)) * pow(1.0 - x, 3.2);
             float glow = exp(-6.0 * y * y) * pow(1.0 - x, 2.1) * 0.34;
             vec3 warm = mix(vec3(1.0, 0.72, 0.4), vec3(0.75, 0.2, 0.06), smoothstep(0.05, 0.6, x));
-            colour = (vec3(1.0, 0.93, 0.82) * core * 3.4 + mix(warm, light.rgb, 0.55 * smoothstep(0.45, 0.02, x)) * glow * 1.7) * uneven * light.a;
-            colour *= smoothstep(1.0, 0.75, abs(at.y));
+            colour = (vec3(1.0, 0.93, 0.82) * core * 3.4 + mix(warm, light.rgb, 0.55 * (1.0 - smoothstep(0.02, 0.45, x))) * glow * 1.7) * uneven * light.a;
+            colour *= (1.0 - smoothstep(0.75, 1.0, abs(at.y)));
           } else if (kind.x < 2.5) {
             // Blown straight away from the Sun, in thin rays.
             float x = at.x;
             float rays = 0.35 + 1.1 * pow(grain(vec2(at.y * 7.0 + seed, x * 1.2 - time * 0.12)), 2.0) + 0.5 * grain(vec2(at.y * 23.0 + seed, x * 2.0));
-            colour = light.rgb * light.a * rays * exp(-3.4 * at.y * at.y) * smoothstep(1.0, 0.6, abs(at.y)) * pow(1.0 - x, 1.7) * smoothstep(0.0, 0.05, x) * 0.5;
+            colour = light.rgb * light.a * rays * exp(-3.4 * at.y * at.y) * (1.0 - smoothstep(0.6, 1.0, abs(at.y))) * pow(1.0 - x, 1.7) * smoothstep(0.0, 0.05, x) * 0.5;
           } else if (kind.x < 3.5) {
             float x = at.x;
             float y = at.y;
             float soft = 0.8 + 0.4 * wisps(vec2(x * 3.0 + seed, y * 2.0 + 0.5 * x));
-            colour = light.rgb * light.a * soft * exp(-3.8 * y * y) * smoothstep(1.0, 0.55, abs(y)) * pow(1.0 - x, 1.9) * smoothstep(0.0, 0.08, x) * 0.42;
+            colour = light.rgb * light.a * soft * exp(-3.8 * y * y) * (1.0 - smoothstep(0.55, 1.0, abs(y))) * pow(1.0 - x, 1.9) * smoothstep(0.0, 0.08, x) * 0.42;
           } else if (kind.x < 4.5) {
             // Gas around the ice, with jets on the side of the Sun.
             float turn = atan(at.y, at.x);
             float jets = 0.75 + 0.7 * pow(grain(vec2(turn * 2.2 + seed, away * 2.5 - time * 0.25)), 2.0);
-            colour = light.rgb * light.a * jets * (0.055 / (away + 0.045) - 0.052) * smoothstep(1.0, 0.45, away);
+            colour = light.rgb * light.a * jets * (0.055 / (away + 0.045) - 0.052) * (1.0 - smoothstep(0.45, 1.0, away));
           } else {
             // Dust that spreads and thins out. It hides what is behind it.
-            float puff = smoothstep(0.25, 0.75, wisps(at * 2.1 + seed) + 0.55 * (1.0 - away) - 0.12) * smoothstep(1.0, 0.35, away);
+            float puff = smoothstep(0.25, 0.75, wisps(at * 2.1 + seed) + 0.55 * (1.0 - away) - 0.12) * (1.0 - smoothstep(0.35, 1.0, away));
             hides = puff * light.a;
             colour = light.rgb * hides * (0.65 + 0.6 * wisps(at * 4.0 + seed + 3.0));
           }
@@ -217,7 +217,7 @@ export class Sparks {
             // It cools from white over yellow to a dull red.
             float hot = 1.0 - state.x;
             vec3 colour = tint * vec3(1.0, 0.25 + 0.75 * hot * hot, 0.05 + 0.9 * hot * hot * hot) * (0.7 + 5.0 * hot * hot);
-            colour *= (1.0 - at.y * at.y) * (1.0 - at.x) * state.y * smoothstep(1.0, 0.75, state.x);
+            colour *= (1.0 - at.y * at.y) * (1.0 - at.x) * state.y * (1.0 - smoothstep(0.75, 1.0, state.x));
             colour = 1.0 - exp(-colour * 1.6);
             gl_FragColor = vec4(colour, 0.6 * colour.r);
           }`,

@@ -96,7 +96,7 @@ export function skinMaterial(lamps: Lamps): MeshStandardMaterial {
         /* glsl */ `#include <normal_fragment_maps>
         {
           // Left out where it would be finer than a pixel.
-          float fine = 0.11 * smoothstep(0.012, 0.003, length(fwidth(placeOnSkin)));
+          float fine = 0.11 * (1.0 - smoothstep(0.003, 0.012, length(fwidth(placeOnSkin))));
           if (fine > 0.0) {
             vec2 e = vec2(0.002, 0.0);
             float here = bumps(placeOnSkin);

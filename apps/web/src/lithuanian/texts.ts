@@ -350,7 +350,7 @@ const CARDS: Record<string, string> = {
   'Light from when the universe became clear, 380,000 years after its beginning, seen as microwaves. The pattern was measured. The colours are made up: brown is slightly warmer than average, and blue slightly cooler.':
     'Šviesa iš tų laikų, kai visata tapo skaidri, praėjus 380 000 metų nuo jos pradžios. Dabar ją matome kaip mikrobangas. Raštas išmatuotas. Spalvos išgalvotos: ruda – šiek tiek šilčiau už vidurkį, mėlyna – šiek tiek vėsiau.',
   '{0}, to where it set out from': '{0} iki vietos, iš kurios ji iškeliavo',
-  'Our star. Its place and size are real. Its face is drawn as a plain glowing ball.': 'Mūsų žvaigždė. Jos vieta ir dydis tikri. Paviršius nupieštas kaip lygus švytintis rutulys.',
+  'Our star. Its place and size are real. Its face boils as the real one does, but its cells and spots are made up.': 'Mūsų žvaigždė. Jos vieta ir dydis tikri. Paviršius verda kaip iš tikrųjų, bet burbulai ir dėmės išgalvoti.',
   'Our planet, turned the way it is at this moment, with real photos and the real shape of its land.': 'Mūsų planeta, pasukta taip, kaip yra šią akimirką, su tikromis nuotraukomis ir tikra sausumos forma.',
   'The shape of the ground was measured from orbit, about every 200 metres in a few places and every 1.3 km elsewhere. Smaller rocks and craters are missing, and from this close the map is blurred.':
     'Paviršiaus forma išmatuota iš orbitos: kai kur maždaug kas 200 metrų, kitur kas 1,3 km. Mažesnių uolų ir kraterių trūksta, o iš taip arti žemėlapis neryškus.',
@@ -414,8 +414,8 @@ const CARDS: Record<string, string> = {
   '{0} years': '{0} m.',
 
   // --- Stars and galaxies
-  'A real star, where it was measured to be. Its size is worked out from its light, and its face is drawn as a plain glowing ball.':
-    'Tikra žvaigždė ten, kur išmatuota. Jos dydis apskaičiuotas iš šviesos, o paviršius nupieštas kaip lygus švytintis rutulys.',
+  'A real star, where it was measured to be. Its size is worked out from its light. Its face is made up, but it boils as stars of its size and temperature do.':
+    'Tikra žvaigždė ten, kur ji išmatuota. Jos dydis apskaičiuotas pagal šviesą. Paviršius išgalvotas, bet verda taip, kaip tokio dydžio ir temperatūros žvaigždės.',
   'magnitude {0}, visible to the naked eye': 'ryškis {0}, matoma plika akimi',
   'magnitude {0}, too faint for the naked eye': 'ryškis {0}, plikai akiai per blausi',
   'about {0} °C': 'apie {0} °C',

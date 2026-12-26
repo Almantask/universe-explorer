@@ -2,6 +2,7 @@ import type { CameraPose, Navigator } from '@universe/engine';
 import type { Clock } from './clock';
 import { loadFacts, Teller, tellOf, type Fact, type Facts } from './facts';
 import { onLanguage, say } from './language';
+import type { Movement } from './movements';
 import type { PlaceholderWorld } from './placeholder/world';
 import { whereabouts, type Whereabouts } from './whereabouts';
 import { workedOut } from './workedOut';
@@ -21,6 +22,8 @@ export interface FactPanelOptions {
   world: PlaceholderWorld;
   navigator: Navigator;
   clock: Clock;
+  /** What moves in space in the view, if anything does. */
+  movement: () => Movement | null;
 }
 
 /** Keeps telling facts about wherever one is, for as long as it is switched on. */
@@ -99,8 +102,12 @@ export class FactPanel {
   }
 
   private all(): Fact[] {
-    const { world, clock } = this.options;
-    return this.facts && this.here && this.pose ? tellOf(this.facts, this.here.topics, workedOut(world, this.here, this.pose, clock.date)) : [];
+    const { world, clock, movement } = this.options;
+    if (!this.facts || !this.here || !this.pose) return [];
+    const moving = movement();
+    // What moves comes before anything else that is worked out, because it is what one sees.
+    const seen = moving ? [{ id: `${this.here.id}: motion`, text: say(moving.text) }] : [];
+    return tellOf(this.facts, this.here.topics, [...seen, ...workedOut(world, this.here, this.pose, clock.date)]);
   }
 
   private tell(asked: boolean): void {

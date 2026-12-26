@@ -1,4 +1,5 @@
 export * from './atoms';
+export { Aurora } from './aurora';
 export * from './background';
 export * from './buildings';
 export * from './buildingStore';
@@ -23,6 +24,7 @@ export * from './relief';
 export * from './seaLevel';
 export * from './skin';
 export { lookout } from './skyline';
+export { faceOf, lastsFor, StarBall, type StarBallOptions, type StarFace } from './starBall';
 export * from './starLooks';
 export * from './stars';
 export * from './starTiles';

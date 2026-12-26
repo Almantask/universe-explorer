@@ -2,17 +2,18 @@ import { onLanguage, say } from './language';
 import type { Movement } from './movements';
 import type { Flow } from './placeholder/gardenScene';
 
-/** Says how fast what is small moves, explains it for whoever asks, and stops it. It is only there where something moves. */
+/** Says how fast things move here, explains why for whoever asks, and stops them. It is only there where something moves. */
 export class MotionPanel {
-  private readonly flow: Flow;
+  private readonly flow: Pick<Flow, 'playing'>;
   private readonly root = document.querySelector<HTMLElement>('#motion')!;
   private readonly play = document.querySelector<HTMLButtonElement>('#motion-play')!;
   private readonly more = document.querySelector<HTMLButtonElement>('#motion-more')!;
   private readonly pace = document.querySelector<HTMLElement>('#motion-pace')!;
   private readonly text = document.querySelector<HTMLElement>('#motion-text')!;
   private movement: Movement | null = null;
+  private playing: boolean | null = null;
 
-  constructor(flow: Flow) {
+  constructor(flow: Pick<Flow, 'playing'>) {
     this.flow = flow;
     // Who asked for less motion can still start it.
     flow.playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -32,14 +33,14 @@ export class MotionPanel {
 
   /** What moves in the view, or nothing. */
   show(movement: Movement | null): void {
-    if (movement === this.movement) return;
+    if (movement === this.movement && this.flow.playing === this.playing) return;
     this.movement = movement;
     this.root.hidden = !movement;
     this.write();
   }
 
   private write(): void {
-    const { playing } = this.flow;
+    const playing = (this.playing = this.flow.playing);
     this.root.classList.toggle('still', !playing);
     this.play.setAttribute('aria-label', say(playing ? 'Stop the motion' : 'Let it move'));
     this.play.title = say(playing ? 'Stop the motion (M)' : 'Let it move (M)');

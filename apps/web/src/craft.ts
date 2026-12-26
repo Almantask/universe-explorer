@@ -200,7 +200,7 @@ export function buildSurroundings(gl: WebGLRenderer, day: boolean): Texture {
       depthWrite: false,
       vertexShader: 'varying vec3 way; void main() { way = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: day
-        ? /* glsl */ `varying vec3 way; void main() { float up = normalize(way).y; gl_FragColor = vec4(mix(mix(vec3(0.75, 0.85, 1.0), vec3(0.22, 0.42, 0.85), smoothstep(0.0, 0.7, up)), vec3(0.2, 0.22, 0.15), smoothstep(0.03, -0.05, up)), 1.0); }`
+        ? /* glsl */ `varying vec3 way; void main() { float up = normalize(way).y; gl_FragColor = vec4(mix(mix(vec3(0.75, 0.85, 1.0), vec3(0.22, 0.42, 0.85), smoothstep(0.0, 0.7, up)), vec3(0.2, 0.22, 0.15), (1.0 - smoothstep(-0.05, 0.03, up))), 1.0); }`
         : /* glsl */ `
           varying vec3 way;
           void main() {

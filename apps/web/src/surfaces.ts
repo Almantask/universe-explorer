@@ -317,7 +317,7 @@ export const HULL_SHAPE = /* glsl */ `
   float heightAt(vec2 at) {
     vec2 bolts = (fract(at * vec2(144.0, 49.0)) - 0.5) / vec2(1.6, 1.0);
     float near = smoothstep(0.005, 0.008, gapAt(at)) * (1.0 - smoothstep(0.012, 0.016, gapAt(at)));
-    return 0.6 * smoothstep(0.0, 0.0024, gapAt(at)) + 0.25 * near * smoothstep(0.32, 0.22, length(bolts)) + 0.1 * tiledCloud(at, vec2(9.0, 4.0), 5, 2.0);
+    return 0.6 * smoothstep(0.0, 0.0024, gapAt(at)) + 0.25 * near * (1.0 - smoothstep(0.22, 0.32, length(bolts))) + 0.1 * tiledCloud(at, vec2(9.0, 4.0), 5, 2.0);
   }
   vec4 look(vec2 at) {
     vec2 step = vec2(1.0 / 1024.0, 1.0 / 512.0);
@@ -350,7 +350,7 @@ export const WORN = /* glsl */ `
       float turn = 6.283 * r.z;
       vec2 along = vec2(cos(turn), sin(turn));
       float side = dot(off, vec2(-along.y, along.x)) + 0.6 * s.y * dot(off, along) * dot(off, along);
-      scratches = max(scratches, smoothstep(0.0012, 0.0, abs(side)) * smoothstep(0.04 + 0.2 * s.x, 0.0, abs(dot(off, along))) * (0.3 + 0.7 * s.z));
+      scratches = max(scratches, (1.0 - smoothstep(0.0, 0.0012, abs(side))) * smoothstep(0.04 + 0.2 * s.x, 0.0, abs(dot(off, along))) * (0.3 + 0.7 * s.z));
     }
     float tone = 0.74 + 0.16 * grain + 0.3 * smudges;
     return vec4(vec3(clamp(tone + 0.35 * scratches, 0.0, 1.0)), 1.0);

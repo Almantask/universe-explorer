@@ -38,13 +38,13 @@ describe('places in the address', () => {
 
 describe('the time in the address', () => {
   it('is used when it makes sense', () => {
-    expect(readTime('?time=2027-01-01T00:00Z').toISOString()).toBe('2027-01-01T00:00:00.000Z');
-    expect(readTime('?time=2027-01-01T00:00%2B02:00').toISOString()).toBe('2026-12-31T22:00:00.000Z');
+    expect(readTime('?time=2027-01-01T00:00Z')?.toISOString()).toBe('2027-01-01T00:00:00.000Z');
+    expect(readTime('?time=2027-01-01T00:00%2B02:00')?.toISOString()).toBe('2026-12-31T22:00:00.000Z');
   });
 
-  it('is now otherwise', () => {
+  it('is left open otherwise', () => {
     for (const search of ['', '?time=', '?time=soon', '?time=0900-01-01T00:00Z', '?other=1']) {
-      expect(Math.abs(readTime(search).getTime() - Date.now()), search).toBeLessThan(1000);
+      expect(readTime(search), search).toBeNull();
     }
   });
 });

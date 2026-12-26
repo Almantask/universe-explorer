@@ -40,10 +40,10 @@ export function decoded(text: string): string {
 export const FIRST_MOMENT = Date.UTC(1700, 0, 1);
 export const LAST_MOMENT = Date.UTC(2201, 0, 1) - 1;
 
-/** The moment to show, from "?time=2027-01-01T00:00Z" in the address, or else now. */
-export function readTime(search: string): Date {
+/** The moment to show, from "?time=2027-01-01T00:00Z" in the address, if it says so. */
+export function readTime(search: string): Date | null {
   const time = new Date(new URLSearchParams(search).get('time') ?? NaN);
-  return valid(time.getTime(), FIRST_MOMENT, LAST_MOMENT) ? time : new Date();
+  return valid(time.getTime(), FIRST_MOMENT, LAST_MOMENT) ? time : null;
 }
 
 function valid(value: number | undefined, low: number, high: number): boolean {

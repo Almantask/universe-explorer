@@ -172,7 +172,7 @@ function aboutBody(world: PlaceholderWorld, body: Body): Details {
     return {
       title: skyName(name),
       truth: 'partly',
-      about: say('Our star. Its place and size are real. Its face is drawn as a plain glowing ball.'),
+      about: say('Our star. Its place and size are real. Its face boils as the real one does, but its cells and spots are made up.'),
       facts: [size, ['Distance from Earth', awayFrom('planet')]],
       sources: cited([['Place', 'astronomy']]),
     };
@@ -369,7 +369,7 @@ function aboutStar({ stars }: PlaceholderWorld, { star }: Subject & { kind: 'sta
   return {
     title: skyName(known ?? (system ? hostName(system) : name) ?? 'A star'),
     truth: 'real',
-    about: say('A real star, where it was measured to be. Its size is worked out from its light, and its face is drawn as a plain glowing ball.'),
+    about: say('A real star, where it was measured to be. Its size is worked out from its light. Its face is made up, but it boils as stars of its size and temperature do.'),
     facts: [
       ['Distance from the Sun', length(parsecs * PARSEC)],
       ['Seen from Earth', say(`magnitude {0}, ${magnitude <= 6 ? 'visible to the naked eye' : 'too faint for the naked eye'}`, fixed(magnitude, 1).replace('-', '−'))],

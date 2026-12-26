@@ -10,6 +10,7 @@ import { EXPLANATIONS as LITHUANIAN_EXPLANATIONS } from './explained/lithuanian'
 import { HINTS, NOTES, TOUCH_HINTS } from './hud';
 import { fixed, groundName, inFigure, length, number, say, skyName, speak } from './language';
 import { LITHUANIAN } from './lithuanian';
+import * as SPACE from './spaceMovements';
 import { ELEMENTS, INSIDE_STEPS, THINGS } from './things';
 
 // Some of the texts are beside code that asks the browser about its screen.
@@ -54,6 +55,15 @@ describe('Lithuanian', () => {
     expect(missing([...said, ...inside, ...parts, ...Object.values(ELEMENTS)])).toEqual([]);
     const atoms = Object.values(ELEMENTS).flatMap((name) => [`${name[0]!.toUpperCase()}${name.slice(1)} atom`, `Nucleus of ${name}`]);
     expect(missing(atoms)).toEqual([]);
+  });
+
+  it('has everything about what moves in space', () => {
+    const { PACES, GALAXY_PACE, ...rest } = SPACE;
+    const said = Object.values(rest).flatMap((texts) => (typeof texts === 'string' ? [texts] : Object.values(texts)));
+    expect(said.length).toBeGreaterThan(20);
+    expect(missing([...said, ...PACES.map(([name]) => name), GALAXY_PACE[0]])).toEqual([]);
+    // The phone tests show that the longest one, about the Sun, still fits on a small screen.
+    for (const text of said) for (const shown of [text, texts[text]!]) expect(shown.length, shown).toBeLessThanOrEqual(345);
   });
 
   it('has everything about the landmarks, the sources and the view', () => {

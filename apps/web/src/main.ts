@@ -23,11 +23,13 @@ import { Garden } from './garden';
 import { buildGardenScene, type GardenScene } from './placeholder/gardenScene';
 import { buildPlaceholderScene } from './placeholder/scene';
 import { MotionPanel } from './motionPanel';
+import type { Movement } from './movements';
 import { PlaceholderWorld } from './placeholder/world';
 import { readPlace, readTime, type Place } from './place';
 import { Catalogue } from './search';
 import { attachSearch } from './searchBox';
 import { Sharing } from './sharing';
+import { SpaceMotion } from './spaceMotion';
 import { attachShip, type Ship } from './ship';
 import { CITIES, EARTH_SOURCES, GALAXY_SOURCE, readExoplanets, RELIEF_SOURCES, STAR_SOURCE } from './sources';
 import type { Subject } from './subjects';
@@ -50,7 +52,8 @@ function start(canvas: HTMLCanvasElement): void {
   // Four samples a pixel make up for some of the sharpness that phones do without.
   const pixelRatio = Math.min(window.devicePixelRatio, isPhone() ? 1.5 : 2);
   let place = readPlace(location.hash);
-  const clock = new Clock(readTime(location.search));
+  const chosen = readTime(location.search);
+  const clock = new Clock(chosen ?? new Date(), chosen !== null);
   const ephemeris = new Ephemeris(clock.date);
   const tree = createCosmos(ephemeris.earth());
   const earth = new Earth(EARTH_SOURCES);
@@ -202,8 +205,14 @@ function start(canvas: HTMLCanvasElement): void {
   };
   const plot = (focus: Focus) => goTo(navigator, world, world.placeOf(focus));
   const ship = attachShip({ navigator, world, renderer, onMove: () => sharing.interrupt(), plot: () => plot(navigator.focus), goal: () => hud.focusText });
-  const facts = new FactPanel({ world, navigator, clock });
-  const motion = new MotionPanel(gardenScene.flow);
+  const space = new SpaceMotion({ navigator, world, clock, flow: gardenScene.flow, canvas });
+  const motion = new MotionPanel(space);
+  const facts = new FactPanel({ world, navigator, clock, movement: () => space.movement });
+  /** A link shows what the view turns around where that is now. */
+  const copy = () => {
+    space.settle();
+    void sharing.copy();
+  };
   const updateTouch = attachTouch({
     navigator,
     onMove: () => sharing.interrupt(),
@@ -218,7 +227,7 @@ function start(canvas: HTMLCanvasElement): void {
       home,
       night: showNight,
       lines: showFigures,
-      link: () => void sharing.copy(),
+      link: copy,
     },
   });
   attachInput({
@@ -241,7 +250,7 @@ function start(canvas: HTMLCanvasElement): void {
     keys: {
       KeyI: askAboutFocus,
       KeyT: () => clock.toggle(),
-      KeyL: () => void sharing.copy(),
+      KeyL: copy,
       KeyN: showNight,
       KeyC: showFigures,
       KeyF: facts.toggle,
@@ -287,11 +296,28 @@ function start(canvas: HTMLCanvasElement): void {
 
   /** What moves by itself is drawn about thirty times a second, and less often where that takes too long. */
   let since = 0;
+  /** Seconds since things in space last moved on. */
+  let waited = 0;
+  /** What to say about something small that moves in the view. */
+  let small: Movement | null = null;
   let every = STILL;
   let last = performance.now();
   const tick = (now: number) => {
     const seconds = Math.min(0.1, (now - last) / 1000);
     last = now;
+    // The time since the last frame, if that one was drawn, is about what it took.
+    if (since === 0) every = Math.min(0.25, Math.max(STILL, 2 * seconds));
+    since += seconds;
+    waited += seconds;
+    const due = since > every;
+    const { aged, turned } = due ? space.advance(waited) : { aged: 0, turned: false };
+    if (due) waited = 0;
+    if (aged > 0) scene.advance(aged);
+    if (turned) scene.setTurn();
+    if (scene.circling !== space.circling) {
+      scene.circling = space.circling;
+      arrived = true;
+    }
     if (clock.advance(seconds)) {
       ephemeris.date = clock.date;
       world.setTime(ephemeris);
@@ -303,10 +329,7 @@ function start(canvas: HTMLCanvasElement): void {
     const pose = ship.update(seconds, navigator.update(seconds));
     facts.update(seconds, pose);
     if (resized) renderer.resize(canvas.clientWidth, canvas.clientHeight, pixelRatio, FOV);
-    // The time since the last frame, if that one was drawn, is about what it took.
-    if (since === 0) every = Math.min(0.25, Math.max(STILL, 2 * seconds));
-    since += seconds;
-    const flows = gardenScene.advance(seconds) && since > every;
+    const flows = (gardenScene.advance(seconds) && due) || aged > 0 || turned;
     const other = changed(pose) || resized || arrived;
     if (other || flows) {
       since = 0;
@@ -315,20 +338,21 @@ function start(canvas: HTMLCanvasElement): void {
       draw(pose);
       if (other) {
         hud.update(pose);
-        motion.show(gardenScene.moves ? hud.motion : null);
+        small = gardenScene.moves ? hud.motion : null;
       }
       if (!prepared) {
         prepared = true;
         void scene.prepare();
       }
     }
+    motion.show(small ?? space.movement);
     resized = false;
     requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
 
   if (import.meta.env.MODE !== 'production') {
-    window.universe = { tree, clock, world, earth, stars, galaxies, ephemeris, renderer, navigator, ship, facts, garden: gardenScene, draw, isBusy: () => earth.busy || stars.busy || galaxies.busy || scene.busy || garden.busy };
+    window.universe = { tree, clock, world, earth, stars, galaxies, ephemeris, renderer, navigator, ship, facts, space, garden: gardenScene, draw, isBusy: () => earth.busy || stars.busy || galaxies.busy || scene.busy || garden.busy };
   }
 }
 
@@ -347,6 +371,7 @@ declare global {
       navigator: Navigator;
       ship: Ship;
       facts: FactPanel;
+      space: SpaceMotion;
       garden: GardenScene;
       draw: (pose: CameraPose) => void;
       /** Whether anything is still loading. */

@@ -582,7 +582,7 @@ function buildTunnel(): { scene: Scene; camera: OrthographicCamera; backdrop: Sh
       varying vec3 tint;
       varying vec2 along;
       void main() {
-        vec3 light = tint * smoothstep(0.0, 0.7, along.x) * smoothstep(1.0, 0.93, along.x) * (1.0 - along.y * along.y);
+        vec3 light = tint * smoothstep(0.0, 0.7, along.x) * (1.0 - smoothstep(0.93, 1.0, along.x)) * (1.0 - along.y * along.y);
         gl_FragColor = vec4(light, max(light.r, max(light.g, light.b)));
       }`,
   });

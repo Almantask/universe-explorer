@@ -1,8 +1,9 @@
-import { BufferAttribute, BufferGeometry, Color, LineBasicMaterial, LineLoop, Mesh, MeshBasicMaterial, SphereGeometry, Vector3 } from 'three';
-import { PARSEC, pixelsPerRadian, PointField, rebase, smoothstep, type CameraPose, type LayeredRenderer } from '@universe/engine';
-import { Background, Globe, PLANETS, Rings, type Ephemeris, type RequestQueue } from '@universe/layers';
+import { BufferAttribute, BufferGeometry, Color, LineBasicMaterial, LineLoop, Vector3 } from 'three';
+import { PARSEC, pixelsPerRadian, PointField, rebase, smoothstep, type CameraPose, type Frame, type LayeredRenderer } from '@universe/engine';
+import { Aurora, Background, Globe, PLANETS, Rings, StarBall, type Ephemeris, type RequestQueue } from '@universe/layers';
 import { BACKGROUND_URL, PLANET_MAPS, SATURN_RINGS } from '../sources';
 import type { Subject } from '../subjects';
+import { randomDirection, seededRandom } from './clouds';
 import { FarPlanetScene, nearestLine } from './farPlanets';
 import { addScaleRings, ringOpacity, type ScaleRing } from './rings';
 import { GALAXY_RADIUS, type Body, type PlaceholderWorld } from './world';
@@ -14,6 +15,10 @@ const ORBIT_LASTS_YEARS = 2;
 const STARS_FROM = 2000;
 /** Below this many pixels across, the Milky Way is marked with a dot so that it can still be found. */
 const MARK_BELOW = 14;
+/** Of its surface. */
+const SUN_KELVIN = 5772;
+/** Seconds that the faces of the stars have been changing for at the start. */
+const STARS_AGE = 4e8;
 /** How many layers of dots, on average, to draw a small galaxy with. More would make it a white blob. */
 const DOT_LAYERS = 0.8;
 /** How much of the oldest light still shows from among the galaxies. */
@@ -27,6 +32,12 @@ export interface PlaceholderScene {
   readonly busy: boolean;
   /** Adjust anything that depends on the moment being shown. Call after moving the planets. */
   setTime(): void;
+  /** Adjust anything that depends on which way the Milky Way is turned. */
+  setTurn(): void;
+  /** Whether the Earth is going round the Sun just now. Circles around it would swing along. */
+  circling: boolean;
+  /** Lets seconds go by on the faces of the stars. */
+  advance(seconds: number): void;
   /** Adjust anything that depends on where the camera is. */
   update(pose: CameraPose): void;
   /** The path of a planet that runs through a place on the screen, if one does. */
@@ -55,7 +66,6 @@ export function buildPlaceholderScene({ world, renderer, ephemeris, queue, point
   queue.onDone = onChange;
 
   const background = new Background(BACKGROUND_URL, onChange);
-  background.mesh.position.copy(tree.transformPoint(tree.get('system'), tree.get('universe'), new Vector3()));
   const home = new PointField([0, 0, 0], [1, 0.93, 0.8], { size: 4 * pointScale, opacity: 1 });
   root('universe').add(background.mesh, world.galaxies.group, home.points);
   /** How clearly the other galaxies show, from 0 to 1. */
@@ -85,17 +95,32 @@ export function buildPlaceholderScene({ world, renderer, ephemeris, queue, point
   }));
   root('system').add(...paths.map(({ line }) => line), markers.points);
 
+  /** The Sun, and the other star that is near. */
+  const stars = new Map<Frame, StarBall>();
+  // Long enough for spots to have come up.
+  let age = STARS_AGE;
+  const addStar = ({ frame, radiusMetres }: Body, kelvin: number, axis: Vector3, seed: number) => {
+    const star = new StarBall({ radiusMetres, metresPerUnit: frame.metresPerUnit, kelvin, seed, axis });
+    stars.set(frame, star);
+    renderer.rootOf(frame).add(star.group);
+    renderer.onBeforeRender(frame, (view) => star.update(view, age, pointScale));
+  };
+
   for (const body of world.bodies) {
     const { frame, planet, relief } = body;
     if (body.name === 'Earth') {
-      renderer.rootOf(frame).add(world.earth.group);
-      renderer.onBeforeRender(frame, (view) => world.earth.update(view));
+      const aurora = new Aurora();
+      renderer.rootOf(frame).add(world.earth.group, aurora.mesh);
+      renderer.onBeforeRender(frame, (view) => {
+        world.earth.update(view);
+        aurora.update(tree.transformPoint(tree.get('system'), frame, new Vector3()).normalize(), view.local.position.length() - body.radiusMetres, age);
+      });
     } else if (planet) {
       const globe = new Globe({ name: planet.name, radius: planet.radiusMetres, flattening: planet.flattening, color: planet.color, map: PLANET_MAPS[planet.name]!, queue, relief });
       renderer.rootOf(frame).add(globe.group);
       renderer.onBeforeRender(frame, (view) => globe.update(view));
     } else {
-      renderer.rootOf(frame).add(starBall(body));
+      addStar(body, SUN_KELVIN, new Vector3(0, 0, 1).applyQuaternion(ephemeris.planet('Sun').axes), 3);
     }
   }
 
@@ -113,7 +138,8 @@ export function buildPlaceholderScene({ world, renderer, ephemeris, queue, point
       return;
     }
     if ('star' in item) {
-      renderer.rootOf(item.star.frame).add(starBall(item.star));
+      const random = seededRandom([...item.star.id].reduce((sum, letter) => (Math.imul(sum, 31) + letter.charCodeAt(0)) | 0, 7));
+      addStar(item.star, item.star.kelvin, randomDirection(random), Math.floor(1000 * random()));
       return;
     }
     const { frame, stars } = item.galaxy;
@@ -125,20 +151,21 @@ export function buildPlaceholderScene({ world, renderer, ephemeris, queue, point
       far.dispose();
       far = null;
     }
-    for (const object of renderer.rootOf(frame).children) {
-      if (!(object instanceof Mesh)) continue;
-      object.geometry.dispose();
-      object.material.dispose();
-    }
+    stars.get(frame)?.dispose();
+    stars.delete(frame);
     renderer.release(frame);
   };
 
   const { rings: scale, followEarth } = addScaleRings(tree, renderer);
+  /** The oldest light comes from all around us. */
+  const backToUs = () => background.mesh.position.copy(tree.transformPoint(tree.get('system'), tree.get('universe'), new Vector3()));
   /** How solid to draw a galaxy of dots, for its size on the screen. */
   const solid = (field: PointField, radiusMetres: number, metres: number) => {
     const across = (2 * radiusMetres * pixelsPerRadian(renderer.view)) / metres;
     return Math.min(0.75, (DOT_LAYERS * 0.5 * across ** 2) / (field.count * DOT_SIZE ** 2));
   };
+
+  backToUs();
 
   return {
     rings: scale,
@@ -149,7 +176,7 @@ export function buildPlaceholderScene({ world, renderer, ephemeris, queue, point
       world.bodies.filter(isMarked).forEach(({ frame }, i) => markers.move(i, tree.transformPoint(frame, tree.get('system'), new Vector3())));
       followEarth();
       far?.setTime();
-      background.mesh.position.copy(tree.transformPoint(tree.get('system'), tree.get('universe'), new Vector3()));
+      backToUs();
       // The planets pull on each other, so their paths change slowly. One at a time, because it takes a few milliseconds.
       const now = ephemeris.date.getTime();
       const old = paths.find(({ drawnAt, lasts }) => Math.abs(now - drawnAt) > lasts);
@@ -158,10 +185,16 @@ export function buildPlaceholderScene({ world, renderer, ephemeris, queue, point
       old.line.geometry = orbitLine(ephemeris, old.name);
       old.drawnAt = now;
     },
+    setTurn() {
+      followEarth();
+      backToUs();
+    },
+    circling: false,
+    advance: (seconds) => void (age += seconds),
     update(pose) {
       const height = world.ringsFrom(pose);
       for (const ring of scale) {
-        ring.material.opacity = ringOpacity(ring.radiusMetres, height);
+        ring.material.opacity = this.circling && ring.frame.id === 'system' ? 0 : ringOpacity(ring.radiusMetres, height);
         ring.material.visible = ring.material.opacity > 0.01;
       }
 
@@ -222,12 +255,6 @@ function planetMarkers(world: PlaceholderWorld, pointScale: number): PointField 
     colors.push(tint.r, tint.g, tint.b);
   }
   return new PointField(positions, colors, { size: 3 * pointScale, opacity: 1 });
-}
-
-function starBall(body: Body): Mesh {
-  const mesh = new Mesh(new SphereGeometry(1, 96, 64), new MeshBasicMaterial({ color: body.color }));
-  mesh.scale.setScalar(body.radiusMetres / body.frame.metresPerUnit);
-  return mesh;
 }
 
 /** One trip around the Sun, starting where the planet is now, so that the line runs through it exactly. */

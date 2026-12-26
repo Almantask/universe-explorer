@@ -84,6 +84,8 @@ export interface OtherGalaxy {
   galaxy: Galaxy;
   frame: Frame;
   stars: PointField;
+  /** How many turns the Milky Way had made when it got its place. */
+  addedAt: number;
 }
 
 export interface Landmark {
@@ -137,6 +139,9 @@ const DISC_THICKNESS = 0.12;
 export const LINE_PIXELS = 6;
 /** Metres from the Sun beyond which the picture of the Milky Way shows. */
 export const SPIRAL_FROM = 2e19;
+/** Years that it takes the Milky Way to turn once, as its arms do, and how many parsecs it is wide. */
+const MILKY_WAY_YEARS = 2.2e8;
+const MILKY_WAY_WIDTH = 30_000;
 /** How clearly the galaxies have to show for the glow behind them to be seen too. */
 const OLDEST_LIGHT_FROM = 0.5;
 /** Planets are looked at from this far round from the sunny side, in radians. */
@@ -162,7 +167,7 @@ export class PlaceholderWorld implements World {
   farPlanets: FarPlanet[] = [];
   /** The galaxy being approached, other than our own. */
   otherGalaxy: OtherGalaxy | null = null;
-  onAdd: (item: { star: Body } | { galaxy: OtherGalaxy } | { star: NearBody; planets: FarPlanet[] }) => void = () => {};
+  onAdd: (item: { star: NearBody } | { galaxy: OtherGalaxy } | { star: NearBody; planets: FarPlanet[] }) => void = () => {};
   onRemove: (frame: Frame) => void = () => {};
 
   /** What galaxies look like up close. */
@@ -224,6 +229,51 @@ export class PlaceholderWorld implements World {
       const { origin, axes } = !planet ? ephemeris.earth() : planet === MOON ? ephemeris.moon() : ephemeris.planet(name);
       frame.place(origin, axes);
     }
+  }
+
+  /** All frames that move by themselves: planets and moons, and galaxies as a whole. */
+  moving(): Frame[] {
+    const frames = [...this.bodies.filter(({ name }) => name !== 'Sun'), ...this.farPlanets].map(({ frame }) => frame);
+    return [this.milkyWay, ...(this.otherGalaxy ? [this.otherGalaxy.frame] : []), ...frames];
+  }
+
+  /** The star that the camera is nearest to, if it is near one, and how far away the middle of that is. */
+  nearestStar(pose: CameraPose): { body: Body; metres: number } | null {
+    const sun = this.bodies[0]!;
+    const stars = [...(pose.frame.isWithin(this.milkyWay) ? [sun] : []), ...(this.star ? [this.star] : [])].map((body) => ({ body, metres: this.metresTo(pose, body.frame) }));
+    return stars.sort((a, b) => a.metres - b.metres)[0] ?? null;
+  }
+
+  /** How many turns the Milky Way has made since now, and how many years it takes for one. */
+  milkyWayTurned = 0;
+  readonly milkyWayYears = MILKY_WAY_YEARS;
+
+  /** Turns the Milky Way with everything in it. Returns whether that changed anything. */
+  turnMilkyWay(turns: number): boolean {
+    if (turns === this.milkyWayTurned) return false;
+    this.milkyWayTurned = turns;
+    const { originInParent, orientationInParent } = this.milkyWay.spec;
+    // It turns towards +y where the Sun is, on the -x side.
+    this.milkyWay.place(originInParent ?? new Vector3(), aboutZ(-turns).premultiply(orientationInParent ?? new Quaternion()));
+    // Its small neighbours are kept in its frame, but do not turn with it.
+    const other = this.otherGalaxy;
+    if (other?.frame.parent === this.milkyWay) {
+      const { originInParent: origin, orientationInParent: axes } = other.frame.spec;
+      const back = aboutZ(turns - other.addedAt);
+      other.frame.place(origin!.clone().applyQuaternion(back), back.clone().multiply(axes!));
+    }
+    return true;
+  }
+
+  /** Turns the galaxy that is being visited by so many years. Its arms trail behind. */
+  turnOtherGalaxy(years: number): boolean {
+    const other = this.otherGalaxy;
+    if (!other) return false;
+    const { frame, galaxy } = other;
+    // Stars go round faster in larger galaxies, but not by as much as their way is longer.
+    const one = MILKY_WAY_YEARS * Math.sqrt(galaxy.diameter / MILKY_WAY_WIDTH);
+    frame.place(frame.originInParent.clone(), frame.orientationInParent.clone().multiply(aboutZ(years / one)));
+    return true;
   }
 
   private addPlanet(planet: PlanetFacts, title: string, parent: string, { origin, axes }: Placement): void {
@@ -820,7 +870,7 @@ export class PlaceholderWorld implements World {
     const { positions, colors } = this.shapes[galaxy.plain ? 'round' : galaxy.diameter < DWARF ? 'patchy' : 'spiral'];
     const stars = this.starField({ positions: positions.map((part) => (part * galaxy.diameter) / 2), colors });
     stars.points.material.color.copy(galaxyTint(galaxy));
-    this.otherGalaxy = { galaxy, frame, stars };
+    this.otherGalaxy = { galaxy, frame, stars, addedAt: this.milkyWayTurned };
     this.onAdd({ galaxy: this.otherGalaxy });
   }
 
@@ -984,6 +1034,11 @@ function reachOfRings(from: Vector3, direction: Vector3): number {
 }
 
 /** The point drawn closest to a place on the screen, if one is close enough to click. */
+/** A turn round the z axis, counted in whole turns. */
+function aboutZ(turns: number): Quaternion {
+  return new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), (turns % 1) * 2 * Math.PI);
+}
+
 function nearestOnScreen(field: PointField, camera: CameraPose, viewport: Viewport, x: number, y: number): number | null {
   const scale = pixelsPerRadian(viewport);
   const toView = camera.orientation.clone().conjugate();

@@ -2,7 +2,7 @@ import { Quaternion, Vector3 } from 'three';
 import { chooseFrame, rebase, settle, type CameraPose } from './camera';
 import { Flight, type Movement, type World } from './flight';
 import type { Frame, FrameTree } from './frames';
-import { MAX_LOG, Orbit, smoothstep, type Anchor, type Focus } from './orbit';
+import { MAX_LOG, Orbit, smoothstep, type Anchor, type Focus, type Rest } from './orbit';
 
 /** How fast movement keys back away from something too small to walk away from, in decades per second. */
 const BACK_OUT_RATE = 7;
@@ -79,6 +79,8 @@ export class Navigator {
   /** On the way out of something too small to fly off from, to start flying once there is room. */
   private takingOff = false;
   private aboard = false;
+  /** Called before the view goes over to something else. */
+  onFocus: () => void = () => {};
   /** How to get to the focus from wherever the ship is. */
   private course: ((focus: Focus) => void) | null = null;
   /** The leap that a ship is making. Until it is off, it stays where it is and turns; `way` holds the log distances at both ends after that. */
@@ -106,6 +108,16 @@ export class Navigator {
 
   get pose(): CameraPose {
     return this.current;
+  }
+
+  /** How frames stood before time was sped up, for as long as the view holds still against that. */
+  set rest(rest: ((frame: Frame, log: number) => Rest | null) | null) {
+    this.orbit.rest = rest;
+  }
+
+  /** The log distance that the zoom is heading for. */
+  get goal(): number {
+    return this.roaming ? this.logDistance : this.orbit.goal;
   }
 
   get mode(): 'orbit' | 'fly' | 'walk' {
@@ -178,9 +190,15 @@ export class Navigator {
 
   focusOn(focus: Focus): void {
     this.set(focus, (to) => {
-      this.orbit.attach(this.current, to);
+      this.attach(to);
       this.easeIn();
     });
+  }
+
+  /** Turns around something else from now on, from wherever the camera is. */
+  private attach(focus: Focus): void {
+    this.onFocus();
+    this.orbit.attach(this.current, focus);
   }
 
   /** Makes a journey now, or in a ship, makes it the course. */
@@ -197,7 +215,7 @@ export class Navigator {
    */
   travelTo(focus: Focus, logDistance: number, side?: Vector3): void {
     this.set(focus, (to) => {
-      this.orbit.attach(this.current, to);
+      this.attach(to);
       if (side) this.orbit.lookFrom(side, logDistance);
       this.easeIn();
       this.orbit.zoomTo(logDistance);
@@ -207,7 +225,7 @@ export class Navigator {
   /** Travel straight to something, but never to further away from it than now. */
   approach(focus: Focus, logDistance: number): void {
     this.set(focus, (to) => {
-      this.orbit.attach(this.current, to);
+      this.attach(to);
       this.easeIn();
       this.orbit.zoomTo(Math.min(this.orbit.logDistance, logDistance));
     });
@@ -305,7 +323,7 @@ export class Navigator {
   /** Travel to something, arriving at the same angle wherever the journey began. */
   arriveAt(focus: Focus, { yaw, pitch, logDistance }: Angle): void {
     this.set(focus, (to) => {
-      this.orbit.attach(this.current, to);
+      this.attach(to);
       this.orbit.yaw = yaw;
       this.orbit.pitch = pitch;
       this.easeIn();
@@ -328,7 +346,7 @@ export class Navigator {
     this.disembark();
     this.turn = null;
     this.takingOff = false;
-    this.orbit.attach(this.current, focus);
+    this.attach(focus);
     if (view.mode === 'orbit') {
       this.roaming = false;
       this.orbit.yaw = view.yaw;
@@ -361,6 +379,12 @@ export class Navigator {
     move();
     this.current = settle(this.tree, pose);
     if (this.roaming) this.flight.pose = this.current;
+  }
+
+  /** Changes what the view holds still against. The camera goes over to that smoothly, with the same angles and zoom. */
+  regrip(change: () => void): void {
+    change();
+    if (!this.roaming) this.easeIn();
   }
 
   /** Switch to orbiting without a visible jump. */

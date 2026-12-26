@@ -1,0 +1,349 @@
+import { AdditiveBlending, Group, Mesh, PlaneGeometry, Quaternion, ShaderMaterial, SphereGeometry, Vector3, Vector4 } from 'three';
+import type { ViewState } from '@universe/engine';
+import { starColor, SUN_RADIUS } from './starLooks';
+
+const DAY = 86_400;
+const SUN_KELVIN = 5772;
+/** A cell of the Sun's boiling face: metres across, and seconds until others have taken its place. */
+const GRANULE = 1e6;
+const GRANULE_LASTS = 600;
+/** How much longer larger cells last: the cells of 30,000 km that come up on the Sun stay for a day or two. */
+const LARGER_LASTS = 1.58;
+/** And between one star and another: on R Doradus, cells of a hundred million kilometres change within a month. */
+const GIANT_LASTS = 0.73;
+
+/** What the face of a star is like, as far as that follows from its size and temperature. */
+export interface StarFace {
+  kind: 'sunlike' | 'giant' | 'dwarf' | 'hot' | 'remnant';
+  /** Metres across the cells that boil up, and seconds that they last. */
+  cell: number;
+  lasts: number;
+  /** How much cells differ in brightness, compared with the Sun. */
+  contrast: number;
+  /** How large spots are, compared with the Sun. */
+  spots: number;
+  /** Days for one turn. */
+  turn: number;
+}
+
+export function faceOf(kelvin: number, radiusMetres: number): StarFace {
+  const suns = radiusMetres / SUN_RADIUS;
+  const kind = suns < 0.05 ? 'remnant' : kelvin > 7300 ? 'hot' : suns > 3 ? 'giant' : kelvin < 4000 ? 'dwarf' : 'sunlike';
+  // Cells are as large as the gas is deep: more in hot gas, less where the star pulls hard. Giants weigh about as much as the Sun.
+  const mass = kind === 'giant' ? 1.2 : suns ** 1.25;
+  const cell = Math.min(0.45 * radiusMetres, (GRANULE * kelvin * suns ** 2) / (SUN_KELVIN * mass));
+  return {
+    kind,
+    cell,
+    lasts: GRANULE_LASTS * (cell / GRANULE) ** GIANT_LASTS,
+    contrast: { sunlike: 1, giant: 1.5, dwarf: 0.6, hot: 0, remnant: 0 }[kind],
+    spots: { sunlike: 1, giant: 0, dwarf: 2.4, hot: 0, remnant: 0 }[kind],
+    turn: { sunlike: 25.4, giant: 400 * Math.sqrt(suns / 40), dwarf: 40, hot: 1.2, remnant: 1 }[kind],
+  };
+}
+
+/** Seconds that a pattern of a size stays on a star. */
+export const lastsFor = ({ cell, lasts }: StarFace, size: number): number => lasts * (size / cell) ** (size > cell ? LARGER_LASTS : 1);
+
+/** Patterns on a star are drawn in sizes that differ three times: how many of the cells each one is wide, and how much it shows. */
+const PATTERNS: readonly [cells: number, strength: number][] = [
+  [1 / 9, 0.14],
+  [1 / 3, 0.26],
+  [1, 0.6],
+  [3, 0.3],
+  [9, 0.24],
+  [27, 0.2],
+  [81, 0.3],
+  [243, 0.25],
+];
+/** Larger ones than this many cells are only seen as brighter and darker regions, without edges. */
+const EDGES_TO = 30;
+/** At most so many of them at once, and each only from so many pixels across. */
+const SHOWN = 5;
+const PIXELS = 1.2;
+const CLEAR_PIXELS = 4;
+/** Pairs of spots, how long they last in days, and the radius of the largest for that of the Sun. */
+const PAIRS = 6;
+const SPOT_DAYS = 45;
+const SPOT_SIZE = 0.03;
+/** How much slower the Sun turns towards its poles, in degrees a day: for the square of the sine of the latitude, and for the fourth power. */
+const SLOWER = [2.39, 1.78] as const;
+/** Seconds that arches of gas over the edge stay. */
+const ARCHES_LAST = 4 * DAY;
+/** How far the light around the star is drawn, in its radii. */
+const GLOW_REACH = 4;
+
+export interface StarBallOptions {
+  radiusMetres: number;
+  metresPerUnit: number;
+  kelvin: number;
+  /** Always gives the same star the same spots. */
+  seed: number;
+  /** Points along its axis, in its frame. */
+  axis: Vector3;
+}
+
+/** The Sun or another star from nearby: a face that boils and turns, with spots, and the light around it. */
+export class StarBall {
+  readonly group = new Group();
+  readonly face: StarFace;
+  private readonly options: StarBallOptions;
+  private readonly ball: Mesh<SphereGeometry, ShaderMaterial>;
+  private readonly glow: Mesh<PlaneGeometry, ShaderMaterial>;
+  private readonly tilt: Quaternion;
+
+  constructor(options: StarBallOptions) {
+    const { radiusMetres, metresPerUnit, kelvin, axis } = options;
+    this.options = options;
+    this.face = faceOf(kelvin, radiusMetres);
+    this.tilt = new Quaternion().setFromUnitVectors(new Vector3(0, 0, 1), axis);
+    const color = { value: starColor(kelvin) };
+    const { kind } = this.face;
+    this.ball = new Mesh(
+      new SphereGeometry(1, 128, 96),
+      new ShaderMaterial({
+        uniforms: {
+          color,
+          camera: { value: new Vector3() },
+          limb: { value: kind === 'hot' ? 0.35 : kind === 'giant' ? 0.75 : 0.6 },
+          patterns: { value: Array.from({ length: SHOWN }, () => new Vector4()) },
+          changes: { value: Array.from({ length: SHOWN }, () => new Vector4()) },
+          spots: { value: Array.from({ length: 2 * PAIRS }, () => new Vector4(0, 0, 1, 0)) },
+        },
+        defines: { SHOWN, SPOTS: 2 * PAIRS },
+        vertexShader: BALL_VERTEX,
+        fragmentShader: BALL_FRAGMENT,
+      }),
+    );
+    this.glow = new Mesh(
+      new PlaneGeometry(2 * GLOW_REACH, 2 * GLOW_REACH),
+      new ShaderMaterial({
+        uniforms: { color, away: { value: 10 }, change: { value: new Vector4() }, arches: { value: 0 }, turned: { value: 0 } },
+        defines: { REACH: GLOW_REACH.toFixed(1) },
+        vertexShader: GLOW_VERTEX,
+        fragmentShader: GLOW_FRAGMENT,
+        transparent: true,
+        blending: AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+    this.group.add(this.ball, this.glow);
+    this.group.scale.setScalar(radiusMetres / metresPerUnit);
+  }
+
+  /** Call before drawing. `age` is how many seconds have gone by on the star, and `pixels` how many real ones there are in each of the view's. */
+  update({ local, pixelsPerRadian }: ViewState, age: number, pixels: number): void {
+    const { radiusMetres, metresPerUnit, seed } = this.options;
+    const { face, ball, glow } = this;
+    const camera = local.position.clone().multiplyScalar(metresPerUnit / radiusMetres);
+    const away = camera.length();
+    const turned = ((age / DAY / face.turn) % 1) * 2 * Math.PI;
+    ball.quaternion.copy(this.tilt).multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), turned));
+    const { uniforms } = ball.material;
+    uniforms.camera!.value.copy(camera).applyQuaternion(ball.quaternion.clone().conjugate());
+
+    const metresPerPixel = (Math.max(away - 1, 0.01) * radiusMetres) / (pixelsPerRadian * pixels);
+    const visible = PATTERNS.map(([cells, strength]) => {
+      const size = cells * face.cell;
+      return { size, soft: cells > EDGES_TO ? 1 : 0, strength: size < 0.9 * radiusMetres ? strength * face.contrast * between(size / metresPerPixel, PIXELS, CLEAR_PIXELS) : 0 };
+    }).filter(({ strength }) => strength > 0);
+    for (let i = 0; i < SHOWN; i++) {
+      const { size, strength, soft } = visible[i] ?? { size: 1, strength: 0, soft: 0 };
+      uniforms.patterns!.value[i].set(radiusMetres / size, strength, soft, 0);
+      if (strength) turnOver(age / lastsFor(face, size) + i * 0.37, seed + i, uniforms.changes!.value[i]);
+    }
+    this.placeSpots(age / DAY);
+
+    // Facing the camera itself, so that the edge of the star is a circle in it.
+    glow.quaternion.setFromUnitVectors(new Vector3(0, 0, 1), camera.clone().normalize());
+    const light = glow.material.uniforms;
+    light.away!.value = away;
+    light.turned!.value = turned;
+    light.arches!.value = face.spots * between(radiusMetres / metresPerPixel, 60, 160);
+    turnOver((age / ARCHES_LAST) % 1e4, seed, light.change!.value);
+  }
+
+  /** Spots come up in pairs, on both sides of the equator but never at the poles, grow, and fade away. Nearer to the poles they fall behind. */
+  private placeSpots(days: number): void {
+    const { seed } = this.options;
+    const spots = this.ball.material.uniforms.spots!.value as Vector4[];
+    for (let i = 0; i < PAIRS; i++) {
+      const lives = days / SPOT_DAYS + i / PAIRS + noise(seed + 7 * i);
+      const life = Math.floor(lives);
+      const grown = Math.min(1, 5 * (lives - life)) * Math.min(1, 1.4 * (1 - (lives - life)));
+      const chance = (n: number) => noise(seed + 131 * i + 17 * life + n);
+      const latitude = ((i % 2 ? -1 : 1) * (6 + 24 * chance(1)) * Math.PI) / 180;
+      const sin = Math.sin(latitude) ** 2;
+      const behind = (-(SLOWER[0] * sin + SLOWER[1] * sin * sin) * (lives - life) * SPOT_DAYS * Math.PI) / 180;
+      const longitude = 2 * Math.PI * chance(2) + behind;
+      const size = SPOT_SIZE * this.face.spots * (0.35 + 0.65 * chance(3) ** 2) * Math.sqrt(grown);
+      // The one that goes in front is the larger one, and nearer to the equator.
+      for (const [n, aside, share] of [[0, 2.2, 1], [1, -2.2, 0.7]] as const) {
+        const [lat, lon] = [latitude * (n ? 1.12 : 1), longitude + (aside * size) / Math.cos(latitude)];
+        spots[2 * i + n]!.set(Math.cos(lat) * Math.cos(lon), Math.cos(lat) * Math.sin(lon), Math.sin(lat), size * share);
+      }
+    }
+  }
+
+  dispose(): void {
+    for (const mesh of [this.ball, this.glow]) {
+      mesh.geometry.dispose();
+      mesh.material.dispose();
+    }
+  }
+}
+
+/** From 0 to 1 while a value goes from one to another. */
+function between(value: number, from: number, to: number): number {
+  const t = Math.min(1, Math.max(0, (value - from) / (to - from)));
+  return t * t * (3 - 2 * t);
+}
+
+/** Always the same number from 0 to 1 for the same one. */
+function noise(n: number): number {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+/**
+ * Two patterns that take turns: while one is at its strongest, the other is replaced. `lives` says how many have been
+ * there so far. Gives where to look each of them up, and how strong each one is.
+ */
+export function turnOver(lives: number, seed: number, out: Vector4): void {
+  const [first, second] = [lives, lives + 0.5].map(Math.floor) as [number, number];
+  const strong = 1 - Math.abs(2 * (lives - first) - 1);
+  // Two halves of different patterns are fainter than one, which would make everything beat.
+  const whole = Math.hypot(strong, 1 - strong);
+  out.set(40 * noise(seed + 2 * first), 40 * noise(seed + 2 * second + 1.5), strong / whole, (1 - strong) / whole);
+}
+
+export const NOISE = /* glsl */ `
+  vec3 corner(vec3 p) {
+    p = fract(p * vec3(0.1031, 0.1030, 0.0973));
+    p += dot(p, p.yxz + 33.33);
+    return -1.0 + 2.0 * fract((p.xxy + p.yxx) * p.zyx);
+  }
+  /** Smooth, from about -0.7 to 0.7, and different everywhere. */
+  float noise(vec3 p) {
+    vec3 i = floor(p);
+    vec3 f = p - i;
+    vec3 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+    vec2 e = vec2(0.0, 1.0);
+    return mix(
+      mix(mix(dot(corner(i + e.xxx), f - e.xxx), dot(corner(i + e.yxx), f - e.yxx), u.x),
+          mix(dot(corner(i + e.xyx), f - e.xyx), dot(corner(i + e.yyx), f - e.yyx), u.x), u.y),
+      mix(mix(dot(corner(i + e.xxy), f - e.xxy), dot(corner(i + e.yxy), f - e.yxy), u.x),
+          mix(dot(corner(i + e.xyy), f - e.xyy), dot(corner(i + e.yyy), f - e.yyy), u.x), u.y), u.z);
+  }`;
+
+const BALL_VERTEX = /* glsl */ `
+  varying vec3 vAt;
+  #include <common>
+  #include <logdepthbuf_pars_vertex>
+  void main() {
+    vAt = position;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    #include <logdepthbuf_vertex>
+  }`;
+
+const BALL_FRAGMENT = /* glsl */ `
+  uniform vec3 color;
+  uniform vec3 camera;
+  uniform float limb;
+  uniform vec4 patterns[SHOWN];
+  uniform vec4 changes[SHOWN];
+  uniform vec4 spots[SPOTS];
+  varying vec3 vAt;
+  #include <common>
+  #include <logdepthbuf_pars_fragment>
+  ${NOISE}
+  /** Bright cells, each a little different, with dark and narrow lanes in between, around zero. */
+  float cells(vec3 p) {
+    vec3 i = floor(p - 0.5);
+    float near = 9.0;
+    float next = 9.0;
+    float tone = 0.0;
+    // The nearest middle of a cell is nearly always in one of the eight cubes around.
+    for (int n = 0; n < 8; n++) {
+      vec3 cube = i + vec3(n & 1, (n >> 1) & 1, n >> 2);
+      vec3 chance = corner(cube);
+      vec3 off = cube + 0.5 + 0.42 * chance - p;
+      float away = dot(off, off);
+      if (away < near) { next = near; near = away; tone = chance.x; }
+      else if (away < next) next = away;
+    }
+    float lane = sqrt(next) - sqrt(near);
+    return smoothstep(0.0, 0.34, lane) * (0.92 + 0.3 * tone - 0.35 * near) - 0.55;
+  }
+  void main() {
+    #include <logdepthbuf_fragment>
+    vec3 at = normalize(vAt);
+    float facing = clamp(dot(at, normalize(camera - at)), 0.0, 1.0);
+    float boil = 0.0;
+    float rough = 0.0;
+    for (int i = 0; i < SHOWN; i++) {
+      vec4 pattern = patterns[i];
+      if (pattern.y <= 0.0) continue;
+      vec4 change = changes[i];
+      vec3 p = at * pattern.x;
+      float one = pattern.z > 0.5 ? noise(p + change.x) * change.z + noise(p.yzx + change.y) * change.w : cells(p + change.x) * change.z + cells(p.yzx + change.y) * change.w;
+      // Towards the edge cells are seen from the side, too narrow for the screen.
+      boil += one * pattern.y * smoothstep(0.02, 0.45, facing);
+      if (pattern.z < 0.5) rough = one;
+    }
+    float light = (1.0 - limb * (1.0 - facing)) * (1.0 + 0.62 * boil);
+    for (int i = 0; i < SPOTS; i++) {
+      vec4 spot = spots[i];
+      if (spot.w <= 0.0) continue;
+      float away = distance(at, spot.xyz) / spot.w;
+      if (away > 5.0) continue;
+      // Ragged, with smaller ones that have come off.
+      away *= 1.0 + 0.9 * noise(at * 1.3 / spot.w + 7.0) + 0.5 * noise(at * 3.7 / spot.w);
+      light *= mix(0.2, 1.0, 0.62 * smoothstep(0.38, 0.5, away) + 0.38 * smoothstep(0.85, 1.05, away));
+      // Around spots the gas is a little brighter, which shows best near the edge.
+      light += 0.3 * (1.0 - facing) * (1.0 - smoothstep(1.2, 5.0, away)) * smoothstep(0.9, 1.3, away) * (0.6 + rough);
+    }
+    // What is darker is cooler, and so redder.
+    gl_FragColor = vec4(color * pow(vec3(0.95 * max(light, 0.0)), vec3(0.75, 1.7, 3.4)), 1.0);
+  }`;
+
+const GLOW_VERTEX = /* glsl */ `
+  varying vec2 vAt;
+  #include <common>
+  #include <logdepthbuf_pars_vertex>
+  void main() {
+    vAt = position.xy;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    #include <logdepthbuf_vertex>
+  }`;
+
+const GLOW_FRAGMENT = /* glsl */ `
+  uniform vec3 color;
+  uniform float away;
+  uniform vec4 change;
+  uniform float arches;
+  uniform float turned;
+  varying vec2 vAt;
+  #include <common>
+  #include <logdepthbuf_pars_fragment>
+  ${NOISE}
+  void main() {
+    #include <logdepthbuf_fragment>
+    float out_ = length(vAt);
+    // How near the line of sight comes to the middle of the star, in its radii.
+    float height = out_ * away / sqrt(away * away + out_ * out_) - 1.0;
+    if (height < -0.02) discard;
+    height = max(height, 0.0);
+    vec2 side = vAt / out_;
+    float edge = (1.0 - smoothstep(0.5 * REACH, REACH, out_));
+    float rays = 0.8 + 0.7 * noise(vec3(side * 2.3, turned)) + 0.35 * noise(vec3(side * 7.0, 4.0 + turned));
+    // Close to the star the glow has the colour of its edge, and farther out it is pale.
+    vec3 light = edge * (0.42 * color * vec3(1.0, 0.62, 0.3) * exp(-16.0 * height) + 0.07 * color * rays / pow(1.0 + 1.9 * height, 4.0));
+    if (arches > 0.0 && height < 0.25) {
+      float busy = smoothstep(0.12, 0.4, noise(vec3(side * 3.1, change.x)) * change.z + noise(vec3(side * 3.1, change.y)) * change.w);
+      vec3 p = vec3(side * 17.0, height * 34.0);
+      float strands = pow(1.0 - min(1.0, 2.6 * abs(noise(p + change.x) * change.z + noise(p.yxz + change.y) * change.w)), 4.0);
+      light += arches * busy * strands * exp(-height / 0.04) * vec3(1.0, 0.24, 0.1);
+    }
+    gl_FragColor = vec4(light, 1.0);
+  }`;

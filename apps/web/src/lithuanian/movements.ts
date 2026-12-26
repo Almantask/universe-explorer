@@ -1,4 +1,4 @@
-/** How small things move, in Lithuanian. The keys are what `movements.ts` says. */
+/** How things move, in Lithuanian. The keys are what `movements.ts` and `spaceMovements.ts` say. */
 export const MOVEMENTS: Record<string, string> = {
   'Real speed': 'Tikras greitis',
   'Ten trillion times slower': 'Dešimt trilijonų kartų lėčiau',
@@ -48,4 +48,54 @@ export const MOVEMENTS: Record<string, string> = {
     'Protonai ir neutronai niekada nestovi vietoje. Jie lekia iki ketvirčio šviesos greičio. Viena sekundė čia atitinka tokį trumpą laiką, kad šviesa per jį net neperskristų branduolio. Kaip jie juda čia, išgalvota.',
   'Quarks race around at almost the speed of light. Gluons hold them together and ripple all the time, and pairs of quarks keep forming and vanishing. Experiments have measured that all of this is there. What it looks like here is only a way to picture it.':
     'Kvarkai skrieja beveik šviesos greičiu. Juos laiko gliuonai, kurie nuolat banguoja, o kvarkų poros vis atsiranda ir išnyksta. Bandymais išmatuota, kad visa tai ten yra. Šis vaizdas – tik būdas tai įsivaizduoti.',
+
+  // In space.
+  '15 minutes a second': '15 minučių per sekundę',
+  '6 hours a second': '6 valandos per sekundę',
+  'Half a year a second': 'Pusė metų per sekundę',
+  '5 million years a second': '5 milijonai metų per sekundę',
+  'Mercury turns once in 59 days. Three turns take exactly as long as two trips round the Sun, because the pull of the Sun keeps them in step. From one sunrise to the next, 176 days go by.':
+    'Merkurijus apsisuka per 59 paras. Trys apsisukimai trunka lygiai tiek, kiek dvi kelionės aplink Saulę, nes juos suderina Saulės trauka. Nuo vieno saulėtekio iki kito praeina 176 paros.',
+  'Venus turns the other way round from nearly all planets, and more slowly than any of them: once in 243 days. Its clouds, which are left out here, race round it in only four days.':
+    'Venera sukasi į priešingą pusę nei beveik visos planetos ir lėčiau už visas: vienas apsisukimas trunka 243 paras. Jos debesys, kurie čia nerodomi, aplekia ją vos per keturias paras.',
+  'The Earth turns towards the east, once in 24 hours, so the Sun, the Moon and the stars seem to move to the west. The light around the poles at night is the aurora, where particles from the Sun hit the air 100 to 300 km up. Its shape is made up, but not where it usually glows. Near the ground, it is the same moment again as before.':
+    'Žemė sukasi į rytus ir apsisuka per 24 valandas, todėl atrodo, kad Saulė, Mėnulis ir žvaigždės juda į vakarus. Naktinė šviesa prie ašigalių yra pašvaistė: ten Saulės dalelės atsitrenkia į orą 100–300 km aukštyje. Jos forma išgalvota, bet ne vieta, kur ji dažniausiai šviečia. Prie žemės vėl bus ta pati akimirka kaip anksčiau.',
+  'The Moon turns once in 27 days, exactly as long as it takes to go round the Earth. So it always shows us the same side. The Sun still shines on all of it in turn: a day there lasts two weeks, and so does a night.':
+    'Mėnulis apsisuka per 27 paras, lygiai per tiek pat laiko, per kiek apskrieja Žemę. Todėl visada matome tą pačią jo pusę. Saulė vis tiek paeiliui apšviečia jį visą: diena ten trunka dvi savaites, naktis taip pat.',
+  'Mars turns once in 24 hours and 37 minutes, so a day there is nearly as long as ours. Its axis is tilted about as much as that of the Earth, which gives it seasons too.':
+    'Marsas apsisuka per 24 valandas ir 37 minutes, tad para ten beveik tokia pat ilga kaip mūsų. Jo ašis pasvirusi maždaug tiek pat kaip Žemės, todėl ir ten keičiasi metų laikai.',
+  'Jupiter turns faster than any other planet, once in less than 10 hours. That makes it bulge at the middle, and pulls its clouds into bands. The bands also race past each other at up to 500 km/h, which is left out here.':
+    'Jupiteris sukasi greičiau už visas kitas planetas: apsisuka greičiau nei per 10 valandų. Todėl ties viduriu jis išsipūtęs, o debesys ištįsę į juostas. Juostos dar ir lekia viena pro kitą iki 500 km/h greičiu, bet čia tai nerodoma.',
+  'Saturn turns once in less than 11 hours. Its rings turn as well, but they look the same all the way round, so you cannot see it. They are pieces of ice that all go round on their own: the inner ones in 6 hours, the outer ones in 14.':
+    'Saturnas apsisuka greičiau nei per 11 valandų. Sukasi ir jo žiedai, bet jie aplinkui visur vienodi, todėl to nesimato. Tai ledo gabalai, kurių kiekvienas skrieja atskirai: vidiniai apskrieja Saturną per 6 valandas, išoriniai per 14.',
+  'Uranus lies on its side, perhaps because something large once hit it. So it rolls round the Sun like a ball. It turns once in about 17 hours, but its haze shows hardly anything to see that by.':
+    'Uranas guli ant šono, galbūt todėl, kad kadaise į jį atsitrenkė kažkas didelio. Todėl aplink Saulę jis rieda tarsi kamuolys. Apsisuka maždaug per 17 valandų, bet jo miglotuose debesyse beveik nėra žymių, iš kurių tai matytųsi.',
+  'Neptune turns once in about 16 hours. The fastest winds of all planets blow there, at up to 2,000 km/h against the turn. They are left out here.':
+    'Neptūnas apsisuka maždaug per 16 valandų. Jame pučia greičiausi vėjai iš visų planetų: iki 2 000 km/h prieš sukimosi kryptį. Čia jie nerodomi.',
+  'The Moon goes round the Earth once in 27 days, at about 1 km a second. The Earth pulls at it all the time, but it moves sideways so fast that it keeps missing. Its path is tilted a little, so at most new moons its shadow passes the Earth by.':
+    'Mėnulis apskrieja Žemę per 27 paras, maždaug 1 km per sekundę greičiu. Žemė jį nuolat traukia, bet jis taip greitai juda į šoną, kad vis prašauna pro ją. Jo kelias truputį pasviręs, todėl per daugumą jaunačių jo šešėlis praslenka pro Žemę.',
+  'All planets go round the Sun the same way, because they formed from one turning disc of gas and dust. Those near the Sun are faster: the pull is stronger there, and the way is shorter. Where each one is at the date shown is worked out as astronomers do it.':
+    'Visos planetos skrieja aplink Saulę ta pačia kryptimi, nes susidarė iš vieno besisukančio dujų ir dulkių disko. Esančios arčiau Saulės juda greičiau: ten trauka stipresnė, o kelias trumpesnis. Kur kiekviena planeta yra rodomą dieną, apskaičiuota taip, kaip tai daro astronomai.',
+  'This planet goes round its star in less than a month. Planets that near are held by the pull of their star, so that they always show it the same side, as far as anybody knows. It is always day there, and always night on the other side.':
+    'Ši planeta apskrieja savo žvaigždę greičiau nei per mėnesį. Tokias artimas planetas žvaigždės trauka laiko taip, kad jos, kiek žinoma, visada atsukusios į ją tą pačią pusę. Vienoje pusėje visada diena, kitoje visada naktis.',
+  'How fast planets like this one turn has been measured for hardly any, so it is not shown turning. Only the light on it changes, because it goes round its star.':
+    'Kaip greitai sukasi tokios planetos, išmatuota vos kelioms, todėl jos sukimasis nerodomas. Keičiasi tik jos apšvietimas, nes ji skrieja aplink savo žvaigždę.',
+  'These planets go round their star. How long each one takes was measured, often because the star gets a little darker or wobbles each time. The nearer to the star, the faster, just as with ours.':
+    'Šios planetos skrieja aplink savo žvaigždę. Kiek laiko kiekvienai tai trunka, dažniausiai išmatuota iš to, kad žvaigždė kaskart truputį pritemsta arba susvyruoja. Kuo arčiau žvaigždės, tuo greičiau, visai kaip pas mus.',
+  'The Sun boils. Hot gas comes up, glows, cools and sinks again along the darker edges. The small cells are as wide as Lithuania and Poland together and last ten minutes. Dark spots are cooler, because magnetic fields hold back the heat. Where the cells, spots and arches are is made up, and all is shown more clearly than the eye would see it.':
+    'Saulė verda. Karštos dujos iškyla, šviečia, atvėsta ir vėl grimzta palei tamsesnius kraštus. Mažieji burbulai tokio pločio kaip Lietuva ir Lenkija kartu ir gyvuoja dešimt minučių. Tamsios dėmės vėsesnės, nes ten šilumą sulaiko magnetiniai laukai. Kur yra burbulai, dėmės ir lankai, išgalvota, ir viskas rodoma ryškiau, nei matytų akis.',
+  'This star boils like the Sun: hot gas comes up, glows, cools down and sinks again. Nobody has seen its face from nearby. The cells follow from its size and temperature, and the spots and how fast it turns are made up.':
+    'Ši žvaigždė verda kaip Saulė: karštos dujos iškyla, šviečia, atvėsta ir vėl grimzta. Iš arti jos paviršiaus niekas nėra matęs. Burbulų dydis nustatytas pagal žvaigždės dydį ir temperatūrą, o dėmės ir sukimosi greitis išgalvoti.',
+  'Giant stars are so puffed up that only a few huge cells of gas boil on their face. Some are many times as wide as the Sun. Astronomers saw this happen on the star R Doradus, where the cells change within a month. The cells here follow from the size and temperature of this star, and their shapes are made up.':
+    'Žvaigždės milžinės tokios išsipūtusios, kad jų paviršiuje verda vos keli didžiuliai dujų burbulai. Kai kurie daug kartų platesni už Saulę. Astronomai tai matė žvaigždėje R Doradus, kurios burbulai pasikeičia per mėnesį. Čia burbulų dydis nustatytas pagal šios žvaigždės dydį ir temperatūrą, o jų forma išgalvota.',
+  'Most red dwarfs boil all the way down to their middle. The cells on their face are small, but many of these stars have large dark spots. The cells follow from the size and temperature of this star. The spots and how fast it turns are made up.':
+    'Dauguma raudonųjų nykštukių verda iki pat vidurio. Burbulai jų paviršiuje maži, bet daugelis tokių žvaigždžių turi dideles tamsias dėmes. Burbulų dydis nustatytas pagal šios žvaigždės dydį ir temperatūrą, o dėmės ir sukimosi greitis išgalvoti.',
+  'Stars as hot as this one hardly boil at their face: the light itself carries the heat out. So it looks smooth, and there is little to see move. Most of them turn much faster than the Sun, often once in a day or two.':
+    'Tokios karštos žvaigždės paviršius beveik neverda: šilumą į išorę išneša pati šviesa. Todėl ji atrodo lygi, ir judėjimo beveik nesimato. Dauguma tokių žvaigždžių sukasi daug greičiau už Saulę, dažnai apsisuka per parą ar dvi.',
+  'This is the core that is left of a star like the Sun. It makes no new heat. It only glows and cools down, which takes many billions of years, so nothing on it seems to move.':
+    'Tai branduolys, likęs iš į Saulę panašios žvaigždės. Naujos šilumos jis nebegamina. Jis tik švyti ir vėsta daugybę milijardų metų, todėl atrodo, kad jame niekas nejuda.',
+  'The Milky Way turns, and the Sun with us goes round once in about 220 million years. Since the dinosaurs died out, that was not even a third of a turn. The arms are where stars and gas crowd together: stars move into them and out again. That is left out here, and so is the bar in the middle turning a little faster.':
+    'Paukščių Takas sukasi, ir Saulė kartu su mumis jį apskrieja maždaug per 220 milijonų metų. Nuo dinozaurų išnykimo nepraėjo nė trečdalis apsisukimo. Vijos yra ten, kur susispiečia žvaigždės ir dujos: žvaigždės į jas įskrieja ir vėl išskrieja. Čia tai nerodoma, kaip ir tai, kad skersė viduryje sukasi truputį greičiau.',
+  'Galaxies like this one turn, once in a few hundred million years. How fast it goes here follows from the size of the galaxy. That its arms trail behind is usual, but which way round this one turns is a guess.':
+    'Tokios galaktikos kaip ši apsisuka kartą per kelis šimtus milijonų metų. Sukimosi greitis čia parinktas pagal galaktikos dydį. Vijos paprastai velkasi iš paskos, bet į kurią pusę sukasi ši galaktika, tik spėjama.',
 };
