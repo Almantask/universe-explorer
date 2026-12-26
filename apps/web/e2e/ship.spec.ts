@@ -133,6 +133,13 @@ test('the stick turns the ship, and the lever keeps it going until it is pulled 
   await open(page, SATURN);
   await board(page);
   const before = await look(page);
+  // Nothing happens to the ship from dragging over its glass.
+  await page.mouse.move(640, 200);
+  await page.mouse.down();
+  await page.mouse.move(840, 280, { steps: 5 });
+  await page.mouse.up();
+  await page.waitForTimeout(400);
+  expect((await look(page)).turn).toEqual(before.turn);
   await drag(page, '#helm', 40, 0, 500);
   const turned = await look(page);
   expect(apart(turned.turn, before.turn)).toBeGreaterThan(0.1);

@@ -195,6 +195,31 @@ test('one finger turns the view and two zoom it', async ({ page }) => {
   await expect(page.locator('#card')).toBeHidden();
 });
 
+test('in the ship only the stick turns the view, not a finger on the glass', async ({ page }) => {
+  await open(page, '#at=saturn&look=0.5,0.3,6e8');
+  await settled(page);
+  await page.getByRole('button', { name: 'Ship' }).tap();
+  await expect(page.locator('body')).toHaveClass(/modelled/);
+  await page.waitForTimeout(800);
+  const before = await pose(page);
+  await touch(page, [{ from: [120, 300], to: [300, 380] }]);
+  await page.waitForTimeout(400);
+  expect((await pose(page)).turn).toEqual(before.turn);
+  await expect(page.locator('#card')).toBeHidden();
+
+  const [x, y] = await middle(page, '#helm');
+  await touch(page, [{ from: [x, y], to: [x + 34, y] }], 500);
+  expect(apart((await pose(page)).turn, before.turn)).toBeGreaterThan(0.1);
+
+  // Outside of it, a finger turns the view again.
+  await page.getByRole('button', { name: '1st person' }).tap();
+  await page.waitForTimeout(400);
+  const out = await pose(page);
+  await touch(page, [{ from: [120, 300], to: [300, 300] }]);
+  await page.waitForTimeout(400);
+  expect(apart((await pose(page)).turn, out.turn)).toBeGreaterThan(0.1);
+});
+
 test('+ and − zoom, a little with a tap and further for as long as they are held', async ({ page }) => {
   await open(page, '#at=mars&look=0.5,0.3,8e6');
   await settled(page);

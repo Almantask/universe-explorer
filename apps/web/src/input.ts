@@ -117,6 +117,8 @@ export function attachInput({ canvas, navigator, pick, ask, answer, goRound, hom
     last.x = event.clientX;
     last.y = event.clientY;
     if (Math.hypot(last.x - pressed.x, last.y - pressed.y) > CLICK_PIXELS) dragged = true;
+    // The glass of a ship is only to look through and to tap. Its stick is what turns it.
+    if (pointers.size === 1 && navigator.piloting) return;
     if (dragged) onMove();
     if (pointers.size === 1) {
       navigator.turnBy(dx * TURN_RATE, dy * TURN_RATE);

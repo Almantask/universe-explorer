@@ -17,7 +17,7 @@ npm run dev        # http://localhost:5180
 |---|---|
 | `/` or the search box | Find anything and fly to it |
 | Scroll, pinch or the slider | Zoom |
-| Drag | Turn around the focus, or look around while flying |
+| Drag | Turn around the focus, or look around while flying. Not in the ship, where only the stick turns |
 | `W` `A` `S` `D` | Fly, at a speed that suits the surroundings |
 | `Q` / `E` | Down / up. Touch the ground to walk, press `E` to take off |
 | `Shift` | Go faster |
@@ -43,7 +43,7 @@ A phone starts with as much of the view as possible. *Help* shows what the gestu
 
 ### In a spaceship
 
-*Ship* puts a cockpit around you, on any screen. The stick turns the ship, the lever sets its speed until you pull it back, and the ground does not end the flight. While you are in it, whatever would normally fly you somewhere only sets the course: the search box, *Set course* on a card, a double-click or double-tap, and the places at the top.
+*Ship* puts a cockpit around you, on any screen. The stick turns the ship, and dragging over the glass does not, so that a touch never throws it off course. The lever sets its speed until you pull it back, and the ground does not end the flight. While you are in it, whatever would normally fly you somewhere only sets the course: the search box, *Set course* on a card, a double-click or double-tap, and the places at the top.
 
 The orange dot on the radar is where the course leads. In the middle is straight ahead and at the edge is right behind, so pushing the stick towards the dot turns the ship to it. A mark in the window shows the same place, or at the edge which way it is. *Lightspeed* does all of the flying in a few seconds, with stars streaking past. That part is made up: nothing goes faster than light, and the streaks are not real stars. They stay away if your device asks for less motion.
 
