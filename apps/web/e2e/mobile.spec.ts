@@ -269,7 +269,7 @@ test('Fly brings a stick, buttons get closer and away, Stop turns around what is
   await page.getByRole('button', { name: 'Help' }).tap();
   await expect(page.locator('#hint')).toContainText('to zoom');
   await page.getByRole('button', { name: 'Fly' }).tap();
-  await expect(page.locator('#zoomers')).toBeVisible();
+  for (const id of ['#stick', '#zoomers']) await expect(page.locator(id)).toBeVisible();
   const before = await pose(page);
   const [x, y] = await middle(page, '#stick');
   await touch(page, [{ from: [x, y], to: [x, y - 60] }], 900);
