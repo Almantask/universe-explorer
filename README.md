@@ -18,7 +18,7 @@ npm run dev        # http://localhost:5180
 | `/` or the search box | Find anything and fly to it |
 | Scroll, pinch or the slider | Zoom |
 | Drag | Turn around the focus, or look around while flying. Not in the ship, where only the stick turns |
-| `W` `A` `S` `D` | Fly, at a speed that suits the surroundings: about four times the distance to the nearest thing in a second, and more and more of it among the stars and galaxies |
+| `W` `A` `S` `D` | Fly, at a speed that suits the surroundings: in a second, up to ten times the distance to the nearest thing over the ground, about twice that distance between the planets, and more and more of it among the stars and galaxies |
 | `Q` / `E` | Down / up. Touch the ground to walk, press `E` to take off |
 | `Shift` | Go faster |
 | `V` or *Ship* | Get into a spaceship, or out again with *1st person* |
@@ -47,20 +47,19 @@ A phone starts with as much of the view as possible. *Help* shows what the gestu
 
 The orange dot on the radar is where the course leads. In the middle is straight ahead and at the edge is right behind, so pushing the stick towards the dot turns the ship to it. A mark in the window shows the same place, or at the edge which way it is. *Lightspeed* does all of the flying in a few seconds, with stars streaking past. That part is made up: nothing goes faster than light, and the streaks are not real stars. They stay away if your device asks for less motion.
 
-Something is in the way nearly everywhere, and it depends on where you are:
+Something is in the way in many places, and it depends on where you are:
 
 | Where | What |
 |---|---|
-| Over a city | Weather balloons |
-| High above Earth | A meteor shower, and further up satellites and old rockets |
+| Around Earth, from 500 km up | Satellites and old rockets |
 | The Moon, Mercury, Venus, Mars | Meteor showers |
 | Jupiter, the belt between it and Mars, planets of other stars | Asteroids |
 | Saturn, Uranus, Neptune | Blocks of ice |
 | The Sun, and beyond Neptune | Comets |
 
-They are lit by the real Sun, by the light that the nearest planet throws back, and by the lamps of the ship.
+Close to the ground of a planet or moon, Earth too, there is nothing, and no aliens come either. Things are lit by the real Sun, by the light that the nearest planet throws back, and by the lamps of the ship.
 
-Whatever is about to hit the ship is a red dot on the radar, so steer away from it. A hit shakes the ship, cracks the glass for a few seconds and lets a phone hum. A balloon only pops. Pull the lever all the way back and nothing hits you. Once in a while, about every four minutes of flying, aliens come to have a look. All of this is made up, and only there in the ship. In 1st person there are no obstacles, no hits and no aliens: that is for exploring what is real. If your device asks for less motion, nothing shakes and no sparks fly.
+Whatever is about to hit the ship is a red dot on the radar, so steer away from it. A hit shakes the ship, cracks the glass for a few seconds and lets a phone hum. Pull the lever all the way back and nothing hits you. Once in a while, about every four minutes of flying, aliens come to have a look. All of this is made up, and only there in the ship. In 1st person there are no obstacles, no hits and no aliens: that is for exploring what is real. If your device asks for less motion, nothing shakes and no sparks fly.
 
 ### What moves
 

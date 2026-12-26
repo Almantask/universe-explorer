@@ -320,12 +320,67 @@ describe('free roaming', () => {
       navigator.disembark();
       return seconds;
     };
-    expect(fly(focusOnBody('planet'), 7.5, focusOnBody('mars'), 2e7)).toBeLessThan(8);
-    expect(fly(focusOnBody('mars'), 7.5, focusOnBody('saturn'), 1e9)).toBeLessThan(10);
+    // Neither so fast that nobody sees it coming, nor so slow that it gets boring.
+    const expectAbout = (seconds: number, least: number, most: number) => {
+      expect(seconds).toBeGreaterThan(least);
+      expect(seconds).toBeLessThan(most);
+    };
+    expectAbout(fly(focusOnBody('planet'), 7.5, focusOnBody('mars'), 2e7), 5, 10);
+    expectAbout(fly(focusOnBody('mars'), 7.5, focusOnBody('saturn'), 1e9), 8, 14);
     // Past many stars and small galaxies, none of which hold it up.
     const seconds = fly(world.focusOnMilkyWay(), 21.2, world.focusOnGalaxy(famous('Andromeda Galaxy')), 3e21);
-    expect(seconds).toBeGreaterThan(1);
-    expect(seconds).toBeLessThan(8);
+    expectAbout(seconds, 3, 8);
+  });
+
+  it('does not race out of the solar system', () => {
+    navigator.focusOn(focusOnBody('planet'));
+    navigator.jumpTo(10);
+    navigator.roam();
+    navigator.board();
+    navigator.turnBy(Math.PI, 0);
+    navigator.helm.speed = 1;
+    travel(6);
+    // A tenth of a light-year.
+    expect(world.metresTo(navigator.pose, tree.get('system'))).toBeLessThan(1e15);
+    expect(world.metresTo(navigator.pose, tree.get('system'))).toBeGreaterThan(1e12);
+  });
+
+  it('lets a ship go fast right over the ground, but not through walls', () => {
+    const random = seededRandom(7);
+    navigator.jumpTo(1.2);
+    navigator.roam();
+    navigator.board();
+    travel(STEP);
+    // Every step it takes is checked for walls. Note the longest one of those that lead further than half the way to the nearest.
+    const { keepOut } = world;
+    let longest = 0;
+    world.keepOut = (pose) => {
+      const from = navigator['flight'].pose;
+      const step = tree.transformPoint(pose.frame, from.frame, pose.position).distanceTo(from.position) * from.frame.metresPerUnit;
+      if (step > 0.501 * world.clearance(from)) longest = Math.max(longest, step);
+      return keepOut.call(world, pose);
+    };
+    navigator.helm.speed = 1;
+    let fastest = 0;
+    for (let burst = 0; burst < 60; burst++) {
+      navigator.turnBy((random() - 0.5) * 3, 0);
+      // Down to the streets again, whenever it has got out of them.
+      navigator.turnBy(0, world.heightOverEarth(navigator.pose) > 12 ? -0.5 : 0.1);
+      for (const step of [1 / 60, STEP, 0.1]) {
+        for (let i = 0; i < 8; i++) {
+          navigator.update(step);
+          expect(buildingAround(navigator.pose)).toBeNull();
+          if (world.heightOverEarth(navigator.pose) < 4) fastest = Math.max(fastest, navigator.speed);
+        }
+      }
+    }
+    expect(fastest).toBeGreaterThan(80);
+    // Half a metre is less than any wall, whatever the pictures take.
+    expect(longest).toBeLessThan(0.55);
+    // Pulled back a little, it can still be steered along a street.
+    navigator.helm.speed = 0.25;
+    travel(1);
+    expect(navigator.speed).toBeLessThan(120);
   });
 
   it('gathers speed among the stars only while going at full speed', () => {
@@ -342,7 +397,7 @@ describe('free roaming', () => {
     travel(1);
     const early = navigator.speed;
     travel(3);
-    expect(navigator.speed).toBeGreaterThan(20 * early);
+    expect(navigator.speed).toBeGreaterThan(8 * early);
     navigator.helm.speed = 0.5;
     travel(2);
     expect(navigator.speed).toBeLessThan(5 * early);

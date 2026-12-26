@@ -43,19 +43,30 @@ export interface Movement {
   fast: boolean;
 }
 
-/** Distance covered per second at full speed, as a multiple of the distance to the nearest object. */
-const FLY_RATE = 4;
+/**
+ * Distance covered per second at full speed, as a multiple of the distance to the nearest object, for some distances in
+ * metres. Over the ground there is much to get to and little to miss. In space, planets would be gone before one sees them.
+ */
+const RATES = [[10, 6], [300, 10], [1e6, 5], [1e9, 2.6], [1e11, 2], [1e13, 1.5]] as const;
 /** Metres per second on foot, when in a hurry, and at least in the air. Any faster on foot, a step could be longer than a wall is thick. */
 const WALK_SPEED = 8;
 const RUN_SPEED = 16;
 const SLOWEST = 4;
+/** What a ship does at least at full speed, so that it does not crawl over the ground when it is right above it. */
+const SKIM = 100;
+/** Close to walls it then moves in steps of so many metres, so that they still stop it, and in no more than this many at once. */
+const SURE_STEP = 0.5;
+const MOST_STEPS = 10;
 /**
  * Among nothing but points, going at more than this share of full speed gathers more of it, by so many factors of ten a
  * second. Otherwise the stars and galaxies passed on the way would hold everybody up. Slowing down again is quicker.
  */
 const GATHER_FROM = 0.6;
-const GATHER = 0.8;
+const GATHER = 0.4;
 const SETTLE = 3;
+/** Metres. With anything nearer than the first there are planets around, and nobody gathers more than the second, which is about how far they are apart. */
+const PLANETS_WITHIN = 1e14;
+const PLANETS_APART = 1e12;
 /** The same for zooming, for each factor of ten zoomed. */
 const GATHER_ZOOM = 0.3;
 /** What is meant to be reached counts as ahead within this angle, as a cosine. */
@@ -169,7 +180,7 @@ export class Flight {
   private reachAlong(direction: Vector3, gathered: number): number {
     const { pose, tree, world, target } = this;
     const free = world.clearance(pose);
-    const wanted = this.reach * 10 ** gathered;
+    const wanted = Math.min(this.reach * 10 ** gathered, free < PLANETS_WITHIN ? PLANETS_APART : Infinity);
     if (wanted <= free) return (this.reach = free);
     let room = world.room(pose, direction);
     if (target) {
@@ -194,6 +205,7 @@ export class Flight {
       const boost = movement.fast ? FAST : 1;
       const direction = this.direction(orientation, ground, movement.up > 0);
       let speed = movement.fast ? RUN_SPEED : WALK_SPEED;
+      let steps = 1;
       if (this.walking && ground) {
         // Walk where you are facing, along the ground, even while looking up or down.
         const strength = direction.length();
@@ -203,9 +215,17 @@ export class Flight {
         // Less than full speed is much slower, for looking around on the way.
         const strength = direction.length();
         const reach = this.reachAlong(direction.clone().normalize(), seconds * (strength > GATHER_FROM ? GATHER : -SETTLE));
-        speed = Math.max(SLOWEST * boost, reach * Math.min(FLY_RATE * boost * strength, MAX_STEP / Math.max(seconds, 1e-3)));
+        speed = Math.max(SLOWEST * boost, reach * Math.min(rateAt(reach) * boost * strength, MAX_STEP / Math.max(seconds, 1e-3)));
+        if (!this.lands && SKIM * strength > speed) {
+          const metres = SKIM * strength * strength * seconds;
+          if (metres > MAX_STEP * reach) steps = Math.min(MOST_STEPS, Math.ceil(metres / SURE_STEP));
+          speed *= Math.max(1, Math.min(metres, steps > 1 ? steps * SURE_STEP : metres) / (speed * strength * seconds || 1));
+        }
       }
-      this.travel(direction.multiplyScalar(speed * seconds));
+      const { frame } = this.pose;
+      direction.multiplyScalar((speed * seconds) / steps);
+      // The way is along the axes of this frame.
+      for (let i = 0; i < steps && this.pose.frame === frame; i++) this.travel(direction);
     } else if (!this.zoomed) this.reach = 0;
     this.zoomed = false;
     if (seconds > 0) {
@@ -301,6 +321,15 @@ export class Flight {
     const share = groundInfluence(ground) * (1 - Math.exp(-4 * seconds));
     orientation.multiply(new Quaternion().setFromAxisAngle(Z, -roll * share)).normalize();
   }
+}
+
+/** How many times the distance to the nearest object is covered per second at full speed. */
+function rateAt(metres: number): number {
+  const after = RATES.findIndex(([from]) => metres < from);
+  if (after === 0) return RATES[0][1];
+  if (after < 0) return RATES.at(-1)![1];
+  const [[from, before], [to, next]] = [RATES[after - 1]!, RATES[after]!];
+  return before + ((next - before) * Math.log(metres / from)) / Math.log(to / from);
 }
 
 /** How much a planet decides which way is up: fully when close, not at all from afar. */
