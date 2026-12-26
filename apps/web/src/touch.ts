@@ -11,17 +11,48 @@ export const isPhone = (): boolean => usesFingers() && Math.min(window.screen.wi
 const THROW = 36;
 /** How long one press lasts when it does not come from a finger, for example from a screen reader. */
 const PULSE_MS = 500;
+/** What a short tap on + or − adds to a zoom, in decades. */
+const ZOOM_TAP = 0.2;
+/** How fast holding one of them zooms, in decades per second: gently at first, then as if in a hurry, so that the whole universe takes some seconds. */
+const ZOOM_SLOW = 1.5;
+const ZOOM_FAST = 6;
+/** How much faster it gets each second. */
+const ZOOM_GAIN = 1.5;
 
 export interface TouchOptions {
   navigator: Navigator;
   /** Called whenever somebody moves the camera. */
   onMove: () => void;
+  /** Stops flying, and turns around something instead. */
+  land: () => void;
   /** What the switches in the menu do, by the end of their id. */
-  switches: Record<'home' | 'night' | 'lines', () => void>;
+  switches: Record<'home' | 'night' | 'lines' | 'link', () => void>;
 }
 
-/** A stick to move with, and buttons for what the keyboard does elsewhere. They only show where there are fingers. */
-export function attachTouch({ navigator, onMove, switches }: TouchOptions): void {
+/** The switches after which there is something to see that the menu would hide. */
+const CLOSING = ['home', 'link'];
+
+/** Keeps something going for as long as a button is pressed. */
+function whilePressed(button: HTMLElement, start: () => void, stop: () => void): void {
+  button.addEventListener('pointerdown', (event) => {
+    button.setPointerCapture(event.pointerId);
+    start();
+  });
+  // Also when the page is left or a call comes in.
+  button.addEventListener('lostpointercapture', stop);
+  button.addEventListener('click', ({ detail }) => {
+    if (detail > 0) return;
+    start();
+    window.setTimeout(stop, PULSE_MS);
+  });
+}
+
+/**
+ * Buttons to zoom with, a stick to fly with, and buttons for what the keyboard does elsewhere. They only show where
+ * there are fingers, or little room. Those for flying take the place of those for zooming, and only while flying.
+ * Returns what to call before every picture, with the seconds since the last one.
+ */
+export function attachTouch({ navigator, onMove, land, switches }: TouchOptions): (seconds: number) => void {
   const get = <T extends HTMLElement>(id: string) => document.querySelector<T>(`#${id}`)!;
   const { movement } = navigator;
 
@@ -49,23 +80,35 @@ export function attachTouch({ navigator, onMove, switches }: TouchOptions): void
   stick.addEventListener('lostpointercapture', () => push(0, 0));
 
   for (const [id, up] of [['go-up', 1], ['go-down', -1]] as const) {
-    const button = get(id);
-    const stop = () => (movement.up = 0);
-    button.addEventListener('pointerdown', (event) => {
-      button.setPointerCapture(event.pointerId);
+    const start = () => {
       onMove();
       movement.up = up;
-    });
-    button.addEventListener('lostpointercapture', stop);
-    button.addEventListener('click', ({ detail }) => {
-      if (detail > 0) return;
-      onMove();
-      movement.up = up;
-      window.setTimeout(stop, PULSE_MS);
-    });
+    };
+    whilePressed(get(id), start, () => (movement.up = 0));
   }
 
-  for (const [name, act] of Object.entries(switches)) get(`switch-${name}`).addEventListener('click', act);
+  /** Which way + or − is zooming now, in decades, and for how many seconds. */
+  let zooming = 0;
+  let held = 0;
+  for (const [id, way] of [['zoom-in', -1], ['zoom-out', 1]] as const) {
+    const start = () => {
+      onMove();
+      navigator.zoomBy(way * ZOOM_TAP);
+      zooming = way;
+      held = 0;
+    };
+    whilePressed(get(id), start, () => (zooming = 0));
+  }
+
+  get('fly').addEventListener('click', () => {
+    onMove();
+    if (navigator.mode === 'orbit') navigator.takeOff();
+    else land();
+  });
+
+  // Hints and explanations stay out of the way until somebody asks for them.
+  const help = get('help');
+  help.addEventListener('click', () => help.setAttribute('aria-expanded', String(document.body.classList.toggle('help'))));
 
   // On small screens everything but the search box waits behind a button.
   const [menu, top] = [get('menu'), get('top')];
@@ -79,6 +122,12 @@ export function attachTouch({ navigator, onMove, switches }: TouchOptions): void
     open(false);
     menu.focus();
   });
+  for (const [name, act] of Object.entries(switches)) {
+    get(`switch-${name}`).addEventListener('click', () => {
+      if (CLOSING.includes(name)) open(false);
+      act();
+    });
+  }
   get('view').addEventListener('pointerdown', () => open(false));
   for (const link of top.querySelectorAll('nav a')) link.addEventListener('click', () => open(false));
   get<HTMLInputElement>('search-box').addEventListener('focus', () => open(false));
@@ -87,4 +136,12 @@ export function attachTouch({ navigator, onMove, switches }: TouchOptions): void
   fingers.addEventListener('change', name);
   onLanguage(name);
   name();
+
+  return (seconds) => {
+    // Flying also starts with a key or a link, and ends with a search or a double-tap.
+    document.body.classList.toggle('flying', navigator.mode !== 'orbit');
+    if (zooming === 0) return;
+    held += seconds;
+    navigator.zoomBy(zooming * seconds * Math.min(ZOOM_FAST, ZOOM_SLOW + held * ZOOM_GAIN));
+  };
 }

@@ -35,13 +35,13 @@ export const HINTS = {
   atom: 'Drag to turn, scroll to zoom. Double-click an electron, a proton, a neutron or a quark to go to it. W\u00a0A\u00a0S\u00a0D backs out.',
 };
 
-/** The same for fingers. */
+/** The same for fingers, one gesture to a line. */
 export const TOUCH_HINTS: typeof HINTS = {
-  orbit: 'Drag to turn, pinch to zoom. Tap anything to see what it is, double-tap to go round it. The stick flies off.',
-  fly: 'Drag to look, use the stick to move, and ▲ and ▼ for up and down.',
-  walk: 'Walking. Drag to look, use the stick to move, and ▲ to take off.',
-  inside: 'Drag to turn, pinch to zoom. Double-tap an atom to go to it. The stick backs out and walks on.',
-  atom: 'Drag to turn, pinch to zoom. Double-tap an electron, a proton, a neutron or a quark to go to it. The stick backs out.',
+  orbit: 'Drag to turn.\nPinch, or hold + or −, to zoom.\nTap anything to see what it is.\nDouble-tap to go round it.\nFly lets you steer.',
+  fly: 'Drag to look around.\nPush the stick to move, Up or Down to rise or sink.\nStop when something you like is in the middle, to turn and zoom around it.',
+  walk: 'You are walking. Drag to look around.\nPush the stick to walk, Up to take off.\nStop when something you like is in the middle, to turn and zoom around it.',
+  inside: 'Drag to turn.\nPinch, or hold + or −, to zoom.\nDouble-tap an atom to go to it.\nFly backs out.',
+  atom: 'Drag to turn.\nPinch, or hold + or −, to zoom.\nDouble-tap an electron, a proton, a neutron or a quark to go to it.\nFly backs out.',
 };
 
 /** What is real in the current view, and what is not. */
@@ -287,6 +287,8 @@ export class Hud {
     const names = sources.map(({ name }) => name).join() + makers;
     if (names === this.credited) return;
     this.credited = names;
+    // Google wants its name beside its pictures at all times, so then it also shows on a small screen.
+    document.body.classList.toggle('google', ground.includes('google'));
     this.credits.replaceChildren(...sources.flatMap(({ url, credit }, i) => [i > 0 ? ', ' : '', linkTo(url, credit), credit === SOURCES.google.credit && makers ? ` (${say('Map data: {0}', makers)})` : '']));
   }
 

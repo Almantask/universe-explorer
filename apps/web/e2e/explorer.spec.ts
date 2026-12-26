@@ -189,13 +189,16 @@ test('the page credits what is in view, and lists all credits in a window', asyn
   expect(errors).toEqual([]);
 });
 
-test('everything fits on a phone', async ({ page }) => {
+test('everything fits in a narrow window, and explains itself on request', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   const errors = await open(page, '#amsterdam');
   await page.evaluate(() => window.universe!.navigator.jumpTo(1.5));
   await settled(page);
   const boxes = async (...names: string[]) => Promise.all(names.map(async (name) => ({ name, ...(await page.locator(name).boundingBox())! })));
-  const parts = await boxes('#top', 'footer', '#tools', '#bar');
+  await expect(page.locator('#about')).toBeHidden();
+  await page.getByRole('button', { name: 'Help' }).click();
+  await expect(page.locator('#hint')).toContainText('scroll to zoom');
+  const parts = await boxes('#top', '#about', '#tools', '#hint', '#readout');
   await page.screenshot({ path: 'test-results/stations/phone.png' });
   for (const { name, x, y, width, height } of parts) {
     expect(x, name).toBeGreaterThanOrEqual(0);
@@ -203,12 +206,14 @@ test('everything fits on a phone', async ({ page }) => {
     expect(y + height, name).toBeLessThanOrEqual(812);
   }
   for (let i = 1; i < parts.length; i++) expect(parts[i]!.y, `${parts[i]!.name} below ${parts[i - 1]!.name}`).toBeGreaterThanOrEqual(parts[i - 1]!.y + parts[i - 1]!.height);
+  await page.getByRole('button', { name: 'Help' }).click();
   await focus(page).click();
-  const [about, tools] = await boxes('#card', '#tools');
+  const [about] = await boxes('#card');
   await page.screenshot({ path: 'test-results/stations/phone-card.png' });
   expect(about!.x).toBeGreaterThanOrEqual(0);
   expect(about!.x + about!.width).toBeLessThanOrEqual(375);
-  expect(about!.y + about!.height).toBeLessThanOrEqual(tools!.y);
+  // The middle stays free, for whatever it is about.
+  expect(about!.y + about!.height).toBeLessThan(812 / 2);
   expect(errors).toEqual([]);
 });
 

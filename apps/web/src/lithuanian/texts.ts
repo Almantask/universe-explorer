@@ -59,13 +59,19 @@ const PAGE: Record<string, string> = {
   'Back to the start': 'Į pradžią',
   'Day or night': 'Diena ar naktis',
   Constellations: 'Žvaigždynai',
+  Move: 'Judėti',
   Up: 'Aukštyn',
   Down: 'Žemyn',
+  Fly: 'Skristi',
+  Stop: 'Baigti',
+  Help: 'Pagalba',
   'Copy a link to exactly this view (L)': 'Kopijuoti nuorodą į būtent šį vaizdą (L)',
   'Copy link': 'Kopijuoti nuorodą',
   from: 'iki:',
   'What is this? (I)': 'Kas tai? (I)',
   Zoom: 'Mastelis',
+  'Zoom in': 'Priartinti',
+  'Zoom out': 'Atitolinti',
   'Data:': 'Duomenys:',
   'All credits': 'Visi šaltiniai',
   'Google 3D': '„Google“ 3D',
@@ -157,13 +163,16 @@ const VIEW: Record<string, string> = {
   'Drag to turn, scroll to zoom. Double-click an atom to go to it. W A S D backs out and walks on.': 'Vilkite, kad suktumėte, ratuku keiskite mastelį. Dukart spustelėkite atomą ir priartėsite prie jo. W A S D – išeiti ir žingsniuoti toliau.',
   'Drag to turn, scroll to zoom. Double-click an electron, a proton, a neutron or a quark to go to it. W\u00a0A\u00a0S\u00a0D backs out.':
     'Vilkite, kad suktumėte, ratuku keiskite mastelį. Dukart spustelėkite elektroną, protoną, neutroną ar kvarką ir priartėsite prie jo. W\u00a0A\u00a0S\u00a0D – išeiti.',
-  'Drag to turn, pinch to zoom. Tap anything to see what it is, double-tap to go round it. The stick flies off.':
-    'Vilkite, kad suktumėte, dviem pirštais keiskite mastelį. Palieskite bet ką ir sužinosite, kas tai, dukart – suksitės aplink. Svirtele skrisite.',
-  'Drag to look, use the stick to move, and ▲ and ▼ for up and down.': 'Vilkite, kad apsidairytumėte, svirtele judėkite, ▲ ir ▼ – aukštyn ir žemyn.',
-  'Walking. Drag to look, use the stick to move, and ▲ to take off.': 'Einate pėsčiomis. Vilkite, kad apsidairytumėte, svirtele eikite, ▲ – pakilti.',
-  'Drag to turn, pinch to zoom. Double-tap an atom to go to it. The stick backs out and walks on.': 'Vilkite, kad suktumėte, dviem pirštais keiskite mastelį. Dukart palieskite atomą ir priartėsite prie jo. Svirtele išeisite ir žingsniuosite toliau.',
-  'Drag to turn, pinch to zoom. Double-tap an electron, a proton, a neutron or a quark to go to it. The stick backs out.':
-    'Vilkite, kad suktumėte, dviem pirštais keiskite mastelį. Dukart palieskite elektroną, protoną, neutroną ar kvarką ir priartėsite prie jo. Svirtele išeisite.',
+  'Drag to turn.\nPinch, or hold + or −, to zoom.\nTap anything to see what it is.\nDouble-tap to go round it.\nFly lets you steer.':
+    'Vilkite, kad suktumėte.\nMastelis – dviem pirštais arba + ir −.\nPalieskite bet ką ir sužinosite, kas tai.\nPalieskite dukart ir suksitės aplink.\n„Skristi“ – vairuokite patys.',
+  'Drag to look around.\nPush the stick to move, Up or Down to rise or sink.\nStop when something you like is in the middle, to turn and zoom around it.':
+    'Vilkite, kad apsidairytumėte.\nSvirtele judėkite, „Aukštyn“ ar „Žemyn“ – kilkite ar leiskitės.\nKai viduryje bus kas nors įdomaus, spauskite „Baigti“ ir suksitės aplink.',
+  'You are walking. Drag to look around.\nPush the stick to walk, Up to take off.\nStop when something you like is in the middle, to turn and zoom around it.':
+    'Einate pėsčiomis. Vilkite, kad apsidairytumėte.\nSvirtele eikite, „Aukštyn“ – pakilkite.\nKai viduryje bus kas nors įdomaus, spauskite „Baigti“ ir suksitės aplink.',
+  'Drag to turn.\nPinch, or hold + or −, to zoom.\nDouble-tap an atom to go to it.\nFly backs out.':
+    'Vilkite, kad suktumėte.\nMastelis – dviem pirštais arba + ir −.\nDukart palieskite atomą ir priartėsite prie jo.\n„Skristi“ išveda laukan.',
+  'Drag to turn.\nPinch, or hold + or −, to zoom.\nDouble-tap an electron, a proton, a neutron or a quark to go to it.\nFly backs out.':
+    'Vilkite, kad suktumėte.\nMastelis – dviem pirštais arba + ir −.\nDukart palieskite elektroną, protoną, neutroną ar kvarką ir priartėsite prie jo.\n„Skristi“ išveda laukan.',
   'N for night.': 'N – naktis.',
   'N for day.': 'N – diena.',
   'C for constellations.': 'C – žvaigždynai.',

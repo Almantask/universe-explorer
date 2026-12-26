@@ -692,10 +692,18 @@ footer p {
   color: var(--ink);
 }
 
-/* Only for fingers. */
+/* Only for fingers and on small screens. */
 #touch,
 #switches,
-#menu {
+#actions,
+#menu,
+#switch-link {
+  display: none;
+}
+
+/* The stick is only there while flying, and + and − only while not. */
+body:not(.flying) :is(#stick, #lift, .stop),
+body.flying :is(#zoomers, .start) {
   display: none;
 }
 
@@ -720,34 +728,111 @@ footer p {
 #stick {
   display: grid;
   place-items: center;
-  inline-size: 104px;
-  block-size: 104px;
+  box-sizing: border-box;
+  inline-size: 112px;
+  block-size: 112px;
   border: 1px solid rgb(255 255 255 / 0.35);
   border-radius: 50%;
-  background: rgb(10 14 20 / 0.35);
+  background: rgb(10 14 20 / 0.45);
 }
 
 #knob {
-  inline-size: 46px;
-  block-size: 46px;
+  display: grid;
+  place-items: center;
+  inline-size: 54px;
+  block-size: 54px;
   border-radius: 50%;
-  background: rgb(232 237 242 / 0.55);
+  background: rgb(232 237 242 / 0.8);
+  color: #0a0e14;
+  font-size: 12px;
+  font-weight: 600;
 }
 
-#lift {
+#lift,
+#zoomers {
   display: grid;
   gap: 8px;
+  margin-inline-start: auto;
+}
+
+#lift button,
+#zoomers button {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  min-inline-size: 52px;
+  min-block-size: 52px;
+  padding: 0;
+  border: 1px solid #4a5866;
+  border-radius: 10px;
+  background: var(--panel);
 }
 
 #lift button {
-  inline-size: 48px;
-  block-size: 48px;
-  border: 1px solid rgb(255 255 255 / 0.35);
-  border-radius: 50%;
-  background: rgb(10 14 20 / 0.35);
+  min-inline-size: 64px;
+  font-size: 12px;
+  line-height: 1.35;
 }
 
-#lift button:active {
+#zoomers button {
+  font-size: 28px;
+  line-height: 1;
+}
+
+#lift button:active,
+#zoomers button:active {
+  background: #34506a;
+}
+
+#actions {
+  gap: 8px;
+}
+
+#actions button {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 2px;
+  box-sizing: border-box;
+  min-inline-size: 60px;
+  min-block-size: 52px;
+  padding: 4px 6px;
+  border: 1px solid #4a5866;
+  border-radius: 10px;
+  background: var(--panel);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/* Where there is room, everything that it shows is there already. */
+#actions #help {
+  display: none;
+}
+
+#actions svg {
+  inline-size: 20px;
+  block-size: 20px;
+  fill: currentColor;
+}
+
+#actions .sign {
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+#help .sign::before {
+  content: '?';
+}
+
+#help[aria-expanded='true'] .sign::before {
+  content: '×';
+}
+
+/* Whatever is on. */
+.flying #fly,
+#help[aria-expanded='true'] {
+  border-color: var(--accent);
   background: #34506a;
 }
 
@@ -760,6 +845,44 @@ footer p {
 #switches button {
   padding: 3px 12px;
   background: #26394a;
+}
+
+@media (pointer: coarse) {
+  #touch,
+  #switches,
+  #actions {
+    display: flex;
+  }
+
+  /* On a tablet, the panel has room for the button to fly with beside the rest. */
+  #bar {
+    grid-template-columns: 1fr auto;
+  }
+
+  #actions {
+    grid-area: 1 / 2;
+  }
+
+  #controls,
+  #hint {
+    grid-column: 1 / -1;
+  }
+
+  @container panel (inline-size > 760px) {
+    #bar {
+      grid-template-columns: 260px 1fr auto;
+    }
+
+    #actions {
+      grid-area: 1 / 3 / span 2;
+      align-self: center;
+    }
+
+    #controls,
+    #hint {
+      grid-column: 2;
+    }
+  }
 }
 
 /* Clear of notches, rounded corners and the bars of the system. */
@@ -809,15 +932,6 @@ footer p {
     inline-size: min(calc(100vw - 24px), 480px);
     max-block-size: 45dvh;
   }
-
-  #bar {
-    padding: 6px 12px;
-  }
-
-  #hint {
-    font-size: 12px;
-    line-height: 1.35;
-  }
 }
 
 @media (width < 760px) {
@@ -848,18 +962,9 @@ footer p {
     max-block-size: calc(100dvh - 110px);
     z-index: 1;
   }
-
-  #hint {
-    display: none;
-  }
 }
 
 @media (pointer: coarse) {
-  #touch,
-  #switches {
-    display: flex;
-  }
-
   button,
   #copy-link,
   #card-go,
@@ -902,6 +1007,186 @@ footer p {
 
   #card {
     margin-inline: 8px;
+  }
+}
+
+/*
+ * On a small screen the view comes first. What stays is one row at the top, how far away one is, and a few buttons.
+ * Everything that explains waits for the button that says Help.
+ */
+@media (width < 760px), (height < 500px) {
+  :root {
+    --panel: rgb(10 14 20 / 0.9);
+  }
+
+  #top:not(.open) {
+    background: none;
+  }
+
+  #search-box,
+  #language,
+  #menu {
+    background: var(--panel);
+  }
+
+  #panel {
+    display: grid;
+    grid-template:
+      'tools tools tools' auto
+      'hint hint hint' auto
+      'left left side' auto
+      'readout actions actions' auto / 1fr auto auto;
+    align-items: end;
+    gap: 8px;
+    pointer-events: none;
+  }
+
+  /* Their parts take a place of their own. */
+  #touch,
+  #bar {
+    display: contents;
+  }
+
+  #readout,
+  #actions,
+  #hint {
+    pointer-events: auto;
+  }
+
+  #tools {
+    grid-area: tools;
+    margin: 0;
+  }
+
+  #copy-link,
+  #controls {
+    display: none;
+  }
+
+  #switches {
+    display: flex;
+  }
+
+  #switch-link {
+    display: inline-block;
+  }
+
+  #stick {
+    grid-area: left;
+  }
+
+  #lift,
+  #zoomers {
+    grid-area: side;
+  }
+
+  #actions {
+    display: flex;
+    grid-area: actions;
+  }
+
+  #actions #help {
+    display: grid;
+  }
+
+  /* All of it can be tapped to ask what it is. */
+  #readout {
+    position: relative;
+    grid-area: readout;
+    justify-self: start;
+    box-sizing: border-box;
+    min-block-size: 52px;
+    padding: 6px 12px;
+    border-radius: 10px;
+    background: var(--panel);
+    overflow-wrap: anywhere;
+  }
+
+  #focus-name::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  #distance {
+    display: block;
+    font-size: 17px;
+    line-height: 22px;
+  }
+
+  #readout span {
+    font-size: 12px;
+  }
+
+  #hint {
+    grid-area: left;
+    justify-self: start;
+    padding: 6px 12px;
+    border-radius: 10px;
+    background: var(--panel);
+    color: var(--ink);
+    line-height: 1.4;
+    white-space: pre-line;
+  }
+
+  .flying #hint {
+    grid-area: hint;
+  }
+
+  /* Google's name has to stay beside its pictures, though. */
+  body:not(.help) :is(#hint, #where, #tools > p:first-child, #about > p:first-child),
+  body:not(.help, .google) #about {
+    display: none;
+  }
+
+  /* How far away things are changes all the time while flying. */
+  .flying #tools > p:first-child {
+    display: none;
+  }
+
+  #about {
+    margin-inline: 12px;
+    inline-size: auto;
+    border-radius: 10px;
+    padding: 6px 12px;
+    font-size: 12px;
+  }
+}
+
+/* The card ends above the middle of a phone, because what it is about is often there. */
+@media (width < 760px) {
+  #card {
+    inline-size: min(480px, 100% - 24px);
+    max-block-size: calc(50dvh - var(--row) - 24px);
+    margin-inline: 12px;
+  }
+}
+
+/* On its side, a phone has more room beside things than above them. */
+@media (height < 500px) {
+  #side {
+    max-block-size: calc(100dvh - var(--row) - 76px);
+  }
+
+  #card {
+    inline-size: min(340px, 100% - 92px);
+    max-block-size: none;
+    margin-inline-end: 84px;
+  }
+}
+
+/* There, the row at the top ends before the explanations. */
+@media (height < 500px) and (width >= 760px) {
+  #side {
+    --row: max(8px, env(safe-area-inset-top));
+    inset-block-start: var(--row);
+  }
+}
+
+@media (height < 500px) and (width >= 600px) {
+  .flying #hint {
+    grid-area: left;
+    margin-inline-start: 124px;
   }
 }
 

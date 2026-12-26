@@ -37,15 +37,20 @@
         <button type="button" id="switch-home">Back to the start</button>
         <button type="button" id="switch-night">Day or night</button>
         <button type="button" id="switch-lines">Constellations</button>
+        <button type="button" id="switch-link">Copy link</button>
       </div>
       </div>
     </div>
     <main id="panel">
       <div id="touch">
-        <div id="stick" aria-hidden="true"><span id="knob"></span></div>
+        <div id="stick" aria-hidden="true"><span id="knob">Move</span></div>
         <div id="lift">
-          <button type="button" id="go-up" aria-label="Up">▲</button>
-          <button type="button" id="go-down" aria-label="Down">▼</button>
+          <button type="button" id="go-up"><span aria-hidden="true">▲</span> <span>Up</span></button>
+          <button type="button" id="go-down"><span>Down</span> <span aria-hidden="true">▼</span></button>
+        </div>
+        <div id="zoomers" role="group" aria-label="Zoom">
+          <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+          <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
         </div>
       </div>
       <div id="tools">
@@ -53,7 +58,14 @@
         <p><span id="message" class="chip" role="status"></span> <button type="button" id="copy-link" class="chip" title="Copy a link to exactly this view (L)">Copy link</button></p>
       </div>
       <div id="bar">
-        <p id="readout"><strong id="distance"></strong> <span>from <button type="button" id="focus-name" title="What is this? (I)"></button> · <span id="place"></span></span></p>
+        <p id="readout"><strong id="distance"></strong> <span>from <button type="button" id="focus-name" title="What is this? (I)"></button><span id="where"> · <span id="place"></span></span></span></p>
+        <div id="actions">
+          <button type="button" id="fly">
+            <svg class="start" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 3 10.5l7.5 3L13.5 21z" /></svg><span class="start">Fly</span>
+            <span class="stop sign" aria-hidden="true">×</span><span class="stop">Stop</span>
+          </button>
+          <button type="button" id="help" aria-expanded="false" aria-controls="hint about"><span class="sign" aria-hidden="true"></span><span>Help</span></button>
+        </div>
         <div id="controls">
           <label for="zoom">Zoom</label>
           <input id="zoom" type="range" step="0.01" />
@@ -62,7 +74,7 @@
       </div>
     </main>
     <div id="side">
-      <footer>
+      <footer id="about">
         <p><strong id="truth" class="badge"></strong> <span id="note"></span></p>
         <p>Data: <span id="credits"></span>. <button type="button" id="all-credits" command="show-modal" commandfor="credits-window">All credits</button> · <button type="button" id="google-open" command="show-modal" commandfor="google-window">Google 3D</button></p>
       </footer>

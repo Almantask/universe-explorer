@@ -275,7 +275,7 @@ All eight parts are built.
 | Time controls | A date and time, a play button and speeds either way, from 1700 to 2200. The Sun, Moon, planets, exoplanets and night sky all follow. Near the ground on Earth it stays day until you press `N`, as before |
 | Sharper photos | The national photos of the United States, France, Switzerland, Austria, Spain, Czechia, Bavaria and Japan, besides those of the Netherlands and Lithuania |
 | Google 3D Tiles | A switch at the top right, for people with a key of their own. The key stays in their browser |
-| Mobile | One row and a menu on small screens, a stick and arrows to move with, double-tap, large buttons, room for notches, and fewer stars and pixels to draw |
+| Mobile | One row and a menu on small screens, + and − to zoom, a stick and arrows that only show while flying, double-tap, large buttons, room for notches, and fewer stars and pixels to draw. It starts with the view alone: hints, explanations and credits wait behind *Help*, apart from Google's name, which has to stay beside its pictures |
 
 Known limits:
 - Google's tiles were tested with a stand-in for its server, never with a real key, because none was at hand. Google wants its logo shown "whenever possible"; the page shows the name *Google Maps* as text.
@@ -614,7 +614,7 @@ Checks:
 - [x] Every kind of card was put together in Lithuanian, all 46 landmarks among them, without an English word or an empty place left in it
 - [x] Every kind of thing that can be clicked has an explanation in both languages, and all linked pages of Wikipedia exist
 - [x] The search finds things by their Lithuanian and by their English names, and leads to the same place
-- [ ] Everything fits on three sizes of phone in both languages, and can be tapped. Looked at in Lithuanian on the smallest, 320 by 568. The browser test for all three is written but had not run yet when this was published
+- [x] Everything fits on three sizes of phone in both languages, and can be tapped
 
 ## 7. Targets and tests
 

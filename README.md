@@ -33,7 +33,9 @@ npm run dev        # http://localhost:5180
 
 With the view focused, `+` and `-` also zoom and the arrow keys turn.
 
-On a phone or tablet, drag to turn, pinch to zoom, tap to ask and double-tap to focus. A stick at the bottom left moves, the arrows at the bottom right go up and down, and the ☰ button holds the rest.
+On a phone or tablet, drag to turn, pinch or hold `+` or `−` to zoom, tap to ask and double-tap to focus. *Fly* brings a stick to move with and buttons to go up and down, and *Stop* goes back to turning around whatever is in the middle.
+
+A phone starts with as much of the view as possible. *Help* shows what the gestures do, what is real in the view and whose data it is, and hides it all again. The ☰ button holds places, time and the other switches, and *Copy link*.
 
 ### Down to an atom, and into it
 
@@ -87,7 +89,7 @@ The card about anything you click has a part called *Explained*: what it is, how
 
 ### What is real
 
-The badge at the top right says whether the current view is real, partly drawn in or an illustration, and names whoever supplied the data in it. Click anything for a card with the same about that one thing. *All credits* lists every source and its licence.
+The badge at the top right, or behind *Help* on a phone, says whether the current view is real, partly drawn in or an illustration, and names whoever supplied the data in it. Click anything for a card with the same about that one thing. *All credits* lists every source and its licence.
 
 The bar above the panel shows a round length. The view has depth, so the bar is right at one distance only: that of the focus, or while roaming that of the nearest thing.
 
@@ -114,7 +116,7 @@ The Sun, Moon and planets stand where they are when you open the page. Choose an
 
 ### Use Google's 3D tiles
 
-Google has photographed many cities in 3D, trees and all. *Google 3D* at the top right swaps our own ground for theirs, if you have a key of your own for the [Map Tiles API](https://developers.google.com/maps/documentation/tile/3d-tiles). Google gives no such access to accounts with a billing address in the European Economic Area, and charges for heavy use. The key stays in your browser and is sent only to Google. This was tested with a stand-in for Google's server, not yet with a real key.
+Google has photographed many cities in 3D, trees and all. *Google 3D* at the top right, or behind *Help* on a phone, swaps our own ground for theirs, if you have a key of your own for the [Map Tiles API](https://developers.google.com/maps/documentation/tile/3d-tiles). Google gives no such access to accounts with a billing address in the European Economic Area, and charges for heavy use. The key stays in your browser and is sent only to Google. This was tested with a stand-in for Google's server, not yet with a real key.
 
 ## Check it
 

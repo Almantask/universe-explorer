@@ -41,6 +41,8 @@ export class Navigator {
   private readonly orbit: Orbit;
   private readonly flight: Flight;
   private roaming = false;
+  /** On the way out of something too small to fly off from, to start flying once there is room. */
+  private takingOff = false;
   private current: CameraPose;
   /**
    * Eases into orbiting: where the view pointed, and how far the camera was from
@@ -84,12 +86,14 @@ export class Navigator {
 
   /** Scroll or pinch: around the focus when orbiting, along the line of sight when roaming. */
   zoomBy(decades: number): void {
+    this.takingOff = false;
     if (this.roaming) this.flight.dolly(decades);
     else this.orbit.zoomBy(decades);
   }
 
   /** Zoom to a distance from the focus, picking it up again if roaming. */
   zoomTo(logDistance: number): void {
+    this.takingOff = false;
     if (this.roaming) this.focusOn(this.focus);
     this.orbit.zoomTo(logDistance);
   }
@@ -144,6 +148,12 @@ export class Navigator {
     this.roaming = true;
   }
 
+  /** The same, but from something very small it goes on to move freely once it has backed out. Any other way of moving calls that off. */
+  takeOff(): void {
+    this.roam();
+    this.takingOff = !this.roaming;
+  }
+
   /** Replace the starting place with a better version of it, following along if it is the current focus. */
   refineHome(focus: Focus): void {
     const following = this.orbit.focus === this.home.focus;
@@ -187,6 +197,7 @@ export class Navigator {
   restore(view: SavedView, focus: Focus, near: Focus = focus): void {
     const { tree, world } = this;
     this.turn = null;
+    this.takingOff = false;
     this.orbit.attach(this.current, focus);
     if (view.mode === 'orbit') {
       this.roaming = false;
@@ -234,11 +245,13 @@ export class Navigator {
       elapsed: 0,
     };
     this.roaming = false;
+    this.takingOff = false;
   }
 
   update(seconds: number): CameraPose {
     const { forward, right, up } = this.movement;
     if (forward || right || up) this.leave(seconds);
+    else if (this.takingOff) this.takeOff();
     this.step(seconds);
     // New surroundings can mean a better frame, so place the camera again.
     if (this.world.prepare(this.current, this.roaming ? null : this.focus)) this.step(0);

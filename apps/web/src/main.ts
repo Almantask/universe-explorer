@@ -5,6 +5,7 @@ import {
   Navigator,
   SUN_IN_GALAXY,
   type CameraPose,
+  type Focus,
   type Frame,
 } from '@universe/engine';
 import { Earth, Ephemeris, Exoplanets, Galaxies, Relief, RequestQueue, Stars } from '@universe/layers';
@@ -36,6 +37,8 @@ const FOV = Math.PI / 3;
 const OPENING_LOG = 25.1;
 /** Where to stop when sent to a place without a distance: near enough to see the building and its street. */
 const ARRIVAL_LOG = Math.log10(STREET_VIEW);
+/** Where to look for something to turn around after flying, as shares of the screen from its middle. Below it first, because there the ground is. */
+const AHEAD = [[0, 0], [0, 0.1], [0, 0.2], [0, 0.3], [0, -0.1], [-0.15, 0], [0.15, 0], [0, 0.4]] as const;
 
 function start(canvas: HTMLCanvasElement): void {
   attachLanguage();
@@ -181,9 +184,20 @@ function start(canvas: HTMLCanvasElement): void {
     arrived = true;
   };
   const showNight = () => (earth.daylight = !earth.daylight);
-  attachTouch({
+  /** An open card keeps up with where the view goes. */
+  const follow = () => {
+    if (card.subject) card.show(world.placeOf(navigator.focus));
+  };
+  const updateTouch = attachTouch({
     navigator,
     onMove: () => sharing.interrupt(),
+    land: () => {
+      const { width, height } = renderer.view;
+      let ahead: Focus | null = null;
+      for (const [x, y] of AHEAD) if ((ahead = pick(width * (0.5 + x), height * (0.5 + y)))) break;
+      navigator.focusOn(ahead ?? navigator.focus);
+      follow();
+    },
     switches: {
       home: () => {
         sharing.interrupt();
@@ -191,6 +205,7 @@ function start(canvas: HTMLCanvasElement): void {
       },
       night: showNight,
       lines: showFigures,
+      link: () => void sharing.copy(),
     },
   });
   attachInput({
@@ -202,10 +217,7 @@ function start(canvas: HTMLCanvasElement): void {
       if (subject) card.show(subject);
       else card.hide();
     },
-    // An open card keeps up with where the view goes.
-    onFocus: () => {
-      if (card.subject) card.show(world.placeOf(navigator.focus));
-    },
+    onFocus: follow,
     escape: () => card.hide(),
     onMove: () => sharing.interrupt(),
     keys: {
@@ -262,6 +274,7 @@ function start(canvas: HTMLCanvasElement): void {
       timeControls.update();
       arrived = true;
     }
+    updateTouch(seconds);
     const pose = navigator.update(seconds);
     if (resized) renderer.resize(canvas.clientWidth, canvas.clientHeight, pixelRatio, FOV);
     if (changed(pose) || resized || arrived) {

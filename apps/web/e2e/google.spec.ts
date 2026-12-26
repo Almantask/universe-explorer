@@ -65,6 +65,12 @@ test('with a key, the tiles of Google take the place of our ground, at the right
   expect(foot.high).toBeGreaterThan(TOWER.height - 0.5);
   expect(foot.high).toBeLessThan(TOWER.height + 0.5);
   await page.screenshot({ path: 'test-results/stations/google.png' });
+  // Its name has to stay beside its pictures, also where the other explanations wait to be asked for.
+  const { width, height } = page.viewportSize()!;
+  await page.setViewportSize({ width: 375, height: 812 });
+  await expect(page.locator('#credits')).toBeVisible();
+  await expect(page.locator('#note')).toBeHidden();
+  await page.setViewportSize({ width, height });
 
   // The key never gets into a link, and is remembered for the next visit until it is forgotten.
   await page.keyboard.press('l');

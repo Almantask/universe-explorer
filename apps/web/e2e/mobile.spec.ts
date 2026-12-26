@@ -37,7 +37,7 @@ for (const [name, viewport] of Object.entries(SIZES)) {
     await page.screenshot({ path: `test-results/stations/phone-${name}.png` });
     const layout = () =>
       page.evaluate(() => {
-        const shown = [...document.querySelectorAll<HTMLElement>('#top, footer, #stick, #lift, #copy-link, #tools > p:first-child, #bar')].filter((part) => part.checkVisibility());
+        const shown = [...document.querySelectorAll<HTMLElement>('#top, #about, #stick, #lift, #zoomers, #tools > p:first-child, #hint, #readout, #actions')].filter((part) => part.checkVisibility());
         const boxes = shown.map((part) => ({ name: part.id || part.tagName, box: part.getBoundingClientRect() }));
         const overlaps = boxes.flatMap(({ name, box: a }, i) => boxes.slice(i + 1).flatMap(({ name: other, box: b }) => (a.right > b.left + 1 && b.right > a.left + 1 && a.bottom > b.top + 1 && b.bottom > a.top + 1 ? [`${name} and ${other}`] : [])));
         const outside = boxes.flatMap(({ name, box }) => (box.left < 0 || box.top < 0 || box.right > innerWidth || box.bottom > innerHeight ? [name] : []));
@@ -45,25 +45,49 @@ for (const [name, viewport] of Object.entries(SIZES)) {
         const small = [...document.querySelectorAll<HTMLElement>('button, input, nav a')]
           .filter((control) => control.checkVisibility() && !control.closest('footer, #readout'))
           .flatMap((control) => (control.getBoundingClientRect().height < 43.5 || control.getBoundingClientRect().width < 43.5 ? [control.id || control.textContent] : []));
-        return { overlaps, outside, small, scrolls: document.documentElement.scrollWidth > innerWidth };
+        // How much of the view is left.
+        const covered = boxes.reduce((sum, { box }) => sum + box.width * box.height, 0) / (innerWidth * innerHeight);
+        return { fits: { overlaps, outside, small, scrolls: document.documentElement.scrollWidth > innerWidth }, names: boxes.map(({ name }) => name), covered };
       });
     const fits = { overlaps: [], outside: [], small: [], scrolls: false };
-    expect(await layout()).toEqual(fits);
+    const help = page.locator('#help');
+    const fly = page.locator('#fly');
 
     // Lithuanian words are longer.
-    await page.getByRole('button', { name: 'lietuviškai' }).tap();
-    await expect(page.locator('#copy-link')).toHaveText('Kopijuoti nuorodą');
-    await page.screenshot({ path: `test-results/stations/phone-${name}-lt.png` });
-    expect(await layout()).toEqual(fits);
-    await page.getByRole('button', { name: 'in English' }).tap();
-    await expect(page.locator('#copy-link')).toHaveText('Copy link');
+    for (const [language, other] of [['en', 'lietuviškai'], ['lt', 'in English']] as const) {
+      await expect(page.locator('html')).toHaveAttribute('lang', language);
+      // It starts with the view, and next to nothing on top of it.
+      const start = await layout();
+      expect(start.fits).toEqual(fits);
+      expect(start.names).toEqual(['top', 'zoomers', 'readout', 'actions']);
+      expect(start.covered).toBeLessThan(name === 'small' ? 0.27 : 0.16);
+
+      await help.tap();
+      await expect(help).toHaveAttribute('aria-expanded', 'true');
+      await expect(page.locator('#hint')).toBeVisible();
+      await expect(page.locator('#note')).toBeVisible();
+      await expect(page.locator('#credits')).toBeVisible();
+      await page.screenshot({ path: `test-results/stations/phone-${name}-${language}-help.png` });
+      expect((await layout()).fits).toEqual(fits);
+
+      await fly.tap();
+      await expect(page.locator('#stick')).toBeVisible();
+      await page.screenshot({ path: `test-results/stations/phone-${name}-${language}-fly.png` });
+      expect((await layout()).fits).toEqual(fits);
+      await help.tap();
+      expect(await layout()).toMatchObject({ fits, names: ['top', 'stick', 'lift', 'readout', 'actions'] });
+      await fly.tap();
+      await expect(page.locator('#stick')).toBeHidden();
+      await page.getByRole('button', { name: other }).tap();
+    }
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 
     // The menu may cover other things, but has to be reachable to its end.
     await expect(page.getByRole('button', { name: 'Constellations' })).toBeHidden();
     await page.getByRole('button', { name: 'Places, time and switches' }).tap();
     await page.getByRole('button', { name: 'Constellations' }).tap();
     await page.screenshot({ path: `test-results/stations/phone-${name}-menu.png` });
-    expect((await layout()).small).toEqual([]);
+    expect((await layout()).fits.small).toEqual([]);
     expect(await page.evaluate(() => window.universe!.stars.showFigures)).toBe(false);
     // Beside the menu, or else below it.
     const menu = (await page.locator('#top').boundingBox())!;
@@ -72,6 +96,19 @@ for (const [name, viewport] of Object.entries(SIZES)) {
     await expect(page.getByRole('button', { name: 'Constellations' })).toBeHidden();
   });
 }
+
+test('a tablet has room for the explanations, and flies with the same buttons', async ({ page }) => {
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await open(page, '#at=mars&look=0.5,0.3,2e7');
+  await expect(page.locator('#help')).toBeHidden();
+  for (const id of ['#hint', '#note', '#credits', '#zoom', '#zoomers', '#copy-link']) await expect(page.locator(id)).toBeVisible();
+  await page.getByRole('button', { name: 'Fly' }).tap();
+  await expect(page.locator('#stick')).toBeVisible();
+  await expect(page.locator('#zoomers')).toBeHidden();
+  await page.getByRole('button', { name: 'Stop' }).tap();
+  await expect(page.locator('#stick')).toBeHidden();
+  expect((await pose(page)).focus).toBe('Mars');
+});
 
 test('one finger turns the view and two zoom it', async ({ page }) => {
   await open(page, DAM);
@@ -89,17 +126,63 @@ test('one finger turns the view and two zoom it', async ({ page }) => {
   await expect(page.locator('#card')).toBeHidden();
 });
 
-test('the stick flies, the arrows rise and sink, and the menu leads back', async ({ page }) => {
+test('+ and − zoom, a little with a tap and further for as long as they are held', async ({ page }) => {
+  await open(page, '#at=mars&look=0.5,0.3,8e6');
+  await settled(page);
+  const before = await pose(page);
+  await page.getByRole('button', { name: 'Zoom out' }).tap();
+  await page.waitForTimeout(800);
+  const tapped = await pose(page);
+  expect(tapped.log).toBeGreaterThan(before.log + 0.15);
+  expect(tapped.log).toBeLessThan(before.log + 1);
+  const [x, y] = await middle(page, '#zoom-out');
+  await touch(page, [{ from: [x, y], to: [x, y] }], 1500);
+  await page.waitForTimeout(800);
+  const held = await pose(page);
+  expect(held.log).toBeGreaterThan(tapped.log + 1.5);
+  // It stops when let go.
+  await page.waitForTimeout(400);
+  expect((await pose(page)).log).toBeCloseTo(held.log, 2);
+  await touch(page, [{ from: await middle(page, '#zoom-in'), to: await middle(page, '#zoom-in') }], 800);
+  await expect.poll(async () => (await pose(page)).log).toBeLessThan(held.log - 0.8);
+  expect((await pose(page)).focus).toBe('Mars');
+});
+
+test('Fly also leads out of an atom, and the menu copies a link', async ({ page }) => {
+  await open(page, '#microscope');
+  await page.evaluate(() => {
+    const { navigator, world } = window.universe!;
+    navigator.focusOn(world.focusOnThing(world.garden!.things[0]!));
+    navigator.jumpTo(-9);
+  });
+  await page.getByRole('button', { name: 'Fly' }).tap();
+  await expect(page.locator('#stick')).toBeVisible();
+  expect((await pose(page)).mode).not.toBe('orbit');
+
+  await page.getByRole('button', { name: 'Places, time and switches' }).tap();
+  await page.getByRole('button', { name: 'Copy link' }).tap();
+  await expect(page.locator('#switches')).toBeHidden();
+  await expect(page.locator('#message')).toHaveText(/^(Link copied|The browser did not allow copying)/);
+  await expect(page.locator('#message')).toBeInViewport({ ratio: 1 });
+  expect(page.url()).toContain('#at=');
+});
+
+test('Fly brings a stick and arrows, Stop turns around what is ahead, and the menu leads back', async ({ page }) => {
   await open(page, DAM);
   await settled(page);
-  await expect(page.locator('#hint')).toContainText('pinch to zoom');
+  await expect(page.locator('#hint')).toBeHidden();
+  await expect(page.locator('#stick')).toBeHidden();
+  await page.getByRole('button', { name: 'Help' }).tap();
+  await expect(page.locator('#hint')).toContainText('to zoom');
+  await page.getByRole('button', { name: 'Fly' }).tap();
+  await expect(page.locator('#zoomers')).toBeHidden();
   const before = await pose(page);
   const [x, y] = await middle(page, '#stick');
   await touch(page, [{ from: [x, y], to: [x, y - 60] }], 900);
   const flown = await pose(page);
   expect(flown.mode).not.toBe('orbit');
   expect(apart(flown.at, before.at)).toBeGreaterThan(20);
-  await expect(page.locator('#hint')).toContainText('use the stick');
+  await expect(page.locator('#hint')).toContainText('Push the stick');
   // It stops when let go, after a short glide.
   await page.waitForTimeout(1200);
   const [still, later] = [await pose(page), (await page.waitForTimeout(300), await pose(page))];
@@ -111,9 +194,20 @@ test('the stick flies, the arrows rise and sink, and the menu leads back', async
   const higher = await pose(page);
   expect(Math.hypot(...higher.at)).toBeGreaterThan(Math.hypot(...later.at) + 5);
 
+  await page.getByRole('button', { name: 'Stop' }).tap();
+  await expect(page.locator('#stick')).toBeHidden();
+  await expect(page.locator('#zoomers')).toBeVisible();
+  await page.waitForTimeout(1200);
+  const landed = await pose(page);
+  expect(landed.mode).toBe('orbit');
+  // The view hardly moves, because it goes on around what was in the middle anyway.
+  expect(apart(landed.turn, higher.turn)).toBeLessThan(0.15);
+  expect(apart(landed.at, higher.at)).toBeLessThan(5);
+
   await page.getByRole('button', { name: 'Places, time and switches' }).tap();
   await page.getByRole('button', { name: 'Back to the start' }).tap();
-  await expect.poll(async () => (await pose(page)).mode).toBe('orbit');
+  await expect(page.locator('#switches')).toBeHidden();
+  await expect.poll(async () => (await pose(page)).focus).not.toBe(landed.focus);
 });
 
 test('a tap tells what something is, and a double-tap goes round it', async ({ page }) => {
