@@ -23,6 +23,8 @@ const JOLT = 9;
 const JOLTS = ['--jolt-right', '--jolt-down'] as const;
 /** How long a phone hums then, in milliseconds. */
 const HUM = 160;
+/** How high above the ground, in metres, the sky still shines on everything. */
+const AIR = 15e3;
 const OBSTACLE = '#ff6b57';
 const ALIENS = '#7dffa8';
 const HITS: Record<HazardKind, string> = {
@@ -185,8 +187,11 @@ export function attachShip({ navigator, world, renderer, onMove, plot, goal }: S
     const { leapNow } = navigator;
     // Nothing is in the way of a leap. What was there is gone once the stars streak past.
     if (leapNow && leapNow.rush > 0.9) hazards.clear();
-    // Without a cockpit there would be nothing to see of it.
-    const { hit, visited } = hazards.update(seconds, leapNow || !cockpit ? null : hazardAt(world, pose), cockpit ? navigator.pace : new Vector3(), turn);
+    // Without a cockpit there would be nothing to see of it, and nothing comes before it can be shown.
+    const kind = leapNow || !cockpit ? null : hazardAt(world, pose);
+    const ready = cockpit?.prepare(kind) ?? false;
+    hazards.welcome = cockpit?.expecting ?? false;
+    const { hit, visited } = hazards.update(seconds, ready ? kind : null, cockpit ? navigator.pace : new Vector3(), turn);
     if (visited) setText(status, say('Aliens are passing by.'));
     if (!hit) return null;
     setText(status, say(HITS[hit.kind]));
@@ -212,6 +217,19 @@ export function attachShip({ navigator, world, renderer, onMove, plot, goal }: S
     });
     const orientation = pose.orientation.clone().multiply(new Quaternion().setFromEuler(new Euler(SWING * 0.6 * up, SWING * 0.6 * right, SWING * roll)));
     return { ...pose, orientation };
+  };
+
+  /** The planet or moon that takes up most of the sky, which throws light back on what is near. */
+  const largest = (pose: CameraPose) => {
+    let found: { name: string; way: Vector3; size: number; colour: number } | null = null;
+    const star = world.lightOf(pose.frame);
+    for (const { name, frame, radiusMetres, color } of world.bodiesNear(pose.frame)) {
+      if (frame === star) continue;
+      const at = towards(pose, { frame, position: middle });
+      const size = Math.min(1, radiusMetres / at.length());
+      if (size > (found?.size ?? 0.01)) found = { name, way: at.normalize(), size, colour: color };
+    }
+    return found;
   };
 
   const showRadar = (pose: CameraPose) => {
@@ -276,9 +294,12 @@ export function attachShip({ navigator, world, renderer, onMove, plot, goal }: S
       canvas.hidden = !now.aboard;
       moved = true;
       heading = navigator.focus;
+      // All of that is only for those aboard. Outside, everything is as it really is, at once.
       hazards.clear();
       cockpit?.mend();
       faced = null;
+      shaking = 0;
+      for (const name of JOLTS) body.style.removeProperty(name);
       if (now.aboard) void load();
       else [status.textContent, waypoint.hidden] = ['', true];
     }
@@ -301,10 +322,9 @@ export function attachShip({ navigator, world, renderer, onMove, plot, goal }: S
 
   const update = (seconds: number, steady: CameraPose): CameraPose => {
     follow();
-    const hit = navigator.piloting ? pass(seconds, steady) : null;
-    // Also to come to rest after getting out in the middle of it.
+    if (!navigator.piloting) return steady;
+    const hit = pass(seconds, steady);
     const pose = shake(seconds, steady);
-    if (!navigator.piloting) return pose;
     // A leap also puts the lever back.
     if (speed.valueAsNumber !== controls.speed) speed.valueAsNumber = controls.speed;
     throttle.style.setProperty('--speed', String(controls.speed));
@@ -319,7 +339,8 @@ export function attachShip({ navigator, world, renderer, onMove, plot, goal }: S
     const light = towards(pose, { frame: world.lightOf(pose.frame), position: middle });
     const sun = light.length() < SUNLIT ? light.normalize() : null;
     const { share = 0, rush = 0 } = navigator.leapNow ?? {};
-    const outside = { things: hazards.things, visit: hazards.visit, sun, fovY: renderer.view.fovY };
+    const planet = largest(pose);
+    const outside = { things: hazards.things, visit: hazards.visit, sun, planet, air: planet?.name === 'Earth' && world.heightOverEarth(pose) < AIR, fovY: renderer.view.fovY };
     cockpit.update({ ...controls, rush, share, sun, seconds, outside, passing: hazards.moving, hit });
     return pose;
   };

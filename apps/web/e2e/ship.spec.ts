@@ -210,6 +210,50 @@ test('hitting something shakes the ship until it comes to rest, and a parked shi
   expect(errors).toEqual([]);
 });
 
+test('nothing is made up in 1st person, not even right after a hit', async ({ page }) => {
+  await open(page, SATURN);
+  const invented = () =>
+    page.evaluate(() => {
+      const { ship, navigator } = window.universe!;
+      const loaded = performance.getEntriesByType('resource').map(({ name }) => name.split('/').at(-1)!);
+      return {
+        things: ship.hazards.things.length,
+        visit: ship.hazards.visit !== null,
+        jolts: ['--jolt-right', '--jolt-down'].map((name) => document.body.style.getPropertyValue(name)).join(''),
+        // The view is exactly where the visitor is, not where a shake put it.
+        shaken: !ship.update(0.03, navigator.pose).position.equals(navigator.pose.position),
+        note: /alien|obstacle/i.test(document.querySelector('#note')!.textContent!),
+        // None of it is even downloaded before somebody gets into the ship.
+        loaded: loaded.filter((name) => /cockpit|sculptor|obstacle/.test(name)).length,
+      };
+    });
+  const NOTHING = { things: 0, visit: false, jolts: '', shaken: false, note: false };
+  expect(await invented()).toEqual({ ...NOTHING, loaded: 0 });
+  // Fly for a while without the ship.
+  await page.locator('#view').focus();
+  await page.keyboard.down('w');
+  await page.waitForTimeout(2500);
+  await page.keyboard.up('w');
+  expect(await invented()).toEqual({ ...NOTHING, loaded: 0 });
+
+  await board(page);
+  await page.locator('#speed').evaluate((lever: HTMLInputElement) => {
+    lever.valueAsNumber = 0.4;
+    lever.dispatchEvent(new Event('input'));
+  });
+  await expect.poll(() => page.evaluate(() => window.universe!.ship.hazards.things.length), { timeout: 40_000 }).toBeGreaterThan(0);
+  await page.evaluate(() => {
+    const { ship, navigator } = window.universe!;
+    ship.hazards.invite();
+    ship.hazards.send('ice', navigator.pace, true, 0.25);
+  });
+  await page.waitForFunction(() => document.body.style.getPropertyValue('--jolt-right') !== '', null, { polling: 10 });
+  // Get out in the middle of it.
+  await page.keyboard.press('v');
+  await expect(page.locator('#helm')).toBeHidden();
+  expect(await invented()).toMatchObject(NOTHING);
+});
+
 test('aliens fly by, wave and leave', async ({ page }) => {
   const errors = await open(page, SATURN);
   await board(page);

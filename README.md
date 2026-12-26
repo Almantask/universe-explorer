@@ -49,14 +49,16 @@ Something is in the way nearly everywhere, and it depends on where you are:
 
 | Where | What |
 |---|---|
-| Over a city | Balloons |
+| Over a city | Weather balloons |
 | High above Earth | A meteor shower, and further up satellites and old rockets |
 | The Moon, Mercury, Venus, Mars | Meteor showers |
 | Jupiter, the belt between it and Mars, planets of other stars | Asteroids |
 | Saturn, Uranus, Neptune | Blocks of ice |
 | The Sun, and beyond Neptune | Comets |
 
-Whatever is about to hit the ship is a red dot on the radar, so steer away from it. A hit shakes the ship, cracks the glass for a few seconds and lets a phone hum. A balloon only pops. Pull the lever all the way back and nothing hits you. Once in a while, about every four minutes of flying, aliens come to have a look. All of this is made up. If your device asks for less motion, nothing shakes and no sparks fly.
+They are lit by the real Sun, by the light that the nearest planet throws back, and by the lamps of the ship.
+
+Whatever is about to hit the ship is a red dot on the radar, so steer away from it. A hit shakes the ship, cracks the glass for a few seconds and lets a phone hum. A balloon only pops. Pull the lever all the way back and nothing hits you. Once in a while, about every four minutes of flying, aliens come to have a look. All of this is made up, and only there in the ship. In 1st person there are no obstacles, no hits and no aliens: that is for exploring what is real. If your device asks for less motion, nothing shakes and no sparks fly.
 
 ### Down to an atom, and into it
 

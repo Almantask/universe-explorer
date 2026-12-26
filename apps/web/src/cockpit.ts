@@ -1,12 +1,14 @@
 import {
   ACESFilmicToneMapping,
   BoxGeometry,
+  BufferAttribute,
   CapsuleGeometry,
   Color,
   CustomBlending,
   CylinderGeometry,
   DirectionalLight,
   ExtrudeGeometry,
+  FramebufferTexture,
   Group,
   InstancedBufferAttribute,
   InstancedBufferGeometry,
@@ -35,9 +37,12 @@ import {
 } from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import type { Hit } from './hazards';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import type { HazardKind, Hit } from './hazards';
 import { Obstacles, type Outside } from './obstacles';
 import { FLATTENED, FRAME_ENDS, frameInset } from './radar';
+import { Darkroom, WORN } from './surfaces';
+import { LIGHT_ON_TOP } from './glows';
 
 /** Part of the page, in pixels from its top left. */
 export interface Box {
@@ -74,7 +79,7 @@ export interface CockpitState {
   /** Which way the Sun, or whatever else shines here, is along the camera's axes. */
   sun: Vector3 | null;
   /** What comes past the window, whether any of that has moved, and what has just hit the ship. */
-  outside: Pick<Outside, 'things' | 'visit' | 'sun' | 'fovY'>;
+  outside: Pick<Outside, 'things' | 'visit' | 'sun' | 'planet' | 'air' | 'fovY'>;
   passing: boolean;
   hit: Hit | null;
   /** Since the last picture. */
@@ -98,7 +103,11 @@ const RUSHLIGHT = new Color('#8fc8ff');
 const LAMP = new Color('#ffd7a0').multiplyScalar(1.2);
 const ALARM = new Color('#ff3526').multiplyScalar(1.5);
 
-const metal = (color: string, roughness: number, metalness: number) => new MeshStandardMaterial({ color, roughness, metalness });
+const ALARMLIGHT = new Color('#ff2a18');
+/** How many pixels of the page one piece of the worn pattern covers. */
+const PATTERN = 230;
+
+const metal = (color: string, roughness: number, metalness: number, bump: number) => new MeshStandardMaterial({ color, roughness, metalness, bumpScale: bump });
 const glowing = (color: string, strength = 1) => new MeshBasicMaterial({ color: new Color(color).multiplyScalar(strength), toneMapped: false });
 
 /** The inside of a spaceship, as large as the page and see-through where its window is. */
@@ -113,12 +122,12 @@ export class Cockpit {
   private readonly camera = new PerspectiveCamera();
   private readonly tunnel: { scene: Scene; camera: OrthographicCamera; backdrop: ShaderMaterial; streaks: ShaderMaterial };
   private readonly materials = {
-    dark: metal('#262d36', 0.62, 0.45),
-    plate: metal('#3d4752', 0.5, 0.55),
-    pale: metal('#95a0ad', 0.36, 0.75),
-    rubber: metal('#0e1115', 0.85, 0.05),
-    orange: metal('#d9702a', 0.48, 0.15),
-    sill: metal('#4a4842', 0.8, 0.1),
+    dark: metal('#2b3036', 0.92, 0.3, 0),
+    plate: metal('#454c54', 0.8, 0.45, 0.12),
+    pale: metal('#a9afb5', 0.5, 0.9, 0),
+    rubber: metal('#121315', 1, 0, 0.5),
+    orange: metal('#c9601f', 0.72, 0.1, 0.12),
+    sill: metal('#4a4842', 1, 0.1, 0),
     lamp: glowing('#ffd7a0', 1.2),
     lit: glowing('#7fd4ff', 1.1),
     unlit: glowing('#3d7896'),
@@ -134,6 +143,8 @@ export class Cockpit {
   private drawn = '';
   /** How the ship stood when its shadows were drawn. */
   private posed = '';
+  /** A picture of the ship as it stands, which is all that has to be drawn of it while only things outside move. */
+  private readonly photo = new Photo();
 
   constructor(canvas: HTMLCanvasElement) {
     this.gl = new WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -159,14 +170,18 @@ export class Cockpit {
     this.frame.add(this.frameParts);
     this.desk.add(this.deskParts);
     this.deskParts.rotation.x = -TILT;
+    // Everything has been in use for a long time: it is a little uneven, scratched and smudged.
+    const worn = new Darkroom(gl).tile(WORN, 512);
+    for (const material of Object.values(this.materials)) if (material instanceof MeshStandardMaterial) Object.assign(material, { map: worn, roughnessMap: worn, bumpMap: material.bumpScale > 0 ? worn : null });
     this.tunnel = buildTunnel();
-    this.obstacles = new Obstacles(reflected);
+    this.obstacles = new Obstacles(gl);
   }
 
   /** Builds the ship around the controls on the page. */
   build(layout: CockpitLayout): void {
     this.layout = layout;
     this.drawn = this.posed = '';
+    this.photo.taken = false;
     const { width, height } = layout;
     this.far = Math.max(NEAREST, FAR_FOR_WIDTH * width);
     this.gl.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -190,6 +205,16 @@ export class Cockpit {
     for (const light of this.lights) light.userData.reach = 2 * reach;
   }
 
+  /** Prepares a little more of what comes past the window. Returns whether `kind` can be shown yet. */
+  prepare(kind: HazardKind | null): boolean {
+    return this.obstacles.prepare(kind);
+  }
+
+  /** Whether aliens can be shown yet. */
+  get expecting(): boolean {
+    return this.obstacles.expecting;
+  }
+
   /** Undoes what hits have done to the ship. */
   mend(): void {
     this.obstacles.mend();
@@ -206,15 +231,19 @@ export class Cockpit {
     if (this.light.angleTo(aim) > 0.01) this.light.lerp(aim, 1 - Math.exp(-5 * seconds)).normalize();
     const key = [state.right, state.up, state.speed, this.light.x, this.light.y, this.light.z].map((value) => value.toFixed(2)).join();
     const { width, height, dash, canopy } = layout;
-    const view = { ...outside, aspect: width / (height - dash - canopy), seconds, calm: this.calm.matches };
+    const glass = height - dash - canopy;
+    const view = { ...outside, aspect: width / glass, height: glass, seconds, calm: this.calm.matches };
     if (hit) obstacles.strike(hit, view);
     const lively = passing || obstacles.lively;
     if (rush === 0 && !lively && key === this.drawn) return;
+    const { alarm } = obstacles;
+    // Worth a picture once it has stood still for two of them.
+    const still = lively && rush === 0 && alarm === 0 && key === this.posed;
     gl.shadowMap.needsUpdate = key !== this.posed;
     this.posed = key;
     // Drawn once more when all has gone quiet, without what was there.
     this.drawn = rush === 0 && !lively ? key : '';
-    this.materials.lamp.color.copy(LAMP).lerp(ALARM, obstacles.alarm);
+    this.materials.lamp.color.copy(LAMP).lerp(ALARM, alarm);
 
     this.stick?.rotation.set(-0.42 * state.up, 0.42 * state.right, 0);
     if (this.lever) {
@@ -224,14 +253,20 @@ export class Cockpit {
     }
     for (const light of this.lights) {
       light.position.copy(this.light).lerp(new Vector3(0, 0.55, -0.83), rush).normalize().multiplyScalar(light.userData.reach as number);
-      light.color.copy(STARLIGHT).lerp(RUSHLIGHT, rush);
+      light.color.copy(STARLIGHT).lerp(RUSHLIGHT, rush).lerp(ALARMLIGHT, 0.6 * alarm);
       light.intensity = 2.4 + 0.8 * rush;
     }
 
+    if (!still) this.photo.taken = false;
+    else if (!this.photo.taken) {
+      gl.clear();
+      this.drawShip(layout);
+      this.photo.take(gl);
+    }
     gl.clear();
     if (outside.things.length > 0 || outside.visit || obstacles.lively) {
       gl.setViewport(0, dash, width, height - dash - canopy);
-      obstacles.draw(gl, view);
+      obstacles.draw(view);
       gl.clearDepth();
     }
     gl.setViewport(0, dash, width, height - dash);
@@ -251,6 +286,15 @@ export class Cockpit {
       gl.render(tunnel.scene, tunnel.camera);
       gl.clearDepth();
     }
+    if (still) {
+      gl.setViewport(0, 0, width, height);
+      this.photo.show(gl);
+    } else this.drawShip(layout);
+  }
+
+  private drawShip({ width, height, dash }: CockpitLayout): void {
+    const { gl } = this;
+    gl.setViewport(0, dash, width, height - dash);
     this.look(width, height - dash);
     gl.render(this.frame, this.camera);
     gl.clearDepth();
@@ -271,7 +315,7 @@ export class Cockpit {
 
   /** What goes round the window. It leans outwards at the bottom, so that it hides little. */
   private buildFrame({ width, height, canopy, dash }: CockpitLayout): void {
-    const { dark, rubber, pale, lamp } = this.materials;
+    const { dark, rubber, lamp } = this.materials;
     const [halfWidth, half] = [width / 2, (height - dash) / 2];
     const top = half - canopy;
     const corner = frameInset(width, 0);
@@ -304,9 +348,10 @@ export class Cockpit {
     for (const side of [-1, 1]) {
       for (let i = 1; i < 5; i++) {
         const [x, y] = [inner + slope * (i / 5) + 17, top - (top - lower) * (i / 5)];
-        add(this.frameParts, new CylinderGeometry(2.4, 2.4, 3, 14), pale, [side * x, y, 1], [Math.PI / 2, 0, 0]);
+        bolt(this.frameParts, 2.6, [side * x, y, 1], this.materials);
       }
     }
+    join(this.frameParts, []);
   }
 
   /** The dashboard. On it, x goes right, y away from whoever sits there, and z up. */
@@ -343,7 +388,7 @@ export class Cockpit {
       raised(box, 7, plate, 6);
       const { x, y, width: across, depth } = under(box);
       for (const [right, up] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) {
-        add(parts, new CylinderGeometry(2, 2, 1.6, 12), pale, [x + right * (across / 2 - 8), y + up * (depth / 2 - 9), 5.4], [Math.PI / 2, 0, 0]);
+        bolt(parts, 2.3, [x + right * (across / 2 - 8), y + up * (depth / 2 - 9), 4.6], this.materials);
       }
     }
     for (const { box, main } of layout.keys) {
@@ -396,10 +441,83 @@ export class Cockpit {
       add(group, new CapsuleGeometry(9 * size, 27 * size, 8, 24), orange, [0, 0, 40], [0, 0, Math.PI / 2]);
       this.lever = { group, from, to, marks };
     }
+    join(parts, this.lever?.marks ?? []);
   }
 }
 
-function add(parent: Object3D, geometry: BufferGeometry, material: Material, [x, y, z]: readonly [number, number, number] = [0, 0, 0], [a, b, c]: readonly [number, number, number] = [0, 0, 0]): Mesh {
+/** A bolt with a hole for a six-sided key. */
+function bolt(parent: Object3D, radius: number, [x, y, z]: readonly [number, number, number], { pale, rubber }: Record<'pale' | 'rubber', Material>): void {
+  const upright = [Math.PI / 2, 0, 0] as const;
+  add(parent, new CylinderGeometry(0.88 * radius, radius, 1.6, 18), pale, [x, y, z + 0.8], upright);
+  add(parent, new CylinderGeometry(0.5 * radius, 0.5 * radius, 0.3, 6), rubber, [x, y, z + 1.6], upright);
+}
+
+/** Joins everything that never moves by itself into one mesh for each material, which is much less to draw. */
+function join(parent: Object3D, apart: readonly Object3D[]): void {
+  const all = new Map<Material, BufferGeometry[]>();
+  for (const part of [...parent.children]) {
+    if (!(part instanceof Mesh) || apart.includes(part)) continue;
+    part.updateMatrix();
+    const from = part.geometry as BufferGeometry;
+    const geometry = from.index ? from.toNonIndexed() : from.clone();
+    from.dispose();
+    all.set(part.material as Material, [...(all.get(part.material as Material) ?? []), geometry.applyMatrix4(part.matrix)]);
+    parent.remove(part);
+  }
+  for (const [material, parts] of all) add(parent, mergeGeometries(parts), material, undefined, undefined, false);
+}
+
+/** Lays the pattern on every side of a part, without stretching it. */
+function lay(geometry: BufferGeometry): void {
+  const [places, facings] = [geometry.getAttribute('position'), geometry.getAttribute('normal')];
+  const uv = new Float32Array(2 * places.count);
+  for (let i = 0; i < places.count; i++) {
+    const [x, y, z] = [places.getX(i), places.getY(i), places.getZ(i)];
+    const [a, b, c] = [Math.abs(facings.getX(i)), Math.abs(facings.getY(i)), Math.abs(facings.getZ(i))];
+    uv.set(c >= a && c >= b ? [x / PATTERN, y / PATTERN] : a >= b ? [y / PATTERN, z / PATTERN] : [x / PATTERN, z / PATTERN], 2 * i);
+  }
+  geometry.setAttribute('uv', new BufferAttribute(uv, 2));
+}
+
+/** What has been drawn on the page, kept to be shown again as it is. */
+class Photo {
+  taken = false;
+  private texture: FramebufferTexture | null = null;
+  private readonly scene = new Scene();
+  private readonly camera = new OrthographicCamera();
+  private readonly material = new ShaderMaterial({
+    ...LIGHT_ON_TOP,
+    depthTest: false,
+    uniforms: { photo: { value: null } },
+    vertexShader: 'varying vec2 at; void main() { at = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: 'uniform sampler2D photo; varying vec2 at; void main() { gl_FragColor = texture2D(photo, at); }',
+  });
+
+  constructor() {
+    const sheet = new Mesh(new PlaneGeometry(2, 2), this.material);
+    sheet.frustumCulled = false;
+    this.scene.add(sheet);
+  }
+
+  take(gl: WebGLRenderer): void {
+    const { x: width, y: height } = gl.getDrawingBufferSize(new Vector2());
+    const image = this.texture?.image as { width: number; height: number } | undefined;
+    if (image?.width !== width || image.height !== height) {
+      this.texture?.dispose();
+      this.texture = new FramebufferTexture(width, height);
+      this.material.uniforms.photo!.value = this.texture;
+    }
+    gl.copyFramebufferToTexture(this.texture!);
+    this.taken = true;
+  }
+
+  show(gl: WebGLRenderer): void {
+    gl.render(this.scene, this.camera);
+  }
+}
+
+function add(parent: Object3D, geometry: BufferGeometry, material: Material, [x, y, z]: readonly [number, number, number] = [0, 0, 0], [a, b, c]: readonly [number, number, number] = [0, 0, 0], fresh = true): Mesh {
+  if (fresh) lay(geometry);
   const mesh = new Mesh(geometry, material);
   mesh.position.set(x, y, z);
   mesh.rotation.set(a, b, c);

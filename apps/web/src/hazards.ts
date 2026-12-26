@@ -115,6 +115,8 @@ const AROUND: Record<string, HazardKind> = { Sun: 'comet', Jupiter: 'asteroid', 
 export class Hazards {
   things: Hazard[] = [];
   visit: Visit | null = null;
+  /** Whether aliens may come. */
+  welcome = true;
   /** Whether anything has moved since the last picture. */
   moving = false;
   private readonly random: () => number;
@@ -243,7 +245,7 @@ export class Hazards {
     }
     if (parked) return false;
     this.flown += seconds;
-    if (this.flown < ALIENS_NOT_BEFORE || this.random() > seconds / ALIENS_EVERY) return false;
+    if (!this.welcome || this.flown < ALIENS_NOT_BEFORE || this.random() > seconds / ALIENS_EVERY) return false;
     this.invite();
     return true;
   }

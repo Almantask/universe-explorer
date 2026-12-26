@@ -34,6 +34,14 @@ describe('what is in the way of a ship', () => {
     for (let i = 1; i < hits.length; i++) expect(hits[i]!.at - hits[i - 1]!.at).toBeGreaterThan(1);
   });
 
+  it('has no aliens come before they can be shown', () => {
+    const hazards = new Hazards(seededRandom(3));
+    hazards.welcome = false;
+    expect(fly(hazards, 1800, null).visits).toBe(0);
+    hazards.welcome = true;
+    expect(fly(hazards, 1800, null).visits).toBeGreaterThan(1);
+  });
+
   it('leaves a ship alone that stands still, and comes to rest', () => {
     const hazards = new Hazards(seededRandom(5));
     fly(hazards, 10, 'asteroid');
