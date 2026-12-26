@@ -122,6 +122,10 @@ export const GALAXY_RADIUS = 4.6e20;
 /** A galaxy gets a frame and stars of its own once it is this many times as wide as it is far away, and keeps them for a while longer. */
 const GALAXY_NEAR = 1 / 30;
 const GALAXY_FAR = 1 / 45;
+/** Farther away than this many of its radii, a planet or star is only a dot in passing. */
+const DOT = 30;
+/** Something this far off the way, as a share of how far away it is, still counts as where the way leads. */
+const AIMED = 0.3;
 /** By this many times as wide as it is far away, its own stars have taken over from the dot. */
 const GALAXY_CLEAR = 1 / 10;
 /** How much of the other galaxies still shows from inside one. */
@@ -332,6 +336,30 @@ export class PlaceholderWorld implements World {
     }
     if (this.inGarden(pose)) consider(this.garden!.clearance(pose));
     return Math.max(nearest, 0.5);
+  }
+
+  room(pose: CameraPose, direction: Vector3): number {
+    let nearest = Infinity;
+    const { frame, position } = pose;
+    /** Metres to the middle of something, if the way leads towards it. */
+    const ahead = (to: Frame, within: (metres: number) => number): number => {
+      const way = this.tree.transformPoint(to, frame, new Vector3()).sub(position).multiplyScalar(frame.metresPerUnit);
+      const metres = way.length();
+      return way.dot(direction) > 0 && way.cross(direction).length() < within(metres) ? metres : Infinity;
+    };
+    for (const body of this.bodiesNear(frame)) {
+      const metres = this.isNearEarth(pose, body) ? this.earth.clearance(this.onEarth(pose)) : heightOver(body, this.tree.transformPoint(frame, body.frame, position));
+      // From this far off it is only a dot, and only matters to whoever goes there.
+      if (metres < DOT * body.radiusMetres || ahead(body.frame, (far) => AIMED * far) < Infinity) nearest = Math.min(nearest, metres);
+    }
+    if (this.inGarden(pose)) nearest = Math.min(nearest, this.garden!.clearance(pose));
+    const galaxies: [Frame, number][] = [[this.milkyWay, GALAXY_RADIUS]];
+    if (this.otherGalaxy) galaxies.push([this.otherGalaxy.frame, (this.otherGalaxy.galaxy.diameter / 2) * PARSEC]);
+    for (const [galaxy, radius] of galaxies) {
+      // Inside one there is nothing to slow down for but its stars.
+      if (this.metresTo(pose, galaxy) > radius) nearest = Math.min(nearest, ahead(galaxy, () => 1.5 * radius));
+    }
+    return nearest;
   }
 
   ground(pose: CameraPose): Ground | null {

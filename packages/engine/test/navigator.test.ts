@@ -9,7 +9,7 @@ const place: Focus = { ...placeFocus(tree, 'a grain', { frame: tree.get('planet'
 /** Something too small to fly off from: that takes 2.5 metres. */
 const grain: Focus = { ...place, roamFrom: 0.4 };
 /** Open space, with nothing to bump into. */
-const world: World = { prepare: () => false, clearance: () => 100, ground: () => null, keepOut: (pose) => pose };
+const world: World = { prepare: () => false, clearance: () => 100, room: () => Infinity, ground: () => null, keepOut: (pose) => pose };
 
 describe('flying off', () => {
   let navigator: Navigator;

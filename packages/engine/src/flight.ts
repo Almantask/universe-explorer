@@ -1,7 +1,7 @@
 import { Quaternion, Vector3 } from 'three';
 import { settle, type CameraPose } from './camera';
 import type { FrameTree } from './frames';
-import { smoothstep, type Focus } from './orbit';
+import { smoothstep, type Anchor, type Focus } from './orbit';
 
 /** What the camera can find out about, and must respect in, the space around it. */
 export interface World {
@@ -13,6 +13,11 @@ export interface World {
   prepare(pose: CameraPose, focus: Focus | null): boolean;
   /** Metres to the surface of the nearest object. */
   clearance(pose: CameraPose): number;
+  /**
+   * Metres to the nearest thing worth slowing down for on the way in a direction, which is a unit vector in the
+   * pose's frame. Unlike `clearance`, it leaves out whatever is only a point in passing, such as a star or a far galaxy.
+   */
+  room(pose: CameraPose, direction: Vector3): number;
   /** The nearest solid ground, or null in open space. */
   ground(pose: CameraPose): Ground | null;
   /** Move the camera out of anything solid. Returns the pose unchanged if it is clear. */
@@ -38,9 +43,27 @@ export interface Movement {
   fast: boolean;
 }
 
-/** Distance covered per second, as a multiple of the distance to the nearest object. */
-const FLY_RATE = 1.2;
-const WALK_SPEED = 4;
+/** Distance covered per second at full speed, as a multiple of the distance to the nearest object. */
+const FLY_RATE = 4;
+/** Metres per second on foot, when in a hurry, and at least in the air. Any faster on foot, a step could be longer than a wall is thick. */
+const WALK_SPEED = 8;
+const RUN_SPEED = 16;
+const SLOWEST = 4;
+/**
+ * Among nothing but points, going at more than this share of full speed gathers more of it, by so many factors of ten a
+ * second. Otherwise the stars and galaxies passed on the way would hold everybody up. Slowing down again is quicker.
+ */
+const GATHER_FROM = 0.6;
+const GATHER = 0.8;
+const SETTLE = 3;
+/** The same for zooming, for each factor of ten zoomed. */
+const GATHER_ZOOM = 0.3;
+/** What is meant to be reached counts as ahead within this angle, as a cosine. */
+const AHEAD = Math.cos(0.4);
+/** Backing away near the ground rises at least this steeply, as a sine. */
+const RISING = 0.5;
+/** On foot, zooming in while looking up more steeply than this, as a sine, takes off. */
+const SKYWARD = 0.25;
 const FAST = 4;
 /** Never cover more than this share of the free space in one step, so nothing is flown through. */
 const MAX_STEP = 0.5;
@@ -68,6 +91,15 @@ export class Flight {
   /** Whether touching the ground starts walking. A ship hovers over it instead. */
   lands = true;
   private lookingUp = false;
+  /** What the camera is meant to get to, if anything. Flying towards it slows down for it. */
+  target: Anchor | null = null;
+  /** Metres that the speed goes by: the distance to the nearest object, or more once speed has been gathered. */
+  private reach = 0;
+  /** Metres moved since the last update, and per second before that. */
+  private covered = 0;
+  speed = 0;
+  /** Whether something other than the movement keys has moved the camera since the last update. */
+  private zoomed = false;
 
   constructor(tree: FrameTree, world: World, pose: CameraPose) {
     this.tree = tree;
@@ -81,6 +113,7 @@ export class Flight {
     this.eased.set(0, 0, 0);
     this.walking = false;
     this.lookingUp = false;
+    this.reach = this.covered = this.speed = 0;
   }
 
   get moving(): boolean {
@@ -112,10 +145,38 @@ export class Flight {
 
   /** Move along the line of sight by a share of the free space ahead, as scrolling does. */
   dolly(decades: number): void {
-    const free = this.world.clearance(this.pose);
-    const metres = decades < 0 ? free * (1 - 10 ** decades) : -free * (10 ** Math.min(decades, 0.3) - 1);
-    this.walking = false;
-    this.travel(forwardOf(this.pose.orientation).multiplyScalar(metres));
+    const ground = this.world.ground(this.pose);
+    const direction = forwardOf(this.pose.orientation);
+    if (decades > 0) {
+      direction.negate();
+      if (ground) {
+        // Near a planet, backing away also rises, wherever the camera points, and never leads into the ground.
+        const rise = direction.dot(ground.up);
+        direction.addScaledVector(ground.up, groundInfluence(ground) * (Math.max(rise, RISING) - rise)).normalize();
+      }
+    }
+    if (this.walking && ground && decades < 0 && direction.dot(ground.up) < SKYWARD) {
+      direction.projectOnPlane(ground.up);
+      if (direction.lengthSq() < 1e-6) return;
+      direction.normalize();
+    } else this.walking = false;
+    this.zoomed = true;
+    const reach = this.reachAlong(direction, GATHER_ZOOM * Math.abs(decades));
+    this.travel(direction.multiplyScalar(reach * (decades < 0 ? 1 - 10 ** decades : 10 ** Math.min(decades, 0.3) - 1)));
+  }
+
+  /** Metres that the speed in a direction goes by, after gathering some factors of ten more, or fewer. */
+  private reachAlong(direction: Vector3, gathered: number): number {
+    const { pose, tree, world, target } = this;
+    const free = world.clearance(pose);
+    const wanted = this.reach * 10 ** gathered;
+    if (wanted <= free) return (this.reach = free);
+    let room = world.room(pose, direction);
+    if (target) {
+      const to = tree.transformPoint(target.frame, pose.frame, target.position).sub(pose.position);
+      if (to.dot(direction) > AHEAD * to.length()) room = Math.min(room, to.length() * pose.frame.metresPerUnit);
+    }
+    return (this.reach = Math.max(free, Math.min(wanted, room)));
   }
 
   update(seconds: number, movement: Movement): CameraPose {
@@ -132,17 +193,24 @@ export class Flight {
     if (this.eased.lengthSq() > 0) {
       const boost = movement.fast ? FAST : 1;
       const direction = this.direction(orientation, ground, movement.up > 0);
-      let speed = WALK_SPEED * boost;
+      let speed = movement.fast ? RUN_SPEED : WALK_SPEED;
       if (this.walking && ground) {
         // Walk where you are facing, along the ground, even while looking up or down.
         const strength = direction.length();
         direction.projectOnPlane(ground.up);
         if (direction.lengthSq() > 0) direction.setLength(strength);
       } else {
-        const free = this.world.clearance(this.pose);
-        speed = Math.max(speed, Math.min(free * FLY_RATE * boost, (free * MAX_STEP) / Math.max(seconds, 1e-3)));
+        // Less than full speed is much slower, for looking around on the way.
+        const strength = direction.length();
+        const reach = this.reachAlong(direction.clone().normalize(), seconds * (strength > GATHER_FROM ? GATHER : -SETTLE));
+        speed = Math.max(SLOWEST * boost, reach * Math.min(FLY_RATE * boost * strength, MAX_STEP / Math.max(seconds, 1e-3)));
       }
       this.travel(direction.multiplyScalar(speed * seconds));
+    } else if (!this.zoomed) this.reach = 0;
+    this.zoomed = false;
+    if (seconds > 0) {
+      this.speed = this.covered / seconds;
+      this.covered = 0;
     }
     this.level(seconds);
     if (this.lookingUp) this.raiseView(seconds);
@@ -195,6 +263,7 @@ export class Flight {
       const turn = new Quaternion().setFromUnitVectors(before.up, after.up);
       next.orientation.premultiply(new Quaternion().slerp(turn, groundInfluence(after))).normalize();
     }
+    this.covered += this.metresBetween(pose, next);
     this.pose = settle(this.tree, next);
   }
 

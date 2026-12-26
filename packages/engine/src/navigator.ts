@@ -85,6 +85,7 @@ export class Navigator {
   private course: ((focus: Focus) => void) | null = null;
   /** The leap that a ship is making. Until it is off, it stays where it is and turns; `way` holds the log distances at both ends after that. */
   private leaping: { elapsed: number; aim: number; way: { from: number; to: number; seconds: number } | null } | null = null;
+  private leapSpeed = 0;
   /** How fast the ship is turning now, as a share of the fastest. */
   private readonly turning = { right: 0, up: 0 };
   private current: CameraPose;
@@ -137,6 +138,11 @@ export class Navigator {
   /** Which way the camera flies along its own axes, as a share of full speed. It does not while it goes round something. */
   get pace(): Vector3 {
     return this.roaming ? this.flight.pace : new Vector3();
+  }
+
+  /** Metres per second that the camera moves freely, or that a leap brings its ship nearer. */
+  get speed(): number {
+    return this.roaming ? this.flight.speed : this.leapSpeed;
   }
 
   /** The leap that is going on, if any. */
@@ -256,6 +262,7 @@ export class Navigator {
   leap(): void {
     if (!this.roaming || !this.course || this.leaping) return;
     this.helm.speed = 0;
+    this.leapSpeed = 0;
     this.leaping = { elapsed: 0, aim: AIM_SECONDS + (AIM_ROUND_SECONDS * this.offCourse(this.current)) / Math.PI, way: null };
   }
 
@@ -404,6 +411,7 @@ export class Navigator {
 
   update(seconds: number): CameraPose {
     const { forward, right, up } = this.movement;
+    this.flight.target = this.focus.anchor;
     if (this.leaping) this.followCourse(seconds, this.leaping);
     else if (forward || right || up) this.leave(seconds);
     else if (this.takingOff) this.takeOff();
@@ -435,7 +443,9 @@ export class Navigator {
       leaping.way = { from, to, seconds: leapSeconds(from, to) };
     }
     const { from, to, seconds: whole } = leaping.way;
+    const metres = 10 ** this.orbit.logDistance;
     this.orbit.jumpTo(from + (to - from) * smoothstep((now - start) / whole));
+    if (seconds > 0) this.leapSpeed = Math.abs(10 ** this.orbit.logDistance - metres) / seconds;
     if (now >= start + whole && !this.turn) this.roam();
   }
 

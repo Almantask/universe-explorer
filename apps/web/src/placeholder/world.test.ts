@@ -72,6 +72,13 @@ const altitudeOver = (name: string) => {
   return world.metresTo(navigator.pose, body.frame) - body.radiusMetres;
 };
 
+function focusOnBody(id: string) {
+  navigator.update(0);
+  const body = world.bodies.find((b) => b.frame.id === id)!;
+  const { focus } = navigator;
+  return { name: body.title, anchor: { frame: body.frame, position: new Vector3() }, horizons: focus.horizons.slice(1), minLog: 5 };
+}
+
 const famous = (name: string) => galaxies.famous.find((one) => one.name === name)!.galaxy;
 
 /** The building the camera is inside, if any, worked out separately from the collision code. */
@@ -186,8 +193,9 @@ describe('free roaming', () => {
     const end = tree.transformPoint(navigator.pose.frame, earth, navigator.pose.position);
     expect(navigator.mode).toBe('walk');
     expect(altitudeOver('Earth')).toBeCloseTo(1.7, 3);
+    // Ten seconds at 8 metres a second, unless something is in the way.
     expect(end.distanceTo(start)).toBeGreaterThan(5);
-    expect(end.distanceTo(start)).toBeLessThan(45);
+    expect(end.distanceTo(start)).toBeLessThan(85);
 
     // Still holding forward and looking down: up must win.
     aim(earth, new Vector3());
@@ -273,14 +281,15 @@ describe('free roaming', () => {
   it('never passes through the ground or into any building, whatever keys are pressed', () => {
     const random = seededRandom(99);
     let nearWalls = 0;
-    for (let route = 0; route < 10; route++) {
-      navigator.jumpTo(0.5 + random() * (route < 7 ? 2 : 8));
+    // Many short routes, because it soon gets too high up to meet any walls.
+    for (let route = 0; route < 40; route++) {
+      navigator.jumpTo(0.5 + random() * (route % 10 < 7 ? 2 : 8));
       for (let burst = 0; burst < 25; burst++) {
         const pick = () => Math.floor(random() * 3) - 1;
         Object.assign(navigator.movement, { forward: pick(), right: pick(), up: pick(), fast: random() < 0.5 });
         navigator.turnBy((random() - 0.5) * 3, (random() - 0.5) * 2);
         if (random() < 0.3) navigator.zoomBy((random() - 0.6) * 3);
-        travel(0.7);
+        travel(0.2);
         const { pose } = navigator;
         expect(pose.position.toArray().every(Number.isFinite)).toBe(true);
         expect(pose.orientation.length()).toBeCloseTo(1, 9);
@@ -289,6 +298,87 @@ describe('free roaming', () => {
       }
     }
     expect(nearWalls).toBeGreaterThan(10);
+  });
+
+  it('gets from one kind of thing to another within seconds, and slows down for where it goes', () => {
+    /** Seconds from beside one thing to within a distance of another, in metres, flying straight at it. */
+    const fly = (from: Focus, log: number, to: Focus, near: number): number => {
+      navigator.movement.forward = 0;
+      navigator.focusOn(from);
+      navigator.jumpTo(log);
+      navigator.roam();
+      navigator.board();
+      navigator.focusOn(to);
+      navigator.helm.speed = 1;
+      let seconds = 0;
+      const { frame, position } = to.anchor;
+      travel(30, { until: () => navigator.logDistance < Math.log10(near), each: () => (aim(frame, position), (seconds += STEP)) });
+      expect(navigator.logDistance).toBeLessThan(Math.log10(near));
+      // It arrives, rather than racing past.
+      travel(0.3, { each: () => aim(frame, position) });
+      expect(navigator.logDistance).toBeLessThan(Math.log10(near));
+      navigator.disembark();
+      return seconds;
+    };
+    expect(fly(focusOnBody('planet'), 7.5, focusOnBody('mars'), 2e7)).toBeLessThan(8);
+    expect(fly(focusOnBody('mars'), 7.5, focusOnBody('saturn'), 1e9)).toBeLessThan(10);
+    // Past many stars and small galaxies, none of which hold it up.
+    const seconds = fly(world.focusOnMilkyWay(), 21.2, world.focusOnGalaxy(famous('Andromeda Galaxy')), 3e21);
+    expect(seconds).toBeGreaterThan(1);
+    expect(seconds).toBeLessThan(8);
+  });
+
+  it('gathers speed among the stars only while going at full speed', () => {
+    const among = () => {
+      navigator.focusOn(focusOnBody('planet'));
+      navigator.jumpTo(17.3);
+      navigator.roam();
+      navigator.board();
+      // Away from there, with nothing in particular ahead.
+      navigator.turnBy(Math.PI, 0);
+    };
+    among();
+    navigator.helm.speed = 1;
+    travel(1);
+    const early = navigator.speed;
+    travel(3);
+    expect(navigator.speed).toBeGreaterThan(20 * early);
+    navigator.helm.speed = 0.5;
+    travel(2);
+    expect(navigator.speed).toBeLessThan(5 * early);
+    navigator.helm.speed = 0;
+    travel(1.5);
+    expect(navigator.speed).toBe(0);
+    navigator.disembark();
+  });
+
+  it('gets closer to the ground and away from it by zooming, wherever it looks', () => {
+    const tilt = (pitch: number) => {
+      const { pose } = navigator;
+      const { up } = world.ground(pose)!;
+      navigator.turnBy(0, pitch - Math.asin(new Vector3(0, 0, -1).applyQuaternion(pose.orientation).dot(up)));
+    };
+    navigator.jumpTo(0.7);
+    navigator.movement.up = -1;
+    travel(5, { until: () => navigator.mode === 'walk' });
+    navigator.movement.up = 0;
+    travel(2.5);
+    for (const pitch of [-0.8, 0, 0.8]) {
+      tilt(pitch);
+      const before = altitudeOver('Earth');
+      for (let i = 0; i < 30; i++) {
+        navigator.zoomBy(0.04);
+        travel(STEP);
+      }
+      expect(navigator.mode, `looking up by ${pitch}`).toBe('fly');
+      expect(altitudeOver('Earth'), `looking up by ${pitch}`).toBeGreaterThan(before + 3);
+      tilt(-1.2);
+      for (let i = 0; i < 200 && navigator.mode === 'fly'; i++) {
+        navigator.zoomBy(-0.1);
+        travel(STEP);
+      }
+      expect(navigator.mode).toBe('walk');
+    }
   });
 
   it('walks the streets around the house without going through a wall', () => {
@@ -526,12 +616,6 @@ describe('choosing a focus', () => {
     expect(navigator.pose.frame).toBe(world.star!.frame);
   });
 
-  function focusOnBody(id: string) {
-    navigator.update(0);
-    const body = world.bodies.find((b) => b.frame.id === id)!;
-    const { focus } = navigator;
-    return { name: body.title, anchor: { frame: body.frame, position: new Vector3() }, horizons: focus.horizons.slice(1), minLog: 5 };
-  }
 });
 
 describe('steadiness', () => {
