@@ -11,7 +11,7 @@ export const isPhone = (): boolean => usesFingers() && Math.min(window.screen.wi
 const THROW = 36;
 /** How long one press lasts when it does not come from a finger, for example from a screen reader. */
 const PULSE_MS = 500;
-/** What a short tap on + or − adds to a zoom, in decades. */
+/** What a short tap on the buttons for zooming adds to a zoom, in decades. */
 const ZOOM_TAP = 0.2;
 /** How fast holding one of them zooms, in decades per second: gently at first, then as if in a hurry, so that the whole universe takes some seconds. */
 const ZOOM_SLOW = 1.5;
@@ -76,8 +76,8 @@ function whilePressed(button: HTMLElement, start: () => void, stop: () => void):
 }
 
 /**
- * Buttons to zoom with, a stick to fly with, and buttons for what the keyboard does elsewhere. They only show where
- * there are fingers, or little room. Those for flying take the place of those for zooming, and only while flying.
+ * Buttons to get closer and to back away with, a stick to fly with, and buttons for what the keyboard does elsewhere.
+ * They only show where there are fingers, or little room, and the stick only while flying.
  * Returns what to call before every picture, with the seconds since the last one.
  */
 export function attachTouch({ navigator, onMove, land, switches }: TouchOptions): (seconds: number) => void {
@@ -91,14 +91,6 @@ export function attachTouch({ navigator, onMove, land, switches }: TouchOptions)
     movement.right = right;
     movement.forward = -down;
   });
-
-  for (const [id, up] of [['go-up', 1], ['go-down', -1]] as const) {
-    const start = () => {
-      onMove();
-      movement.up = up;
-    };
-    whilePressed(get(id), start, () => (movement.up = 0));
-  }
 
   /** Which way + or − is zooming now, in decades, and for how many seconds. */
   let zooming = 0;

@@ -898,15 +898,16 @@ footer p {
 
 /* Only in a ship, and only outside of one. */
 #dash,
+#pace,
 #cockpit,
 body:not(.ship) .aboard,
 body.ship .outside {
   display: none;
 }
 
-/* The stick is only there while flying, and + and − only while not. */
-body:not(.flying) :is(#stick, #lift, #fly .stop),
-body.flying :is(#zoomers, #fly .start),
+/* The stick is only there while flying. */
+body:not(.flying) :is(#stick, #fly .stop),
+body.flying #fly .start,
 body:not(.leaping) :is(#route, #leap .stop),
 body.leaping #leap .start {
   display: none;
@@ -953,38 +954,34 @@ body.leaping #leap .start {
   font-weight: 600;
 }
 
-#lift,
 #zoomers {
   display: grid;
   gap: 8px;
   margin-inline-start: auto;
 }
 
-#lift button,
 #zoomers button {
   display: grid;
   place-content: center;
   justify-items: center;
-  min-inline-size: 52px;
-  min-block-size: 52px;
-  padding: 0;
+  min-inline-size: 68px;
+  min-block-size: 54px;
+  padding: 0 4px;
   border: 1px solid #4a5866;
   border-radius: 10px;
   background: var(--panel);
 }
 
-#lift button {
-  min-inline-size: 64px;
+#zoomers button {
   font-size: 12px;
   line-height: 1.35;
 }
 
-#zoomers button {
-  font-size: 28px;
-  line-height: 1;
+#zoomers .sign {
+  font-size: 26px;
+  line-height: 0.95;
 }
 
-#lift button:active,
 #zoomers button:active {
   background: #34506a;
 }
@@ -1274,7 +1271,6 @@ body.leaping #leap .start {
     grid-area: left;
   }
 
-  #lift,
   #zoomers {
     grid-area: side;
   }
@@ -1631,17 +1627,50 @@ body.leaping #leap .start {
   inline-size: 104px;
 }
 
+/* A small screen below the radar. */
 .ship #readout {
   position: relative;
   grid-area: readout;
-  justify-self: center;
-  align-self: start;
+  justify-self: stretch;
+  align-self: center;
   min-block-size: 0;
-  padding: 2px 0 0;
-  background: none;
+  margin: 4px 6px 0;
+  padding: 2px 4px 3px;
+  border-radius: 3px;
+  background: #050b11;
   text-align: center;
   line-height: 15px;
-  text-shadow: 0 1px 2px #000;
+}
+
+.modelled.ship #readout {
+  padding-block: 0 8px;
+}
+
+/* A screen does not grow, so a long name ends in dots. Its card has all of it. */
+.ship #readout > span:not(#pace) {
+  display: flex;
+  justify-content: center;
+  gap: 0.3em;
+  white-space: nowrap;
+}
+
+.ship #focus-name {
+  min-inline-size: 0;
+  /* Hiding it both ways would cut off the line below the name. */
+  overflow-x: clip;
+  text-overflow: ellipsis;
+}
+
+.modelled #route {
+  gap: 5px;
+  padding-block: 0 8px;
+}
+
+.modelled.ship #readout,
+.modelled #route {
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
 }
 
 .ship #distance {
@@ -1660,6 +1689,26 @@ body.leaping #leap .start {
 
 .ship #focus-name {
   color: var(--ink);
+}
+
+.ship #readout #pace {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  color: #8fd8ff;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+#pace svg {
+  flex: none;
+  inline-size: 13px;
+  block-size: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
 }
 
 .ship .key {
@@ -1684,6 +1733,11 @@ body.leaping #leap .start {
   &:active {
     background: rgb(0 0 0 / 0.25);
   }
+}
+
+/* They stand out towards whoever sits there, so their faces are a little higher up. */
+.modelled.ship #panel .key {
+  padding-block: 0 12px;
 }
 
 .ship:not(.modelled) #panel .key {
@@ -1760,7 +1814,8 @@ body.leaping #leap .start {
   text-overflow: ellipsis;
 }
 
-#route-left {
+#route-left,
+#route-pace {
   white-space: nowrap;
 }
 
@@ -1804,7 +1859,8 @@ body.leaping #leap .start {
   z-index: 1;
 }
 
-/* Only for screen readers: everybody else sees it on the radar. */
+/* Only for screen readers: everybody else sees it on the radar, or on the lever. */
+.unseen,
 #course {
   position: absolute;
   inline-size: 1px;
@@ -1895,7 +1951,7 @@ body.leaping #leap .start {
   }
 
   .ship #radar {
-    inline-size: min(100%, 124px);
+    inline-size: min(100%, 112px);
   }
 
   .plate:nth-child(2) {
@@ -1954,7 +2010,7 @@ body.leaping #leap .start {
   }
 
   .ship #radar {
-    inline-size: 92px;
+    inline-size: 76px;
   }
 }
 

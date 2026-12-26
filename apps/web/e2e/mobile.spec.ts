@@ -32,7 +32,7 @@ const apart = (a: number[], b: number[]) => Math.hypot(...a.map((value, i) => va
 /** What is on the screen besides the view, and whether all of it has room there. */
 const layoutOf = (page: Page) =>
   page.evaluate(() => {
-    const shown = [...document.querySelectorAll<HTMLElement>('#top, #about, #facts, #stick, #lift, #zoomers, #tools > p:first-child, #hint, #motion-bar, #motion-text, #readout, #actions, #helm, #radar, #throttle, #leap, #route, .ship .key')].filter((part) => part.checkVisibility());
+    const shown = [...document.querySelectorAll<HTMLElement>('#top, #about, #facts, #stick, #zoomers, #tools > p:first-child, #hint, #motion-bar, #motion-text, #readout, #actions, #helm, #radar, #throttle, #leap, #route, .ship .key')].filter((part) => part.checkVisibility());
     const boxes = shown.map((part) => ({ name: part.id || part.tagName, holds: part, box: part.getBoundingClientRect() }));
     const overlaps = boxes.flatMap(({ name, holds, box: a }, i) => boxes.slice(i + 1).flatMap(({ name: other, holds: inner, box: b }) => (!holds.contains(inner) && a.right > b.left + 1 && b.right > a.left + 1 && a.bottom > b.top + 1 && b.bottom > a.top + 1 ? [`${name} and ${other}`] : [])));
     const outside = boxes.flatMap(({ name, box }) => (box.left < 0 || box.top < 0 || box.right > innerWidth || box.bottom > innerHeight ? [name] : []));
@@ -93,7 +93,7 @@ for (const [name, viewport] of Object.entries(SIZES)) {
       await page.screenshot({ path: `test-results/stations/phone-${name}-${language}-fly.png` });
       expect((await layout()).fits).toEqual(fits);
       await help.tap();
-      expect(await layout()).toMatchObject({ fits, names: ['top', 'stick', 'lift', 'readout', 'actions', 'facts'] });
+      expect(await layout()).toMatchObject({ fits, names: ['top', 'stick', 'zoomers', 'readout', 'actions', 'facts'] });
       await fly.tap();
       await expect(page.locator('#stick')).toBeHidden();
 
@@ -261,7 +261,7 @@ test('Fly also leads out of an atom, and the menu copies a link', async ({ page 
   expect(page.url()).toContain('#at=');
 });
 
-test('Fly brings a stick and arrows, Stop turns around what is ahead, and the menu leads back', async ({ page }) => {
+test('Fly brings a stick, buttons get closer and away, Stop turns around what is ahead, and the menu leads back', async ({ page }) => {
   await open(page, DAM);
   await settled(page);
   await expect(page.locator('#hint')).toBeHidden();
@@ -269,7 +269,7 @@ test('Fly brings a stick and arrows, Stop turns around what is ahead, and the me
   await page.getByRole('button', { name: 'Help' }).tap();
   await expect(page.locator('#hint')).toContainText('to zoom');
   await page.getByRole('button', { name: 'Fly' }).tap();
-  await expect(page.locator('#zoomers')).toBeHidden();
+  await expect(page.locator('#zoomers')).toBeVisible();
   const before = await pose(page);
   const [x, y] = await middle(page, '#stick');
   await touch(page, [{ from: [x, y], to: [x, y - 60] }], 900);
@@ -282,11 +282,19 @@ test('Fly brings a stick and arrows, Stop turns around what is ahead, and the me
   const [still, later] = [await pose(page), (await page.waitForTimeout(300), await pose(page))];
   expect(apart(still.at, later.at)).toBeLessThan(0.5);
 
-  const [upX, upY] = await middle(page, '#go-up');
-  await touch(page, [{ from: [upX, upY], to: [upX, upY] }], 700);
-  await page.waitForTimeout(1000);
-  const higher = await pose(page);
-  expect(Math.hypot(...higher.at)).toBeGreaterThan(Math.hypot(...later.at) + 5);
+  const hold = async (name: string) => {
+    const at = await middle(page, name);
+    await touch(page, [{ from: at, to: at }], 700);
+    await page.waitForTimeout(300);
+    return pose(page);
+  };
+  await expect(page.getByRole('button', { name: 'Zoom in' })).toBeVisible();
+  const away = await hold('#zoom-out');
+  expect(away.mode).toBe('fly');
+  expect(Math.hypot(...away.at)).toBeGreaterThan(Math.hypot(...later.at) + 5);
+  const nearer = await hold('#zoom-in');
+  expect(apart(nearer.at, away.at)).toBeGreaterThan(5);
+  const higher = await hold('#zoom-out');
 
   await page.getByRole('button', { name: 'Stop' }).tap();
   await expect(page.locator('#stick')).toBeHidden();

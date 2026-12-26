@@ -60,8 +60,6 @@ const PAGE: Record<string, string> = {
   'Day or night': 'Diena ar naktis',
   Constellations: 'Žvaigždynai',
   Move: 'Judėti',
-  Up: 'Aukštyn',
-  Down: 'Žemyn',
   Fly: 'Skristi',
   Stop: 'Baigti',
   Help: 'Pagalba',
@@ -93,7 +91,7 @@ const PAGE: Record<string, string> = {
   from: 'iki:',
   'What is this? (I)': 'Kas tai? (I)',
   Zoom: 'Mastelis',
-  'Zoom in': 'Priartinti',
+  'Zoom in': 'Pritraukti',
   'Zoom out': 'Atitolinti',
   'Data:': 'Duomenys:',
   'All credits': 'Visi šaltiniai',
@@ -188,10 +186,10 @@ const VIEW: Record<string, string> = {
     'Vilkite, kad suktumėte, ratuku keiskite mastelį. Dukart spustelėkite elektroną, protoną, neutroną ar kvarką ir priartėsite prie jo. W\u00a0A\u00a0S\u00a0D – išeiti.',
   'Drag to turn.\nPinch, or hold + or −, to zoom.\nTap anything to see what it is.\nDouble-tap to go round it.\nFly lets you steer.':
     'Vilkite, kad suktumėte.\nMastelis – dviem pirštais arba + ir −.\nPalieskite bet ką ir sužinosite, kas tai.\nPalieskite dukart ir suksitės aplink.\n„Skristi“ – vairuokite patys.',
-  'Drag to look around.\nPush the stick to move, Up or Down to rise or sink.\nStop when something you like is in the middle, to turn and zoom around it.':
-    'Vilkite, kad apsidairytumėte.\nSvirtele judėkite, „Aukštyn“ ar „Žemyn“ – kilkite ar leiskitės.\nKai viduryje bus kas nors įdomaus, spauskite „Baigti“ ir suksitės aplink.',
-  'You are walking. Drag to look around.\nPush the stick to walk, Up to take off.\nStop when something you like is in the middle, to turn and zoom around it.':
-    'Einate pėsčiomis. Vilkite, kad apsidairytumėte.\nSvirtele eikite, „Aukštyn“ – pakilkite.\nKai viduryje bus kas nors įdomaus, spauskite „Baigti“ ir suksitės aplink.',
+  'Drag to look around.\nPush the stick to move, or hold + or − to get closer or back away.\nStop when something you like is in the middle, to turn and zoom around it.':
+    'Vilkite, kad apsidairytumėte.\nSvirtele judėkite, laikydami + arba − pritraukite ar atitolinkite vaizdą.\nKai viduryje bus kas nors įdomaus, spauskite „Baigti“ ir suksitės aplink.',
+  'You are walking. Drag to look around.\nPush the stick to walk, or hold − to take off.\nStop when something you like is in the middle, to turn and zoom around it.':
+    'Einate pėsčiomis. Vilkite, kad apsidairytumėte.\nSvirtele eikite, o laikydami − pakilkite.\nKai viduryje bus kas nors įdomaus, spauskite „Baigti“ ir suksitės aplink.',
   'Drag to turn.\nPinch, or hold + or −, to zoom.\nDouble-tap an atom to go to it.\nFly backs out.':
     'Vilkite, kad suktumėte.\nMastelis – dviem pirštais arba + ir −.\nDukart palieskite atomą ir priartėsite prie jo.\n„Skristi“ išveda laukan.',
   'Drag to turn.\nPinch, or hold + or −, to zoom.\nDouble-tap an electron, a proton, a neutron or a quark to go to it.\nFly backs out.':

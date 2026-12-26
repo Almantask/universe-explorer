@@ -100,6 +100,13 @@ export const length = (metres: number): string => {
   return words ? words.length(text) : text;
 };
 
+/** A speed, given in metres per second. It is only rough, because anything finer changes too fast to be read. */
+export function pace(metres: number): string {
+  if (metres < 1) return `${number(metres < 0.05 ? 0 : metres, 1)} m/s`;
+  const text = formatLength(Number(metres.toPrecision(2))).replace(/light-years?/, 'ly');
+  return `${words ? words.length(text) : text}/s`;
+}
+
 /** A number with exactly so many digits after the point. */
 export const fixed = (value: number, digits: number): string => (current === 'lt' ? value.toFixed(digits).replace('.', ',') : value.toFixed(digits));
 

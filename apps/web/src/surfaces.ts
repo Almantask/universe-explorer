@@ -225,11 +225,13 @@ export class Darkroom {
   }
 
   /** Prepares a flat pattern that fits together with itself. `body` has to define `vec4 look(vec2 at)`, from 0 to 1 both ways. */
-  tile(body: string, width: number, height = width): Texture {
+  tile(body: string, width: number, height = width, uniforms: Record<string, IUniform> = {}): Texture {
     const target = new WebGLRenderTarget(width, height, { minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter, generateMipmaps: true, depthBuffer: false, wrapS: RepeatWrapping, wrapT: RepeatWrapping, anisotropy: 4 });
-    const material = this.material(`varying vec2 at; ${NOISE}${TILES}${body} void main() { gl_FragColor = look(at * 0.5 + 0.5); }`, {});
+    const material = this.material(`varying vec2 at; ${NOISE}${TILES}${body} void main() { gl_FragColor = look(at * 0.5 + 0.5); }`, uniforms);
     this.print(material, target);
     material.dispose();
+    // Otherwise the graphics card would keep it, because it belongs to the target.
+    target.texture.addEventListener('dispose', () => target.dispose());
     return target.texture;
   }
 
@@ -335,23 +337,4 @@ export const HULL_LOOK = /* glsl */ `
     float tone = 0.6 + 0.06 * brushed + 0.24 * stains + 0.12 * streaks + 0.05 * sin(ring * 9.7);
     tone *= mix(0.35, 1.0, smoothstep(0.0, 0.0028, gapAt(at)));
     return vec4(vec3(1.02, 1.0, 0.97) * clamp(tone, 0.05, 1.0), 1.0);
-  }`;
-
-/** Paint or powder coating on metal that has been handled for years: fine grain, scratches and smudges. */
-export const WORN = /* glsl */ `
-  vec4 look(vec2 at) {
-    float grain = tiledCloud(at, vec2(120.0), 2, 1.0);
-    float smudges = tiledCloud(at, vec2(4.0), 5, 4.0);
-    float scratches = 0.0;
-    for (int i = 0; i < 26; i++) {
-      vec3 r = hash3(vec3(float(i), 3.0, 8.0));
-      vec3 s = hash3(vec3(float(i), 19.0, 2.0));
-      vec2 off = fract(at - r.xy + 0.5) - 0.5;
-      float turn = 6.283 * r.z;
-      vec2 along = vec2(cos(turn), sin(turn));
-      float side = dot(off, vec2(-along.y, along.x)) + 0.6 * s.y * dot(off, along) * dot(off, along);
-      scratches = max(scratches, (1.0 - smoothstep(0.0, 0.0012, abs(side))) * smoothstep(0.04 + 0.2 * s.x, 0.0, abs(dot(off, along))) * (0.3 + 0.7 * s.z));
-    }
-    float tone = 0.74 + 0.16 * grain + 0.3 * smudges;
-    return vec4(vec3(clamp(tone + 0.35 * scratches, 0.0, 1.0)), 1.0);
   }`;

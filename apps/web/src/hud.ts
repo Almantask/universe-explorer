@@ -40,8 +40,8 @@ export const HINTS = {
 /** The same for fingers, one gesture to a line. */
 export const TOUCH_HINTS: typeof HINTS = {
   orbit: 'Drag to turn.\nPinch, or hold + or −, to zoom.\nTap anything to see what it is.\nDouble-tap to go round it.\nFly lets you steer.',
-  fly: 'Drag to look around.\nPush the stick to move, Up or Down to rise or sink.\nStop when something you like is in the middle, to turn and zoom around it.',
-  walk: 'You are walking. Drag to look around.\nPush the stick to walk, Up to take off.\nStop when something you like is in the middle, to turn and zoom around it.',
+  fly: 'Drag to look around.\nPush the stick to move, or hold + or − to get closer or back away.\nStop when something you like is in the middle, to turn and zoom around it.',
+  walk: 'You are walking. Drag to look around.\nPush the stick to walk, or hold − to take off.\nStop when something you like is in the middle, to turn and zoom around it.',
   inside: 'Drag to turn.\nPinch, or hold + or −, to zoom.\nDouble-tap an atom to go to it.\nFly backs out.',
   atom: 'Drag to turn.\nPinch, or hold + or −, to zoom.\nDouble-tap an electron, a proton, a neutron or a quark to go to it.\nFly backs out.',
   ship: 'On the radar, orange is where to go, red is in the way.\nSteer until orange is in the middle, then raise Speed.\nLightspeed does all of that for you.\nSearch or double-tap to go elsewhere.',

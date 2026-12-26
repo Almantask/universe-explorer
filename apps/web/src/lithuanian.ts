@@ -8,7 +8,7 @@ import type { Words } from './language';
 
 /** Everything in Lithuanian, apart from the explanations. Only loaded for people who read it. */
 
-const UNITS: Record<string, string> = { AU: 'AV' };
+const UNITS: Record<string, string> = { AU: 'AV', ly: 'šm' };
 const LARGE: Record<string, string> = { million: 'mln.', billion: 'mlrd.' };
 /** Which form of a word follows a number: 1 šviesmetis, 2 šviesmečiai, 10 šviesmečių, 1,5 šviesmečio. */
 const PLURALS = new Intl.PluralRules('lt');

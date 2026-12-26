@@ -36,6 +36,77 @@ export interface RadarPicture {
   others: (Blip & { color: string; size?: number })[];
 }
 
+type Pen = CanvasRenderingContext2D;
+
+function circle(pen: Pen, x: number, y: number, size: number): void {
+  pen.beginPath();
+  pen.arc(x, y, size, 0, 2 * Math.PI);
+}
+
+/** The glass of the radar with everything on it that never moves. */
+function drawFace(pen: Pen, pixel: number, on: boolean): void {
+  const glass = pen.createRadialGradient(0, 0, 0.05, 0, 0, 1);
+  glass.addColorStop(0, on ? '#14586f' : '#0c3a4c');
+  glass.addColorStop(0.7, on ? '#0a2f40' : '#07212e');
+  glass.addColorStop(1, '#020a10');
+  pen.fillStyle = glass;
+  circle(pen, 0, 0, 1);
+  pen.fill();
+
+  const line = (from: number, to: number, turn: number) => {
+    pen.moveTo(from * Math.sin(turn), from * Math.cos(turn));
+    pen.lineTo(to * Math.sin(turn), to * Math.cos(turn));
+  };
+  const strokes = (strength: number, wide: number, draw: () => void) => {
+    pen.strokeStyle = `rgb(127 212 244 / ${strength})`;
+    pen.lineWidth = wide * pixel;
+    pen.beginPath();
+    draw();
+    pen.stroke();
+  };
+  strokes(0.13, 0.7, () => [1, 2, 4, 5, 7, 8, 10, 11].forEach((hour) => line(WINDOW, 0.9, (hour * Math.PI) / 6)));
+  strokes(0.28, 0.8, () => [0, 1, 2, 3].forEach((side) => line(0.17, 0.9, (side * Math.PI) / 2)));
+  strokes(0.45, 0.8, () => Array.from({ length: 72 }, (_, i) => line(i % 6 === 0 ? 0.9 : 0.935, 0.97, (i * Math.PI) / 36)));
+  for (const ring of [0.5 * WINDOW, 1.5 * WINDOW, 2.5 * WINDOW]) strokes(0.14, 0.7, () => pen.arc(0, 0, ring, 0, 2 * Math.PI));
+  // The first of these is where the window ends.
+  for (const ring of [WINDOW, 2 * WINDOW, 0.97]) strokes(0.5, 1.1, () => pen.arc(0, 0, ring, 0, 2 * Math.PI));
+
+  // The rim shades the far side of the glass.
+  const shade = pen.createRadialGradient(0, 0.12, 0.82, 0, 0, 1.02);
+  shade.addColorStop(0, 'rgb(0 0 0 / 0)');
+  shade.addColorStop(1, 'rgb(0 0 0 / 0.6)');
+  pen.fillStyle = shade;
+  circle(pen, 0, 0, 1);
+  pen.fill();
+}
+
+/** A lamp above, seen in the glass. */
+function drawGlare(pen: Pen): void {
+  const glare = pen.createLinearGradient(-0.5, -0.9, -0.1, 0.1);
+  glare.addColorStop(0, 'rgb(214 236 255 / 0.2)');
+  glare.addColorStop(1, 'rgb(214 236 255 / 0.015)');
+  pen.fillStyle = glare;
+  pen.beginPath();
+  pen.arc(0, 0, 0.95, 0.94 * Math.PI, 1.72 * Math.PI);
+  pen.quadraticCurveTo(-0.1, -0.3, 0.95 * Math.cos(0.94 * Math.PI), 0.95 * Math.sin(0.94 * Math.PI));
+  pen.fill();
+}
+
+/** The face as it was last drawn: it is kept, because only the dots on it move. */
+const face = { drawn: '', picture: null as HTMLCanvasElement | null };
+
+function faceFor(canvas: HTMLCanvasElement, pen: Pen, pixel: number, on: boolean): HTMLCanvasElement {
+  const wanted = `${canvas.width} ${canvas.height} ${on}`;
+  const picture = (face.picture ??= document.createElement('canvas'));
+  if (face.drawn === wanted) return picture;
+  [picture.width, picture.height] = [canvas.width, canvas.height];
+  const own = picture.getContext('2d')!;
+  own.setTransform(pen.getTransform());
+  drawFace(own, pixel, on);
+  face.drawn = wanted;
+  return picture;
+}
+
 /** Draws the disc with the ship in the middle, and a line to where it should go. */
 export function drawRadar(canvas: HTMLCanvasElement, { course, others }: RadarPicture): void {
   const scale = Math.min(3, window.devicePixelRatio * 1.5);
@@ -48,28 +119,16 @@ export function drawRadar(canvas: HTMLCanvasElement, { course, others }: RadarPi
   pen.setTransform(radius * scale, 0, 0, radius * FLATTENED * scale, canvas.width / 2, canvas.height / 2);
   pen.clearRect(-2, -2, 4, 4);
   const on = offCourse(course) < ON_COURSE;
-  const circle = (x: number, y: number, size: number) => {
-    pen.beginPath();
-    pen.arc(x, y, size, 0, 2 * Math.PI);
-  };
   const pixel = 1 / radius;
-
-  const glass = pen.createRadialGradient(0, 0, 0.05, 0, 0, 1);
-  glass.addColorStop(0, on ? '#14506a' : '#0d3548');
-  glass.addColorStop(1, '#04121c');
-  pen.fillStyle = glass;
-  circle(0, 0, 1);
-  pen.fill();
-  pen.lineWidth = 1.2 * pixel;
-  pen.strokeStyle = 'rgb(127 204 240 / 0.45)';
-  for (const ring of [WINDOW, 2 * WINDOW, 0.97]) {
-    circle(0, 0, ring);
-    pen.stroke();
-  }
+  const picture = faceFor(canvas, pen, pixel, on);
+  pen.save();
+  pen.resetTransform();
+  pen.drawImage(picture, 0, 0);
+  pen.restore();
 
   for (const { x, y, color, size = 2 } of others) {
     pen.fillStyle = color;
-    circle(x * 0.92, -y * 0.92, size * pixel);
+    circle(pen, x * 0.92, -y * 0.92, size * pixel);
     pen.fill();
   }
 
@@ -84,10 +143,10 @@ export function drawRadar(canvas: HTMLCanvasElement, { course, others }: RadarPi
     pen.stroke();
     pen.setLineDash([]);
   }
-  circle(x, y, 5 * pixel);
+  circle(pen, x, y, 5 * pixel);
   pen.fill();
   pen.lineWidth = 1.6 * pixel;
-  circle(x, y, 9 * pixel);
+  circle(pen, x, y, 9 * pixel);
   pen.stroke();
 
   // The ship itself.
@@ -96,4 +155,5 @@ export function drawRadar(canvas: HTMLCanvasElement, { course, others }: RadarPi
   for (const [right, down] of [[0, -8], [6, 7], [0, 3], [-6, 7]] as const) pen.lineTo(right * pixel, down * pixel);
   pen.closePath();
   pen.fill();
+  drawGlare(pen);
 }

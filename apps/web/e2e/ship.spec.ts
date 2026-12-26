@@ -108,6 +108,7 @@ test('Lightspeed goes all the way there, and can be stopped on the way', async (
   await expect(page.locator('#route-to')).toHaveText('To Jupiter');
   await expect(page.locator('#route-from')).toHaveText('Saturn');
   await expect(page.locator('#route-left')).toHaveText(/^\d s left$/);
+  await expect(page.locator('#route-pace')).toHaveText(/\/s$/);
   await expect(page.locator('#helm')).toBeHidden();
   await page.waitForFunction(() => (window.universe!.navigator.leapNow?.share ?? 0) > 0.1);
   await page.getByRole('button', { name: 'Stop here' }).click();
@@ -148,10 +149,12 @@ test('the stick turns the ship, and the lever keeps it going until it is pulled 
   await drag(page, '#throttle', 0, -40);
   expect(await page.locator('#speed').evaluate((lever: HTMLInputElement) => lever.valueAsNumber)).toBeGreaterThan(0.5);
   await expect.poll(async () => apart((await look(page)).at, turned.at)).toBeGreaterThan(1e7);
+  await expect(page.locator('#pace-now')).toHaveText(/^[\d.,]+ (km|million km|AU|ly)\/s$/);
   await page.locator('#speed').focus();
   await page.keyboard.press('Home');
   await page.waitForTimeout(1500);
   const still = await look(page);
+  await expect(page.locator('#pace-now')).toHaveText('0 m/s');
   await page.waitForTimeout(300);
   expect(apart((await look(page)).at, still.at)).toBeLessThan(1e5);
 });

@@ -18,7 +18,7 @@ npm run dev        # http://localhost:5180
 | `/` or the search box | Find anything and fly to it |
 | Scroll, pinch or the slider | Zoom |
 | Drag | Turn around the focus, or look around while flying. Not in the ship, where only the stick turns |
-| `W` `A` `S` `D` | Fly, at a speed that suits the surroundings |
+| `W` `A` `S` `D` | Fly, at a speed that suits the surroundings: about four times the distance to the nearest thing in a second, and more and more of it among the stars and galaxies |
 | `Q` / `E` | Down / up. Touch the ground to walk, press `E` to take off |
 | `Shift` | Go faster |
 | `V` or *Ship* | Get into a spaceship, or out again with *1st person* |
@@ -37,13 +37,13 @@ npm run dev        # http://localhost:5180
 
 With the view focused, `+` and `-` also zoom and the arrow keys turn.
 
-On a phone or tablet, drag to turn, pinch or hold `+` or `−` to zoom, tap to ask and double-tap to focus. *Fly* brings a stick to move with and buttons to go up and down, and *Stop* goes back to turning around whatever is in the middle.
+On a phone or tablet, drag to turn, pinch or hold `+` or `−` to zoom, tap to ask and double-tap to focus. *Zoom in* and *Zoom out* do the same with one thumb: hold them to go faster and faster. *Fly* brings a stick to move with, and then the two buttons bring you closer to whatever is ahead or away from it, off the ground too. *Stop* goes back to turning around whatever is in the middle.
 
 A phone starts with as much of the view as possible. *Help* shows what the gestures do, what is real in the view and whose data it is, and hides it all again. The ☰ button holds places, time and the other switches, and *Copy link*.
 
 ### In a spaceship
 
-*Ship* puts a cockpit around you, on any screen. The stick turns the ship, and dragging over the glass does not, so that a touch never throws it off course. The lever sets its speed until you pull it back, and the ground does not end the flight. While you are in it, whatever would normally fly you somewhere only sets the course: the search box, *Set course* on a card, a double-click or double-tap, and the places at the top.
+*Ship* puts a cockpit around you, on any screen. The stick turns the ship, and dragging over the glass does not, so that a touch never throws it off course. The lever sets its speed until you pull it back, and the screen below the radar shows how far away its goal is and how fast it goes. The switches and dials that fill a wide screen are only there to look at. All the way up, the planets are a few seconds apart, and so are the galaxies once the ship has gathered speed. Halfway is for looking around. The ground does not end the flight. While you are in it, whatever would normally fly you somewhere only sets the course: the search box, *Set course* on a card, a double-click or double-tap, and the places at the top.
 
 The orange dot on the radar is where the course leads. In the middle is straight ahead and at the edge is right behind, so pushing the stick towards the dot turns the ship to it. A mark in the window shows the same place, or at the edge which way it is. *Lightspeed* does all of the flying in a few seconds, with stars streaking past. That part is made up: nothing goes faster than light, and the streaks are not real stars. They stay away if your device asks for less motion.
 

@@ -2,7 +2,7 @@ import { Euler, Quaternion, Vector3 } from 'three';
 import { AU, pixelsPerRadian, projectToScreen, type CameraPose, type LayeredRenderer, type Navigator } from '@universe/engine';
 import type { Box, Cockpit } from './cockpit';
 import { hazardAt, Hazards, placeOfVisit, type HazardKind, type Hit } from './hazards';
-import { length, onLanguage, say, skyName } from './language';
+import { length, onLanguage, pace, say, skyName } from './language';
 import type { PlaceholderWorld } from './placeholder/world';
 import { blipOf, drawRadar, FLATTENED, frameInset, type RadarPicture } from './radar';
 import { attachStick, nameSearch } from './touch';
@@ -25,6 +25,8 @@ const JOLTS = ['--jolt-right', '--jolt-down'] as const;
 const HUM = 160;
 /** How high above the ground, in metres, the sky still shines on everything. */
 const AIR = 15e3;
+/** Seconds between two readings of the speed. */
+const SPEED_SECONDS = 0.2;
 const OBSTACLE = '#ff6b57';
 const ALIENS = '#7dffa8';
 const HITS: Record<HazardKind, string> = {
@@ -73,6 +75,8 @@ export function attachShip({ navigator, world, renderer, onMove, plot, goal }: S
   let loading = false;
   /** Whether the ship has to be built again, because the page looks different. */
   let moved = true;
+  /** Seconds since the speed was last shown. */
+  let sinceSpeed = Infinity;
   let shown = { aboard: false, leaping: false };
   /** What the ship was last told to go to. */
   let heading: unknown = null;
@@ -169,6 +173,7 @@ export function attachShip({ navigator, world, renderer, onMove, plot, goal }: S
       speed: boxOf(throttle),
       radar: boxOf(radar),
       plates: all('.plate').map(({ box }) => box),
+      screens: ['readout', 'route'].flatMap((name) => boxOf(get(name)) ?? []),
       keys: all('.key'),
     });
     body.classList.add('modelled');
@@ -285,6 +290,14 @@ export function attachShip({ navigator, world, renderer, onMove, plot, goal }: S
     get('route').style.setProperty('--share', leapNow.share.toFixed(3));
   };
 
+  /** Now and then, because nobody can read a number that changes all the time. */
+  const showSpeed = (seconds: number) => {
+    sinceSpeed += seconds;
+    if (sinceSpeed < SPEED_SECONDS) return;
+    sinceSpeed = 0;
+    setText(get(navigator.leapNow ? 'route-pace' : 'pace-now'), pace(navigator.speed));
+  };
+
   /** Also when a link, or the way back to the start, has ended the flight. */
   const follow = () => {
     const now = { aboard: navigator.piloting, leaping: navigator.leapNow !== null };
@@ -313,6 +326,7 @@ export function attachShip({ navigator, world, renderer, onMove, plot, goal }: S
         setText(get('route-end'), to);
       } else if (now.aboard) setText(status, say('You have stopped.'));
     }
+    if (now.aboard !== shown.aboard || now.leaping !== shown.leaping) sinceSpeed = Infinity;
     shown = now;
     if (now.aboard && heading !== navigator.focus) {
       heading = navigator.focus;
@@ -331,6 +345,7 @@ export function attachShip({ navigator, world, renderer, onMove, plot, goal }: S
     showRadar(pose);
     showWaypoint(pose);
     showRoute();
+    showSpeed(seconds);
     if (!cockpit) return pose;
     if (moved) {
       moved = false;
