@@ -89,7 +89,7 @@ export const JIGGLES: Movement = {
 };
 export const SWIMS: Movement = {
   pace: 'Real speed',
-  text: 'The algae pull themselves along with two tails, about ten times their own length in a second, and wind their way like a screw. The tails beat about fifty times a second, here only two or three times, so that you can see how. The hairs of the ciliate beat in waves, also slowed down. Diatoms glide along a slit in their glass. Half of the bacteria swim and turn at random, and the others only drift. The alga of the scan stays, so that you can zoom in.',
+  text: 'The algae pull themselves along with two tails, about ten times their own length in a second, and wind their way like a screw. The tails beat about fifty times a second, here only two or three times, so that you can see how. The hairs of the ciliate beat in waves, also slowed down. Diatoms glide along a slit in their glass. Half of the bacteria swim and turn at random, and the others only drift. The alga of the scan stays, so that you can zoom in. The net of light comes from ripples on top of the drop.',
 };
 export const TREMBLES_IN_WATER: Movement = {
   pace: 'Real speed',

@@ -32,9 +32,14 @@ const ATOMS: Record<string, string> = {
 /** What the steps on the way in are called, and what is written there. */
 const STEPS: Record<string, string> = {
   'The homestead and everything in it are made up. Keep zooming in: what is inside was measured, all the way to the atoms.': 'Sodyba ir viskas joje išgalvota. Artinkite toliau: tai, kas viduje, išmatuota iki pat atomų.',
-  'Smaller than a wave of light, so nothing here has a colour. The lines are drawn in, to show how far you are. Keep zooming in.': 'Mažiau už šviesos bangą, todėl niekas čia neturi spalvos. Linijos nupieštos, kad matytumėte, kiek nuėjote. Artinkite toliau.',
-  'The shape of this grain is made up. An opening lets you in. Its atoms lie the way they were measured.': 'Šio grūdelio forma išgalvota. Pro angą patenkate į vidų. Atomai jame išsidėstę taip, kaip išmatuota.',
-  'The shapes of these crystals are made up. An opening lets you in. Their atoms lie the way they were measured.': 'Šių kristalų formos išgalvotos. Pro angą patenkate į vidų. Atomai juose išsidėstę taip, kaip išmatuota.',
+  'Smaller than a wave of light, so nothing here has a colour. How it broke is drawn in: broken surfaces look much the same at every size. Keep zooming in.':
+    'Mažiau už šviesos bangą, todėl niekas čia neturi spalvos. Kaip tai lūžo, nupiešta: lūžio paviršiai įvairiu masteliu atrodo panašiai. Artinkite toliau.',
+  'The shape of this grain and of the opening in it are made up. Salt splits along flat steps, because its atoms lie in straight rows, the way they were measured.':
+    'Šio grūdelio ir angos jame forma išgalvota. Druska skyla lygiais laipteliais, nes jos atomai išsidėstę tiesiomis eilėmis – taip, kaip išmatuota.',
+  'The shape of this grain and of the opening in it are made up. Quartz breaks in shells, like glass. Its atoms lie the way they were measured.':
+    'Šio grūdelio ir angos jame forma išgalvota. Kvarcas lūžta kriauklės formos paviršiais, kaip stiklas. Jo atomai išsidėstę taip, kaip išmatuota.',
+  'The shapes of these crystals and of the opening are made up. Iron stretches before it tears, and that leaves small bowls behind. Its atoms lie the way they were measured.':
+    'Šių kristalų ir angos formos išgalvotos. Geležis prieš plyšdama išsitempia, todėl lieka maži dubenėliai. Jos atomai išsidėstę taip, kaip išmatuota.',
 
   'On the table': 'Ant stalo',
   'A grain of salt': 'Druskos grūdelis',
@@ -51,12 +56,14 @@ const STEPS: Record<string, string> = {
   'Inside the feldspar': 'Lauko špato viduje',
   'Granite: pink and white feldspar, grey quartz and black mica. Their usual sizes and shares are known, but these grains are drawn in.':
     'Granitas: rausvas ir baltas lauko špatas, pilkas kvarcas ir juodas žėrutis. Įprasti jų dydžiai ir kiekiai žinomi, bet šie grūdeliai nupiešti.',
-  'An opening in a crystal of pink feldspar. The opening is made up. The atoms in it lie the way they were measured.': 'Anga rausvo lauko špato kristale. Anga išgalvota. Atomai joje išsidėstę taip, kaip išmatuota.',
+  'An opening in a crystal of pink feldspar, which splits along flat steps. The opening is made up. The atoms in it lie the way they were measured.':
+    'Anga rausvo lauko špato kristale, kuris skyla lygiais laipteliais. Anga išgalvota. Atomai joje išsidėstę taip, kaip išmatuota.',
   'On the cold frame': 'Ant šiltlysvės',
   'A chip in the glass': 'Stiklo įskilimas',
   'Inside the glass': 'Stiklo viduje',
   'A lid of glass on a box of seedlings, with a small chip in it. All of it is made up.': 'Stiklinis daigų dėžės dangtis su nedideliu įskilimu. Visa tai išgalvota.',
-  'An opening in the glass, which is the same all through. The lines are drawn in, to show how far you are.': 'Anga stikle, kuris visur vienodas. Linijos nupieštos, kad matytumėte, kiek nuėjote.',
+  'An opening in the glass. Glass has no flat planes to split along, so it breaks in shells with fine ripples. They are drawn in.':
+    'Anga stikle. Stiklas neturi lygių plokštumų, išilgai kurių skiltų, todėl lūžta kriauklės formos paviršiais su smulkiomis raibulėmis. Jos nupieštos.',
   'On the path': 'Ant tako',
   'Inside the cement': 'Cemento viduje',
   'Inside calcium hydroxide': 'Kalcio hidroksido viduje',
@@ -64,8 +71,8 @@ const STEPS: Record<string, string> = {
   'A real X-ray scan of another piece of hardened cement. White has not met water yet, light grey is calcium hydroxide, darker grey is the glue of cement, and black is air.':
     'Tikras kito sukietėjusio cemento gabalėlio rentgeno skenavimas. Balta dar nesusitiko su vandeniu, šviesiai pilka – kalcio hidroksidas, tamsiau pilka – cemento klijai, o juoda – oras.',
   'A crystal of calcium hydroxide': 'Kalcio hidroksido kristalas',
-  'This light grey crystal is where the scan has one. It is too fine for the scan from here on, so the lines are drawn in, to show how far you are.':
-    'Šis šviesiai pilkas kristalas yra ten, kur jis yra ir skenavime. Toliau skenavimas per grubus, todėl linijos nupieštos, kad matytumėte, kiek nuėjote.',
+  'This light grey crystal is where the scan has one. The scan is too coarse from here on, so how it splits is drawn in: into flat layers, as such crystals do.':
+    'Šis šviesiai pilkas kristalas yra ten, kur jis yra ir skenavime. Toliau skenavimas per grubus, todėl nupiešta, kaip tokie kristalai skyla – lygiais sluoksniais.',
   'On the leaf': 'Ant lapo',
   'Inside the leaf': 'Lapo viduje',
   'Between the atoms of a leaf': 'Tarp lapo atomų',
@@ -95,7 +102,8 @@ const STEPS: Record<string, string> = {
   'A real scan of the wall of a cell of tobacco. Such walls keep a blade of grass upright. They are woven out of threads of cellulose, too thin to see here.':
     'Tikras tabako ląstelės sienelės skenavimas. Tokios sienelės laiko žolės lapą stačią. Jos išaustos iš celiuliozės siūlų, kurie per ploni, kad čia matytųsi.',
   'Inside the wall of a cell': 'Ląstelės sienelės viduje',
-  'Threads of cellulose are only about 3 nm thick. From here on it is drawn as one large crystal. The lines show how far you are.': 'Celiuliozės siūlai tik apie 3 nm storio. Toliau ji nupiešta kaip vienas didelis kristalas. Linijos rodo, kiek nuėjote.',
+  'Threads of cellulose are only about 3 nm thick, and lie side by side in bundles. How they lie is drawn in. Further in it is one large crystal.':
+    'Celiuliozės siūlai tik apie 3 nm storio ir guli greta, susitelkę į pluoštelius. Kaip jie guli, nupiešta. Giliau tai vienas didelis kristalas.',
   'On the flower': 'Ant gėlės',
   'Among the cells of a petal': 'Tarp žiedlapio ląstelių',
   'In the sap of a petal': 'Žiedlapio sultyse',
@@ -163,7 +171,8 @@ const STEPS: Record<string, string> = {
   'Inside the wall of a wood cell': 'Medienos ląstelės sienelės viduje',
   'The same wall of poplar from closer by, felt out with the same needle. The hollow of the cell is on the right. The colours are added.': 'Ta pati tuopos sienelė iš arčiau, apčiupinėta ta pačia adata. Ląstelės tuštuma yra dešinėje. Spalvos pridėtos.',
   'Between threads of cellulose': 'Tarp celiuliozės siūlų',
-  'The threads are too thin for this needle. The lines are drawn in, to show how far you are. Keep zooming in.': 'Šiai adatai siūlai per ploni. Linijos nupieštos, kad matytumėte, kiek nuėjote. Artinkite toliau.',
+  'The threads are too thin for this needle. They are drawn in, side by side in bundles, as they lie in such a wall. Keep zooming in.':
+    'Šiai adatai siūlai per ploni. Jie nupiešti greta, pluošteliais, kaip ir guli tokioje sienelėje. Artinkite toliau.',
   'In the compost': 'Komposte',
   'Inside a crumb of soil': 'Dirvožemio trupinėlio viduje',
   'Inside a ribosome': 'Ribosomos viduje',
@@ -186,7 +195,8 @@ const STEPS: Record<string, string> = {
   'The bare surface of a cell, without the glass and plastic above it. It is etched into tiny pyramids, so that less light gets away. They are drawn, with the angle that such pyramids have, because no picture was found that may be used.':
     'Plikas elemento paviršius, be ant jo esančio stiklo ir plastiko. Jame išėsdintos mažytės piramidės, kad pabėgtų mažiau šviesos. Jos nupieštos tokio kampo, kokį tokios piramidės turi, nes nerasta vaizdo, kurį būtų galima naudoti.',
   'Inside the silicon of the cell': 'Elemento silicio viduje',
-  'An opening in the cell, which is a slice of one single crystal. The opening is made up. The atoms in it lie the way they were measured.': 'Anga elemente, kuris yra vieno vienintelio kristalo riekelė. Anga išgalvota. Atomai joje išsidėstę taip, kaip išmatuota.',
+  'An opening in the cell, which is a slice of one single crystal, and splits along flat faces. The opening is made up. The atoms in it lie the way they were measured.':
+    'Anga elemente, kuris yra vieno vienintelio kristalo riekelė ir skyla lygiomis plokštumomis. Anga išgalvota. Atomai joje išsidėstę taip, kaip išmatuota.',
 
   'The ball was only a convention. Each dot is a place where one of the electrons could be, after a simple rule. The nucleus is in the middle, drawn far larger than it is.':
     'Rutulys buvo tik susitarimas. Kiekvienas taškas – vieta, kurioje pagal paprastą taisyklę galėtų būti vienas iš elektronų. Branduolys yra viduryje, nupieštas daug didesnis, nei yra.',

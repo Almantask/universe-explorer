@@ -166,7 +166,7 @@ def pyramids(width, pixels, seed=4):
 
 
 def panel():
-    """Pyramids on silicon under a thin blue layer. The pit is square like the crystal, and cuts through them into plain silicon."""
+    """Pyramids on silicon under a thin blue layer. The pit is square like the crystal, and cuts through them into plain silicon, which the page draws itself."""
     depth, width, pixels = 10.0, 110.0, 1400
     fine = 2
     height = pyramids(width, pixels * fine)
@@ -182,14 +182,13 @@ def panel():
     glint = np.clip((0.80 + 0.55 * down + 0.15 * right) / length, 0, 1) ** 10
     valley = np.clip(0.45 + height / 2.2, 0, 1)
     blue = np.array([17, 29, 62.0]) * (0.35 + 1.5 * light[..., None]) * valley[..., None] + np.array([104, 124, 168.0]) * glint[..., None] * 0.4
-    side = np.where(np.abs(x) > np.abs(y), np.where(x > 0, 0.92, 1.1), np.where(y > 0, 0.95, 1.06))
-    plain = np.array([104, 108, 116.0]) * side[..., None]
     # The layer against reflections is 75 nanometres thick, and shows as a thin line around whatever is cut.
     line = cut & (top - pit < 0.10)
-    colors = np.where(cut[..., None], plain, blue)
+    colors = blue
     colors[line] = (92, 122, 190)
     colors = colors.reshape(pixels, fine, pixels, fine, 3).mean((1, 3))
-    return {"panel": {"depth": depth, "pictures": [save("panel-1", colors, np.ones((pixels, pixels), bool), width)]}}
+    drawn = (~cut | line).reshape(pixels, fine, pixels, fine).mean((1, 3))
+    return {"panel": {"depth": depth, "pictures": [save("panel-1", colors, np.ones((pixels, pixels), bool), width, drawn)]}}
 
 
 # The outline of the alga in the scan, by eye: which slice, and there its middle and half its size, in pixels of 40 nanometres.

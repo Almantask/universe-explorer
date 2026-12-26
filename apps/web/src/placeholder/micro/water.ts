@@ -342,13 +342,20 @@ function phage(): BufferGeometry {
   return mergeGeometries(parts);
 }
 
-/** What still floats in a drop where hardly anything else is: grains of clay, bits of what once lived, and viruses. Many more than there really are. */
-export function floating(thing: ThingName, haze: number, viruses: boolean, look: string, seed: number): Crowd {
+/** What still floats in a drop where hardly anything else is: grains of clay, bits of what once lived, and viruses. Many more than there really are, and as `uneven` as it says, where 0 is a ball. */
+export function floating({ thing, haze, viruses = false, look, uneven, seed }: { thing: ThingName; haze: number; viruses?: boolean; look: string; uneven: number; seed: number }): Crowd {
   const random = seededRandom(seed);
   const place = (most: number, apart: number, free: number) => packed({ most, reach: 2.6, apart, above: 1.2, below: -0.06, depth: Infinity, free, random });
   const common = { haze, thick: 0.5, depth: 1e9 };
+  // As many in the innermost tenth as in all the rest, and smaller there, so that some are in view all the way in.
+  const grains = Array.from({ length: 230 }, () => {
+    const [far, turn] = [0.05 * 52 ** random(), random() * 2 * Math.PI];
+    const at = new Vector3(Math.cos(turn) * far, Math.sin(turn) * far, 0);
+    at.z = wallAt(at.x, at.y, Infinity) + far * (random() * 1.1 - 0.03);
+    return bodyAt(at, Math.min(0.062, (0.012 + 0.05 * random() ** 3) * Math.min(1, 0.35 + far)), random);
+  });
   const crowds = [
-    new Bodies({ shape: lump(3, 0.5), bodies: place(150, 0.24, 0.12).map((at) => bodyAt(at, 0.012 + 0.05 * random() ** 3, random)), look, wander: { far: 2.6, turn: 3, pace: 1.3 }, ...common }),
+    new Bodies({ shape: lump(3, uneven), bodies: grains, look, wander: { far: 2.6, turn: 3, pace: 1.3 }, ...common }),
     new Bodies({
       shape: phage(), bodies: place(viruses ? 9 : 0, 0.7, 0.3).map((at) => bodyAt(at, 0.1, random, anyTurn(random))),
       wander: { far: 1.1, turn: 1.6, pace: 0.7 },

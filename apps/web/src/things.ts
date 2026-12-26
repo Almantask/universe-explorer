@@ -1,5 +1,5 @@
 import { Vector3 } from 'three';
-import { Crystal, Motion, type AtomLook, type CrystalData, type Filling, type Laid, type Skin, type Stir } from '@universe/layers';
+import { Crystal, Motion, type AtomLook, type CrystalData, type Cut, type Filling, type Laid, type Skin, type Stir } from '@universe/layers';
 import type { SourceKey } from './credits';
 import CRYSTALS from './crystals.json';
 import type { Truth } from './details';
@@ -67,6 +67,10 @@ export interface ThingFacts {
   /** What is inside is wet, and shines. */
   wet?: boolean;
   /** Molecules that fill all of it. */
+  /** How wide the meshes of light are that the waves on the water throw on it, in micrometres. */
+  ripples?: number;
+  /** How it breaks, which shows on the walls of the opening wherever there is no picture. */
+  cut?: Cut;
   filling?: Filling;
   /** The pictures were made without light, and so they show more than one could see with it. */
   beyondLight?: boolean;
@@ -200,7 +204,7 @@ const entry = (name: keyof typeof CRYSTALS, by: string): ThingFacts['measured'] 
 const protein = (number: string, by: string): ThingFacts['measured'] => ({ source: 'proteinBank', name: `${by}, entry ${number}`, page: `structure/${number}` });
 const pictures = (name: keyof typeof PICTURES) => PICTURES[name] as { depth: number; pictures: ThingFacts['pictures'] };
 
-const SMOOTH = 'Smaller than a wave of light, so nothing here has a colour. The lines are drawn in, to show how far you are. Keep zooming in.';
+const SMOOTH = 'Smaller than a wave of light, so nothing here has a colour. How it broke is drawn in: broken surfaces look much the same at every size. Keep zooming in.';
 const BALLS = 'The balls and their colours are a convention.';
 const OTHER_CRYSTAL = 'Its place was measured with X-rays, in another crystal of the same kind.';
 const MADE_UP = 'The homestead and everything in it are made up. Keep zooming in: what is inside was measured, all the way to the atoms.';
@@ -212,7 +216,6 @@ const intoCrystal = (outside: string): Step[] => [
   { from: -6.3, truth: 'partly', note: SMOOTH, sources: ['crystallography'] },
   { from: -7.3, truth: 'stand-in', note: `Every atom is where X-rays found it, in another crystal of the same kind. ${BALLS}`, sources: ['crystallography'], motion: TREMBLES },
 ];
-const GRAIN = 'The shape of this grain is made up. An opening lets you in. Its atoms lie the way they were measured.';
 
 export const THINGS: readonly ThingFacts[] = [
   {
@@ -221,9 +224,10 @@ export const THINGS: readonly ThingFacts[] = [
     title: 'a grain of salt',
     stand: 'table',
     places: ['On the table', 'A grain of salt', 'Inside the salt'],
-    steps: intoCrystal(GRAIN),
+    steps: intoCrystal('The shape of this grain and of the opening in it are made up. Salt splits along flat steps, because its atoms lie in straight rows, the way they were measured.'),
     crystal: crystal('salt', { Na: 0.0148, Cl: 0.0134 }, true),
     spot: new Vector3(0.18, -0.12, 0.76025),
+    cut: 'steps',
     outward: 'up',
     depth: 50,
     pictures: [],
@@ -246,9 +250,10 @@ export const THINGS: readonly ThingFacts[] = [
     title: 'a grain of sand',
     stand: 'sandpit',
     places: ['In the sandpit', 'A grain of sand', 'Inside the sand'],
-    steps: intoCrystal(GRAIN),
+    steps: intoCrystal('The shape of this grain and of the opening in it are made up. Quartz breaks in shells, like glass. Its atoms lie the way they were measured.'),
     crystal: crystal('sand', { Si: 0.008, O: 0.0115 }),
     spot: new Vector3(0, 0, 0.1603),
+    cut: 'shells',
     outward: 'up',
     depth: 60,
     pictures: [],
@@ -269,9 +274,10 @@ export const THINGS: readonly ThingFacts[] = [
     title: 'the iron of the gate',
     stand: 'gate',
     places: ['At the gate', 'Crystals of iron', 'Inside the iron'],
-    steps: intoCrystal('The shapes of these crystals are made up. An opening lets you in. Their atoms lie the way they were measured.'),
+    steps: intoCrystal('The shapes of these crystals and of the opening are made up. Iron stretches before it tears, and that leaves small bowls behind. Its atoms lie the way they were measured.'),
     crystal: crystal('iron', { Fe: 0.0067 }, true),
     spot: new Vector3(0, -0.02, 1.08),
+    cut: 'bowls',
     outward: 'front',
     depth: 12,
     skin: 'metal',
@@ -296,12 +302,13 @@ export const THINGS: readonly ThingFacts[] = [
     steps: [
       { from: Infinity, truth: 'illustration', note: MADE_UP, sources: [] },
       { from: -0.6, truth: 'illustration', note: 'Granite: pink and white feldspar, grey quartz and black mica. Their usual sizes and shares are known, but these grains are drawn in.', sources: [] },
-      { from: -3.2, truth: 'partly', note: 'An opening in a crystal of pink feldspar. The opening is made up. The atoms in it lie the way they were measured.', sources: ['crystallography'] },
+      { from: -3.2, truth: 'partly', note: 'An opening in a crystal of pink feldspar, which splits along flat steps. The opening is made up. The atoms in it lie the way they were measured.', sources: ['crystallography'] },
       { from: -6.3, truth: 'partly', note: SMOOTH, sources: ['crystallography'] },
       { from: -7.3, truth: 'stand-in', note: `Every atom is where X-rays found it, in another crystal of the same kind. Aluminium and silicon take turns in some places, and here the more common one is drawn. ${BALLS}`, sources: ['crystallography'], motion: TREMBLES },
     ],
     crystal: crystal('rock', { K: 0.0148, Al: 0.0084, Si: 0.0084, O: 0.0126 }),
     spot: new Vector3(0.68, 0.05, 0.5),
+    cut: 'steps',
     outward: 'up',
     depth: 60,
     skin: 'granite',
@@ -331,12 +338,13 @@ export const THINGS: readonly ThingFacts[] = [
     steps: [
       { from: Infinity, truth: 'illustration', note: MADE_UP, sources: [] },
       { from: -0.6, truth: 'illustration', note: 'A lid of glass on a box of seedlings, with a small chip in it. All of it is made up.', sources: [] },
-      { from: -3.2, truth: 'illustration', note: 'An opening in the glass, which is the same all through. The lines are drawn in, to show how far you are.', sources: [] },
+      { from: -3.2, truth: 'illustration', note: 'An opening in the glass. Glass has no flat planes to split along, so it breaks in shells with fine ripples. They are drawn in.', sources: [] },
       { from: -6.3, truth: 'illustration', note: SMOOTH, sources: [] },
       { from: -7.3, truth: 'simulated', note: `Glass has no pattern that repeats, so nobody can measure where each atom is. A computer melted a tiny block of quartz and cooled it down again, and this is what came out. ${BALLS}`, sources: ['silicaForces'], motion: GLASS_TREMBLES },
     ],
     crystal: molecule('glass', { Si: 0.009, O: 0.0125 }),
     spot: new Vector3(0.12, -0.1, 0.35),
+    cut: 'shells',
     outward: 'up',
     depth: 40,
     skin: 'frost',
@@ -362,11 +370,12 @@ export const THINGS: readonly ThingFacts[] = [
       { from: Infinity, truth: 'illustration', note: MADE_UP, sources: [] },
       { from: -0.6, truth: 'illustration', note: 'Pebbles and sand, held together by cement. All of them are drawn in, in the usual sizes.', sources: [] },
       { from: -3.8, truth: 'stand-in', note: 'A real X-ray scan of another piece of hardened cement. White has not met water yet, light grey is calcium hydroxide, darker grey is the glue of cement, and black is air.', sources: ['cementScan'] },
-      { from: -5.6, place: 'A crystal of calcium hydroxide', truth: 'partly', note: 'This light grey crystal is where the scan has one. It is too fine for the scan from here on, so the lines are drawn in, to show how far you are.', sources: ['cementScan', 'crystallography'] },
+      { from: -5.6, place: 'A crystal of calcium hydroxide', truth: 'partly', note: 'This light grey crystal is where the scan has one. The scan is too coarse from here on, so how it splits is drawn in: into flat layers, as such crystals do.', sources: ['cementScan', 'crystallography'] },
       { from: -7.3, truth: 'stand-in', note: `Every atom is where it was measured, in another crystal of calcium hydroxide. The glue around it has no such order. ${BALLS}`, sources: ['crystallography'], motion: TREMBLES },
     ],
     crystal: crystal('concrete', { Ca: 0.0095, O: 0.0105, H: 0.021 }),
     spot: new Vector3(-0.11, 0, 0.05),
+    cut: 'steps',
     outward: 'up',
     skin: 'concrete',
     ...pictures('concrete'),
@@ -440,11 +449,12 @@ export const THINGS: readonly ThingFacts[] = [
       { from: -3.4, truth: 'stand-in', note: 'A real X-ray scan of reed grass. The pale outside is its skin, green are the cells inside, and dark is the air between them. The colours are added.', sources: ['leafScans'] },
       { from: -4.6, place: 'Among the cells', truth: 'stand-in', note: 'A real scan with an electron microscope, of a relative of tobacco, because none of grass was found. The way in leads to the wall between a cell and the air. The colours are added.', sources: ['cellScan'], motion: DRIFTS },
       { from: -5.6, place: 'The wall of a cell', truth: 'stand-in', note: 'A real scan of the wall of a cell of tobacco. Such walls keep a blade of grass upright. They are woven out of threads of cellulose, too thin to see here.', sources: ['chloroplastScan'] },
-      { from: -6.7, place: 'Inside the wall of a cell', truth: 'partly', note: 'Threads of cellulose are only about 3 nm thick. From here on it is drawn as one large crystal. The lines show how far you are.', sources: ['chloroplastScan', 'crystallography'] },
+      { from: -6.7, place: 'Inside the wall of a cell', truth: 'partly', note: 'Threads of cellulose are only about 3 nm thick, and lie side by side in bundles. How they lie is drawn in. Further in it is one large crystal.', sources: ['chloroplastScan', 'crystallography'] },
       { from: -7.3, truth: 'stand-in', note: `Long chains of sugar, side by side. Every atom is where it was measured, in a purer and larger crystal of cellulose. ${BALLS}`, sources: ['crystallography'], motion: TREMBLES },
     ],
     crystal: crystal('grass', { C: 0.014, O: 0.016, H: 0.02 }),
     spot: new Vector3(-0.32, -0.12, 0.2),
+    cut: 'fibres',
     outward: 'up',
     skin: 'grass',
     ...pictures('grass'),
@@ -645,6 +655,7 @@ export const THINGS: readonly ThingFacts[] = [
     ...pictures('barrel'),
     laid: [{ relief: 0, deep: true }, null],
     wet: true,
+    ripples: 46,
     box: { half: new Vector3(0.36, 0.36, 0.47), middle: new Vector3(0, 0, 0.47) },
     height: 1.25,
     about: 'An oak barrel that is full of rain. It is made up, and so are the leaves that float on it. What swims in the drop on one of them is drawn after the real life in ponds, puddles and barrels like this one. In the middle is a real scan of an alga, Chlamydomonas. Zooming in leads into the water beside it.',
@@ -668,11 +679,12 @@ export const THINGS: readonly ThingFacts[] = [
       { from: -2.9, truth: 'stand-in', note: 'A real X-ray scan of pine wood, cut across. Each hollow was a cell, a tube that carried water up the tree. Wide ones grew in spring, and narrow ones with thick walls in late summer. The colours are added.', sources: ['woodScan'] },
       { from: -4.2, place: 'The wall of a wood cell', truth: 'stand-in', note: 'One cell of a poplar, because no such picture of pine was found. A fine needle felt its way across it. The thick pale layer is nearly pure cellulose. The colours are added.', sources: ['wallMaps'] },
       { from: -5.1, place: 'Inside the wall of a wood cell', truth: 'stand-in', note: 'The same wall of poplar from closer by, felt out with the same needle. The hollow of the cell is on the right. The colours are added.', sources: ['wallMaps'] },
-      { from: -6.4, place: 'Between threads of cellulose', truth: 'partly', note: 'The threads are too thin for this needle. The lines are drawn in, to show how far you are. Keep zooming in.', sources: ['wallMaps', 'crystallography'] },
+      { from: -6.4, place: 'Between threads of cellulose', truth: 'partly', note: 'The threads are too thin for this needle. They are drawn in, side by side in bundles, as they lie in such a wall. Keep zooming in.', sources: ['wallMaps', 'crystallography'] },
       { from: -7.3, truth: 'simulated', note: `The ends of threads of cellulose, 18 molecules each. Within a thread every atom is where it was measured, in cellulose of a sea animal. How many molecules make up a thread of wood is still argued about, and how the threads stand is made up. What fills the gaps is left out. ${BALLS}`, sources: ['crystallography'], motion: TREMBLES },
     ],
     crystal: molecule('fence', { C: 0.016, O: 0.018, H: 0.022 }),
     spot: new Vector3(0.7, 0, 1.08),
+    cut: 'fibres',
     outward: 'up',
     skin: 'wood',
     ...pictures('fence'),
@@ -738,12 +750,13 @@ export const THINGS: readonly ThingFacts[] = [
       { from: Infinity, truth: 'illustration', note: MADE_UP, sources: [] },
       { from: -0.6, truth: 'illustration', note: 'Cells of silicon behind glass. The thin lines are silver, and lead the current away. All of it is drawn, in the sizes of a common panel.', sources: [] },
       { from: -3.4, truth: 'illustration', note: 'The bare surface of a cell, without the glass and plastic above it. It is etched into tiny pyramids, so that less light gets away. They are drawn, with the angle that such pyramids have, because no picture was found that may be used.', sources: [] },
-      { from: -4.7, place: 'Inside the silicon of the cell', truth: 'partly', note: 'An opening in the cell, which is a slice of one single crystal. The opening is made up. The atoms in it lie the way they were measured.', sources: ['crystallography'] },
+      { from: -4.7, place: 'Inside the silicon of the cell', truth: 'partly', note: 'An opening in the cell, which is a slice of one single crystal, and splits along flat faces. The opening is made up. The atoms in it lie the way they were measured.', sources: ['crystallography'] },
       { from: -6.3, truth: 'partly', note: SMOOTH, sources: ['crystallography'] },
       { from: -7.3, truth: 'stand-in', note: `Every atom is where X-rays found it, in another crystal of silicon. In a cell about one in a million is another element. ${BALLS}`, sources: ['crystallography'], motion: TREMBLES },
     ],
     crystal: crystal('panel', { Si: 0.0076 }, true),
     spot: new Vector3(0.083, 0, 0.81),
+    cut: 'steps',
     outward: 'slanted',
     skin: 'cells',
     ...pictures('panel'),

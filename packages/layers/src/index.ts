@@ -13,6 +13,7 @@ export * from './exoplanets';
 export * from './galaxies';
 export * from './galaxyTiles';
 export * from './globe';
+export type { Cut } from './cut';
 export * from './grain';
 export * from './healpix';
 export * from './imagery';

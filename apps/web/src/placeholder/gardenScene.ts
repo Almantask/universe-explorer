@@ -105,8 +105,8 @@ export function buildGardenScene(garden: Garden, renderer: LayeredRenderer, isDa
   const looks = garden.things.map((thing): Look => {
     const build = THINGS[thing.name]();
     const object = joined(build.object);
-    const { crystal, depth, skin, pictures, stirs, laid, wet, filling, beyondLight } = thing;
-    const grain = new Grain({ ...build.grain(thing), crystal, depth, skin, pictures: pictures.map(({ width }) => width), stirs, laid, wet, filling, beyondLight });
+    const { crystal, depth, skin, pictures, stirs, laid, wet, ripples, filling, cut, beyondLight } = thing;
+    const grain = new Grain({ ...build.grain(thing), crystal, depth, skin, pictures: pictures.map(({ width }) => width), stirs, laid, wet, ripples, filling, cut, beyondLight });
     const atoms = new Atoms(crystal);
     renderer.rootOf(thing.object).add(object);
     renderer.rootOf(thing.grain).add(grain.mesh, ...build.close);

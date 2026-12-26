@@ -45,7 +45,7 @@ function boulder(): BufferGeometry {
 }
 
 export function rock(): Build {
-  return { object: new Group(), close: [], grain: () => ({ color: ROCK, outline: () => 2900, sides: [] }) };
+  return { object: new Group(), close: [], grain: () => ({ color: ROCK, within: 0xc9a294, outline: () => 2900, sides: [] }) };
 }
 
 export function concrete(): Build {

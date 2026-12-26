@@ -1,5 +1,6 @@
 import { BufferAttribute, BufferGeometry, Color, Matrix3, Mesh, ShaderMaterial, Vector3, Vector4, type Texture } from 'three';
 import { OPENING_SLOPE, type Crystal } from './crystal';
+import { cutCode, type Cut } from './cut';
 import { skinCode, type Skin } from './skin';
 
 /** How what is on a picture jostles, because it is alive or lies in water. */
@@ -44,7 +45,7 @@ export interface GrainOptions {
   sides: { scale: number; z: number }[];
   /** What it looks like to the eye. */
   color: number;
-  /** Its colour among the atoms, where that is another one than on the surface. */
+  /** Its colour inside, where it is broken, and among the atoms, where that is another one than on the surface. */
   within?: number;
   /** What the top shows from close by, such as many small crystals side by side. */
   skin?: Skin;
@@ -56,7 +57,11 @@ export interface GrainOptions {
   laid?: readonly (Laid | null)[];
   /** What is inside is wet, and shines. */
   wet?: boolean;
+  /** Waves on the water above gather the light into a net that moves, with meshes of so many micrometres. */
+  ripples?: number;
   filling?: Filling;
+  /** How it breaks, which shows on the walls wherever there is no picture. */
+  cut?: Cut;
   /** The pictures were made without light, so they go on where there is nothing to see with it. */
   beyondLight?: boolean;
 }
@@ -83,6 +88,14 @@ export interface GrainView {
   /** Micrometres from the camera to the middle of the opening, which is in focus. */
   focus: number;
 }
+
+/** For the shader: how bright it is, how much that differs from one part to the next, how much there is of the smaller half of its sizes, how much of the light is thrown straight back, and how sharply. */
+const CUTS: Record<Cut, { SHADE: string; CONTRAST: string; FINE: string; GLEAM: string; POLISH: string }> = {
+  steps: { SHADE: '0.76', CONTRAST: '0.8', FINE: '0.35', GLEAM: '0.05', POLISH: '110.0' },
+  shells: { SHADE: '0.85', CONTRAST: '0.6', FINE: '1.0', GLEAM: '0.05', POLISH: '900.0' },
+  bowls: { SHADE: '1.0', CONTRAST: '1.0', FINE: '1.0', GLEAM: '0.42', POLISH: '26.0' },
+  fibres: { SHADE: '0.9', CONTRAST: '1.0', FINE: '1.2', GLEAM: '0.02', POLISH: '20.0' },
+};
 
 /** With more atoms than this in a block, working out their pattern for each pixel takes too long. */
 const MOST_IN_PATTERN = 60;
@@ -200,7 +213,7 @@ function grainGeometry({ crystal, depth, outline, sides }: GrainOptions): Buffer
   return geometry;
 }
 
-function grainMaterial({ crystal, depth, color, within = color, skin, pictures = [], stirs = [], laid = [], wet = false, filling, beyondLight = false }: GrainOptions): ShaderMaterial {
+function grainMaterial({ crystal, depth, color, within = color, skin, pictures = [], stirs = [], laid = [], wet = false, ripples, filling, cut, beyondLight = false }: GrainOptions): ShaderMaterial {
   const { data, looks } = crystal;
   const kinds = Array.from(crystal.kinds);
   const [a, b, c] = data.sides.map((side) => new Vector3().fromArray(side)) as [Vector3, Vector3, Vector3];
@@ -229,9 +242,11 @@ function grainMaterial({ crystal, depth, color, within = color, skin, pictures =
       ...(beyondLight && { BEYOND_LIGHT: 1 }),
       ...(stirred && { STIRRED: 1 }),
       ...(wet && { WET: 1 }),
+      ...(ripples && { RIPPLES: ripples.toFixed(2) }),
       ...(filling && { FILLED: 1 }),
       ...(filling?.rows !== undefined && { ROWS: filling.rows.toFixed(5) }),
       ...(skin && { SKIN: skin }),
+      ...(cut && { CUT: `cut_${cut}`, RIM: (OPENING_SLOPE / depth).toFixed(7), ...CUTS[cut] }),
     },
     uniforms: {
       depth: { value: depth },
@@ -249,6 +264,7 @@ function grainMaterial({ crystal, depth, color, within = color, skin, pictures =
       filling: { value: new Vector3(filling?.size ?? 1, filling?.within ?? 0, filling?.behind ?? 0) },
       fillings: { value: (filling?.colors ?? []).map((value) => new Color(value)) },
       material: { value: new Color(color) },
+      inner: { value: new Color(within) },
       average: { value: average },
       colors: { value: colors },
       radii: { value: looks.map(({ radius }) => radius) },
@@ -298,6 +314,7 @@ function grainMaterial({ crystal, depth, color, within = color, skin, pictures =
       uniform vec3 up;
       uniform float brightness;
       uniform vec3 material;
+      uniform vec3 inner;
       uniform vec3 average;
       uniform vec3 colors[KINDS];
       uniform float radii[KINDS];
@@ -329,6 +346,7 @@ function grainMaterial({ crystal, depth, color, within = color, skin, pictures =
       }
 
       ${skinCode}
+      ${cut ? cutCode : ''}
 
       #if PICTURES > 0
         struct Stir { float far; float close; float pace; float calm; float full; float dark; };
@@ -378,7 +396,11 @@ function grainMaterial({ crystal, depth, color, within = color, skin, pictures =
             // The sharper it is seen, the less it needs.
             bump.xy -= slope * share * high * 3.2 / (1.0 + 0.25 * max(blown - 2.0, 0.0));
           }
-          told = max(told, share * (1.0 - smoothstep(4.0, 24.0, blown)));
+          #ifdef CUT
+            told = max(told, share * (1.0 - smoothstep(1.5, 9.0, blown)));
+          #else
+            told = max(told, share * (1.0 - smoothstep(4.0, 24.0, blown)));
+          #endif
         }
       #endif
 
@@ -417,6 +439,21 @@ function grainMaterial({ crystal, depth, color, within = color, skin, pictures =
         }
       #endif
 
+      #ifdef RIPPLES
+        // How much light comes together here, from 0 to 1.
+        float gathered(vec2 at) {
+          vec2 from = mod(at, 6.28319) - 250.0;
+          vec2 bent = from;
+          float sum = 1.0;
+          for (int i = 0; i < 3; i++) {
+            float t = 0.5 * time * (1.0 - 3.5 / float(i + 1)) + 23.0;
+            bent = from + vec2(cos(t - bent.x) + sin(t + bent.y), sin(t - bent.y) + cos(t + bent.x));
+            sum += 1.0 / length(vec2(from.x * 0.005 / sin(bent.x + t), from.y * 0.005 / cos(bent.y + t)));
+          }
+          return clamp(pow(abs(1.17 - pow(sum / 3.0, 1.4)), 8.0), 0.0, 1.0);
+        }
+      #endif
+
       void main() {
         vec3 normal = normalize(vNormal);
         #ifdef WET
@@ -425,6 +462,10 @@ function grainMaterial({ crystal, depth, color, within = color, skin, pictures =
         #endif
         vec3 seen = material;
         vec3 bump = vec3(0.0);
+        #ifdef CUT
+          // Within the opening, and not on top.
+          float broke = open * (1.0 - smoothstep(0.97, 1.0, size(vPlace.xy) * RIM));
+        #endif
         // Only what is as far away as the middle is quite sharp, as under any microscope.
         float blur = 1.0 + 4.0 * vInside * open * smoothstep(0.35, 1.7, abs(log2(length(vView) * vUnit / focus)));
 
@@ -441,10 +482,21 @@ function grainMaterial({ crystal, depth, color, within = color, skin, pictures =
             #ifdef SKIN
               seen = SKIN(material, vPlace);
             #endif
+            #ifdef CUT
+              seen = mix(seen, inner, broke);
+            #endif
             seen = laid + left * seen;
           } else seen = laid / covered;
         #elif defined(SKIN)
           seen = SKIN(material, vPlace);
+          #ifdef CUT
+            seen = mix(seen, inner, broke);
+          #endif
+        #endif
+
+        #ifdef RIPPLES
+          float plays = smoothstep(0.06, 0.5, length(vPlace.xy) / RIPPLES) * seenAt(vPlace, RIPPLES);
+          if (plays > 0.0) seen *= 1.0 + plays * (1.5 * gathered(vPlace.xy * (6.28319 / (3.0 * RIPPLES))) - 0.12);
         #endif
 
         #ifdef FILLED
@@ -477,6 +529,16 @@ function grainMaterial({ crystal, depth, color, within = color, skin, pictures =
           }
         #endif
 
+        #ifdef CUT
+          float raw = broke * (1.0 - told);
+          vec2 shape = vec2(0.0);
+          if (raw > 0.0) {
+            shape = broken(vPlace.xy, length(vView) * vUnit);
+            seen *= mix(1.0, SHADE, raw) * max(0.2, 1.0 + CONTRAST * raw * shape.y);
+            // Whoever sees how it broke needs no lines.
+            told = max(told, raw);
+          }
+        #endif
         vec3 place = vPlace * 1000.0;
         float lines = 0.0;
         if (vInside > 0.0) {
@@ -493,6 +555,11 @@ function grainMaterial({ crystal, depth, color, within = color, skin, pictures =
         float skinned = (1.0 - covered) * (1.0 - vInside * open);
         relief *= skinned;
         shine *= skinned;
+        #ifdef CUT
+          normal = normalize(mix(normal, leaning(normal, vView, vUnit, shape.x), raw));
+          shine = mix(shine, GLEAM, raw);
+          polish = mix(polish, POLISH, raw);
+        #endif
         #if PICTURES > 0
           if (covered > 0.0) {
             #ifdef WET

@@ -461,5 +461,5 @@ export function rack(): StandModel {
 }
 
 export function panel(): Build {
-  return { object: new Group(), close: [], grain: () => ({ color: CELL, outline: () => 2900, sides: [] }) };
+  return { object: new Group(), close: [], grain: () => ({ color: CELL, within: 0x686c74, outline: () => 2900, sides: [] }) };
 }

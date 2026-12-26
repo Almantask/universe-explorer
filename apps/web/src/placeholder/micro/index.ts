@@ -21,9 +21,9 @@ export const buildCrowds = (depthOf: (name: 'blood' | 'white' | 'barrel' | 'heap
   chromatin(),
   ribosomes(),
   waterLife(depthOf('barrel')),
-  floating('barrel', RAIN, true, DUST, 63),
+  floating({ thing: 'barrel', haze: RAIN, viruses: true, look: DUST, uneven: 0.5, seed: 63 }),
   soilLife(depthOf('heap')),
   leafStream(depthOf('leaf')),
   photosystems(),
-  floating('petal', 0x3b1a52, false, PIGMENT, 64),
+  floating({ thing: 'petal', haze: 0x3b1a52, look: PIGMENT, uneven: 0.06, seed: 64 }),
 ];
