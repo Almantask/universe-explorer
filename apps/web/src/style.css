@@ -1267,6 +1267,11 @@ body.leaping #leap .start {
   background: none;
 }
 
+/* A hit shakes the dashboard together with everything on it. */
+.ship :is(#cockpit, #panel) {
+  translate: var(--jolt-right, 0) var(--jolt-down, 0);
+}
+
 .ship :is(#dash, #bar, #actions) {
   display: contents;
 }

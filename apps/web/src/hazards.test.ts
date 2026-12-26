@@ -1,0 +1,153 @@
+import { AU, createCosmos, type CameraPose } from '@universe/engine';
+import { Ephemeris } from '@universe/layers';
+import { Quaternion, Vector3 } from 'three';
+import { describe, expect, it } from 'vitest';
+import { hazardAt, Hazards, VISIT_SECONDS, type HazardKind, type Hit } from './hazards';
+import { seededRandom } from './placeholder/clouds';
+import type { PlaceholderWorld } from './placeholder/world';
+
+const STRAIGHT = new Quaternion();
+const AHEAD = new Vector3(0, 0, -1);
+const PARKED = new Vector3();
+const FRAME = 1 / 60;
+
+/** Flies for so many seconds, and returns every hit and how often aliens came. */
+function fly(hazards: Hazards, seconds: number, kind: HazardKind | null, pace = AHEAD, turn = STRAIGHT, frame = FRAME) {
+  const hits: (Hit & { at: number })[] = [];
+  let visits = 0;
+  for (let at = 0; at < seconds; at += frame) {
+    const { hit, visited } = hazards.update(frame, kind, pace, turn);
+    if (hit) hits.push({ ...hit, at });
+    if (visited) visits++;
+  }
+  return { hits, visits };
+}
+
+describe('what is in the way of a ship', () => {
+  it.each(['meteor', 'asteroid', 'ice', 'satellite', 'comet', 'balloon'] as const)('hits now and then when flying straight on: %s', (kind) => {
+    const { hits } = fly(new Hazards(seededRandom(3)), 180, kind);
+    expect(hits.length).toBeGreaterThan(8);
+    expect(hits.length).toBeLessThan(60);
+    // It came from in front, so it shows in the window.
+    for (const { from } of hits) expect(from.z).toBeLessThan(0);
+    // Never so often that it flickers.
+    for (let i = 1; i < hits.length; i++) expect(hits[i]!.at - hits[i - 1]!.at).toBeGreaterThan(1);
+  });
+
+  it('leaves a ship alone that stands still, and comes to rest', () => {
+    const hazards = new Hazards(seededRandom(5));
+    fly(hazards, 10, 'asteroid');
+    expect(hazards.things.length).toBeGreaterThan(5);
+    expect(fly(hazards, 60, 'asteroid', PARKED).hits).toEqual([]);
+    expect(hazards.moving).toBe(false);
+    expect(hazards.things.length).toBeGreaterThan(0);
+    // A shower can be watched for a while. Meteors do not hang in the sky: they pass, and then no more of them come.
+    const shower = new Hazards(seededRandom(5));
+    expect(fly(shower, 20, 'meteor', PARKED).hits).toEqual([]);
+    expect(shower.things.length).toBeGreaterThan(5);
+    expect(fly(shower, 40, 'meteor', PARKED).hits).toEqual([]);
+    expect([shower.things.length, shower.moving]).toEqual([0, false]);
+  });
+
+  it('can be dodged by turning away in time', () => {
+    const run = (turn: number) => {
+      const hazards = new Hazards(() => 0.5);
+      hazards.send('asteroid', AHEAD, true);
+      const steer = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), turn);
+      return [...fly(hazards, 1, null, AHEAD, steer).hits, ...fly(hazards, 12, null).hits].length;
+    };
+    expect(run(0)).toBe(1);
+    expect(run(0.12 * FRAME)).toBe(0);
+  });
+
+  it('is on the radar only if it will come near', () => {
+    const hazards = new Hazards(seededRandom(4));
+    hazards.send('asteroid', AHEAD, false);
+    expect(hazards.inTheWay(AHEAD).length + Number(hazards.things[0]!.position.setZ(0).length() > 0.5)).toBe(1);
+    hazards.send('asteroid', AHEAD, true);
+    expect(hazards.inTheWay(AHEAD)).toContain(hazards.things[1]);
+    expect(hazards.inTheWay(PARKED)).toEqual([]);
+    fly(hazards, 14, null);
+    expect(hazards.inTheWay(AHEAD)).toEqual([]);
+  });
+
+  it('hits just the same when pictures come slowly', () => {
+    const hazards = new Hazards(() => 0.5);
+    hazards.send('meteor', AHEAD, true);
+    expect(fly(hazards, 12, null, AHEAD, STRAIGHT, 0.1).hits).toHaveLength(1);
+  });
+
+  it('comes along for a while after the ship has left its place, and then stays behind', () => {
+    const hazards = new Hazards(seededRandom(8));
+    fly(hazards, 2, 'asteroid');
+    fly(hazards, 5, null);
+    expect(hazards.things.length).toBeGreaterThan(5);
+    fly(hazards, 20, null);
+    expect(hazards.things).toEqual([]);
+  });
+
+  it('is all gone after a leap', () => {
+    const hazards = new Hazards(seededRandom(8));
+    fly(hazards, 5, 'ice');
+    hazards.invite();
+    hazards.clear();
+    expect([hazards.things, hazards.visit]).toEqual([[], null]);
+  });
+});
+
+describe('aliens', () => {
+  it('are rare: once in a few minutes of flying, and never right after boarding', () => {
+    let visits = 0;
+    for (let seed = 1; seed <= 20; seed++) {
+      const hazards = new Hazards(seededRandom(seed));
+      expect(fly(hazards, 39, null).visits).toBe(0);
+      visits += fly(hazards, 600, null, AHEAD, STRAIGHT, 0.05).visits;
+    }
+    // In 200 minutes altogether.
+    expect(visits).toBeGreaterThan(30);
+    expect(visits).toBeLessThan(75);
+  });
+
+  it('do not come to a ship that stands still, but finish a visit there', () => {
+    const hazards = new Hazards(seededRandom(2));
+    expect(fly(hazards, 1200, null, PARKED, STRAIGHT, 0.05).visits).toBe(0);
+    hazards.invite();
+    fly(hazards, VISIT_SECONDS - 1, null, PARKED);
+    expect(hazards.visit).not.toBeNull();
+    fly(hazards, 2, null, PARKED);
+    expect(hazards.visit).toBeNull();
+  });
+});
+
+describe('where each kind is', () => {
+  const tree = createCosmos(new Ephemeris(new Date('2027-06-01T10:00Z')).earth());
+  const [system, planet, galaxy] = [tree.get('system'), tree.get('planet'), tree.get('galaxy')];
+  const at = (body: { name: string; radiusMetres: number; place?: object } | null, distance: number, { height = Infinity, garden = false, fromSun = 1 } = {}) =>
+    hazardAt(
+      {
+        tree,
+        inGarden: () => garden,
+        bodiesNear: () => (body ? [{ ...body, frame: planet }] : []),
+        metresTo: (_: CameraPose, frame: object) => (frame === planet ? distance * (body?.radiusMetres ?? 0) : fromSun * AU),
+        heightOverEarth: () => height,
+        galaxyAround: () => galaxy,
+      } as unknown as PlaceholderWorld,
+      { frame: system, position: new Vector3(), orientation: new Quaternion() },
+    );
+
+  it('has something of its own around each planet', () => {
+    const near = (name: string) => at({ name, radiusMetres: 1e7 }, 8);
+    expect(['Sun', 'Mars', 'Moon', 'Jupiter', 'Saturn', 'Neptune'].map(near)).toEqual(['comet', 'meteor', 'meteor', 'asteroid', 'ice', 'ice']);
+    expect(at({ name: 'TRAPPIST-1 e', radiusMetres: 1e7, place: {} }, 8)).toBe('asteroid');
+  });
+
+  it('goes from balloons to meteors to satellites on the way up from Earth', () => {
+    const over = (height: number, garden = false) => at({ name: 'Earth', radiusMetres: 6.4e6 }, 1 + height / 6.4e6, { height, garden });
+    expect([10, 120, 100e3, 2e6].map((height) => over(height))).toEqual([null, 'balloon', 'meteor', 'satellite']);
+    expect(over(120, true)).toBeNull();
+  });
+
+  it('has the two belts between the planets, and nothing elsewhere', () => {
+    expect([1.4, 2.7, 10, 40, 1000].map((fromSun) => at(null, 0, { fromSun }))).toEqual([null, 'asteroid', null, 'comet', null]);
+  });
+});

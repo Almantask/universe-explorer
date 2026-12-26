@@ -122,6 +122,11 @@ export class Navigator {
     return this.aboard;
   }
 
+  /** Which way the camera flies along its own axes, as a share of full speed. It does not while it goes round something. */
+  get pace(): Vector3 {
+    return this.roaming ? this.flight.pace : new Vector3();
+  }
+
   /** The leap that is going on, if any. */
   get leapNow(): Leap | null {
     if (!this.leaping) return null;

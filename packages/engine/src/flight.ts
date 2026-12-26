@@ -87,6 +87,11 @@ export class Flight {
     return this.eased.lengthSq() > 1e-6;
   }
 
+  /** Which way it moves along the camera's axes, as a share of full speed. */
+  get pace(): Vector3 {
+    return new Vector3(this.eased.x, this.eased.y, -this.eased.z);
+  }
+
   /** Turn the view. Positive yaw turns left, positive pitch looks up. */
   lookBy(yaw: number, pitch: number): void {
     this.lookingUp = false;

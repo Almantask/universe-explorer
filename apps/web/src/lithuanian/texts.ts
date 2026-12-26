@@ -66,6 +66,14 @@ const PAGE: Record<string, string> = {
   Stop: 'Baigti',
   Help: 'Pagalba',
   Ship: 'Laivas',
+  'Obstacles and aliens are made up.': 'Kliūtys ir ateiviai išgalvoti.',
+  'A meteor hit the ship.': 'Į laivą pataikė meteoras.',
+  'An asteroid hit the ship.': 'Į laivą atsitrenkė asteroidas.',
+  'A block of ice hit the ship.': 'Į laivą atsitrenkė ledo luitas.',
+  'Space junk hit the ship.': 'Į laivą atsitrenkė kosminė šiukšlė.',
+  'A comet hit the ship.': 'Į laivą atsitrenkė kometa.',
+  'A balloon hit the ship.': 'Į laivą atsitrenkė balionas.',
+  'Aliens are passing by.': 'Pro šalį skrenda ateiviai.',
   '1st person': 'Be laivo',
   'Get into a spaceship, or out of it (V)': 'Įlipti į erdvėlaivį arba išlipti iš jo (V)',
   Spaceship: 'Erdvėlaivis',
@@ -188,10 +196,10 @@ const VIEW: Record<string, string> = {
     'Vilkite, kad suktumėte.\nMastelis – dviem pirštais arba + ir −.\nDukart palieskite atomą ir priartėsite prie jo.\n„Skristi“ išveda laukan.',
   'Drag to turn.\nPinch, or hold + or −, to zoom.\nDouble-tap an electron, a proton, a neutron or a quark to go to it.\nFly backs out.':
     'Vilkite, kad suktumėte.\nMastelis – dviem pirštais arba + ir −.\nDukart palieskite elektroną, protoną, neutroną ar kvarką ir priartėsite prie jo.\n„Skristi“ išveda laukan.',
-  'The orange dot on the radar is where to go. Steer towards it with the stick or A and D until it is in the middle, then raise Speed or hold W. Lightspeed (J) does all of that for you. To go somewhere else, search for it or double-click it. V gets out.':
-    'Oranžinis taškas radare rodo, kur skristi. Vairuokite į jį svirtimi arba A ir D, kol jis atsidurs viduryje, tada padidinkite greitį arba laikykite W. „Šviesos greičiu“ (J) visa tai padaro už jus. Norėdami skristi kitur, susiraskite tai paieškoje arba spustelėkite dukart. V – išlipti.',
-  'The orange dot on the radar is where to go.\nPush the stick towards it until it is in the middle, then raise Speed.\nLightspeed does all of that for you.\nTo go somewhere else, search for it or double-tap it.':
-    'Oranžinis taškas radare rodo, kur skristi.\nStumkite svirtį link jo, kol jis atsidurs viduryje, tada padidinkite greitį.\n„Šviesos greičiu“ visa tai padaro už jus.\nNorėdami skristi kitur, susiraskite tai paieškoje arba palieskite dukart.',
+  'The orange dot on the radar is where to go, and red dots are in the way. Steer towards the orange one with the stick or A and D until it is in the middle, then raise Speed or hold W. Lightspeed (J) does all of that for you. To go somewhere else, search for it or double-click it. V gets out.':
+    'Oranžinis taškas radare rodo, kur skristi, o raudoni – kliūtis. Vairuokite į oranžinį svirtimi arba A ir D, kol jis atsidurs viduryje, tada padidinkite greitį arba laikykite W. „Šviesos greičiu“ (J) visa tai padaro už jus. Norėdami skristi kitur, susiraskite tai paieškoje arba spustelėkite dukart. V – išlipti.',
+  'On the radar, orange is where to go, red is in the way.\nSteer until orange is in the middle, then raise Speed.\nLightspeed does all of that for you.\nSearch or double-tap to go elsewhere.':
+    'Radare oranžinis taškas rodo, kur skristi, raudoni – kliūtis.\nVairuokite, kol oranžinis bus viduryje, ir didinkite greitį.\n„Šviesos greičiu“ visa tai padaro už jus.\nKitą vietą susiraskite arba palieskite dukart.',
   'N for night.': 'N – naktis.',
   'N for day.': 'N – diena.',
   'C for constellations.': 'C – žvaigždynai.',

@@ -35,6 +35,8 @@ import {
 } from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import type { Hit } from './hazards';
+import { Obstacles, type Outside } from './obstacles';
 import { FLATTENED, FRAME_ENDS, frameInset } from './radar';
 
 /** Part of the page, in pixels from its top left. */
@@ -71,6 +73,10 @@ export interface CockpitState {
   share: number;
   /** Which way the Sun, or whatever else shines here, is along the camera's axes. */
   sun: Vector3 | null;
+  /** What comes past the window, whether any of that has moved, and what has just hit the ship. */
+  outside: Pick<Outside, 'things' | 'visit' | 'sun' | 'fovY'>;
+  passing: boolean;
+  hit: Hit | null;
   /** Since the last picture. */
   seconds: number;
 }
@@ -89,6 +95,8 @@ const STREAKS = 1700;
 const CABIN_LIGHT = new Vector3(-0.45, 0.75, -0.5).normalize();
 const STARLIGHT = new Color('#ffe3c0');
 const RUSHLIGHT = new Color('#8fc8ff');
+const LAMP = new Color('#ffd7a0').multiplyScalar(1.2);
+const ALARM = new Color('#ff3526').multiplyScalar(1.5);
 
 const metal = (color: string, roughness: number, metalness: number) => new MeshStandardMaterial({ color, roughness, metalness });
 const glowing = (color: string, strength = 1) => new MeshBasicMaterial({ color: new Color(color).multiplyScalar(strength), toneMapped: false });
@@ -115,6 +123,7 @@ export class Cockpit {
     lit: glowing('#7fd4ff', 1.1),
     unlit: glowing('#3d7896'),
   };
+  private readonly obstacles: Obstacles;
   private layout: CockpitLayout | null = null;
   private stick: Group | null = null;
   private lever: { group: Group; from: number; to: number; marks: Mesh[] } | null = null;
@@ -123,6 +132,8 @@ export class Cockpit {
   private far = NEAREST;
   /** What was drawn last, to leave it alone while nothing changes. */
   private drawn = '';
+  /** How the ship stood when its shadows were drawn. */
+  private posed = '';
 
   constructor(canvas: HTMLCanvasElement) {
     this.gl = new WebGLRenderer({ canvas, antialias: true, alpha: true });
@@ -132,6 +143,8 @@ export class Cockpit {
     gl.toneMapping = ACESFilmicToneMapping;
     gl.shadowMap.enabled = true;
     gl.shadowMap.type = PCFShadowMap;
+    // Only drawn again when something about the ship has moved.
+    gl.shadowMap.autoUpdate = false;
     // Something to reflect, or metal would look black.
     const room = new PMREMGenerator(gl);
     const reflected = room.fromScene(new RoomEnvironment(), 0.03).texture;
@@ -147,12 +160,13 @@ export class Cockpit {
     this.desk.add(this.deskParts);
     this.deskParts.rotation.x = -TILT;
     this.tunnel = buildTunnel();
+    this.obstacles = new Obstacles(reflected);
   }
 
   /** Builds the ship around the controls on the page. */
   build(layout: CockpitLayout): void {
     this.layout = layout;
-    this.drawn = '';
+    this.drawn = this.posed = '';
     const { width, height } = layout;
     this.far = Math.max(NEAREST, FAR_FOR_WIDTH * width);
     this.gl.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -176,17 +190,31 @@ export class Cockpit {
     for (const light of this.lights) light.userData.reach = 2 * reach;
   }
 
-  /** Draws the ship if anything about it has changed. */
+  /** Undoes what hits have done to the ship. */
+  mend(): void {
+    this.obstacles.mend();
+    this.drawn = '';
+  }
+
+  /** Draws the ship, and what is outside, if anything about them has changed. */
   update(state: CockpitState): void {
-    const { layout, gl, tunnel } = this;
+    const { layout, gl, tunnel, obstacles } = this;
     if (!layout) return;
-    const { rush, share, sun, seconds } = state;
+    const { rush, share, sun, seconds, outside, passing, hit } = state;
     // What shines from behind or below does not get in.
     const aim = sun && sun.z < 0.25 && sun.y > -0.6 ? sun : CABIN_LIGHT;
     if (this.light.angleTo(aim) > 0.01) this.light.lerp(aim, 1 - Math.exp(-5 * seconds)).normalize();
     const key = [state.right, state.up, state.speed, this.light.x, this.light.y, this.light.z].map((value) => value.toFixed(2)).join();
-    if (rush === 0 && key === this.drawn) return;
-    this.drawn = rush === 0 ? key : '';
+    const { width, height, dash, canopy } = layout;
+    const view = { ...outside, aspect: width / (height - dash - canopy), seconds, calm: this.calm.matches };
+    if (hit) obstacles.strike(hit, view);
+    const lively = passing || obstacles.lively;
+    if (rush === 0 && !lively && key === this.drawn) return;
+    gl.shadowMap.needsUpdate = key !== this.posed;
+    this.posed = key;
+    // Drawn once more when all has gone quiet, without what was there.
+    this.drawn = rush === 0 && !lively ? key : '';
+    this.materials.lamp.color.copy(LAMP).lerp(ALARM, obstacles.alarm);
 
     this.stick?.rotation.set(-0.42 * state.up, 0.42 * state.right, 0);
     if (this.lever) {
@@ -200,10 +228,13 @@ export class Cockpit {
       light.intensity = 2.4 + 0.8 * rush;
     }
 
-    const { width, height, dash } = layout;
     gl.clear();
-    const window = [0, dash, width, height - dash] as const;
-    gl.setViewport(...window);
+    if (outside.things.length > 0 || outside.visit || obstacles.lively) {
+      gl.setViewport(0, dash, width, height - dash - canopy);
+      obstacles.draw(gl, view);
+      gl.clearDepth();
+    }
+    gl.setViewport(0, dash, width, height - dash);
     if (rush > 0) {
       if (!this.calm.matches) this.time += seconds;
       // Wide windows need more of them at the sides, and fewer above and below.

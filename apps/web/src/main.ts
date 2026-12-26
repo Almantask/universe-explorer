@@ -26,7 +26,7 @@ import { readPlace, readTime, type Place } from './place';
 import { Catalogue } from './search';
 import { attachSearch } from './searchBox';
 import { Sharing } from './sharing';
-import { attachShip } from './ship';
+import { attachShip, type Ship } from './ship';
 import { CITIES, EARTH_SOURCES, GALAXY_SOURCE, readExoplanets, RELIEF_SOURCES, STAR_SOURCE } from './sources';
 import type { Subject } from './subjects';
 import { attachTouch, isPhone } from './touch';
@@ -289,8 +289,7 @@ function start(canvas: HTMLCanvasElement): void {
       arrived = true;
     }
     updateTouch(seconds);
-    const pose = navigator.update(seconds);
-    ship.update(seconds, pose);
+    const pose = ship.update(seconds, navigator.update(seconds));
     if (resized) renderer.resize(canvas.clientWidth, canvas.clientHeight, pixelRatio, FOV);
     if (changed(pose) || resized || arrived) {
       if (arrived) card.refresh();
@@ -308,7 +307,7 @@ function start(canvas: HTMLCanvasElement): void {
   requestAnimationFrame(tick);
 
   if (import.meta.env.MODE !== 'production') {
-    window.universe = { tree, clock, world, earth, stars, galaxies, ephemeris, renderer, navigator, draw, isBusy: () => earth.busy || stars.busy || galaxies.busy || scene.busy || garden.busy };
+    window.universe = { tree, clock, world, earth, stars, galaxies, ephemeris, renderer, navigator, ship, draw, isBusy: () => earth.busy || stars.busy || galaxies.busy || scene.busy || garden.busy };
   }
 }
 
@@ -325,6 +324,7 @@ declare global {
       ephemeris: Ephemeris;
       renderer: LayeredRenderer;
       navigator: Navigator;
+      ship: Ship;
       draw: (pose: CameraPose) => void;
       /** Whether anything is still loading. */
       isBusy: () => boolean;

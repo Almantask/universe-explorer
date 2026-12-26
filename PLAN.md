@@ -277,6 +277,7 @@ All eight parts are built.
 | Google 3D Tiles | A switch at the top right, for people with a key of their own. The key stays in their browser |
 | Mobile | One row and a menu on small screens, + and − to zoom, a stick and arrows that only show while flying, double-tap, large buttons, room for notches, and fewer stars and pixels to draw. It starts with the view alone: hints, explanations and credits wait behind *Help*, apart from Google's name, which has to stay beside its pictures |
 | Spaceship | A cockpit to switch to from the first person, on every screen: stick, speed lever, a radar and a mark in the window that show where to go, and *Lightspeed* to get there in seconds. Searching sets the course. The controls are ordinary parts of the page and the ship is drawn around them, so it still works if the picture does not load |
+| Obstacles | Meteor showers, asteroids, ice, comets, satellites and balloons, each in its own places. They are measured in seconds of flight instead of metres, so they work the same over a street and between planets. A hit shakes the ship and cracks the glass. Aliens drop by about once in four minutes of flying |
 
 Known limits:
 - The ship has been tried in an emulated phone without a graphics card, so how smoothly it runs on a real one is not known yet.

@@ -166,3 +166,87 @@ test('it also flies over a city, from the smallest phone', async ({ browser }) =
   expect(errors).toEqual([]);
   await context.close();
 });
+
+/** Fills the surroundings of the ship as if it had flown on for a while, and sends one thing straight at it. */
+const aim = (page: Page, kind: 'ice' | 'balloon') =>
+  page.evaluate((kind) => {
+    const { navigator, ship } = window.universe!;
+    ship.hazards.clear();
+    ship.hazards.send(kind, navigator.pace, true, 0.25);
+  }, kind);
+const jolted = (page: Page) => page.waitForFunction(() => document.body.style.getPropertyValue('--jolt-right') !== '', null, { polling: 20 });
+
+test('hitting something shakes the ship until it comes to rest, and a parked ship is left alone', async ({ page }) => {
+  const errors = await open(page, SATURN);
+  await board(page);
+  const lever = (to: number) =>
+    page.locator('#speed').evaluate((lever: HTMLInputElement, to) => {
+      lever.valueAsNumber = to;
+      lever.dispatchEvent(new Event('input'));
+    }, to);
+  const panel = page.locator('#panel');
+  const still = await panel.boundingBox();
+  await lever(0.4);
+  await page.waitForTimeout(500);
+  await Promise.all([jolted(page), aim(page, 'ice')]);
+  await page.screenshot({ path: 'test-results/stations/ship-hit.png' });
+  await expect(page.locator('#course')).toHaveText('A block of ice hit the ship.');
+  await lever(0);
+  await expect.poll(() => page.evaluate(() => document.body.style.getPropertyValue('--jolt-right'))).toBe('');
+  expect(await panel.boundingBox()).toEqual(still);
+
+  // Standing still, what is on its way stops, and nothing happens for as long as one likes.
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => {
+    const { ship, navigator } = window.universe!;
+    ship.hazards.send('ice', navigator.pose.position.clone().set(0, 0, -1), true, 0.25);
+  });
+  await page.waitForTimeout(4000);
+  expect(await page.evaluate(() => document.body.style.getPropertyValue('--jolt-right'))).toBe('');
+
+  // A leap leaves it all behind.
+  await page.getByRole('button', { name: 'Lightspeed' }).click();
+  await page.waitForFunction(() => (window.universe!.navigator.leapNow?.rush ?? 0) > 0.95 && window.universe!.ship.hazards.things.length === 0);
+  expect(errors).toEqual([]);
+});
+
+test('aliens fly by, wave and leave', async ({ page }) => {
+  const errors = await open(page, SATURN);
+  await board(page);
+  await page.evaluate(() => {
+    const { hazards } = window.universe!.ship;
+    hazards.invite();
+    hazards.visit!.elapsed = 4;
+  });
+  await page.waitForTimeout(700);
+  await page.screenshot({ path: 'test-results/stations/ship-aliens.png' });
+  await page.waitForFunction(() => window.universe!.ship.hazards.visit === null, null, { timeout: 60_000 });
+  // Getting out ends all of it.
+  await page.evaluate(() => window.universe!.ship.hazards.invite());
+  await page.getByRole('button', { name: '1st person' }).click();
+  await expect.poll(() => page.evaluate(() => window.universe!.ship.hazards.visit)).toBeNull();
+  expect(errors).toEqual([]);
+});
+
+test('nothing shakes for people who asked for less motion', async ({ browser }) => {
+  const context = await browser.newContext({ reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  const errors = await open(page, SATURN);
+  await board(page);
+  await page.locator('#speed').evaluate((lever: HTMLInputElement) => {
+    lever.valueAsNumber = 0.4;
+    lever.dispatchEvent(new Event('input'));
+  });
+  await page.waitForTimeout(500);
+  await page.evaluate(() => {
+    new MutationObserver(() => {
+      if (document.body.style.getPropertyValue('--jolt-right')) document.body.dataset.shook = 'yes';
+    }).observe(document.body, { attributes: true, attributeFilter: ['style'] });
+  });
+  await aim(page, 'ice');
+  await expect(page.locator('#course')).toHaveText('A block of ice hit the ship.');
+  await page.waitForTimeout(1000);
+  expect(await page.evaluate(() => document.body.dataset.shook)).toBeUndefined();
+  expect(errors).toEqual([]);
+  await context.close();
+});

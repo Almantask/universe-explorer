@@ -45,6 +45,19 @@ A phone starts with as much of the view as possible. *Help* shows what the gestu
 
 The orange dot on the radar is where the course leads. In the middle is straight ahead and at the edge is right behind, so pushing the stick towards the dot turns the ship to it. A mark in the window shows the same place, or at the edge which way it is. *Lightspeed* does all of the flying in a few seconds, with stars streaking past. That part is made up: nothing goes faster than light, and the streaks are not real stars. They stay away if your device asks for less motion.
 
+Something is in the way nearly everywhere, and it depends on where you are:
+
+| Where | What |
+|---|---|
+| Over a city | Balloons |
+| High above Earth | A meteor shower, and further up satellites and old rockets |
+| The Moon, Mercury, Venus, Mars | Meteor showers |
+| Jupiter, the belt between it and Mars, planets of other stars | Asteroids |
+| Saturn, Uranus, Neptune | Blocks of ice |
+| The Sun, and beyond Neptune | Comets |
+
+Whatever is about to hit the ship is a red dot on the radar, so steer away from it. A hit shakes the ship, cracks the glass for a few seconds and lets a phone hum. A balloon only pops. Pull the lever all the way back and nothing hits you. Once in a while, about every four minutes of flying, aliens come to have a look. All of this is made up. If your device asks for less motion, nothing shakes and no sparks fly.
+
 ### Down to an atom, and into it
 
 *Microscope*, beside the names of the cities, leads to a homestead on a meadow 3 km north of Birštonas, with sixteen things that open up. The meadow is real, and the homestead is made up. It is only there once somebody asks for it: through *Microscope*, by searching for one of its things, or with a link to one.

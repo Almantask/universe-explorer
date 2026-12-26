@@ -1,9 +1,10 @@
-import { Vector3 } from 'three';
+import { Euler, Quaternion, Vector3 } from 'three';
 import { AU, pixelsPerRadian, projectToScreen, type CameraPose, type LayeredRenderer, type Navigator } from '@universe/engine';
 import type { Box, Cockpit } from './cockpit';
+import { hazardAt, Hazards, placeOfVisit, type HazardKind, type Hit } from './hazards';
 import { length, onLanguage, say, skyName } from './language';
 import type { PlaceholderWorld } from './placeholder/world';
-import { blipOf, drawRadar, FLATTENED, frameInset, type Blip } from './radar';
+import { blipOf, drawRadar, FLATTENED, frameInset, type RadarPicture } from './radar';
 import { attachStick, nameSearch } from './touch';
 
 /** How far the stick has to be pushed to turn as fast as it goes, in pixels. */
@@ -15,6 +16,23 @@ const MARK = 46;
 const MARK_UNTIL = 1.5 * MARK;
 /** How far from the edge of the window it stays, for what is out of view. */
 const MARGIN = 34;
+/** Seconds that the ship shakes after the hardest hit, how far the view swings, in radians, and the dashboard, in pixels. */
+const SHAKE_SECONDS = 1.1;
+const SWING = 0.045;
+const JOLT = 9;
+const JOLTS = ['--jolt-right', '--jolt-down'] as const;
+/** How long a phone hums then, in milliseconds. */
+const HUM = 160;
+const OBSTACLE = '#ff6b57';
+const ALIENS = '#7dffa8';
+const HITS: Record<HazardKind, string> = {
+  meteor: 'A meteor hit the ship.',
+  asteroid: 'An asteroid hit the ship.',
+  ice: 'A block of ice hit the ship.',
+  satellite: 'Space junk hit the ship.',
+  comet: 'A comet hit the ship.',
+  balloon: 'A balloon hit the ship.',
+};
 /** What else is on the radar has to be no further away than this many times its own radius. */
 const RADAR_REACH = 1e10;
 
@@ -35,8 +53,9 @@ export interface Ship {
   toggle: () => void;
   /** Goes to the end of the course at once, or stops on the way there. */
   leap: () => void;
-  /** Call for every picture, with the seconds since the last one. */
-  update: (seconds: number, pose: CameraPose) => void;
+  /** Call for every picture, with the seconds since the last one. Returns how to look at it all, which is not quite as given while the ship shakes. */
+  update: (seconds: number, pose: CameraPose) => CameraPose;
+  readonly hazards: Hazards;
 }
 
 /**
@@ -56,6 +75,13 @@ export function attachShip({ navigator, world, renderer, onMove, plot, goal }: S
   /** What the ship was last told to go to. */
   let heading: unknown = null;
   let radarShown = '';
+  const hazards = new Hazards();
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  /** The way the camera faced for the last picture, along the root frame's axes, or null right after boarding. */
+  let faced: Quaternion | null = null;
+  /** From 1 to 0 while the ship shakes, and how long it has been doing that. */
+  let shaking = 0;
+  let shaken = 0;
 
   attachStick(helm, THROW, (right, down) => {
     if (navigator.leapNow) return;
@@ -124,6 +150,8 @@ export function attachShip({ navigator, world, renderer, onMove, plot, goal }: S
     return width > 0 && height > 0 ? { x, y, width, height } : null;
   };
   const build = () => {
+    // Measured at rest, even if the ship is shaking just now.
+    for (const name of JOLTS) body.style.removeProperty(name);
     const window = boxOf(renderer.gl.domElement)!;
     const all = (kind: string) =>
       [...get('panel').querySelectorAll<HTMLElement>(kind)].flatMap((part) => {
@@ -149,15 +177,57 @@ export function attachShip({ navigator, world, renderer, onMove, plot, goal }: S
     world.tree.transformPoint(frame, pose.frame, position).sub(pose.position).applyQuaternion(pose.orientation.clone().conjugate()).multiplyScalar(pose.frame.metresPerUnit);
   const middle = new Vector3();
 
+  /** Moves on what comes past the ship. Returns what has just hit it, if anything. */
+  const pass = (seconds: number, pose: CameraPose): Hit | null => {
+    const facing = world.tree.rotation(pose.frame, world.tree.root).multiply(pose.orientation);
+    const turn = faced ? facing.clone().conjugate().multiply(faced).normalize() : new Quaternion();
+    faced = facing;
+    const { leapNow } = navigator;
+    // Nothing is in the way of a leap. What was there is gone once the stars streak past.
+    if (leapNow && leapNow.rush > 0.9) hazards.clear();
+    // Without a cockpit there would be nothing to see of it.
+    const { hit, visited } = hazards.update(seconds, leapNow || !cockpit ? null : hazardAt(world, pose), cockpit ? navigator.pace : new Vector3(), turn);
+    if (visited) setText(status, say('Aliens are passing by.'));
+    if (!hit) return null;
+    setText(status, say(HITS[hit.kind]));
+    if (!calm.matches) {
+      [shaking, shaken] = [Math.max(shaking, hit.force), 0];
+      // Only allowed once somebody has touched the page.
+      if (window.navigator.userActivation?.hasBeenActive) window.navigator.vibrate?.(HUM * hit.force);
+    }
+    return hit;
+  };
+
+  /** Shakes the dashboard, and returns the pose shaken the same way. */
+  const shake = (seconds: number, pose: CameraPose): CameraPose => {
+    if (shaking === 0) return pose;
+    shaken += seconds;
+    shaking = Math.max(0, shaking - seconds / SHAKE_SECONDS);
+    const strength = shaking * shaking;
+    // Waves that do not repeat together, so that it feels rough.
+    const [right, up, roll] = [47, 59, 41].map((speed, i) => strength * (0.65 * Math.sin(speed * shaken + 2 * i + 1) + 0.35 * Math.sin(1.7 * speed * shaken + i))) as [number, number, number];
+    JOLTS.forEach((name, i) => {
+      if (shaking > 0) body.style.setProperty(name, `${(JOLT * [right, -up][i]!).toFixed(1)}px`);
+      else body.style.removeProperty(name);
+    });
+    const orientation = pose.orientation.clone().multiply(new Quaternion().setFromEuler(new Euler(SWING * 0.6 * up, SWING * 0.6 * right, SWING * roll)));
+    return { ...pose, orientation };
+  };
+
   const showRadar = (pose: CameraPose) => {
     const course = blipOf(towards(pose, navigator.focus.anchor));
-    const others: (Blip & { color: string })[] = [];
+    const others: RadarPicture['others'] = [];
     for (const { frame, radiusMetres } of world.landmarks()) {
       const at = towards(pose, { frame, position: middle });
       const metres = at.length();
       if (metres > radiusMetres * RADAR_REACH || metres < radiusMetres) continue;
       const color = world.bodies.find((body) => body.frame === frame)?.color ?? 0x9fb8d0;
       others.push({ ...blipOf(at), color: `#${color.toString(16).padStart(6, '0')}` });
+    }
+    for (const { position } of hazards.inTheWay(navigator.pace)) others.push({ ...blipOf(position), color: OBSTACLE, size: 3 });
+    if (hazards.visit) {
+      const { x, y } = placeOfVisit(hazards.visit);
+      others.push({ ...blipOf(new Vector3(0.4 * x, 0.4 * y, -1)), color: ALIENS, size: 3.5 });
     }
     const key = [course, ...others].map(({ x, y }) => `${x.toFixed(3)},${y.toFixed(3)}`).join(' ') + radar.clientWidth;
     if (key === radarShown) return;
@@ -206,6 +276,9 @@ export function attachShip({ navigator, world, renderer, onMove, plot, goal }: S
       canvas.hidden = !now.aboard;
       moved = true;
       heading = navigator.focus;
+      hazards.clear();
+      cockpit?.mend();
+      faced = null;
       if (now.aboard) void load();
       else [status.textContent, waypoint.hidden] = ['', true];
     }
@@ -226,27 +299,33 @@ export function attachShip({ navigator, world, renderer, onMove, plot, goal }: S
     }
   };
 
-  const update = (seconds: number, pose: CameraPose) => {
+  const update = (seconds: number, steady: CameraPose): CameraPose => {
     follow();
-    if (!navigator.piloting) return;
+    const hit = navigator.piloting ? pass(seconds, steady) : null;
+    // Also to come to rest after getting out in the middle of it.
+    const pose = shake(seconds, steady);
+    if (!navigator.piloting) return pose;
     // A leap also puts the lever back.
     if (speed.valueAsNumber !== controls.speed) speed.valueAsNumber = controls.speed;
     throttle.style.setProperty('--speed', String(controls.speed));
     showRadar(pose);
     showWaypoint(pose);
     showRoute();
-    if (!cockpit) return;
+    if (!cockpit) return pose;
     if (moved) {
       moved = false;
       build();
     }
-    const sun = towards(pose, { frame: world.lightOf(pose.frame), position: middle });
+    const light = towards(pose, { frame: world.lightOf(pose.frame), position: middle });
+    const sun = light.length() < SUNLIT ? light.normalize() : null;
     const { share = 0, rush = 0 } = navigator.leapNow ?? {};
-    cockpit.update({ ...controls, rush, share, sun: sun.length() < SUNLIT ? sun.normalize() : null, seconds });
+    const outside = { things: hazards.things, visit: hazards.visit, sun, fovY: renderer.view.fovY };
+    cockpit.update({ ...controls, rush, share, sun, seconds, outside, passing: hazards.moving, hit });
+    return pose;
   };
   // The disc is as wide as the page makes it, and as high as it looks from the seat.
   radar.style.aspectRatio = `1 / ${FLATTENED}`;
-  return { toggle, leap, update };
+  return { toggle, leap, update, hazards };
 }
 
 function setText(target: HTMLElement, text: string): void {

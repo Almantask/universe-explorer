@@ -33,7 +33,7 @@ export const HINTS = {
   walk: 'Walking. Drag to look, W A S D to move, E to take off, H to return.',
   inside: 'Drag to turn, scroll to zoom. Double-click an atom to go to it. W A S D backs out and walks on.',
   atom: 'Drag to turn, scroll to zoom. Double-click an electron, a proton, a neutron or a quark to go to it. W\u00a0A\u00a0S\u00a0D backs out.',
-  ship: 'The orange dot on the radar is where to go. Steer towards it with the stick or A and D until it is in the middle, then raise Speed or hold W. Lightspeed (J) does all of that for you. To go somewhere else, search for it or double-click it. V gets out.',
+  ship: 'The orange dot on the radar is where to go, and red dots are in the way. Steer towards the orange one with the stick or A and D until it is in the middle, then raise Speed or hold W. Lightspeed (J) does all of that for you. To go somewhere else, search for it or double-click it. V gets out.',
 };
 
 /** The same for fingers, one gesture to a line. */
@@ -43,7 +43,7 @@ export const TOUCH_HINTS: typeof HINTS = {
   walk: 'You are walking. Drag to look around.\nPush the stick to walk, Up to take off.\nStop when something you like is in the middle, to turn and zoom around it.',
   inside: 'Drag to turn.\nPinch, or hold + or −, to zoom.\nDouble-tap an atom to go to it.\nFly backs out.',
   atom: 'Drag to turn.\nPinch, or hold + or −, to zoom.\nDouble-tap an electron, a proton, a neutron or a quark to go to it.\nFly backs out.',
-  ship: 'The orange dot on the radar is where to go.\nPush the stick towards it until it is in the middle, then raise Speed.\nLightspeed does all of that for you.\nTo go somewhere else, search for it or double-tap it.',
+  ship: 'On the radar, orange is where to go, red is in the way.\nSteer until orange is in the middle, then raise Speed.\nLightspeed does all of that for you.\nSearch or double-tap to go elsewhere.',
 };
 
 /** What is real in the current view, and what is not. */
@@ -202,7 +202,8 @@ export class Hud {
     setText(this.truth, say(TRUTHS[truth]));
     this.truth.dataset.truth = truth;
     const more = this.models > 0 && !this.world.earth.replaced ? 'Named landmarks are models made from photos.' : this.world.nightBelow(pose) ? 'It is night here now. Move the clock on to see it by day.' : '';
-    setText(this.note, more ? `${say(note)} ${say(more)}` : say(note));
+    const aboard = navigator.piloting ? 'Obstacles and aliens are made up.' : '';
+    setText(this.note, [note, more, aboard].filter(Boolean).map((text) => say(text)).join(' '));
     this.placeScale(pose);
     this.placeRing(pose);
     this.showCredits(pose, day, site, buildings);

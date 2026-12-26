@@ -32,7 +32,8 @@ export const offCourse = ({ x, y }: Blip): number => (x * x + y * y) * Math.PI;
 
 export interface RadarPicture {
   course: Blip;
-  others: (Blip & { color: string })[];
+  /** Dots, 2 pixels in radius unless they say otherwise. */
+  others: (Blip & { color: string; size?: number })[];
 }
 
 /** Draws the disc with the ship in the middle, and a line to where it should go. */
@@ -66,9 +67,9 @@ export function drawRadar(canvas: HTMLCanvasElement, { course, others }: RadarPi
     pen.stroke();
   }
 
-  for (const { x, y, color } of others) {
+  for (const { x, y, color, size = 2 } of others) {
     pen.fillStyle = color;
-    circle(x * 0.92, -y * 0.92, 2 * pixel);
+    circle(x * 0.92, -y * 0.92, size * pixel);
     pen.fill();
   }
 
