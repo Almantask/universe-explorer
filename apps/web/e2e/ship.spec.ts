@@ -33,6 +33,8 @@ const board = async (page: Page) => {
   await page.getByRole('button', { name: 'Ship' }).click();
   await expect(page.locator('body')).toHaveClass(/modelled/);
 };
+/** Turns the ship aside, so that it flies past a planet. Close to the ground of one there is nothing in the way. */
+const turnAside = (page: Page) => page.evaluate(() => window.universe!.navigator.turnBy(Math.PI / 2, 0));
 
 test('one button gets into a ship and out again, without moving', async ({ page }) => {
   const errors = await open(page, SATURN);
@@ -189,6 +191,7 @@ const jolted = (page: Page) => page.waitForFunction(() => document.body.style.ge
 test('hitting something shakes the ship until it comes to rest, and a parked ship is left alone', async ({ page }) => {
   const errors = await open(page, SATURN);
   await board(page);
+  await turnAside(page);
   const lever = (to: number) =>
     page.locator('#speed').evaluate((lever: HTMLInputElement, to) => {
       lever.valueAsNumber = to;
@@ -246,7 +249,14 @@ test('nothing is made up in 1st person, not even right after a hit', async ({ pa
   await page.keyboard.up('w');
   expect(await invented()).toEqual({ ...NOTHING, loaded: 0 });
 
+  // Back from the ground, where nothing would be in the way of a ship either.
+  await page.evaluate(() => {
+    const { navigator } = window.universe!;
+    navigator.focusOn(navigator.focus);
+    navigator.jumpTo(Math.log10(6e8));
+  });
   await board(page);
+  await turnAside(page);
   await page.locator('#speed').evaluate((lever: HTMLInputElement) => {
     lever.valueAsNumber = 0.4;
     lever.dispatchEvent(new Event('input'));
@@ -287,6 +297,7 @@ test('nothing shakes for people who asked for less motion', async ({ browser }) 
   const page = await context.newPage();
   const errors = await open(page, SATURN);
   await board(page);
+  await turnAside(page);
   await page.locator('#speed').evaluate((lever: HTMLInputElement) => {
     lever.valueAsNumber = 0.4;
     lever.dispatchEvent(new Event('input'));

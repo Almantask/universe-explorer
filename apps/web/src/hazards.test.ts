@@ -2,7 +2,7 @@ import { AU, createCosmos, type CameraPose } from '@universe/engine';
 import { Ephemeris } from '@universe/layers';
 import { Quaternion, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { hazardAt, Hazards, placeOfVisit, VISIT_SECONDS, type Hit, type Surroundings } from './hazards';
+import { hazardAt, Hazards, paceAmong, placeOfVisit, VISIT_SECONDS, type Hit, type Surroundings } from './hazards';
 import { seededRandom } from './placeholder/clouds';
 import type { PlaceholderWorld } from './placeholder/world';
 
@@ -112,6 +112,57 @@ describe('what is in the way of a ship', () => {
     hazards.invite();
     hazards.clear();
     expect([hazards.things, hazards.visit]).toEqual([[], null]);
+  });
+});
+
+describe('a ship that flies fast', () => {
+  /** Seconds until the ship gets to a thing when it keeps turning towards it, as fast as a ship turns, or null if it never does. */
+  const chase = (hazards: Hazards, id: number, lever: number): number | null => {
+    const pace = paceAmong(new Vector3(0, 0, -lever));
+    let turn = new Quaternion();
+    for (let t = 0; t < 20; t += FRAME) {
+      hazards.update(FRAME, null, pace, turn);
+      const thing = hazards.things.find((one) => one.id === id);
+      if (!thing) return null;
+      if (thing.position.length() < 0.25) return t;
+      const to = thing.position.clone().normalize();
+      const angle = to.angleTo(AHEAD);
+      const share = Math.min(1, FRAME / Math.max(angle, 1e-6));
+      turn = new Quaternion().slerp(new Quaternion().setFromUnitVectors(to, AHEAD), share);
+    }
+    return null;
+  };
+  const send = (kind: 'meteor' | 'comet', seed: number) => {
+    const hazards = new Hazards(seededRandom(seed));
+    fly(hazards, 1.5, null);
+    hazards.send(kind, AHEAD, false, 0.7);
+    return { hazards, thing: hazards.things[0]! };
+  };
+
+  it('catches up with any distant meteor or comet, even one that flies straight away from it', () => {
+    for (const kind of ['meteor', 'comet'] as const) {
+      for (let seed = 1; seed <= 25; seed++) {
+        for (const away of [false, true]) {
+          const { hazards, thing } = send(kind, seed);
+          if (away) thing.drift.copy(thing.position).setLength(kind === 'meteor' ? 0.63 : 0.49);
+          const seconds = chase(hazards, thing.id, 1);
+          expect(seconds, `${kind} ${seed}`).not.toBeNull();
+          expect(seconds).toBeLessThan(9);
+        }
+      }
+    }
+  });
+
+  it('does not when it is slow', () => {
+    const { hazards, thing } = send('meteor', 3);
+    thing.drift.copy(thing.position).setLength(0.45);
+    expect(chase(hazards, thing.id, 0.3)).toBeNull();
+  });
+
+  it('is only faster among them with the lever far up', () => {
+    const pace = (lever: number) => paceAmong(new Vector3(0, 0, -lever)).length();
+    expect([0, 0.25, 0.5, 1].map(pace)).toEqual([0, 0.25, 0.5, 1.6]);
+    for (let lever = 0; lever < 1; lever += 0.05) expect(pace(lever + 0.05)).toBeGreaterThan(pace(lever));
   });
 });
 

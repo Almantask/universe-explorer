@@ -59,7 +59,7 @@ Something is in the way in many places, and it depends on where you are:
 
 Close to the ground of a planet or moon, Earth too, there is nothing, and no aliens come either. Things are lit by the real Sun, by the light that the nearest planet throws back, and by the lamps of the ship.
 
-Whatever is about to hit the ship is a red dot on the radar, so steer away from it. A hit shakes the ship, cracks the glass for a few seconds and lets a phone hum. Pull the lever all the way back and nothing hits you. Once in a while, about every four minutes of flying, aliens come to have a look. All of this is made up, and only there in the ship. In 1st person there are no obstacles, no hits and no aliens: that is for exploring what is real. If your device asks for less motion, nothing shakes and no sparks fly.
+Whatever is about to hit the ship is a red dot on the radar, so steer away from it. With the lever far up, the ship is faster than any of them, so it can also catch up with a distant meteor: keep steering towards it. At half speed it flies along beside it. A hit shakes the ship, cracks the glass for a few seconds and lets a phone hum. Pull the lever all the way back and nothing hits you. Once in a while, about every four minutes of flying, aliens come to have a look. All of this is made up, and only there in the ship. In 1st person there are no obstacles, no hits and no aliens: that is for exploring what is real. If your device asks for less motion, nothing shakes and no sparks fly.
 
 ### What moves
 

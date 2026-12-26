@@ -1,7 +1,7 @@
 import { Euler, Quaternion, Vector3 } from 'three';
 import { AU, pixelsPerRadian, projectToScreen, type CameraPose, type LayeredRenderer, type Navigator } from '@universe/engine';
 import type { Box, Cockpit } from './cockpit';
-import { hazardAt, Hazards, placeOfVisit, type HazardKind, type Hit } from './hazards';
+import { hazardAt, Hazards, paceAmong, placeOfVisit, type HazardKind, type Hit } from './hazards';
 import { length, onLanguage, pace, say, skyName } from './language';
 import type { PlaceholderWorld } from './placeholder/world';
 import { blipOf, drawRadar, FLATTENED, frameInset, type RadarPicture } from './radar';
@@ -193,7 +193,7 @@ export function attachShip({ navigator, world, renderer, onMove, plot, goal }: S
     const there = leapNow || !cockpit ? null : hazardAt(world, pose);
     const ready = cockpit?.prepare(there === 'clear' ? null : there) ?? false;
     hazards.welcome = cockpit?.expecting ?? false;
-    const { hit, visited } = hazards.update(seconds, ready || there === 'clear' ? there : null, cockpit ? navigator.pace : new Vector3(), turn);
+    const { hit, visited } = hazards.update(seconds, ready || there === 'clear' ? there : null, cockpit ? paceAmong(navigator.pace) : new Vector3(), turn);
     if (visited) setText(status, say('Aliens are passing by.'));
     if (!hit) return null;
     setText(status, say(HITS[hit.kind]));
@@ -244,7 +244,7 @@ export function attachShip({ navigator, world, renderer, onMove, plot, goal }: S
       const color = world.bodies.find((body) => body.frame === frame)?.color ?? 0x9fb8d0;
       others.push({ ...blipOf(at), color: `#${color.toString(16).padStart(6, '0')}` });
     }
-    for (const { position } of hazards.inTheWay(navigator.pace)) others.push({ ...blipOf(position), color: OBSTACLE, size: 3 });
+    for (const { position } of hazards.inTheWay(paceAmong(navigator.pace))) others.push({ ...blipOf(position), color: OBSTACLE, size: 3 });
     if (hazards.visit) {
       const { x, y } = placeOfVisit(hazards.visit);
       others.push({ ...blipOf(new Vector3(0.4 * x, 0.4 * y, -1)), color: ALIENS, size: 3.5 });

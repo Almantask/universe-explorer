@@ -9,8 +9,8 @@ export type HazardKind = 'meteor' | 'asteroid' | 'ice' | 'satellite' | 'comet';
 export type Surroundings = HazardKind | 'clear' | null;
 
 /**
- * Something in the way. Places are along the axes of the camera, with the ship at 0, and a distance of 1 is as far as
- * the ship gets in a second at full speed. That way it all works the same over a street and between planets.
+ * Something in the way. Places are along the axes of the camera, with the ship at 0, and a distance of 1 is about as far
+ * as the ship gets in a second. That way it all works the same near a small moon and between planets.
  */
 export interface Hazard {
   id: number;
@@ -51,7 +51,7 @@ interface Swarm {
   /** Which share of them is on its way to the ship, unless that turns. */
   aimed: number;
   sizes: readonly [number, number];
-  /** How fast they move by themselves. */
+  /** How fast they move by themselves. A ship at full speed has to be a good deal faster, or nobody could catch up with them. */
   drift: number;
   /** From 0 to 1, how hard the largest of them hit. */
   force: number;
@@ -60,11 +60,11 @@ interface Swarm {
 }
 
 const SWARMS: Record<HazardKind, Swarm> = {
-  meteor: { rate: 9, aimed: 0.022, sizes: [0.03, 0.065], drift: 0.9, force: 0.95, shower: true },
+  meteor: { rate: 9, aimed: 0.022, sizes: [0.03, 0.065], drift: 0.45, force: 0.95, shower: true },
   asteroid: { rate: 2.2, aimed: 0.08, sizes: [0.05, 0.24], drift: 0.05, force: 1 },
   ice: { rate: 2.8, aimed: 0.07, sizes: [0.035, 0.17], drift: 0.04, force: 0.95 },
   satellite: { rate: 0.9, aimed: 0.16, sizes: [0.1, 0.17], drift: 0.12, force: 1 },
-  comet: { rate: 0.7, aimed: 0.16, sizes: [0.06, 0.1], drift: 0.45, force: 1, shower: true },
+  comet: { rate: 0.7, aimed: 0.16, sizes: [0.06, 0.1], drift: 0.35, force: 1, shower: true },
 };
 /** How far away they appear, and how far from its path the others pass. */
 const HORIZON = 9;
@@ -73,12 +73,16 @@ const WIDEST = 3.2;
 /** How large the ship is, and how near to its middle those that are on their way to it are aimed. */
 const SHIP = 0.07;
 const AIM = 0.06;
+/** With the lever further up than the first of these, the ship goes past everything faster, and at the top by this much. */
+const FAST_FROM = 0.5;
+const FAST = 0.6;
 /** Seconds after a hit in which nothing else hits, so that there is never more than one glow in a second. */
 const SPARED_SECONDS = 1.4;
 /** Slower than this counts as standing still. Then nothing hits, and what drifts comes to rest. */
 const PARKED = 0.03;
-/** A shower can still be watched for so many seconds then, coming down more slowly. After that nothing moves any more. */
+/** A shower can still be watched for so many seconds then, coming down more slowly. After that no more of it comes, and what is still there soon fades, so that nothing moves any more. */
 const WATCHED_SECONDS = 30;
+const FADE_AFTER = 10;
 const WATCHED_RATE = 0.4;
 /** What passes the ship no further away than this is in its way. */
 const IN_THE_WAY = 0.5;
@@ -91,6 +95,12 @@ const ALIENS_NOT_BEFORE = 40;
 export const VISIT_SECONDS = 11;
 /** How many times faster they do everything, and so are off again, once the ship gets near the ground. */
 const HURRY = 8;
+
+/** How the ship moves among what is in the way. `pace` is its share of full speed, along the camera's axes. */
+export function paceAmong(pace: Vector3): Vector3 {
+  const above = Math.min(1, Math.max(0, (pace.length() - FAST_FROM) / (1 - FAST_FROM)));
+  return pace.clone().multiplyScalar(1 + FAST * above * above * (3 - 2 * above));
+}
 
 /** What is in the way at each place, if anything. */
 export function hazardAt(world: PlaceholderWorld, pose: CameraPose): Surroundings {
@@ -141,7 +151,7 @@ export class Hazards {
   }
 
   /**
-   * Moves everything on. `pace` is how the ship moves, along the camera's axes, at most 1 long, and `turn` takes a
+   * Moves everything on. `pace` is how the ship moves among them, along the camera's axes, and `turn` takes a
    * direction along the axes the camera had before to the same direction along those it has now.
    */
   update(seconds: number, there: Surroundings, pace: Vector3, turn: Quaternion): { hit: Hit | null; visited: boolean } {
@@ -160,7 +170,7 @@ export class Hazards {
     if (this.kind) {
       const { rate, shower } = SWARMS[this.kind];
       const watched = parked && shower && this.rested < WATCHED_SECONDS;
-      if (this.random() < rate * (watched ? WATCHED_RATE : parked ? 0 : speed) * seconds) this.send(this.kind, pace, watched ? false : undefined);
+      if (this.random() < rate * (watched ? WATCHED_RATE : parked ? 0 : Math.min(1, speed)) * seconds) this.send(this.kind, pace, watched ? false : undefined);
     }
 
     let hit: Hit | null = null;
@@ -169,11 +179,13 @@ export class Hazards {
     for (const thing of this.things) {
       thing.position.applyQuaternion(turn);
       thing.drift.applyQuaternion(turn);
-      const own = SWARMS[thing.kind].shower ? 1 : this.awake;
+      const { shower } = SWARMS[thing.kind];
+      const own = shower ? 1 : this.awake;
+      const fading = clear || (shower && this.rested > WATCHED_SECONDS + FADE_AFTER);
       const step = thing.drift.clone().multiplyScalar(own).sub(pace).multiplyScalar(seconds);
       if (own > 0) this.moving = true;
       thing.turned += own * seconds * (0.3 + 1.2 * thing.look);
-      thing.shown = Math.min(1, thing.shown + (clear ? -2 : 2) * seconds);
+      thing.shown = Math.min(1, thing.shown + (fading ? -2 : 2) * seconds);
       if (thing.shown <= 0) continue;
       const nearest = nearestOnTheWay(thing.position, step);
       const coming = thing.position.dot(step) < 0;
