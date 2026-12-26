@@ -96,6 +96,16 @@
         <p><strong id="truth" class="badge"></strong> <span id="note"></span></p>
         <p>Data: <span id="credits"></span>. <button type="button" id="all-credits" command="show-modal" commandfor="credits-window">All credits</button> · <button type="button" id="google-open" command="show-modal" commandfor="google-window">Google 3D</button></p>
       </footer>
+      <section id="facts" aria-label="Facts">
+        <button type="button" id="facts-switch" aria-expanded="false" aria-controls="facts-panel">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2ZM8.5 18.5h7V20h-7Zm1.5 2.5h4a2 2 0 0 1-4 0Z" /></svg><span>Facts</span>
+        </button>
+        <div id="facts-panel" hidden>
+          <h2 id="facts-place"></h2>
+          <p id="facts-text" aria-live="off"></p>
+          <button type="button" id="facts-next">Next</button>
+        </div>
+      </section>
       <aside id="card" aria-labelledby="card-title" hidden>
         <button type="button" id="card-close" aria-label="Close">×</button>
         <h2 id="card-title" tabindex="-1"></h2>

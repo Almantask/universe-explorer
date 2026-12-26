@@ -7,7 +7,7 @@ export type Language = 'en' | 'lt';
  * So names in links and in the search stay the same in every language.
  */
 export interface Words {
-  /** Sentences and labels. What changes in them is written as {0} and {1}. */
+  /** Sentences and labels. What changes in them is written as {0} and {1}, and an ending that depends on it as {0:metus|metus|metų|metų}. */
   texts: Record<string, string>;
   /** Names of what is in the sky. */
   sky: Record<string, string>;
@@ -53,7 +53,19 @@ export async function speak(next: Language): Promise<void> {
   for (const act of listeners) act();
 }
 
-const fill = (text: string, values: readonly (string | number)[]) => text.replace(/\{(\d)\}/g, (_, i: string) => String(values[Number(i)]));
+/** The endings that words have after a number, in the order in which texts give them. The last one is for numbers with a comma. */
+const ENDINGS: Record<Language, readonly Intl.LDMLPluralRule[]> = { en: ['one', 'other'], lt: ['one', 'few', 'other', 'many'] };
+const plurals: Record<Language, Intl.PluralRules> = { en: new Intl.PluralRules('en'), lt: new Intl.PluralRules('lt') };
+
+/** Which of the endings goes with a number as it is written: `1 metai` but `10 metų`. After a word such as "million" it is always the usual one. */
+function ending(written: string, endings: string[]): string {
+  const value = /\p{L}/u.test(written) ? NaN : Number(current === 'lt' ? written.replace(/\s/g, '').replace(',', '.') : written.replaceAll(',', ''));
+  return endings[ENDINGS[current].indexOf(Number.isNaN(value) ? 'other' : plurals[current].select(value))] ?? endings.at(-1)!;
+}
+
+/** Puts values into a text, {0} being the first, and {0:year|years} the ending that goes with it. */
+const fill = (text: string, values: readonly (string | number)[]) =>
+  text.replace(/\{(\d)(?::([^}]*))?\}/g, (_, i: string, endings?: string) => (endings === undefined ? String(values[Number(i)]) : ending(String(values[Number(i)]), endings.split('|'))));
 
 /** A sentence or a label in the current language. */
 export function say(text: string, ...values: (string | number)[]): string {

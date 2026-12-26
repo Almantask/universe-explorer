@@ -37,7 +37,7 @@ for (const [name, viewport] of Object.entries(SIZES)) {
     await page.screenshot({ path: `test-results/stations/phone-${name}.png` });
     const layout = () =>
       page.evaluate(() => {
-        const shown = [...document.querySelectorAll<HTMLElement>('#top, #about, #stick, #lift, #zoomers, #tools > p:first-child, #hint, #readout, #actions, #helm, #radar, #throttle, #leap, #route, .ship .key')].filter((part) => part.checkVisibility());
+        const shown = [...document.querySelectorAll<HTMLElement>('#top, #about, #facts, #stick, #lift, #zoomers, #tools > p:first-child, #hint, #readout, #actions, #helm, #radar, #throttle, #leap, #route, .ship .key')].filter((part) => part.checkVisibility());
         const boxes = shown.map((part) => ({ name: part.id || part.tagName, holds: part, box: part.getBoundingClientRect() }));
         const overlaps = boxes.flatMap(({ name, holds, box: a }, i) => boxes.slice(i + 1).flatMap(({ name: other, holds: inner, box: b }) => (!holds.contains(inner) && a.right > b.left + 1 && b.right > a.left + 1 && a.bottom > b.top + 1 && b.bottom > a.top + 1 ? [`${name} and ${other}`] : [])));
         const outside = boxes.flatMap(({ name, box }) => (box.left < 0 || box.top < 0 || box.right > innerWidth || box.bottom > innerHeight ? [name] : []));
@@ -59,8 +59,19 @@ for (const [name, viewport] of Object.entries(SIZES)) {
       // It starts with the view, and next to nothing on top of it.
       const start = await layout();
       expect(start.fits).toEqual(fits);
-      expect(start.names).toEqual(['top', 'zoomers', 'readout', 'actions']);
+      expect(start.names).toEqual(['top', 'zoomers', 'readout', 'actions', 'facts']);
       expect(start.covered).toBeLessThan(name === 'small' ? 0.27 : 0.16);
+
+      // Facts keep to the top, and are gone again with the same button.
+      const facts = page.locator('#facts-switch');
+      await facts.tap();
+      await expect(facts).toHaveAttribute('aria-expanded', 'true');
+      await expect(page.locator('#facts-text')).toHaveText(/\p{L}.{30}/u);
+      await page.screenshot({ path: `test-results/stations/phone-${name}-${language}-facts.png` });
+      const told = await layout();
+      expect(told.fits).toEqual(fits);
+      expect(told.names).toEqual(['top', 'zoomers', 'readout', 'actions', 'facts']);
+      expect((await page.locator('#facts').boundingBox())!.height).toBeLessThan(viewport.height * (name === 'sideways' ? 0.45 : 0.28));
 
       await help.tap();
       await expect(help).toHaveAttribute('aria-expanded', 'true');
@@ -69,13 +80,17 @@ for (const [name, viewport] of Object.entries(SIZES)) {
       await expect(page.locator('#credits')).toBeVisible();
       await page.screenshot({ path: `test-results/stations/phone-${name}-${language}-help.png` });
       expect((await layout()).fits).toEqual(fits);
+      await help.tap();
+      await facts.tap();
+      await expect(page.locator('#facts-text')).toBeHidden();
+      await help.tap();
 
       await fly.tap();
       await expect(page.locator('#stick')).toBeVisible();
       await page.screenshot({ path: `test-results/stations/phone-${name}-${language}-fly.png` });
       expect((await layout()).fits).toEqual(fits);
       await help.tap();
-      expect(await layout()).toMatchObject({ fits, names: ['top', 'stick', 'lift', 'readout', 'actions'] });
+      expect(await layout()).toMatchObject({ fits, names: ['top', 'stick', 'lift', 'readout', 'actions', 'facts'] });
       await fly.tap();
       await expect(page.locator('#stick')).toBeHidden();
 
@@ -84,7 +99,7 @@ for (const [name, viewport] of Object.entries(SIZES)) {
       await ship.tap();
       await expect(page.locator('#helm')).toBeVisible();
       await expect(page.locator('body')).toHaveClass(/modelled/);
-      expect(await layout()).toMatchObject({ fits, names: ['top', 'helm', 'radar', 'throttle', 'leap', 'readout', 'ship', 'help'] });
+      expect(await layout()).toMatchObject({ fits, names: ['top', 'helm', 'radar', 'throttle', 'leap', 'readout', 'ship', 'help', 'facts'] });
       expect((await page.locator('#view').boundingBox())!.height / viewport.height).toBeGreaterThan(0.5);
       await help.tap();
       await expect(page.locator('#hint')).toBeVisible();
@@ -93,7 +108,7 @@ for (const [name, viewport] of Object.entries(SIZES)) {
       await help.tap();
       await page.locator('#leap').tap();
       await expect(page.locator('#route')).toBeVisible();
-      expect(await layout()).toMatchObject({ fits, names: ['top', 'route', 'leap'] });
+      expect(await layout()).toMatchObject({ fits, names: ['top', 'route', 'leap', 'facts'] });
       await page.locator('#leap').tap();
       await expect(page.locator('#route')).toBeHidden();
       await ship.tap();

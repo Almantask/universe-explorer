@@ -11,6 +11,7 @@ import {
 import { Earth, Ephemeris, Exoplanets, Galaxies, Relief, RequestQueue, Stars } from '@universe/layers';
 import { attachTimeControls, Clock } from './clock';
 import { attachCredits } from './creditsWindow';
+import { FactPanel } from './factPanel';
 import { attachGoogle } from './google';
 import { Hud } from './hud';
 import { InfoCard } from './infoCard';
@@ -198,6 +199,7 @@ function start(canvas: HTMLCanvasElement): void {
   };
   const plot = (focus: Focus) => goTo(navigator, world, world.placeOf(focus));
   const ship = attachShip({ navigator, world, renderer, onMove: () => sharing.interrupt(), plot: () => plot(navigator.focus), goal: () => hud.focusText });
+  const facts = new FactPanel({ world, navigator, clock });
   const updateTouch = attachTouch({
     navigator,
     onMove: () => sharing.interrupt(),
@@ -238,6 +240,7 @@ function start(canvas: HTMLCanvasElement): void {
       KeyL: () => void sharing.copy(),
       KeyN: showNight,
       KeyC: showFigures,
+      KeyF: facts.toggle,
       KeyV: ship.toggle,
       KeyJ: ship.leap,
     },
@@ -290,6 +293,7 @@ function start(canvas: HTMLCanvasElement): void {
     }
     updateTouch(seconds);
     const pose = ship.update(seconds, navigator.update(seconds));
+    facts.update(seconds, pose);
     if (resized) renderer.resize(canvas.clientWidth, canvas.clientHeight, pixelRatio, FOV);
     if (changed(pose) || resized || arrived) {
       if (arrived) card.refresh();
@@ -307,7 +311,7 @@ function start(canvas: HTMLCanvasElement): void {
   requestAnimationFrame(tick);
 
   if (import.meta.env.MODE !== 'production') {
-    window.universe = { tree, clock, world, earth, stars, galaxies, ephemeris, renderer, navigator, ship, draw, isBusy: () => earth.busy || stars.busy || galaxies.busy || scene.busy || garden.busy };
+    window.universe = { tree, clock, world, earth, stars, galaxies, ephemeris, renderer, navigator, ship, facts, draw, isBusy: () => earth.busy || stars.busy || galaxies.busy || scene.busy || garden.busy };
   }
 }
 
@@ -325,6 +329,7 @@ declare global {
       renderer: LayeredRenderer;
       navigator: Navigator;
       ship: Ship;
+      facts: FactPanel;
       draw: (pose: CameraPose) => void;
       /** Whether anything is still loading. */
       isBusy: () => boolean;

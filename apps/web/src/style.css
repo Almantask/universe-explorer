@@ -522,6 +522,103 @@ footer p {
   background: #7a3a63;
 }
 
+/* A small button until it is switched on, and then a fact in its place with what turns it over beside it. */
+#facts {
+  flex: none;
+  margin-inline-end: 8px;
+  border: 1px solid #4a5866;
+  border-radius: 10px;
+}
+
+#side #facts-switch {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-block-size: 32px;
+  padding: 3px 12px 3px 8px;
+  border-radius: 9px;
+  font-size: 0.8125rem;
+}
+
+#facts-switch:hover,
+#facts-next:hover {
+  background: #34506a;
+}
+
+#facts-switch svg {
+  inline-size: 20px;
+  block-size: 20px;
+  fill: #f2c14e;
+}
+
+#facts.on {
+  display: grid;
+  grid-template:
+    'place switch' auto
+    'text switch' auto
+    'text next' 1fr / minmax(0, 1fr) auto;
+  column-gap: 8px;
+  box-sizing: border-box;
+  inline-size: min(380px, 100% - 16px);
+  padding: 4px 4px 4px 12px;
+  background: rgb(10 14 20 / 0.92);
+}
+
+.on #facts-panel {
+  display: contents;
+}
+
+#facts-place {
+  grid-area: place;
+  margin: 0;
+  padding-block-start: 5px;
+  color: #f2c14e;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+#facts-text {
+  grid-area: text;
+  margin: 0;
+  /* As high as most facts are, so that what is below does not move for each. */
+  min-block-size: 3lh;
+  padding-block: 2px 6px;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+}
+
+#side .on #facts-switch {
+  grid-area: switch;
+  justify-self: end;
+  padding: 0;
+  min-inline-size: 32px;
+  font-size: 20px;
+}
+
+.on #facts-switch > * {
+  display: none;
+}
+
+.on #facts-switch::before {
+  content: '×' / '';
+}
+
+#facts-next {
+  grid-area: next;
+  align-self: end;
+  min-inline-size: 44px;
+  min-block-size: 32px;
+  padding: 3px 10px;
+  background: #26394a;
+  border-radius: 8px;
+  font-size: 0.8125rem;
+}
+
 #card {
   position: relative;
   inline-size: min(340px, 100% - 16px);
@@ -993,6 +1090,12 @@ body.leaping #leap .start {
     min-block-size: 24px;
   }
 
+  #side #facts-switch,
+  #facts-next {
+    min-block-size: 44px;
+  }
+
+  #side .on #facts-switch,
   #menu,
   #card-close,
   #clock button,
@@ -1162,8 +1265,30 @@ body.leaping #leap .start {
   }
 }
 
+/* A card takes the place of the facts for as long as it is open. */
+@media (width < 760px), (height < 500px) {
+  #side:has(#card:not([hidden])) #facts {
+    display: none;
+  }
+
+  #facts {
+    margin-inline: 12px;
+  }
+}
+
+/* The smallest ones have no room for facts and explanations at once. */
+@media (width < 760px) and (height < 700px), (height < 500px) {
+  .help #facts {
+    display: none;
+  }
+}
+
 /* The card ends above the middle of a phone, because what it is about is often there. */
 @media (width < 760px) {
+  #facts.on {
+    inline-size: min(480px, 100% - 24px);
+  }
+
   #card {
     inline-size: min(480px, 100% - 24px);
     max-block-size: calc(50dvh - var(--row) - 24px);
@@ -1177,6 +1302,7 @@ body.leaping #leap .start {
     max-block-size: calc(100dvh - var(--row) - 76px);
   }
 
+  #facts.on,
   #card {
     inline-size: min(340px, 100% - 92px);
     max-block-size: none;

@@ -486,7 +486,7 @@ export class Garden {
 const withArticle = (noun: string) => `${/^[aeiou]/.test(noun) ? 'an' : 'a'} ${noun}`;
 
 /** How it reads in a sentence. */
-function nameOf(thing: Thing, atom: Atom | null, part: Part | null): string {
+export function nameOf(thing: Thing, atom: Atom | null, part: Part | null): string {
   if (!atom) return thing.title;
   const whole = `${withArticle(ELEMENTS[atom.element]!)} atom`;
   if (!part) return whole;
