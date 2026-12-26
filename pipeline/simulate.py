@@ -112,7 +112,7 @@ class Box:
             if i % 10 == 0:
                 wanted = start + (end - start) * i / steps
                 self.speed *= np.sqrt(1 + 0.2 * (wanted / max(self.temperature, 1) - 1))
-            if i % say == 0:
+            if say and i % say == 0:
                 print(f"  step {i}: {self.temperature:.0f} K", flush=True)
 
     def distances(self, one, other, reach):
@@ -206,6 +206,57 @@ def springs(first):
     return hold
 
 
+def bonded(first):
+    """The pairs that are held together in water molecules with these oxygens."""
+    return np.sort(np.concatenate([np.stack([first, first + 1], 1), np.stack([first, first + 2], 1), np.stack([first + 1, first + 2], 1)]), axis=1)
+
+
+def water_box(side, elements, at):
+    """Nothing but water. Each oxygen is followed by its two hydrogens."""
+    first = np.arange(0, len(elements), 3)
+    is_oxygen = np.array(elements) == "O"
+    box = Box(side, elements, at, np.tile([-0.82, 0.41, 0.41], len(first)), 0.9, seed=9)
+    box.tabulate(lennard_jones, [(0.0, 0.1), (0.0, 0.1), (0.650299, 0.3165492)], lambda a, b: is_oxygen[a].astype(int) + is_oxygen[b])
+    box.apart = bonded(first)
+    box.bonds = springs(first)
+    return box
+
+
+def sap_box(side, elements, at, beside):
+    """Water around a molecule that comes first and stays in place. `beside` says which of its atoms are bound to each."""
+    size = len(beside)
+    first = np.arange(size, len(elements), 3)
+    charges = []
+    for i, element in enumerate(elements[:size]):
+        around = [elements[j] for j in beside[i]]
+        if element == "O":
+            charges.append(-0.55 if "H" in around else -0.15)
+        elif element == "H":
+            charges.append(0.42 if "O" in around else 0.12)
+        else:
+            charges.append(0.15 if "O" in around else -0.12 if "H" in around else 0.0)
+    # Sap is sour, and there the whole molecule has one positive charge.
+    charges = np.array(charges)
+    charges += (1 - charges.sum()) / len(charges)
+    charges = np.concatenate([charges, np.tile([-0.82, 0.41, 0.41], len(first))])
+    # A negative ion belongs with it. Spread out over the water it changes nothing that can be seen.
+    charges[size::3] -= 1 / len(first)
+    kinds = np.array([0 if element == "H" else 1 if element == "C" else 2 for element in elements])
+    # Hydrogen of the pigment that is bound to carbon keeps its distance too.
+    for i in range(size):
+        if elements[i] == "H" and elements[beside[i][0]] == "C":
+            kinds[i] = 3
+    deep, wide = [0.0, 0.29288, 0.650299, 0.12552], [0.04, 0.355, 0.3165492, 0.242]
+    constants = [(np.sqrt(deep[a] * deep[b]), (wide[a] + wide[b]) / 2) for a in range(4) for b in range(4)]
+
+    box = Box(side, elements, at, charges, 0.9, seed=5)
+    box.tabulate(lennard_jones, constants, lambda a, b: kinds[a] * 4 + kinds[b])
+    box.held[:size] = True
+    box.apart = bonded(first)
+    box.bonds = springs(first)
+    return box
+
+
 def report(box, oxygen):
     """How the water compares with what is known of it."""
     oxygen = oxygen % box.side
@@ -228,16 +279,11 @@ def water():
         at.append(place + np.array([[0, 0, 0], [0.0816, 0.0577, 0], [-0.0816, 0.0577, 0]]) @ turn)
     elements = ["O", "H", "H"] * len(grid)
     print(f"{len(grid)} water molecules in {side} nm", flush=True)
-    first = np.arange(0, len(elements), 3)
-    is_oxygen = np.array(elements) == "O"
-    box = Box(side, elements, np.concatenate(at), np.tile([-0.82, 0.41, 0.41], len(grid)), 0.9, seed=9)
-    box.tabulate(lennard_jones, [(0.0, 0.1), (0.0, 0.1), (0.650299, 0.3165492)], lambda a, b: is_oxygen[a].astype(int) + is_oxygen[b])
-    box.apart = np.sort(np.concatenate([np.stack([first, first + 1], 1), np.stack([first, first + 2], 1), np.stack([first + 1, first + 2], 1)]), axis=1)
-    box.bonds = springs(first)
+    box = water_box(side, elements, np.concatenate(at))
     box.run(1500, 0.0002, 50, 400, say=500)
     box.run(7000, 0.0005, 400, 288, say=1000)
     box.run(6000, 0.0005, 288, 288, say=1000)
-    report(box, box.at[is_oxygen])
+    report(box, box.at[np.array(elements) == "O"])
     return box, ["water"] * len(elements)
 
 
@@ -248,18 +294,6 @@ def sap():
     solute = np.array([at - middle + side / 2 for _, at in pigment])
     elements = [element for element, _ in pigment]
     beside = {i: [b if a == i else a for a, b in bonds if i in (a, b)] for i in range(len(pigment))}
-    charges = []
-    for i, element in enumerate(elements):
-        around = [elements[j] for j in beside[i]]
-        if element == "O":
-            charges.append(-0.55 if "H" in around else -0.15)
-        elif element == "H":
-            charges.append(0.42 if "O" in around else 0.12)
-        else:
-            charges.append(0.15 if "O" in around else -0.12 if "H" in around else 0.0)
-    # Sap is sour, and there the whole molecule has one positive charge.
-    charges = np.array(charges)
-    charges += (1 - charges.sum()) / len(charges)
 
     # Water molecules on a grid, turned at random, wherever the pigment leaves room.
     random = np.random.default_rng(4)
@@ -274,25 +308,9 @@ def sap():
         turn = np.linalg.qr(random.normal(size=(3, 3)))[0]
         at.append(place + np.array([[0, 0, 0], [0.0816, 0.0577, 0], [-0.0816, 0.0577, 0]]) @ turn)
     elements += ["O", "H", "H"] * len(grid)
-    charges = np.concatenate([charges, np.tile([-0.82, 0.41, 0.41], len(grid))])
-    # A negative ion belongs with it. Spread out over the water it changes nothing that can be seen.
-    charges[len(pigment) :: 3] -= 1 / len(grid)
 
     size = len(pigment)
-    first = np.arange(size, len(elements), 3)
-    kinds = np.array([0 if element == "H" else 1 if element == "C" else 2 for element in elements])
-    # Hydrogen of the pigment that is bound to carbon keeps its distance too.
-    for i in range(size):
-        if elements[i] == "H" and elements[beside[i][0]] == "C":
-            kinds[i] = 3
-    deep, wide = [0.0, 0.29288, 0.650299, 0.12552], [0.04, 0.355, 0.3165492, 0.242]
-    constants = [(np.sqrt(deep[a] * deep[b]), (wide[a] + wide[b]) / 2) for a in range(4) for b in range(4)]
-
-    box = Box(side, elements, np.concatenate(at), charges, 0.9, seed=5)
-    box.tabulate(lennard_jones, constants, lambda a, b: kinds[a] * 4 + kinds[b])
-    box.held[:size] = True
-    box.apart = np.sort(np.concatenate([np.stack([first, first + 1], 1), np.stack([first, first + 2], 1), np.stack([first + 1, first + 2], 1)]), axis=1)
-    box.bonds = springs(first)
+    box = sap_box(side, elements, np.concatenate(at), beside)
     box.run(1500, 0.0002, 50, 400, say=500)
     box.run(7000, 0.0005, 400, 300, say=1000)
     box.run(5000, 0.0005, 300, 300, say=1000)

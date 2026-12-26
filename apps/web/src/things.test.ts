@@ -57,8 +57,8 @@ describe('the things to zoom into', () => {
 
   it('take far less than 50 MB for any one of them', () => {
     const used = new Set<string>();
-    const size = ({ pictures, crystal }: ThingFacts) =>
-      [...pictures.map((picture) => picture.file), ...(crystal.data.file ? [crystal.data.file] : [])].reduce((sum, name) => (used.add(name), sum + statSync(file(name)).size), 0);
+    const size = ({ name, pictures, crystal, film }: ThingFacts) =>
+      [...pictures.map((picture) => picture.file), ...(crystal.data.file ? [crystal.data.file] : []), ...(film ? [film] : []), ...(name === 'barrel' ? ['swimmers.webp'] : [])].reduce((sum, name) => (used.add(name), sum + statSync(file(name)).size), 0);
     for (const thing of THINGS) expect(size(thing), thing.name).toBeLessThan(2e6);
     // Nothing is left over from earlier versions.
     expect(readdirSync(FILES).sort()).toEqual([...used].sort());

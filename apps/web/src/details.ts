@@ -423,6 +423,12 @@ const madeBy = ({ measured: { source, name, page } }: Thing): Source => ({
 
 const pairOf = ({ pair: [what, apart], crystal }: Thing): [string, string] => [what, say('{0} nm apart', fixed(apart ?? crystal.data.nearest, 3))];
 
+/** How an atom moves. */
+const swayOf = ({ film, crystal }: Thing, { part, index }: Atom): [string, string] =>
+  film
+    ? ['Moves', say(part === 'pigment' ? 'held in place here, to keep it in view' : 'tumbles through the liquid with its molecule')]
+    : ['Trembles', say('about {0} nm around its place, trillions of times a second', fixed(Math.sqrt(3) * crystal.motion!.sway[crystal.kinds[index]!]!, 3))];
+
 function aboutThing(thing: Thing): Details {
   const { title, about, facts, steps, truth } = thing;
   const scans = [...new Set(steps.flatMap(({ sources }) => sources))].filter((key) => key !== thing.measured.source);
@@ -447,7 +453,7 @@ function aboutPart({ element }: Atom, part: Part): Details {
     case 'nucleus':
       return illustration({
         title: say(`Nucleus of ${name}`),
-        about: say('The heavy middle of the atom. Protons and neutrons stick together in it so strongly that hardly anything can part them. How many there are was measured. How they lie is made up: in truth they never keep still.'),
+        about: say('The heavy middle of the atom. Protons and neutrons stick together in it so strongly that hardly anything can part them. How many there are was measured. How they lie and move is made up.'),
         facts: [
           ['Protons', say('{0}, which is what makes it {1}', protons, say(name))],
           ['Neutrons', neutrons ? say('{0}, in the most common kind', neutrons) : say('none, in the most common kind')],
@@ -504,6 +510,7 @@ function aboutAtom(thing: Thing, atom: Atom): Details {
       ['Element', `${say(name)} (${element})`],
       ...(part ? ([['Part of', say(part)]] as [string, string][]) : []),
       pairOf(thing),
+      swayOf(thing, atom),
       ['Drawn as a ball', say('{0} nm wide', fixed(2 * crystal.radiusOf(atom), 3))],
     ],
     sources: [['Place of the atom', madeBy(thing)]],

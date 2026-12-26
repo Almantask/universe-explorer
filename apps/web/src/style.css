@@ -522,6 +522,88 @@ footer p {
   background: #7a3a63;
 }
 
+/* Only there where something small moves by itself: what stops it, and how fast it is, with an explanation behind it. */
+#motion {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: start;
+  gap: 6px;
+  margin-block-end: 6px;
+}
+
+#motion[hidden] {
+  display: none;
+}
+
+#motion-bar {
+  display: flex;
+}
+
+#motion-bar,
+#motion #motion-text {
+  border-radius: 10px;
+  background: var(--panel);
+}
+
+#motion button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-block-size: 36px;
+  min-inline-size: 40px;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  font-size: 0.8125rem;
+}
+
+#motion button:hover {
+  background: #26394a;
+}
+
+#motion #motion-more {
+  padding-inline: 4px 10px;
+  text-align: start;
+}
+
+#motion svg {
+  flex: none;
+  inline-size: 20px;
+  block-size: 20px;
+  fill: #f2c14e;
+}
+
+#motion #motion-more svg {
+  inline-size: 14px;
+  block-size: 14px;
+  fill: none;
+  stroke: #9fb3c4;
+  stroke-width: 3;
+}
+
+#motion-more[aria-expanded='true'] svg {
+  rotate: 180deg;
+}
+
+#motion:not(.still) .start,
+#motion.still .stop {
+  display: none;
+}
+
+#motion #motion-text {
+  max-inline-size: 480px;
+  margin: 0;
+  padding: 8px 14px;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+#motion #motion-text[hidden] {
+  display: none;
+}
+
 /* A small button until it is switched on, and then a fact in its place with what turns it over beside it. */
 #facts {
   flex: none;
@@ -1095,6 +1177,11 @@ body.leaping #leap .start {
     min-block-size: 44px;
   }
 
+  #motion button {
+    min-inline-size: 44px;
+    min-block-size: 44px;
+  }
+
   #side .on #facts-switch,
   #menu,
   #card-close,
@@ -1241,8 +1328,34 @@ body.leaping #leap .start {
     white-space: pre-line;
   }
 
-  .flying #hint {
+  .flying #hint,
+  #motion:not([hidden]) ~ #bar #hint {
     grid-area: hint;
+  }
+
+  /* Its buttons stay where they are, and the explanation comes above them, where the hints would be. */
+  #motion:not([hidden]) {
+    display: contents;
+  }
+
+  #motion-bar {
+    grid-area: left;
+    justify-self: start;
+    pointer-events: auto;
+  }
+
+  #motion-text {
+    grid-area: hint;
+    justify-self: start;
+    pointer-events: auto;
+  }
+
+  #motion:has(#motion-text:not([hidden])) ~ #bar #hint {
+    display: none;
+  }
+
+  .flying #motion-bar {
+    grid-area: tools;
   }
 
   /* Google's name has to stay beside its pictures, though. */
@@ -1276,9 +1389,19 @@ body.leaping #leap .start {
   }
 }
 
+/* There is more room beside something than above it on a phone that lies on its side. */
+@media (height < 500px) {
+  #motion #motion-text {
+    max-inline-size: min(620px, 100% - 100px);
+    font-size: 0.875rem;
+  }
+}
+
 /* The smallest ones have no room for facts and explanations at once. */
 @media (width < 760px) and (height < 700px), (height < 500px) {
-  .help #facts {
+  .help #facts,
+  .help #motion #motion-text,
+  body:has(#motion-text:not([hidden])) #facts.on {
     display: none;
   }
 }

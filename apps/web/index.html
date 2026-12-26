@@ -58,6 +58,15 @@
         <p class="chip"><span id="scale" aria-hidden="true"></span><span id="scale-text"></span></p>
         <p><span id="message" class="chip" role="status"></span> <button type="button" id="copy-link" class="chip" title="Copy a link to exactly this view (L)">Copy link</button></p>
       </div>
+      <section id="motion" aria-label="Motion" hidden>
+        <div id="motion-bar">
+          <button type="button" id="motion-play">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path class="stop" d="M6 4h4v16H6zm8 0h4v16h-4z" /><path class="start" d="M7 4v16l13-8z" /></svg>
+          </button>
+          <button type="button" id="motion-more" aria-expanded="false" aria-controls="motion-text"><span id="motion-pace"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7" /></svg></button>
+        </div>
+        <p id="motion-text" hidden></p>
+      </section>
       <div id="dash" role="group" aria-label="Spaceship">
         <span class="plate"></span><span class="plate"></span><span class="plate"></span>
         <div id="helm" aria-hidden="true"><span class="grip"></span><span class="name">Steer</span></div>

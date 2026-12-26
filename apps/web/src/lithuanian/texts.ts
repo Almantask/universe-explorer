@@ -288,6 +288,8 @@ const CARDS: Record<string, string> = {
   'Made of': 'Sudėtis',
   'In this atom': 'Šiame atome',
   'Part of': 'Priklauso',
+  Trembles: 'Virpa',
+  Moves: 'Juda',
   'Drawn as a ball': 'Nupieštas kaip rutulys',
   'Distances of its galaxies': 'Jo galaktikų atstumai',
   'Their names': 'Jų pavadinimai',
@@ -431,10 +433,13 @@ const CARDS: Record<string, string> = {
 
   // --- Inside an atom
   '{0} nm apart': 'atstumas {0} nm',
+  'about {0} nm around its place, trillions of times a second': 'maždaug {0} nm aplink savo vietą, trilijonus kartų per sekundę',
+  'held in place here, to keep it in view': 'čia laikomas vietoje, kad būtų matomas',
+  'tumbles through the liquid with its molecule': 'vartosi skystyje su savo molekule',
   '{0} nm wide': '{0} nm pločio',
   'about {0} wide': 'apie {0} pločio',
-  'The heavy middle of the atom. Protons and neutrons stick together in it so strongly that hardly anything can part them. How many there are was measured. How they lie is made up: in truth they never keep still.':
-    'Sunkus atomo vidurys. Protonai ir neutronai jame laikosi taip stipriai, kad beveik niekas jų neperskiria. Jų skaičius išmatuotas. Išsidėstymas išgalvotas: iš tikrųjų jie niekada nenurimsta.',
+  'The heavy middle of the atom. Protons and neutrons stick together in it so strongly that hardly anything can part them. How many there are was measured. How they lie and move is made up.':
+    'Sunkus atomo vidurys. Protonai ir neutronai jame laikosi taip stipriai, kad beveik niekas jų neperskiria. Jų skaičius išmatuotas. Kaip jie išsidėstę ir juda, išgalvota.',
   '{0}, which is what makes it {1}': '{0}, todėl tai yra {1}',
   '{0}, in the most common kind': '{0}, dažniausioje atmainoje',
   'none, in the most common kind': 'nė vieno, dažniausioje atmainoje',
@@ -648,6 +653,11 @@ const FACTS: Record<string, string> = {
   'The whole universe': 'Visa visata',
   'Facts': 'Faktai',
   'Next': 'Kitas',
+  Motion: 'Judėjimas',
+  'Stop the motion': 'Sustabdyti judėjimą',
+  'Stop the motion (M)': 'Sustabdyti judėjimą (M)',
+  'Let it move': 'Leisti judėti',
+  'Let it move (M)': 'Leisti judėti (M)',
   'The facts could not be loaded. Switch them off and on to try again.': 'Faktų įkelti nepavyko. Išjunkite ir vėl įjunkite, kad bandytumėte dar kartą.',
 };
 

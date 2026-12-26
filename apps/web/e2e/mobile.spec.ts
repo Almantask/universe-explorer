@@ -29,27 +29,30 @@ const pose = (page: Page) =>
   });
 const apart = (a: number[], b: number[]) => Math.hypot(...a.map((value, i) => value - b[i]!));
 
+/** What is on the screen besides the view, and whether all of it has room there. */
+const layoutOf = (page: Page) =>
+  page.evaluate(() => {
+    const shown = [...document.querySelectorAll<HTMLElement>('#top, #about, #facts, #stick, #lift, #zoomers, #tools > p:first-child, #hint, #motion-bar, #motion-text, #readout, #actions, #helm, #radar, #throttle, #leap, #route, .ship .key')].filter((part) => part.checkVisibility());
+    const boxes = shown.map((part) => ({ name: part.id || part.tagName, holds: part, box: part.getBoundingClientRect() }));
+    const overlaps = boxes.flatMap(({ name, holds, box: a }, i) => boxes.slice(i + 1).flatMap(({ name: other, holds: inner, box: b }) => (!holds.contains(inner) && a.right > b.left + 1 && b.right > a.left + 1 && a.bottom > b.top + 1 && b.bottom > a.top + 1 ? [`${name} and ${other}`] : [])));
+    const outside = boxes.flatMap(({ name, box }) => (box.left < 0 || box.top < 0 || box.right > innerWidth || box.bottom > innerHeight ? [name] : []));
+    // Words in a sentence that can be tapped are allowed to be smaller.
+    const small = [...document.querySelectorAll<HTMLElement>('button, input, nav a')]
+      .filter((control) => control.checkVisibility() && !control.closest('footer, #readout'))
+      .flatMap((control) => (control.getBoundingClientRect().height < 43.5 || control.getBoundingClientRect().width < 43.5 ? [control.id || control.textContent] : []));
+    // How much of the view is left.
+    const covered = boxes.reduce((sum, { box }) => sum + box.width * box.height, 0) / (innerWidth * innerHeight);
+    return { fits: { overlaps, outside, small, scrolls: document.documentElement.scrollWidth > innerWidth }, names: boxes.map(({ name }) => name), covered };
+  });
+const fits = { overlaps: [], outside: [], small: [], scrolls: false };
+
 for (const [name, viewport] of Object.entries(SIZES)) {
   test(`everything fits on a ${name} phone, large enough for a finger`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await open(page, DAM);
     await settled(page);
     await page.screenshot({ path: `test-results/stations/phone-${name}.png` });
-    const layout = () =>
-      page.evaluate(() => {
-        const shown = [...document.querySelectorAll<HTMLElement>('#top, #about, #facts, #stick, #lift, #zoomers, #tools > p:first-child, #hint, #readout, #actions, #helm, #radar, #throttle, #leap, #route, .ship .key')].filter((part) => part.checkVisibility());
-        const boxes = shown.map((part) => ({ name: part.id || part.tagName, holds: part, box: part.getBoundingClientRect() }));
-        const overlaps = boxes.flatMap(({ name, holds, box: a }, i) => boxes.slice(i + 1).flatMap(({ name: other, holds: inner, box: b }) => (!holds.contains(inner) && a.right > b.left + 1 && b.right > a.left + 1 && a.bottom > b.top + 1 && b.bottom > a.top + 1 ? [`${name} and ${other}`] : [])));
-        const outside = boxes.flatMap(({ name, box }) => (box.left < 0 || box.top < 0 || box.right > innerWidth || box.bottom > innerHeight ? [name] : []));
-        // Words in a sentence that can be tapped are allowed to be smaller.
-        const small = [...document.querySelectorAll<HTMLElement>('button, input, nav a')]
-          .filter((control) => control.checkVisibility() && !control.closest('footer, #readout'))
-          .flatMap((control) => (control.getBoundingClientRect().height < 43.5 || control.getBoundingClientRect().width < 43.5 ? [control.id || control.textContent] : []));
-        // How much of the view is left.
-        const covered = boxes.reduce((sum, { box }) => sum + box.width * box.height, 0) / (innerWidth * innerHeight);
-        return { fits: { overlaps, outside, small, scrolls: document.documentElement.scrollWidth > innerWidth }, names: boxes.map(({ name }) => name), covered };
-      });
-    const fits = { overlaps: [], outside: [], small: [], scrolls: false };
+    const layout = () => layoutOf(page);
     const help = page.locator('#help');
     const fly = page.locator('#fly');
 
@@ -130,6 +133,35 @@ for (const [name, viewport] of Object.entries(SIZES)) {
     const [x, y] = [viewport.width * 0.6, viewport.height * 0.55];
     await page.touchscreen.tap(x, x < menu.x + menu.width ? Math.max(y, menu.y + menu.height + 10) : y);
     await expect(page.getByRole('button', { name: 'Constellations' })).toBeHidden();
+  });
+}
+
+for (const [name, viewport] of Object.entries(SIZES)) {
+  test(`what says how fast small things move fits on a ${name} phone`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await open(page, '#at=barrel&look=0.4,1.1,2.2e-9');
+    await settled(page);
+    for (const [language, other] of [['en', 'lietuviškai'], ['lt', 'in English']] as const) {
+      await expect(page.locator('html')).toHaveAttribute('lang', language);
+      await expect(page.locator('#motion-bar')).toBeVisible();
+      expect(await layoutOf(page)).toMatchObject({ fits, names: ['top', 'zoomers', 'motion-bar', 'readout', 'actions', 'facts'] });
+
+      await page.locator('#motion-more').tap();
+      await expect(page.locator('#motion-text')).toHaveText(/\p{L}.{80}/u);
+      await page.screenshot({ path: `test-results/stations/phone-${name}-${language}-motion.png` });
+      expect(await layoutOf(page)).toMatchObject({ fits, names: ['top', 'zoomers', 'motion-bar', 'motion-text', 'readout', 'actions', 'facts'] });
+      // Together with everything else that explains, as far as there is room.
+      await page.locator('#facts-switch').tap();
+      expect((await layoutOf(page)).fits).toEqual(fits);
+      await page.locator('#help').tap();
+      expect((await layoutOf(page)).fits).toEqual(fits);
+      await page.locator('#help').tap();
+      await page.locator('#motion-more').tap();
+      await expect(page.locator('#motion-text')).toBeHidden();
+      await page.locator('#facts-switch').tap();
+      await expect(page.locator('#facts-text')).toBeHidden();
+      await page.getByRole('button', { name: other }).tap();
+    }
   });
 }
 

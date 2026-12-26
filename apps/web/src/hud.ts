@@ -16,6 +16,7 @@ import {
 import { creditsInView, SOURCES, type SourceKey } from './credits';
 import { TRUTHS, type Truth } from './details';
 import { NEAREST_LOG, type Thing } from './garden';
+import type { Movement } from './movements';
 import { ELECTRON_LIMIT, QUARK_LIMIT } from './particles';
 import { linkTo } from './infoCard';
 import { figureName, groundName, length, onLanguage, say, skyName, spotName } from './language';
@@ -214,6 +215,13 @@ export class Hud {
     const { focus } = this.navigator;
     const { kind } = this.world.placeOf(focus);
     return kind === 'spot' ? groundName(focus.name) : kind === 'ground' ? spotName(focus.name) : skyName(focus.name);
+  }
+
+  /** What moves by itself in the view, if anything does. */
+  get motion(): Movement | null {
+    const { focus, logDistance } = this.navigator;
+    const place = this.world.placeOf(focus);
+    return place.kind === 'thing' && logDistance < 0 ? this.world.garden!.motionAt({ thing: place.thing, atom: place.atom, part: place.part ?? null }, 10 ** logDistance) : null;
   }
 
   /** What to say if the view is in something to zoom into, or close to it. */

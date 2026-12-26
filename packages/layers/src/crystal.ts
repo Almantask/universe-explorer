@@ -1,4 +1,5 @@
 import { Vector3 } from 'three';
+import type { Motion } from './motion';
 
 /** A block of atoms, as measured or simulated. Lengths are in nanometres. */
 export interface CrystalData {
@@ -63,6 +64,8 @@ export class Crystal {
   readonly depth: number;
   /** Whether all of its atoms are here. */
   complete: boolean;
+  /** What its atoms do, if they are not still. */
+  motion: Motion | null = null;
   /** Which look each atom of a block has. */
   kinds: ArrayLike<number>;
   /** Three numbers for each atom of a block. */
@@ -192,8 +195,12 @@ export class Crystal {
   hit(origin: Vector3, direction: Vector3, centre: Vector3, reach: number): Atom | null {
     let best = Infinity;
     let found: [number, number, number, number] | null = null;
+    const at = new Vector3();
     this.forEachNear(centre, reach, (i, j, k, n, x, y, z) => {
-      const [dx, dy, dz] = [x - origin.x, y - origin.y, z - origin.z];
+      // As it is drawn, and not where it belongs.
+      at.set(x, y, z);
+      this.motion?.shift(n, this.kinds[n]!, at);
+      const [dx, dy, dz] = [at.x - origin.x, at.y - origin.y, at.z - origin.z];
       const along = dx * direction.x + dy * direction.y + dz * direction.z;
       const inside = this.looks[this.kinds[n]!]!.radius ** 2 - (dx * dx + dy * dy + dz * dz - along * along);
       if (along <= 0 || inside < 0) return;

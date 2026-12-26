@@ -1,5 +1,6 @@
 import { Color, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, BufferAttribute, Mesh, ShaderMaterial, Vector3 } from 'three';
 import type { Crystal } from './crystal';
+import { motionCode } from './motion';
 
 /** About this many atoms exist at once: those nearest to what is being looked at. */
 const MOST_ATOMS = 48_000;
@@ -14,6 +15,8 @@ export class Atoms {
   readonly reach: number;
   private readonly crystal: Crystal;
   private readonly offsets: InstancedBufferAttribute;
+  /** Which atom of the block each is. */
+  private readonly numbers: InstancedBufferAttribute;
   /** The place they were last made around. */
   private readonly centre = new Vector3(Infinity, 0, 0);
   /** Whether that was with all atoms. */
@@ -30,6 +33,9 @@ export class Atoms {
     this.offsets = new InstancedBufferAttribute(new Float32Array(MOST_ATOMS * 4), 4);
     this.offsets.setUsage(DynamicDrawUsage);
     geometry.setAttribute('atom', this.offsets);
+    this.numbers = new InstancedBufferAttribute(new Float32Array(MOST_ATOMS), 1);
+    this.numbers.setUsage(DynamicDrawUsage);
+    geometry.setAttribute('number', this.numbers);
     geometry.instanceCount = 0;
     this.mesh = new Mesh(geometry, atomMaterial(crystal, this.reach));
     this.mesh.frustumCulled = false;
@@ -54,11 +60,14 @@ export class Atoms {
       out[count * 4 + 1] = y - centre.y;
       out[count * 4 + 2] = z - centre.z;
       out[count * 4 + 3] = this.crystal.kinds[index]!;
+      this.numbers.array[count] = index;
       count++;
     });
-    this.offsets.clearUpdateRanges();
-    this.offsets.addUpdateRange(0, count * 4);
-    this.offsets.needsUpdate = true;
+    for (const part of [this.offsets, this.numbers]) {
+      part.clearUpdateRanges();
+      part.addUpdateRange(0, count * part.itemSize);
+      part.needsUpdate = true;
+    }
     this.mesh.geometry.instanceCount = count;
   }
 
@@ -72,15 +81,16 @@ export class Atoms {
   /** `shown` is how clearly to show them, from 0 to 1, and `light` where it comes from, in camera axes. */
   set(shown: number, light: Vector3): void {
     this.mesh.visible = shown > 0.01;
+    if (this.mesh.visible) this.crystal.motion?.prepare(this.centre);
     this.mesh.material.uniforms.shown!.value = shown;
     this.mesh.material.uniforms.light!.value.copy(light);
   }
 }
 
 function atomMaterial(crystal: Crystal, reach: number): ShaderMaterial {
-  const { looks } = crystal;
+  const { looks, motion } = crystal;
   return new ShaderMaterial({
-    defines: { KINDS: looks.length },
+    defines: { KINDS: looks.length, ...(motion && { MOVING: 1 }) },
     uniforms: {
       radii: { value: looks.map(({ radius }) => radius) },
       colors: { value: looks.map(({ color }) => new Color(color)) },
@@ -88,6 +98,7 @@ function atomMaterial(crystal: Crystal, reach: number): ShaderMaterial {
       shown: { value: 1 },
       light: { value: new Vector3(0, 0, 1) },
       left: { value: new Vector3(1e9, 0, 0) },
+      ...motion?.uniforms,
     },
     vertexShader: /* glsl */ `
       attribute vec4 atom;
@@ -100,12 +111,20 @@ function atomMaterial(crystal: Crystal, reach: number): ShaderMaterial {
       varying vec3 vColor;
       varying float vAway;
       varying float vNear;
+      #ifdef MOVING
+        attribute float number;
+        ${motionCode}
+      #endif
       void main() {
         int kind = int(atom.w + 0.5);
+        vec3 at = atom.xyz;
+        #ifdef MOVING
+          at += wayOf(int(number + 0.5), kind, at);
+        #endif
         vRadius = radii[kind];
         vColor = colors[kind];
         vAway = length(atom.xyz);
-        vCentre = (modelViewMatrix * vec4(atom.xyz, 1.0)).xyz;
+        vCentre = (modelViewMatrix * vec4(at, 1.0)).xyz;
         // A square that faces the camera and just covers the ball, which looks wider from close by.
         float away = length(vCentre);
         vec3 ahead = vCentre / away;

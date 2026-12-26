@@ -12,6 +12,7 @@ import {
   type FrameTree,
 } from '@universe/engine';
 import { HOMESTEAD, HOMESTEAD_SPOTS, type Atom, type Crystal, type Earth, type Spot } from '@universe/layers';
+import type { Movement } from './movements';
 import { insideOf, PROTON_RADIUS, type AtomModel, type Part } from './particles';
 import { ELEMENTS, INSIDE_STEPS, STANDS, stepAt, THINGS, type StandName, type Step, type ThingFacts, type ThingName } from './things';
 
@@ -107,6 +108,8 @@ export class Garden {
   placed = false;
   /** What is inside the atom that the camera is at, if it is near enough to one. */
   inside: Inside | null = null;
+  /** The atom that the view turns around. All others move around it. */
+  held: { thing: Thing; atom: Atom } | null = null;
   private readonly tree: FrameTree;
   private readonly earth: Earth;
   private readonly planet: Frame;
@@ -181,7 +184,7 @@ export class Garden {
     if (crystal.complete) return Promise.resolve();
     const known = this.arrivals.get(name);
     if (known) return known;
-    const arrival = loadAtoms(crystal.data.file!).then((file) => crystal.fill(file));
+    const arrival = loadFile(crystal.data.file!).then((file) => crystal.fill(file));
     this.arrivals.set(name, arrival);
     arrival.catch(() => this.arrivals.delete(name));
     return arrival;
@@ -247,6 +250,7 @@ export class Garden {
   enter(focus: Focus, { thing, atom, part }: Aim, pose: CameraPose): boolean {
     const { tree } = this;
     const at = atom ?? this.middleOf(thing);
+    this.held = { thing, atom: at };
     const metres = tree.transformPoint(focus.anchor.frame, pose.frame, focus.anchor.position).distanceTo(pose.position) * pose.frame.metresPerUnit;
     const seen = this.seen({ thing, atom, part }, metres);
     focus.name = nameOf(thing, seen.atom, seen.part);
@@ -311,6 +315,14 @@ export class Garden {
     if (metres > WHOLE * thing.crystal.radiusOf(at) * 1e-9) return stepAt(thing, Math.log10(metres));
     if (part?.kind === 'electron') return INSIDE_STEPS[metres > ELECTRON_SEEN ? 'atom' : 'electron'];
     return INSIDE_STEPS[part ? insideOf(at.element).kindOf(part) : 'atom'];
+  }
+
+  /** What moves in that view by itself, if anything does. */
+  motionAt(aim: Aim, metres: number): Movement | null {
+    const step = this.stepAt(aim, metres);
+    // The nucleus of hydrogen is a single proton.
+    if (step === INSIDE_STEPS.nucleus && insideOf((aim.atom ?? this.middleOf(aim.thing)).element).nucleons.length === 1) return null;
+    return step.motion ?? null;
   }
 
   private endAt(model: AtomModel, aim: Part | null, around: Frame, nucleus: Frame): Pick<Inside, 'end' | 'part'> {
@@ -518,7 +530,7 @@ export function cutAt(away: number, radius: number): number {
   return 0.78 * away * smoothstep((3.2 * radius - away) / (1.8 * radius));
 }
 
-async function loadAtoms(file: string): Promise<ArrayBuffer> {
+export async function loadFile(file: string): Promise<ArrayBuffer> {
   const response = await fetch(`${import.meta.env.BASE_URL}things/${file}`);
   if (!response.ok) throw new Error(`${file}: ${response.status}`);
   return response.arrayBuffer();

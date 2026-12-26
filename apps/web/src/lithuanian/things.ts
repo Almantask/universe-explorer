@@ -12,16 +12,16 @@ const ATOMS: Record<string, string> = {
   'The machine that splits water with light, here from a pea. Every atom is where an electron microscope found it. Only the first few layers at the opening are drawn.':
     'Mašina, kuri šviesa skaido vandenį, čia – iš žirnio. Kiekvienas atomas yra ten, kur jį rado elektroninis mikroskopas. Nupiešti tik pirmi keli sluoksniai prie angos.',
   'Long chains of sugar, side by side. Every atom is where it was measured, in a purer and larger crystal of cellulose.': 'Ilgos cukraus grandinės viena šalia kitos. Kiekvienas atomas yra ten, kur išmatuotas grynesniame ir didesniame celiuliozės kristale.',
-  'Atoms in a liquid never stay in place. A computer let one molecule of a red pigment float in water, and this is a single moment of it. In a petal the pigment also carries sugars.':
-    'Skysčio atomai niekada nestovi vietoje. Kompiuteris leido vienai raudono pigmento molekulei plaukioti vandenyje, ir čia matote vieną akimirką. Žiedlapyje prie pigmento dar būna prisijungę cukrų.',
+  'Atoms in a liquid never stay in place. A computer let one molecule of a red pigment float in water. In a petal the pigment also carries sugars.':
+    'Skysčio atomai niekada nestovi vietoje. Kompiuteris leido vienai raudono pigmento molekulei plaukioti vandenyje. Žiedlapyje prie pigmento dar būna prisijungę cukrų.',
   'Keratin of skin, a close relative of that of hair. Every atom is where X-rays found it in a crystal, where the molecules are packed in another way than in a hair.':
     'Odos keratinas, artimas plaukų keratino giminaitis. Kiekvienas atomas yra ten, kur jį rado rentgeno spinduliai kristale, o jame molekulės sudėtos kitaip nei plauke.',
   'Within a molecule every atom is where X-rays found it, in haemoglobin of a human. How the molecules lie beside each other comes from a computer. Hydrogen and the water in between are left out.':
     'Kiekvienas molekulės atomas yra ten, kur jį rado rentgeno spinduliai žmogaus hemoglobine. Kaip molekulės išsidėsčiusios viena šalia kitos, apskaičiavo kompiuteris. Vandenilis ir tarp jų esantis vanduo praleisti.',
   'Within each bead every atom is where X-rays found it. The way of the DNA from one to the next comes from a computer. Hydrogen and the water in between are left out.':
     'Kiekvieno karoliuko atomai yra ten, kur juos rado rentgeno spinduliai. Kaip DNR eina nuo vieno prie kito, apskaičiavo kompiuteris. Vandenilis ir tarp jų esantis vanduo praleisti.',
-  'Molecules of water, each with two atoms of hydrogen and one of oxygen. They never stay in place. A computer let them move, and this is a single moment of it, at 15 °C.':
-    'Vandens molekulės, kiekvienoje po du vandenilio atomus ir vieną deguonies. Jos niekada nestovi vietoje. Kompiuteris leido joms judėti, ir čia matote vieną akimirką 15 °C temperatūroje.',
+  'Molecules of water, each with two atoms of hydrogen and one of oxygen. They never stay in place. A computer let them move, as they do at 15 °C.':
+    'Vandens molekulės, kiekvienoje po du vandenilio atomus ir vieną deguonies. Jos niekada nestovi vietoje. Kompiuteris leido joms judėti taip, kaip jos juda 15 °C temperatūroje.',
   'The ends of threads of cellulose, 18 molecules each. Within a thread every atom is where it was measured, in cellulose of a sea animal. How many molecules make up a thread of wood is still argued about, and how the threads stand is made up. What fills the gaps is left out.':
     'Celiuliozės siūlų galai, kiekviename po 18 molekulių. Siūlo atomai yra ten, kur išmatuoti jūros gyvūno celiuliozėje. Kiek molekulių sudaro medienos siūlą, dar ginčijamasi, o kaip siūlai stovi, išgalvota. Kas užpildo tarpus, praleista.',
   'A ribosome of the same kind of bacterium, a machine that builds proteins. Within it, atoms are where an electron microscope found them. Where each ribosome lies is made up. Hydrogen and all that swims in between are left out.':

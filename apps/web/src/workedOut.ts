@@ -110,8 +110,12 @@ export function workedOut(world: PlaceholderWorld, where: Whereabouts, pose: Cam
       if (place.kind === 'galaxy' && world.galaxies.properName(place.galaxy)) texts.push(...ofWidth(place.galaxy.diameter));
       break;
     }
-    case 'thing':
+    case 'thing': {
+      // What moves there comes first, because it is what one sees.
+      const movement = world.garden!.motionAt({ thing: place.thing, atom: place.atom, part: place.part ?? null }, where.metres);
+      if (movement) texts.push(['motion', say(movement.text)]);
       break;
+    }
     default:
       texts.push(...ofRegion(world, id, pose));
   }

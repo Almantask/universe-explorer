@@ -20,8 +20,9 @@ import { language, onLanguage } from './language';
 import { attachLanguage } from './languageSwitch';
 import { holdsView } from './link';
 import { Garden } from './garden';
-import { buildGardenScene } from './placeholder/gardenScene';
+import { buildGardenScene, type GardenScene } from './placeholder/gardenScene';
 import { buildPlaceholderScene } from './placeholder/scene';
+import { MotionPanel } from './motionPanel';
 import { PlaceholderWorld } from './placeholder/world';
 import { readPlace, readTime, type Place } from './place';
 import { Catalogue } from './search';
@@ -35,6 +36,8 @@ import { goTo, loadDesignations, loadHipparcos, loadPlanetPlaces, loadTowns, STR
 import './style.css';
 
 const FOV = Math.PI / 3;
+/** Seconds that a picture of something that moves by itself stays. */
+const STILL = 0.03;
 /** The first view is from 1.3 billion light-years away, where the web that the galaxies form shows best. */
 const OPENING_LOG = 25.1;
 /** Where to stop when sent to a place without a distance: near enough to see the building and its street. */
@@ -200,6 +203,7 @@ function start(canvas: HTMLCanvasElement): void {
   const plot = (focus: Focus) => goTo(navigator, world, world.placeOf(focus));
   const ship = attachShip({ navigator, world, renderer, onMove: () => sharing.interrupt(), plot: () => plot(navigator.focus), goal: () => hud.focusText });
   const facts = new FactPanel({ world, navigator, clock });
+  const motion = new MotionPanel(gardenScene.flow);
   const updateTouch = attachTouch({
     navigator,
     onMove: () => sharing.interrupt(),
@@ -241,6 +245,7 @@ function start(canvas: HTMLCanvasElement): void {
       KeyN: showNight,
       KeyC: showFigures,
       KeyF: facts.toggle,
+      KeyM: motion.toggle,
       KeyV: ship.toggle,
       KeyJ: ship.leap,
     },
@@ -280,6 +285,9 @@ function start(canvas: HTMLCanvasElement): void {
     return true;
   };
 
+  /** What moves by itself is drawn about thirty times a second, and less often where that takes too long. */
+  let since = 0;
+  let every = STILL;
   let last = performance.now();
   const tick = (now: number) => {
     const seconds = Math.min(0.1, (now - last) / 1000);
@@ -295,11 +303,20 @@ function start(canvas: HTMLCanvasElement): void {
     const pose = ship.update(seconds, navigator.update(seconds));
     facts.update(seconds, pose);
     if (resized) renderer.resize(canvas.clientWidth, canvas.clientHeight, pixelRatio, FOV);
-    if (changed(pose) || resized || arrived) {
+    // The time since the last frame, if that one was drawn, is about what it took.
+    if (since === 0) every = Math.min(0.25, Math.max(STILL, 2 * seconds));
+    since += seconds;
+    const flows = gardenScene.advance(seconds) && since > every;
+    const other = changed(pose) || resized || arrived;
+    if (other || flows) {
+      since = 0;
       if (arrived) card.refresh();
       arrived = false;
       draw(pose);
-      hud.update(pose);
+      if (other) {
+        hud.update(pose);
+        motion.show(gardenScene.moves ? hud.motion : null);
+      }
       if (!prepared) {
         prepared = true;
         void scene.prepare();
@@ -311,7 +328,7 @@ function start(canvas: HTMLCanvasElement): void {
   requestAnimationFrame(tick);
 
   if (import.meta.env.MODE !== 'production') {
-    window.universe = { tree, clock, world, earth, stars, galaxies, ephemeris, renderer, navigator, ship, facts, draw, isBusy: () => earth.busy || stars.busy || galaxies.busy || scene.busy || garden.busy };
+    window.universe = { tree, clock, world, earth, stars, galaxies, ephemeris, renderer, navigator, ship, facts, garden: gardenScene, draw, isBusy: () => earth.busy || stars.busy || galaxies.busy || scene.busy || garden.busy };
   }
 }
 
@@ -330,6 +347,7 @@ declare global {
       navigator: Navigator;
       ship: Ship;
       facts: FactPanel;
+      garden: GardenScene;
       draw: (pose: CameraPose) => void;
       /** Whether anything is still loading. */
       isBusy: () => boolean;

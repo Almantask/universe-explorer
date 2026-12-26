@@ -2,6 +2,7 @@ import { FIGURES, GROUND, SKY } from './lithuanian/names';
 import { TEXTS } from './lithuanian/texts';
 import { THINGS } from './lithuanian/things';
 import { LANDMARKS } from './lithuanian/landmarks';
+import { MOVEMENTS } from './lithuanian/movements';
 import { CREDITS } from './lithuanian/credits';
 import type { Words } from './language';
 
@@ -23,7 +24,7 @@ function length(english: string): string {
 }
 
 export const LITHUANIAN: Words = {
-  texts: { ...CREDITS, ...LANDMARKS, ...THINGS, ...TEXTS },
+  texts: { ...CREDITS, ...LANDMARKS, ...THINGS, ...MOVEMENTS, ...TEXTS },
   sky: SKY,
   ground: GROUND,
   figures: FIGURES,

@@ -16,6 +16,7 @@ export * from './healpix';
 export * from './imagery';
 export * from './landmarks';
 export * from './mercator';
+export * from './motion';
 export * from './octree';
 export * from './queue';
 export * from './relief';

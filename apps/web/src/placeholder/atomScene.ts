@@ -40,6 +40,12 @@ const ELECTRON_DOT = 3;
 const PARTICLE_DOT = 30;
 /** Pairs of quarks that come and go in a proton. */
 const PAIRS = 16;
+/** How far particles in a nucleus, and quarks in one of them, jostle along each axis, in femtometres. */
+const JOSTLE = 0.13;
+const QUARK_JOSTLE = 0.045;
+/** Seconds from one time that a pair forms to the next, and that a dot of an electron is there again. */
+const PAIR_LASTS = 2.6;
+const LOOK_LASTS = 3.2;
 /** Metres. */
 const LARGEST_RING = 1e-11;
 const SMALLEST_RING = 1e-18;
@@ -49,8 +55,13 @@ export interface AtomScene {
   rings: ScaleRing[];
   /** Everything it draws, to make the programs for it in advance. */
   all: Group;
-  /** Call before drawing. `light` is where the light comes from, in camera axes. Returns whether nothing outside the atom can be seen. */
-  update(pose: CameraPose, light: Vector3): boolean;
+  /** Whether anything in the last view moves by itself. */
+  readonly moves: boolean;
+  /**
+   * Call before drawing. `light` is where the light comes from, in camera axes, and `time` for how many seconds things
+   * have been moving. Returns whether nothing outside the atom can be seen.
+   */
+  update(pose: CameraPose, light: Vector3, time: number): boolean;
 }
 
 /** From 0 at one distance to 1 at another, evenly in steps of zoom. */
@@ -102,6 +113,51 @@ export function buildAtomScene(garden: Garden, renderer: LayeredRenderer): AtomS
 
   const clouds = new Map<AtomModel, BufferGeometry>();
   let shown: Inside | null = null;
+  let moves = false;
+  /** Where everything that moves belongs. */
+  let nucleons: { index: number; at: Vector3 }[] = [];
+  let trio: { at: Vector3; dot: number }[] = [];
+  let held = 0;
+  const [wayOf, way, middleOfOpen] = [new Vector3(), new Vector3(), new Vector3()];
+
+  /** Moves what is in the nucleus. The view goes along with what it turns around, so that stays in place. */
+  const jostle = (time: number, near: boolean) => {
+    const strength = Math.min(1, time);
+    if (!near) {
+      const places = others.geometry.getAttribute('ball');
+      nucleons.forEach(({ index, at }, i) => {
+        sway(index, 1.3 * time, way).multiplyScalar(JOSTLE * strength).add(at);
+        places.setXYZ(i, way.x, way.y, way.z);
+      });
+      places.needsUpdate = true;
+      return;
+    }
+    sway(100 + held, 1.9 * time, wayOf);
+    const places = quarks.geometry.getAttribute('position');
+    trio.forEach(({ at, dot }, i) => {
+      const moved = springs.material.uniforms.moved!.value[i] as Vector3;
+      sway(100 + i, 1.9 * time, moved).sub(wayOf).multiplyScalar(QUARK_JOSTLE * strength);
+      if (dot >= 0) places.setXYZ(dot, at.x + moved.x, at.y + moved.y, at.z + moved.z);
+    });
+    places.needsUpdate = true;
+    springs.material.uniforms.time!.value = time;
+    // Pairs come and go, each time somewhere else.
+    const [spots, tints] = [pairs.geometry.getAttribute('position'), pairs.geometry.getAttribute('tint')];
+    for (let i = 0; i < PAIRS; i++) {
+      const age = time / PAIR_LASTS + i * 0.381966;
+      const random = seededRandom(977 * i + Math.floor(age) * 31 + held);
+      const share = age % 1;
+      const at = way.copy(somewhere(random)).multiplyScalar(0.72 * PROTON_RADIUS * Math.cbrt(random())).add(middleOfOpen);
+      const apart = somewhere(random).multiplyScalar(0.03 + 0.05 * Math.sin(Math.PI * share));
+      const glow = smoothstep(share / 0.2) * smoothstep((1 - share) / 0.35);
+      for (const side of [0, 1]) {
+        spots.setXYZ(2 * i + side, at.x + (side - 0.5) * apart.x, at.y + (side - 0.5) * apart.y, at.z + (side - 0.5) * apart.z);
+        const { r, g, b } = PAIR_COLORS[i % 2]!;
+        tints.setXYZ(2 * i + side, r * glow, g * glow, b * glow);
+      }
+    }
+    spots.needsUpdate = tints.needsUpdate = true;
+  };
 
   /** Moves everything to the frames of another atom, or of another part of the same. */
   const show = (inside: Inside | null) => {
@@ -129,13 +185,17 @@ export function buildAtomScene(garden: Garden, renderer: LayeredRenderer): AtomS
     const first = model.nucleonOf(part) ?? 0;
     const look = (index: number) => ({ at: model.nucleons[index]!.at, radius: PROTON_RADIUS, color: model.nucleons[index]!.proton ? PROTON : NEUTRON });
     setBalls(others, model.nucleons.map((_, i) => look(i)).filter((_, i) => i !== first));
+    nucleons = model.nucleons.map(({ at }, index) => ({ index, at })).filter(({ index }) => index !== first);
     setBalls(open, [look(first)]);
     haze.position.copy(model.nucleons[first]!.at);
     haze.material.color.set(look(first).color).multiplyScalar(0.045);
-    const trio = model.quarks.slice(3 * first, 3 * first + 3);
-    const rest = trio.filter((_, i) => part.kind !== 'quark' || 3 * first + i !== part.index);
+    const three = model.quarks.slice(3 * first, 3 * first + 3);
+    const rest = three.filter((_, i) => part.kind !== 'quark' || 3 * first + i !== part.index);
+    trio = three.map((quark) => ({ at: quark.at, dot: rest.indexOf(quark) }));
+    held = part.kind === 'quark' ? part.index - 3 * first : 0;
+    for (const moved of springs.material.uniforms.moved!.value as Vector3[]) moved.set(0, 0, 0);
     setDots(quarks, rest.map(({ at }) => at), rest.map(({ up }) => (up ? UP_QUARK : DOWN_QUARK)));
-    const middle = model.nucleons[first]!.at;
+    const middle = middleOfOpen.copy(model.nucleons[first]!.at);
     const random = seededRandom(31 + first);
     const some = Array.from({ length: PAIRS }, () => {
       const at = middle.clone().add(somewhere(random).multiplyScalar(0.72 * PROTON_RADIUS * Math.cbrt(random())));
@@ -143,7 +203,7 @@ export function buildAtomScene(garden: Garden, renderer: LayeredRenderer): AtomS
     }).flat();
     setDots(pairs, some, some.map((_, i) => (Math.floor(i / 2) % 2 ? UP_QUARK : DOWN_QUARK)));
     springs.geometry.dispose();
-    springs.geometry = mergeGeometries(trio.map(({ at }, i) => spring(at, trio[(i + 1) % 3]!.at)));
+    springs.geometry = mergeGeometries(three.map(({ at }, i) => spring(at, three[(i + 1) % 3]!.at, i)));
 
     const electron = part.kind === 'electron';
     const color = electron ? ELECTRON : model.quarks[part.index]!.up ? UP_QUARK : DOWN_QUARK;
@@ -161,9 +221,13 @@ export function buildAtomScene(garden: Garden, renderer: LayeredRenderer): AtomS
   return {
     rings,
     all,
-    update(pose, light) {
+    get moves() {
+      return moves;
+    },
+    update(pose, light, time) {
       show(garden.inside);
       const { inside } = garden;
+      moves = false;
       if (!inside) return false;
       const { around, model, part, thing, centre } = inside;
       const camera = renderer.positionIn(around, pose);
@@ -185,6 +249,9 @@ export function buildAtomScene(garden: Garden, renderer: LayeredRenderer): AtomS
       // Close to the nucleus, or to one electron, the others are like stars in the sky.
       const faint = 0.2 + 0.8 * between(metres, 1e-13, 1e-11);
       cloud.material.uniforms.opacity!.value = (1 - between(metres, 1.4 * radius, 2.3 * radius)) * faint * between(metres, electron ? 1e-17 : 3e-15, electron ? 1e-15 : 3e-14);
+      cloud.material.uniforms.time!.value = time / LOOK_LASTS;
+      cloud.material.uniforms.fleeting!.value = Math.min(1, time);
+      if (cloud.material.uniforms.opacity!.value > 0.02) moves = true;
       const fromNucleus = camera.length() * 1e-12;
       const wide = ((model.nucleusRadius * 1e-15) / fromNucleus) * perRadian;
       spark.material.uniforms.opacity!.value = (1 - smoothstep((wide - 3) / 8)) * (1 - between(metres, 1.1 * radius, 1.7 * radius)) * (electron ? between(metres, 1e-14, 1e-12) : 1);
@@ -201,6 +268,10 @@ export function buildAtomScene(garden: Garden, renderer: LayeredRenderer): AtomS
       const near = between(metres, 1.3e-16, 5e-16);
       springs.material.uniforms.opacity!.value = glass * near;
       springs.visible = glass * near > 0.01;
+      const nucleusSeen = nucleus.visible && wide > 2;
+      if (nucleusSeen && away > 1.2) jostle(time, false);
+      if (nucleusSeen && springs.visible) jostle(time, true);
+      if (nucleusSeen && (metres > 4e-15 || springs.visible)) moves = true;
       quarks.material.uniforms.opacity!.value = glass * (part.kind === 'quark' ? 0.25 + 0.75 * between(metres, 3e-17, 3e-16) : 1);
       pairs.material.uniforms.opacity!.value = 0.55 * glass * near;
 
@@ -225,6 +296,14 @@ export function buildAtomScene(garden: Garden, renderer: LayeredRenderer): AtomS
   };
 }
 
+const PAIR_COLORS = [DOWN_QUARK, UP_QUARK].map((color) => new Color(color));
+
+/** Goes back and forth in all directions, about as far as 1 along each axis, never in quite the same way. */
+function sway(which: number, time: number, out: Vector3): Vector3 {
+  const wave = (n: number) => Math.sin(time * (1 + 0.37 * Math.sin(which * 2.1 + n)) + which * 2.4 + n * 1.9) + 0.75 * Math.sin(time * (1.9 + 0.43 * Math.cos(which * 1.3 + 2 * n)) + which * 4.7 + n * 0.8);
+  return out.set(wave(0), wave(1), wave(2)).multiplyScalar(1.13);
+}
+
 const somewhere = (random: () => number) => new Vector3(random() - 0.5, random() - 0.5, random() - 0.5).normalize();
 
 // --- Dots, which are as many pixels wide from any distance -----------------------
@@ -233,16 +312,20 @@ type Dots = Points<BufferGeometry, ShaderMaterial>;
 
 function dots(size: number, strength: number): Dots {
   const material = new ShaderMaterial({
-    uniforms: { size: { value: size }, ratio: { value: 1 }, opacity: { value: 1 }, strength: { value: strength } },
+    uniforms: { size: { value: size }, ratio: { value: 1 }, opacity: { value: 1 }, strength: { value: strength }, time: { value: 0 }, fleeting: { value: 0 } },
     vertexShader: /* glsl */ `
       attribute vec3 tint;
+      uniform float time;
+      uniform float fleeting;
       uniform float size;
       uniform float ratio;
       varying vec3 vTint;
       #include <common>
       #include <logdepthbuf_pars_vertex>
       void main() {
-        vTint = tint;
+        // Each dot only shows for a while, and then again later. Never many of them at the same time.
+        float age = fract(time + fract(sin(float(gl_VertexID) * 12.9898) * 43758.5453));
+        vTint = tint * mix(1.0, 1.7 * smoothstep(0.0, 0.16, age) * (1.0 - smoothstep(0.3, 0.62, age)), fleeting);
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
         gl_PointSize = size * ratio;
         #include <logdepthbuf_vertex>
@@ -387,14 +470,22 @@ function ballMaterial(): ShaderMaterial {
 
 function springMaterial(): ShaderMaterial {
   return new ShaderMaterial({
-    uniforms: { light: { value: new Vector3(0, 0, 1) }, opacity: { value: 1 }, color: { value: new Color(GLUON) } },
+    uniforms: { light: { value: new Vector3(0, 0, 1) }, opacity: { value: 1 }, color: { value: new Color(GLUON) }, time: { value: 0 }, moved: { value: [new Vector3(), new Vector3(), new Vector3()] } },
     vertexShader: /* glsl */ `
+      attribute float link;
+      uniform float time;
+      uniform vec3 moved[3];
       varying vec3 vNormal;
       #include <common>
       #include <logdepthbuf_pars_vertex>
       void main() {
         vNormal = mat3(modelViewMatrix) * normal;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        // Its ends go along with the quarks, and waves run along it in between.
+        int from = int(link + 0.5);
+        vec3 at = position + mix(moved[from], moved[(from + 1) % 3], uv.x);
+        float free = sin(3.14159 * uv.x) * min(time, 1.0);
+        at += 0.024 * free * vec3(sin(11.0 * uv.x - 5.2 * time + 2.0 * link), sin(9.0 * uv.x + 4.3 * time + link), sin(13.0 * uv.x - 3.7 * time + 4.0 * link));
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(at, 1.0);
         #include <logdepthbuf_vertex>
       }`,
     fragmentShader: /* glsl */ `
@@ -412,8 +503,8 @@ function springMaterial(): ShaderMaterial {
   });
 }
 
-/** A coil between two quarks, which is how gluons are usually drawn. In femtometres. */
-function spring(from: Vector3, to: Vector3): BufferGeometry {
+/** A coil between two quarks, which is how gluons are usually drawn. In femtometres. The quark that it starts from has a number. */
+function spring(from: Vector3, to: Vector3, link: number): BufferGeometry {
   const [turns, wide, thick] = [10, 0.04, 0.0055];
   const along = to.clone().sub(from);
   const side = new Vector3().crossVectors(along, Math.abs(along.z) < 0.9 * along.length() ? new Vector3(0, 0, 1) : new Vector3(1, 0, 0)).normalize();
@@ -426,5 +517,7 @@ function spring(from: Vector3, to: Vector3): BufferGeometry {
       return out.copy(from).addScaledVector(along, t).addScaledVector(side, reach * Math.cos(angle)).addScaledVector(over, reach * Math.sin(angle));
     }
   }
-  return new TubeGeometry(new Coil(), 400, thick, 10);
+  const tube = new TubeGeometry(new Coil(), 400, thick, 10);
+  tube.setAttribute('link', new BufferAttribute(new Float32Array(tube.getAttribute('position').count).fill(link), 1));
+  return tube;
 }

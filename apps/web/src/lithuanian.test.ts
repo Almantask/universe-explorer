@@ -47,9 +47,9 @@ describe('Lithuanian', () => {
 
   it('has everything about the things to zoom into and what is inside an atom', () => {
     const said = THINGS.flatMap(({ label, title, places, steps, about, facts, pair, known, roles, also }) => [
-      label, title, ...places, ...steps.flatMap(({ place, note }) => [place, note]), about, ...facts.flat(), pair[0], known, ...Object.values(roles), ...also,
+      label, title, ...places, ...steps.flatMap(({ place, note, motion }) => [place, note, motion?.pace, motion?.text]), about, ...facts.flat(), pair[0], known, ...Object.values(roles), ...also,
     ]);
-    const inside = Object.values(INSIDE_STEPS).map(({ note }) => note);
+    const inside = Object.values(INSIDE_STEPS).flatMap(({ note, motion }) => [note, motion?.pace, motion?.text]);
     const parts = THINGS.flatMap(({ crystal }) => [...crystal.data.atoms.map((row) => row[4] as string | undefined), ...(crystal.data.kinds ?? []).map(([, part]) => part)]);
     expect(missing([...said, ...inside, ...parts, ...Object.values(ELEMENTS)])).toEqual([]);
     const atoms = Object.values(ELEMENTS).flatMap((name) => [`${name[0]!.toUpperCase()}${name.slice(1)} atom`, `Nucleus of ${name}`]);

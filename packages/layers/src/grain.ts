@@ -2,6 +2,17 @@ import { BufferAttribute, BufferGeometry, Color, Matrix3, Mesh, ShaderMaterial, 
 import { OPENING_SLOPE, type Crystal } from './crystal';
 import { skinCode, type Skin } from './skin';
 
+/** How what is on a picture jostles, because it is alive or lies in water. */
+export interface Stir {
+  /** Micrometres: how far things go, and how far apart they are to go different ways. */
+  far: number;
+  wide: number;
+  /** How often they go back and forth, compared with about every four seconds. */
+  pace?: number;
+  /** Only what is dark does, and the rest holds still. */
+  dark?: boolean;
+}
+
 export interface GrainOptions {
   crystal: Crystal;
   /** How far the middle of the opening lies below the top, in micrometres. */
@@ -18,6 +29,8 @@ export interface GrainOptions {
   skin?: Skin;
   /** How wide the pictures on the walls of the opening are, in micrometres, from the widest to the narrowest. */
   pictures?: readonly number[];
+  /** What moves on each of them, if anything. */
+  stirs?: readonly (Stir | null)[];
   /** The pictures were made without light, so they go on where there is nothing to see with it. */
   beyondLight?: boolean;
 }
@@ -39,6 +52,8 @@ export interface GrainView {
   /** Which way is up, away from the ground, in camera axes. */
   up: Vector3;
   brightness: number;
+  /** For how many seconds things have been moving. */
+  time: number;
 }
 
 /** With more atoms than this in a block, working out their pattern for each pixel takes too long. */
@@ -83,7 +98,7 @@ export class Grain {
     return rays.every((ray) => ray.z < lowest * Math.hypot(ray.x, ray.y));
   }
 
-  update({ open, pictured, convention, atoms, centre, reach, light, up, brightness }: GrainView): void {
+  update({ open, pictured, convention, atoms, centre, reach, light, up, brightness, time }: GrainView): void {
     const { uniforms } = this.mesh.material;
     uniforms.open!.value = open;
     uniforms.pictured!.value = pictured;
@@ -94,6 +109,7 @@ export class Grain {
     uniforms.light!.value.copy(light);
     uniforms.up!.value.copy(up);
     uniforms.brightness!.value = brightness;
+    uniforms.time!.value = time;
   }
 
   /** Puts a picture on the walls. Until then they are plain. */
@@ -155,7 +171,7 @@ function grainGeometry({ crystal, depth, outline, sides }: GrainOptions): Buffer
   return geometry;
 }
 
-function grainMaterial({ crystal, depth, color, within = color, skin, pictures = [], beyondLight = false }: GrainOptions): ShaderMaterial {
+function grainMaterial({ crystal, depth, color, within = color, skin, pictures = [], stirs = [], beyondLight = false }: GrainOptions): ShaderMaterial {
   const { data, looks } = crystal;
   const kinds = Array.from(crystal.kinds);
   const [a, b, c] = data.sides.map((side) => new Vector3().fromArray(side)) as [Vector3, Vector3, Vector3];
@@ -164,6 +180,15 @@ function grainMaterial({ crystal, depth, color, within = color, skin, pictures =
   // What the balls look like from too far away to tell them apart. Where most atoms are still to come, it is the look of the material.
   const average = crystal.complete ? kinds.reduce((sum, kind) => sum.add(colors[kind]!.clone().multiplyScalar(0.62 / kinds.length)), new Color(0)) : new Color(within).multiplyScalar(0.7);
   const pattern = crystal.complete && kinds.length <= MOST_IN_PATTERN;
+  const stirred = stirs.some((stir) => stir);
+  /** Everything as shares of the width of the picture, and as radians for each second. The next picture in the middle has to stay where it is. */
+  const stirOf = (i: number) => {
+    const stir = stirs[i];
+    if (!stir) return 'none';
+    const [wide, next] = [pictures[i]!, pictures[i + 1] ?? 0];
+    const calm = (0.5 * next) / wide;
+    return `Stir(${[stir.far / wide, (2 * Math.PI * wide) / stir.wide, 1.6 * (stir.pace ?? 1), calm, calm + (stir.wide * (next ? 2 : 0.7)) / wide, stir.dark ? 1 : 0].map((value) => value.toFixed(6)).join(', ')})`;
+  };
   const each = (line: (index: number) => string) => pictures.map((_, i) => line(i)).join('\n');
   return new ShaderMaterial({
     defines: {
@@ -173,6 +198,7 @@ function grainMaterial({ crystal, depth, color, within = color, skin, pictures =
       ...(crystal.square && { SQUARE: 1 }),
       ...(pattern && { PATTERN: 1 }),
       ...(beyondLight && { BEYOND_LIGHT: 1 }),
+      ...(stirred && { STIRRED: 1 }),
       ...(skin && { SKIN: skin }),
     },
     uniforms: {
@@ -186,6 +212,7 @@ function grainMaterial({ crystal, depth, color, within = color, skin, pictures =
       light: { value: new Vector3(0, 0, 1) },
       up: { value: new Vector3(0, 1, 0) },
       brightness: { value: 1 },
+      time: { value: 0 },
       material: { value: new Color(color) },
       average: { value: average },
       colors: { value: colors },
@@ -264,10 +291,32 @@ function grainMaterial({ crystal, depth, color, within = color, skin, pictures =
       ${skinCode}
 
       #if PICTURES > 0
+        struct Stir { float far; float close; float pace; float calm; float full; float dark; };
+        const Stir none = Stir(0.0, 1.0, 0.0, 0.0, 1.0, 0.0);
+        #ifdef STIRRED
+          uniform float time;
+          // A few waves that never come together in the same way again. The longer ones go further, so that nothing gets out of shape.
+          vec2 swayed(vec2 at) {
+            float t = time;
+            return 0.62 * vec2(sin(dot(at, vec2(0.31, 0.22)) + 0.61 * t), sin(dot(at, vec2(-0.24, 0.29)) - 0.53 * t + 1.7))
+              + 0.42 * vec2(sin(dot(at, vec2(-0.45, 0.52)) + 1.07 * t + 4.1), sin(dot(at, vec2(0.61, 0.33)) - 0.97 * t + 0.6))
+              + 0.27 * vec2(sin(dot(at, vec2(0.93, -0.41)) - 1.73 * t + 2.2), sin(dot(at, vec2(0.38, 0.97)) + 1.51 * t + 5.3));
+          }
+        #endif
         // Lays a picture over what is there, so many micrometres wide. Counts how much of the view it still has something to show for.
-        void lay(sampler2D picture, float wide, float there, float strength, inout vec3 seen, inout float told, inout float covered) {
+        void lay(sampler2D picture, float wide, float there, float strength, Stir stir, inout vec3 seen, inout float told, inout float covered) {
           vec2 at = vPlace.xy / wide + 0.5;
-          vec4 found = texture2D(picture, at);
+          vec2 from = at;
+          #ifdef STIRRED
+            if (stir.far > 0.0 && time > 0.0) {
+              float away = distance(at, vec2(0.5));
+              float free = smoothstep(stir.calm, stir.full, away) * (1.0 - smoothstep(0.33, 0.45, away)) * min(time, 1.0);
+              // From a small copy, so that all of something moves alike.
+              if (stir.dark > 0.0) free *= 1.0 - smoothstep(0.36, 0.62, textureLod(picture, at, log2(float(textureSize(picture, 0).x)) - 5.0).r);
+              if (free > 0.0) from += swayed(at * stir.close + vec2(0.0, 1.3)) * stir.far * free;
+            }
+          #endif
+          vec4 found = textureGrad(picture, from, dFdx(at), dFdy(at));
           float share = found.a * there * strength * (1.0 - smoothstep(0.42, 0.5, distance(at, vec2(0.5))));
           // Pixels on the screen for one in the picture.
           float blown = 1.0 / max(length(fwidth(at)) * float(textureSize(picture, 0).x), 1e-6);
@@ -288,7 +337,7 @@ function grainMaterial({ crystal, depth, color, within = color, skin, pictures =
         float told = 0.0;
         float covered = 0.0;
         #if PICTURES > 0
-          ${each((i) => `lay(picture${i}, ${pictures[i]!.toFixed(4)}, loaded[${i}], pictured, seen, told, covered);`)}
+          ${each((i) => `lay(picture${i}, ${pictures[i]!.toFixed(4)}, loaded[${i}], pictured, ${stirOf(i)}, seen, told, covered);`)}
         #endif
 
         vec3 place = vPlace * 1000.0;

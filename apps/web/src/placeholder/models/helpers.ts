@@ -12,7 +12,7 @@ export interface Build {
   close: Mesh[];
   /** Materials with a skin of their own have to be told about the light. */
   skins?: ShaderMaterial[];
-  grain: (thing: Thing) => Omit<ConstructorParameters<typeof Grain>[0], 'crystal' | 'depth' | 'skin' | 'pictures' | 'beyondLight'>;
+  grain: (thing: Thing) => Omit<ConstructorParameters<typeof Grain>[0], 'crystal' | 'depth' | 'skin' | 'pictures' | 'stirs' | 'beyondLight'>;
 }
 
 /** What it stands on: in metres, from the ground up. */
