@@ -1154,6 +1154,117 @@ export const FACTS: Facts = {
     'DNA has only four letters: A, T, G and C. Everything that lives on Earth uses the same ones.',
     'A turn of the DNA spiral is 3.4 nanometres long, and ten steps of its ladder fit in it.',
   ],
+  'thing brain': [
+    'The brain makes up about 2% of your weight, but uses about a fifth of your energy.',
+    'The brain feels no pain, because it has no nerve endings for it. Some operations on it are done while the patient is awake.',
+    'Your brain runs on about 20 watts, no more than a small lamp.',
+  ],
+  'step brain 1': [
+    'Smoothed out, the folded rim of a human brain would cover three or four sheets of writing paper.',
+  ],
+  'step brain 2': [
+    'Grey matter is only 2 to 4\u00a0mm thick here, and about two thirds of it is hidden in the folds.',
+  ],
+  'step brain 3': [
+    'Of the 86 billion nerve cells of a brain, only about 16 billion are in its folded rim. Most of the others sit in the small cerebellum at the back.',
+  ],
+  'step brain 4': [
+    'This piece of brain was as small as half a grain of rice. Its scan fills 1,400 terabytes, as much as thousands of telephones can hold.',
+  ],
+  'step brain 5': [
+    'Along the fastest nerves, signals run at about 100 metres per second, as fast as a racing car.',
+    'In this piece of brain, a few pairs of nerve cells are joined by about 50 synapses at once. Nobody knows yet what for.',
+  ],
+  'step brain 6': [
+    'The gap between two nerve cells is about 20 millionths of a millimetre wide. Messengers cross it in less than a thousandth of a second.',
+  ],
+  'step brain 7': [
+    'When you learn something, some synapses grow stronger. Those that are hardly used grow weaker.',
+    'One such bubble holds some thousands of molecules of the messenger, and it is used again once it is empty.',
+  ],
+  'step brain 8': [
+    'This receptor only opens when both of the cells that it joins are busy at the same time. That is how a brain can tie two things together.',
+    'Ketamine, which doctors use to put people to sleep, works mainly by plugging the channel of this receptor.',
+  ],
+  'thing heart': [
+    'Your heart beats about 100,000 times a day, and nearly three billion times in a long life.',
+    'The heart has a beat of its own. Taken out of the body, it can go on for a while, as long as it gets oxygen.',
+    'Most mammals, from mouse to whale, get about a billion heartbeats in a life. We get more than twice as many.',
+  ],
+  'step heart 1': [
+    'The left side of the heart has the thicker wall, because it presses blood through the whole body. The right side only has to reach the lungs.',
+  ],
+  'step heart 2': [
+    'With every beat the heart twists, like a cloth that is wrung out. The muscle in its wall winds around it at angles that change with depth.',
+  ],
+  'step heart 3': [
+    'Muscle cells of the heart hardly ever divide. In a young adult about one in a hundred is replaced each year, and later even fewer.',
+  ],
+  'step heart 4': [
+    'The heart of a mouse beats about 600 times a minute, nearly ten times as fast as yours.',
+  ],
+  'step heart 5': [
+    'Mitochondria fill about a third of a muscle cell of the heart. It has to work day and night without a break.',
+  ],
+  'step heart 6': [
+    'One of the thick threads in a muscle is a bundle of about 300 molecules of myosin. They pull the thin threads in from both ends.',
+  ],
+  'step heart 7': [
+    'A single step of this motor is 0.00001\u00a0mm long. Every heartbeat, and every move that you make, is made of such steps.',
+  ],
+  'thing lung': [
+    'You breathe about 20,000 times a day, mostly without a thought.',
+    'Spread out flat, all the air sacs of your lungs would cover about half a tennis court.',
+    'The left lung is smaller than the right one. It has two lobes and not three, which leaves room for the heart.',
+  ],
+  'step lung 1': [
+    'On the way from the windpipe to the air sacs, the airways fork about 23 times.',
+  ],
+  'step lung 2': [
+    'A soapy film keeps the air sacs from sticking shut. Babies who are born too early may lack it, and get it as a medicine.',
+  ],
+  'step lung 3': [
+    'Between the air and the blood is a wall that in places is less than a thousandth of a millimetre thick.',
+  ],
+  'step lung 4': [
+    'Your airways are lined with a carpet of slime. Cilia push it upwards, some millimetres a minute, and you swallow it without noticing.',
+  ],
+  'step lung 5': [
+    'Cilia beat one after the other, so waves run over them, as the wind makes waves in a field of wheat.',
+    'Tobacco smoke makes cilia work worse, and in time it destroys them. That is one reason why smokers cough.',
+  ],
+  'step lung 6': [
+    'Nearly all cilia that beat are built in the same way, in people as in single cells: nine double tubes around two single ones.',
+  ],
+  'step lung 7': [
+    'Such tubes are also the rails of a cell. Tiny motors carry loads along them, and before a cell divides they pull its chromosomes apart.',
+  ],
+  'thing kidney': [
+    'Your two kidneys weigh only about 300 grams, but a fifth of the blood that the heart pumps goes to them.',
+    'One kidney is enough to live. If the other is gone, it grows and takes on more work, so people can give one away.',
+    'Kidneys also check how much oxygen is in the blood. When it is low, they send a signal to make more red blood cells.',
+  ],
+  'step kidney 1': [
+    'When you drink too little, your kidneys hold back water. That is why urine is darker then.',
+  ],
+  'step kidney 2': [
+    'In one line, all the fine tubes of a kidney would be tens of kilometres long.',
+  ],
+  'step kidney 3': [
+    'Of the 180 litres that the filters let through each day, only one or two leave the body. The tubes take back the rest.',
+  ],
+  'step kidney 4': [
+    'You were born with all the filters that you will ever have. A kidney cannot make new ones.',
+  ],
+  'step kidney 5': [
+    'The cells with the feet are called podocytes, which is Greek for just that: foot cells.',
+  ],
+  'step kidney 6': [
+    'Blood cells and nearly all proteins stay behind at this wall. Protein in the urine can be a sign that it is damaged.',
+  ],
+  'step kidney 7': [
+    'Nearly a third of all the protein in your body is collagen. Most of it forms ropes, as in tendons, but this kind forms mats.',
+  ],
   'thing barrel': [
     'Pond life was first seen in the 1670s by Antonie van Leeuwenhoek, a cloth merchant from Delft with home-made lenses. Nobody had known of it.',
     'The water in this barrel is as old as the Earth. It has been clouds, ice, sea and dinosaur many times.',

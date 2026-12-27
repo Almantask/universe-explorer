@@ -10,8 +10,8 @@ const file = (name: string) => new URL(name, FILES);
 const NAMES = THINGS.map((thing) => [thing.name, thing] as const);
 
 describe('the things to zoom into', () => {
-  it('are the sixteen that were asked for', () => {
-    expect(THINGS.map(({ name }) => name).sort()).toEqual(['barrel', 'blood', 'concrete', 'fence', 'glass', 'grass', 'hair', 'heap', 'iron', 'leaf', 'panel', 'petal', 'rock', 'salt', 'sand', 'white']);
+  it('are twenty, each with a name of its own', () => {
+    expect(THINGS.map(({ name }) => name).sort()).toEqual(['barrel', 'blood', 'brain', 'concrete', 'fence', 'glass', 'grass', 'hair', 'heap', 'heart', 'iron', 'kidney', 'leaf', 'lung', 'panel', 'petal', 'rock', 'salt', 'sand', 'white']);
     expect(new Set(THINGS.map(({ label }) => label)).size).toBe(THINGS.length);
     for (const { stand } of THINGS) expect(STANDS).toContain(stand);
   });
@@ -57,8 +57,8 @@ describe('the things to zoom into', () => {
 
   it('take far less than 50 MB for any one of them', () => {
     const used = new Set<string>();
-    const size = ({ pictures, crystal, film }: ThingFacts) =>
-      [...pictures.map((picture) => picture.file), ...(crystal.data.file ? [crystal.data.file] : []), ...(film ? [film] : [])].reduce((sum, name) => (used.add(name), sum + statSync(file(name)).size), 0);
+    const size = ({ pictures, crystal, film, scan }: ThingFacts) =>
+      [...pictures.map((picture) => picture.file), ...(crystal.data.file ? [crystal.data.file] : []), ...(film ? [film] : []), ...(scan ? [scan.shape, scan.cut.file] : [])].reduce((sum, name) => (used.add(name), sum + statSync(file(name)).size), 0);
     for (const thing of THINGS) expect(size(thing), thing.name).toBeLessThan(2e6);
     // Nothing is left over from earlier versions.
     expect(readdirSync(FILES).sort()).toEqual([...used].sort());

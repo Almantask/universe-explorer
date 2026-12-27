@@ -27,6 +27,14 @@ const ATOMS: Record<string, string> = {
   'A ribosome of the same kind of bacterium, a machine that builds proteins. Within it, atoms are where an electron microscope found them. Where each ribosome lies is made up. Hydrogen and all that swims in between are left out.':
     'Tokios pat rūšies bakterijos ribosoma – mašina, kuri gamina baltymus. Jos atomai yra ten, kur juos rado elektroninis mikroskopas. Kur kuri ribosoma yra, išgalvota. Vandenilis ir viskas, kas plaukioja tarp jų, praleista.',
   'Every atom is where X-rays found it, in another crystal of silicon. In a cell about one in a million is another element.': 'Kiekvienas atomas yra ten, kur jį rado rentgeno spinduliai kitame silicio kristale. Saulės elemente maždaug vienas iš milijono yra kito elemento atomas.',
+  'This protein sits in the membrane of the cell that listens, cut open lengthwise here. When messengers arrive, a channel through its middle opens. Every atom is where an electron microscope found it. Where in the synapse it sits is made up.':
+    'Šis baltymas yra klausančiosios ląstelės membranoje, čia perpjautas išilgai. Atkeliavus signalinėms medžiagoms, jo viduryje atsiveria kanalas. Kiekvienas atomas yra ten, kur jį rado elektroninis mikroskopas. Kurioje sinapsės vietoje jis yra, išgalvota.',
+  'Myosin, in red, holds on to a thread of actin and pulls at it. Both are of a human heart. Every atom is where an electron microscope found it. How it lies in the opening is made up.':
+    'Raudonas miozinas laikosi įsikibęs į aktino siūlą ir jį traukia. Abu yra žmogaus širdies. Kiekvienas atomas yra ten, kur jį rado elektroninis mikroskopas. Kaip visa tai guli angoje, išgalvota.',
+  'One of the nine double tubes in a cilium, of a human airway. It is cut open lengthwise, so that you look in. Every atom is where an electron microscope found it.':
+    'Vienas iš devynių dvigubų žmogaus kvėpavimo takų blakstienėlės vamzdelių. Jis perpjautas išilgai, kad matytųsi vidus. Kiekvienas atomas yra ten, kur jį rado elektroninis mikroskopas.',
+  'The ends of threads of collagen, which the mat is woven from, by the human plan. Every atom is where X-rays found it, in a crystal. In the mat they lie less neatly.':
+    'Kolageno siūlų, iš kurių išaustas kilimėlis, galai pagal žmogaus planą. Kiekvienas atomas yra ten, kur jį rado rentgeno spinduliai kristale. Kilimėlyje jie guli ne taip tvarkingai.',
 };
 
 /** What the steps on the way in are called, and what is written there. */
@@ -210,6 +218,92 @@ const STEPS: Record<string, string> = {
     'Kvarkas. Joks bandymas nerado nei jo dydžio, nei ko nors viduje. Jei dydį jis turi, tai mažesnį už rutulį aplink jį. Arčiau niekas nėra pažvelgęs, todėl artinimas čia ir baigiasi.',
   'An electron. No experiment has found a size, or anything inside. If it has a size, it is smaller than the ball around it. Nobody has looked any closer, so this is where the zoom ends.':
     'Elektronas. Joks bandymas nerado nei jo dydžio, nei ko nors viduje. Jei dydį jis turi, tai mažesnį už rutulį aplink jį. Arčiau niekas nėra pažvelgęs, todėl artinimas čia ir baigiasi.',
+
+  'On the cut through a brain': 'Smegenų pjūvyje',
+  'Inside the brain': 'Smegenų viduje',
+  'In a receptor': 'Receptoriuje',
+  'The homestead and the bench are made up. The organs on it are not: each was scanned as a whole. Keep zooming in, all the way to the atoms.':
+    'Sodyba ir darbastalis išgalvoti. O organai ant jo – ne: kiekvienas nuskenuotas visas. Artinkite toliau, iki pat atomų.',
+  'A real scan of a whole human brain, made with the X-rays of a synchrotron. The darker rim is grey matter, where the nerve cells are, and the paler inside is their wiring. It was cut only on the computer, and the colours are added.':
+    'Tikras visų žmogaus smegenų skenavimas sinchrotrono rentgeno spinduliais. Tamsesnis kraštas – pilkoji medžiaga, kurioje yra nervinės ląstelės, o blyškesnis vidus – jų laidai. Perpjauta tik kompiuteriu, o spalvos pridėtos.',
+  'The same brain. This part of it was scanned once more, ten times as sharp. Two folds of the grey matter meet here, and the pale ring between them is a blood vessel. The colours are added.':
+    'Tos pačios smegenys. Ši jų vieta nuskenuota dar kartą, dešimt kartų ryškiau. Čia susitinka dvi pilkosios medžiagos raukšlės, o blyškus žiedas tarp jų – kraujagyslė. Spalvos pridėtos.',
+  'In the grey matter': 'Pilkojoje medžiagoje',
+  'Still the same brain. Every small dot in the grey matter is about as large as one cell. The thin skin along its edge holds it together. The colours are added.':
+    'Vis dar tos pačios smegenys. Kiekvienas taškelis pilkojoje medžiagoje maždaug vienos ląstelės dydžio. Plona plėvelė išilgai krašto viską laiko kartu. Spalvos pridėtos.',
+  'Among nerve cells': 'Tarp nervinių ląstelių',
+  'A real scan with an electron microscope, of the brain of another person. The large pale bodies are nerve cells, each with its round nucleus. All that is between them is their wiring. The colours are added.':
+    'Tikras kito žmogaus smegenų skenavimas elektroniniu mikroskopu. Dideli blyškūs kūnai – nervinės ląstelės, kiekviena su apvaliu branduoliu. Viskas tarp jų – jų laidai. Spalvos pridėtos.',
+  'In the wiring of the brain': 'Smegenų laiduose',
+  'The same scan. Each closed outline is a branch of some nerve cell, cut across. Those with a thick dark wall are wrapped in fat, so that signals run faster along them. The colours are added.':
+    'Tas pats skenavimas. Kiekvienas uždaras kontūras – skersai perpjauta kurios nors nervinės ląstelės atauga. Tos, kurių sienelė stora ir tamsi, apvyniotos riebalais, kad signalai jomis bėgtų greičiau. Spalvos pridėtos.',
+  'Where nerve cells meet': 'Kur susitinka nervinės ląstelės',
+  'The same scan. The dark seam in the middle is a synapse: here one cell passes signals on to the next. The small bubbles are full of messengers. The colours are added.':
+    'Tas pats skenavimas. Tamsi siūlė viduryje – sinapsė: čia viena ląstelė perduoda signalus kitai. Mažos pūslelės pilnos signalinių medžiagų. Spalvos pridėtos.',
+  'At a synapse': 'Prie sinapsės',
+  'A real scan of the brain of a mouse, frozen so fast that no ice could form. Two membranes face each other across a narrow gap. The round bubbles below bring the messengers. The colours are added.':
+    'Tikras pelės smegenų skenavimas. Jos užšaldytos taip greitai, kad nespėjo susidaryti ledas. Dvi membranos žvelgia viena į kitą per siaurą plyšį. Apvalios pūslelės apačioje atneša signalines medžiagas. Spalvos pridėtos.',
+  'A receptor for messengers': 'Signalinių medžiagų receptorius',
+  'On the cut through a heart': 'Širdies pjūvyje',
+  'Inside the wall of the heart': 'Širdies sienelėje',
+  'In the motor of a muscle': 'Raumens variklyje',
+  'A real scan of a whole human heart, made with the X-rays of a synchrotron. The red is muscle, which presses the blood through the body. The yellow around it is fat, and the smooth hollow is a way for the blood. It was cut only on the computer, and the colours are added.':
+    'Tikras visos žmogaus širdies skenavimas sinchrotrono rentgeno spinduliais. Raudona – raumuo, varantis kraują po kūną. Geltona aplink jį – riebalai, o lygi ertmė – kelias kraujui. Perpjauta tik kompiuteriu, o spalvos pridėtos.',
+  'The same heart. This part of its wall was scanned once more, almost nine times as sharp. Muscle runs through it in thin sheets, with dark gaps in between that let them slide past each other. The colours are added.':
+    'Ta pati širdis. Ši jos sienelės vieta nuskenuota dar kartą, beveik devynis kartus ryškiau. Raumuo eina plonais sluoksniais, o tamsūs tarpai leidžia jiems slysti vienas pro kitą. Spalvos pridėtos.',
+  'Among fibres of muscle': 'Tarp raumens skaidulų',
+  'Still the same heart. Each fine thread is a chain of muscle cells, and they all run the same way. The colours are added.':
+    'Vis dar ta pati širdis. Kiekvienas plonas siūlelis – raumens ląstelių grandinė, ir visos jos eina ta pačia kryptimi. Spalvos pridėtos.',
+  'Among the cells of a heart': 'Tarp širdies ląstelių',
+  'A real scan with an electron microscope, of the heart of a young mouse. The striped cells are the muscle. The pale holes are the finest blood vessels, and the round bodies are nuclei. The colours are added.':
+    'Tikras jaunos pelės širdies skenavimas elektroniniu mikroskopu. Dryžuotos ląstelės – raumuo. Blyškios skylės – ploniausios kraujagyslės, o apvalūs kūnai – branduoliai. Spalvos pridėtos.',
+  'Inside a cell that beats': 'Plakančios ląstelės viduje',
+  'The same scan. The stripes are bundles of threads that pull on each other, and with each beat the stripes move closer together. The dark bodies beside them are mitochondria, which supply the energy, and the pale space is a fine blood vessel. The colours are added.':
+    'Tas pats skenavimas. Dryžiai – vienas kitą traukiančių siūlų pluoštai, ir su kiekvienu dūžiu dryžiai suartėja. Tamsūs kūnai šalia – mitochondrijos, tiekiančios energiją, o blyškus tarpas – plona kraujagyslė. Spalvos pridėtos.',
+  'Between the threads of a muscle': 'Tarp raumens siūlų',
+  'The scan ends here. Its smallest dots are 0.008 thousandths of a millimetre wide, as wide as one of the thin threads. So what comes next was measured on its own.':
+    'Čia skenavimas baigiasi. Mažiausi jo taškeliai yra 0,008 tūkstantosios milimetro pločio, kaip vienas iš plonųjų siūlų. Todėl tai, kas toliau, išmatuota atskirai.',
+  'The motor of a muscle': 'Raumens variklis',
+  'On the cut through a lung': 'Plaučio pjūvyje',
+  'Inside the lung': 'Plaučio viduje',
+  'In the wall of a tube': 'Vamzdelio sienelėje',
+  'A real scan of a whole human lung, the left one, made with the X-rays of a synchrotron. The holes are airways and blood vessels, which branch until they are finer than a hair. It was cut only on the computer, and the colours are added.':
+    'Tikras viso kairiojo žmogaus plaučio skenavimas sinchrotrono rentgeno spinduliais. Skylės – kvėpavimo takai ir kraujagyslės, kurie šakojasi, kol tampa plonesni už plauką. Perpjauta tik kompiuteriu, o spalvos pridėtos.',
+  'The same lung. This part of it was scanned once more, ten times as sharp. The fine net is made of air sacs, and the thick walls belong to airways and vessels. The colours are added.':
+    'Tas pats plautis. Ši jo vieta nuskenuota dar kartą, dešimt kartų ryškiau. Smulkus tinklas – oro pūslelės, o storos sienelės priklauso kvėpavimo takams ir kraujagyslėms. Spalvos pridėtos.',
+  'Between the air sacs': 'Tarp oro pūslelių',
+  'Still the same lung. In the walls of the air sacs, thinner than a hair, the blood takes up oxygen and gives off carbon dioxide. The colours are added.':
+    'Vis dar tas pats plautis. Oro pūslelių sienelėse, plonesnėse už plauką, kraujas pasiima deguonį ir atiduoda anglies dioksidą. Spalvos pridėtos.',
+  'At the lining of an airway': 'Prie kvėpavimo takų gleivinės',
+  'A real scan with an electron microscope, of the lining of an airway of another person. Along its edge stands a fringe of tiny hairs, called cilia. They sweep out dust and germs. The colours are added.':
+    'Tikras kito žmogaus kvėpavimo takų gleivinės skenavimas elektroniniu mikroskopu. Palei jos kraštą stovi mažyčiai plaukeliai – blakstienėlės. Jos iššluoja dulkes ir mikrobus. Spalvos pridėtos.',
+  'Among cilia': 'Tarp blakstienėlių',
+  'The same scan. Each cilium is about 0.0003 mm thick, and beats some ten times a second while its cell is alive. The dark spots in the cell below are mitochondria, which supply the energy. The colours are added.':
+    'Tas pats skenavimas. Kiekviena blakstienėlė maždaug 0,0003 mm storio ir, kol jos ląstelė gyva, suplaka kokius dešimt kartų per sekundę. Tamsios dėmės ląstelėje po jomis – mitochondrijos, tiekiančios energiją. Spalvos pridėtos.',
+  'Inside a cilium': 'Blakstienėlės viduje',
+  'A real scan of the tail of a sperm cell of a mouse, frozen so fast that no ice could form. It is built like a cilium, with some thick fibres added. The long bands are tubes that slide along each other to bend it. The colours are added.':
+    'Tikras pelės spermatozoido uodegėlės skenavimas. Ji užšaldyta taip greitai, kad nespėjo susidaryti ledas. Uodegėlė sudaryta kaip blakstienėlė, tik su keliomis storomis skaidulomis. Ilgos juostos – vamzdeliai, kurie slysta vienas pro kitą ir ją lenkia. Spalvos pridėtos.',
+  'A tube in a cilium': 'Blakstienėlės vamzdelis',
+  'On the cut through a kidney': 'Inksto pjūvyje',
+  'Inside the kidney': 'Inksto viduje',
+  'Between threads of collagen': 'Tarp kolageno siūlų',
+  'A real scan of a whole human kidney, made with the X-rays of a synchrotron. The blood is filtered in its outer rim, and the hollows inside gather the urine. It was cut only on the computer, and the colours are added.':
+    'Tikras viso žmogaus inksto skenavimas sinchrotrono rentgeno spinduliais. Kraujas filtruojamas išoriniame jo krašte, o vidinėse ertmėse kaupiasi šlapimas. Perpjauta tik kompiuteriu, o spalvos pridėtos.',
+  'The same kidney. This part of it was scanned once more, four times as sharp. Fine tubes run through it side by side, and the large holes are blood vessels. The colours are added.':
+    'Tas pats inkstas. Ši jo vieta nuskenuota dar kartą, keturis kartus ryškiau. Greta eina ploni kanalėliai, o didelės skylės – kraujagyslės. Spalvos pridėtos.',
+  'Among filters and tubes': 'Tarp filtrų ir kanalėlių',
+  'Still the same kidney, scanned for a third time and even sharper. The round bodies are filters, each a tangle of blood vessels finer than a hair. The colours are added.':
+    'Vis dar tas pats inkstas, nuskenuotas trečią kartą ir dar ryškiau. Apvalūs kūnai – filtrai, kiekvienas jų – už plauką plonesnių kraujagyslių kamuolėlis. Spalvos pridėtos.',
+  'At a filter of a kidney': 'Prie inksto filtro',
+  'A real scan with an electron microscope, of a whole filter of a mouse. It is about a third as wide as one of ours. Blood runs through the pale loops in it, and what they let through gathers around them. The colours are added.':
+    'Tikras viso pelės inksto filtro skenavimas elektroniniu mikroskopu. Jis maždaug tris kartus siauresnis už mūsų. Blyškiomis kilpomis jame teka kraujas, o tai, ką jos praleidžia, susirenka aplink. Spalvos pridėtos.',
+  'At the wall of a tiny vessel': 'Prie mažytės kraujagyslės sienelės',
+  'A real scan of a filter of another mouse. The pale rooms are vessels and the space around them. Cells wrap around the vessels with rows of small feet, and only water and small molecules get past. The colours are added.':
+    'Tikras kitos pelės inksto filtro skenavimas. Blyškios ertmės – kraujagyslės ir tarpas aplink jas. Kraujagysles eilėmis mažų kojyčių apglėbia ląstelės, ir pro jas prasprūsta tik vanduo ir mažos molekulės. Spalvos pridėtos.',
+  'In the wall that filters': 'Filtruojančioje sienelėje',
+  'The same scan. On the right is the inside of the vessel, and on the left are the feet of a cell. The even grey band between them is a mat of protein, which holds back whatever is large. The colours are added.':
+    'Tas pats skenavimas. Dešinėje – kraujagyslės vidus, kairėje – ląstelės kojytės. Lygi pilka juosta tarp jų – baltymų kilimėlis, sulaikantis viską, kas didelis. Spalvos pridėtos.',
+  'In the mat of a filter': 'Filtro kilimėlyje',
 };
 
 /** Names, and what the cards say. */
@@ -423,6 +517,88 @@ const CARDS: Record<string, string> = {
   'RNA with the plan': 'RNR su planu',
   'RNA of the ribosome': 'ribosomos RNR',
   'protein of the ribosome': 'ribosomos baltymas',
+
+  Brain: 'Smegenys',
+  'the brain': 'smegenys',
+  'A human brain on a bench in the garden. The bench is made up, and the brain is real: a person gave their body to science, and all of it was scanned with X-rays. Further in are scans of a piece of another human brain and of a mouse, and at the end a protein that helps us learn.':
+    'Žmogaus smegenys ant darbastalio sode. Darbastalis išgalvotas, o smegenys tikros: žmogus paaukojo savo kūną mokslui, ir jos visos nuskenuotos rentgeno spinduliais. Giliau – kito žmogaus smegenų gabalėlio ir pelės smegenų skenavimai, o gale – baltymas, padedantis mums mokytis.',
+  'Nerve cells': 'Nervinės ląstelės',
+  'about 86 billion': 'apie 86 mlrd.',
+  'Synapses in a cubic millimetre': 'Sinapsės kubiniame milimetre',
+  'about 150 million': 'apie 150 mln.',
+  'Atoms in the receptor': 'Atomai receptoriuje',
+  '24,600, without hydrogen': '24 600, be vandenilio',
+  'Its place was measured with an electron microscope, in a receptor made after the human plan.':
+    'Jo vieta išmatuota elektroniniu mikroskopu receptoriuje, pagamintame pagal žmogaus planą.',
+  'It belongs to one of the two parts of the receptor that hold on to glycine. The channel only opens while glycine and glutamate are both there.':
+    'Jis priklauso vienai iš dviejų receptoriaus dalių, prie kurių jungiasi glicinas. Kanalas atsiveria tik tada, kai yra ir glicino, ir glutamato.',
+  'It belongs to one of the two parts of the receptor that hold on to glutamate, the most common messenger in the brain.':
+    'Jis priklauso vienai iš dviejų receptoriaus dalių, prie kurių jungiasi glutamatas – dažniausia smegenų signalinė medžiaga.',
+  'It is part of a sugar on the outside of the receptor. Many proteins on the skin of cells carry some.':
+    'Jis priklauso cukrui receptoriaus išorėje. Tokių turi daug ląstelių paviršiaus baltymų.',
+  Heart: 'Širdis',
+  'the heart': 'širdis',
+  'A human heart on a bench in the garden. The bench is made up, and the heart is real: a person gave their body to science, and all of it was scanned with X-rays. Further in is a scan of the heart of a mouse, and at the end the motor that makes a human heart beat.':
+    'Žmogaus širdis ant darbastalio sode. Darbastalis išgalvotas, o širdis tikra: žmogus paaukojo savo kūną mokslui, ir ji visa nuskenuota rentgeno spinduliais. Giliau – pelės širdies skenavimas, o gale – variklis, dėl kurio plaka žmogaus širdis.',
+  'Beats in a day': 'Dūžiai per parą',
+  'about 100,000': 'apie 100 000',
+  'Steps of one motor': 'Vieno variklio žingsniai',
+  'about 0.00001 mm long': 'apie 0,00001 mm ilgio',
+  'Atoms in the motor and its thread': 'Atomai variklyje ir jo siūle',
+  '23,228, without hydrogen': '23 228, be vandenilio',
+  'Magnesium to oxygen': 'Nuo magnio iki deguonies',
+  'Its place was measured with an electron microscope, in proteins of a human heart.':
+    'Jo vieta išmatuota elektroniniu mikroskopu žmogaus širdies baltymuose.',
+  'It sits in the engine of the motor, and holds the fuel in place while that is being split.':
+    'Jis yra variklio viduje ir laiko kurą vietoje, kol šis skaldomas.',
+  'It holds the spent fuel in place inside a bead of actin.': 'Jis laiko panaudotą kurą aktino karoliuko viduje.',
+  'It is part of myosin, the motor. Billions of billions of them pull at the same time when a heart beats.':
+    'Jis priklauso miozinui – varikliui. Širdžiai plakant, vienu metu traukia milijardai milijardų tokių.',
+  'It is part of actin, the thread that the motor pulls at. It is made of beads in two twisted rows.':
+    'Jis priklauso aktinui – siūlui, kurį traukia variklis. Siūlas sudarytas iš karoliukų dviem susuktomis eilėmis.',
+  'It is part of tropomyosin, a cord along the thread. While the heart rests, it lies in the way of the motor.':
+    'Jis priklauso tropomiozinui – virvelei išilgai siūlo. Kol širdis ilsisi, ji varikliui užstoja kelią.',
+  'It is part of ADP, which is left of the fuel once it has been used. Once it falls out, the motor lets go and can take its next step.':
+    'Jis priklauso ADP – tam, kas lieka iš panaudoto kuro. Jam iškritus, variklis paleidžia siūlą ir gali žengti kitą žingsnį.',
+  Lung: 'Plautis',
+  'the lung': 'plautis',
+  'A human lung on a bench in the garden. The bench is made up, and the lung is real: a person gave their body to science, and all of it was scanned with X-rays. Further in are scans of the airway of another person and of a tail that is built like the hairs in there, and at the end a tube out of such a hair.':
+    'Žmogaus plautis ant darbastalio sode. Darbastalis išgalvotas, o plautis tikras: žmogus paaukojo savo kūną mokslui, ir jis visas nuskenuotas rentgeno spinduliais. Giliau – kito žmogaus kvėpavimo takų ir uodegėlės, sudarytos kaip jų plaukeliai, skenavimai, o gale – tokio plaukelio vamzdelis.',
+  'Air sacs in two lungs': 'Oro pūslelės dviejuose plaučiuose',
+  'about 480 million': 'apie 480 mln.',
+  'Cilia on one cell': 'Blakstienėlės ant vienos ląstelės',
+  'about 200': 'apie 200',
+  'Atoms in this piece of the tube': 'Atomai šiame vamzdelio gabalėlyje',
+  '1,265,783, without hydrogen. The 41,354 at the opening are drawn': '1 265 783, be vandenilio. Nupiešti prie angos esantys 41 354',
+  'Its place was measured with an electron microscope, in cilia of a human airway.':
+    'Jo vieta išmatuota elektroniniu mikroskopu žmogaus kvėpavimo takų blakstienėlėse.',
+  'It holds a molecule of fuel in place between two bricks of the tube.': 'Jis laiko kuro molekulę tarp dviejų vamzdelio kaladėlių.',
+  'It is part of alpha tubulin, one of the two kinds of brick that the wall of the tube is made of.':
+    'Jis priklauso alfa tubulinui – vienai iš dviejų rūšių kaladėlių, iš kurių sudaryta vamzdelio sienelė.',
+  'It is part of beta tubulin, one of the two kinds of brick that the wall of the tube is made of.':
+    'Jis priklauso beta tubulinui – vienai iš dviejų rūšių kaladėlių, iš kurių sudaryta vamzdelio sienelė.',
+  'It is part of GTP or of what is left of it. The bricks need it to join up into a tube.':
+    'Jis priklauso GTP arba tam, kas iš jo liko. Kaladėlėms jo reikia, kad susijungtų į vamzdelį.',
+  'It is part of one of more than thirty other proteins. They line the tube, so that it does not break when the cilium beats.':
+    'Jis priklauso vienam iš daugiau nei trisdešimties kitų baltymų. Jie iškloja vamzdelį, kad blakstienėlei plakant jis nesulūžtų.',
+  Kidney: 'Inkstas',
+  'the kidney': 'inkstas',
+  'A human kidney on a bench in the garden. The bench is made up, and the kidney is real: a person gave their body to science, and all of it was scanned with X-rays. Further in are scans of the filters of two mice, and at the end the protein that the filter is woven from.':
+    'Žmogaus inkstas ant darbastalio sode. Darbastalis išgalvotas, o inkstas tikras: žmogus paaukojo savo kūną mokslui, ir jis visas nuskenuotas rentgeno spinduliais. Giliau – dviejų pelių inkstų filtrų skenavimai, o gale – baltymas, iš kurio išaustas filtras.',
+  'Filters in one kidney': 'Filtrai viename inkste',
+  'about a million': 'apie milijoną',
+  'Water that passes them in a day': 'Pro juos per parą prateka vandens',
+  'about 180 litres, nearly all of which is taken back': 'apie 180 litrų, beveik visas grąžinamas atgal',
+  'Atoms in one block of the crystal': 'Atomai viename kristalo bloke',
+  '50,176, without hydrogen': '50 176, be vandenilio',
+  'Chlorine to oxygen': 'Nuo chloro iki deguonies',
+  'Its place was measured with X-rays, in a crystal of human collagen.': 'Jo vieta išmatuota rentgeno spinduliais žmogaus kolageno kristale.',
+  'It is a chloride, as in table salt. Several of them hold the ends of two threads together. Without chloride the mat falls apart.':
+    'Tai chloridas, kaip ir valgomojoje druskoje. Keli tokie laiko kartu dviejų siūlų galus. Be chlorido kilimėlis subyra.',
+  'It is part of the end of a thread of collagen, where it joins up with the next one. People in whom it is built wrongly can lose their kidneys.':
+    'Jis priklauso kolageno siūlo galui, kuriuo šis jungiasi su kitu. Žmonės, kurių kūne jis sudarytas netaisyklingai, gali netekti inkstų.',
+  'It is part of a glycol from the liquid that the crystal grew in. There is none in a kidney.':
+    'Jis priklauso glikoliui iš skysčio, kuriame augo kristalas. Inkste jo nėra.',
 };
 
 /** Other words that find them in the search box. */
@@ -525,6 +701,48 @@ const ALSO: Record<string, string> = {
   'up quark': 'kylantysis kvarkas',
   'down quark': 'krintantysis kvarkas',
   'smallest thing': 'mažiausias dalykas',
+  organ: 'organas',
+  organs: 'organai',
+  brain: 'smegenys',
+  'human brain': 'žmogaus smegenys',
+  'nerve cell': 'nervinė ląstelė',
+  neuron: 'neuronas',
+  synapse: 'sinapsė',
+  receptor: 'receptorius',
+  cortex: 'žievė',
+  'grey matter': 'pilkoji medžiaga',
+  anatomy: 'anatomija',
+  bench: 'darbastalis',
+  'human heart': 'žmogaus širdis',
+  muscle: 'raumuo',
+  myosin: 'miozinas',
+  actin: 'aktinas',
+  mitochondria: 'mitochondrijos',
+  heartbeat: 'širdies plakimas',
+  'human lung': 'žmogaus plautis',
+  lungs: 'plaučiai',
+  alveoli: 'alveolės',
+  'air sac': 'oro pūslelė',
+  airway: 'kvėpavimo takai',
+  cilia: 'blakstienėlės',
+  cilium: 'blakstienėlė',
+  microtubule: 'mikrovamzdelis',
+  tubulin: 'tubulinas',
+  'human kidney': 'žmogaus inkstas',
+  glomerulus: 'glomerulas',
+  filter: 'filtras',
+  collagen: 'kolagenas',
+  urine: 'šlapimas',
+  nephron: 'nefronas',
+  'half for glycine': 'glicino pusė',
+  'half for glutamate': 'glutamato pusė',
+  'spent fuel': 'panaudotas kuras',
+  tropomyosin: 'tropomiozinas',
+  fuel: 'kuras',
+  'alpha tubulin': 'alfa tubulinas',
+  'beta tubulin': 'beta tubulinas',
+  'protein inside the tube': 'baltymas vamzdelio viduje',
+  glycol: 'glikolis',
 };
 
 export const THINGS: Record<string, string> = {

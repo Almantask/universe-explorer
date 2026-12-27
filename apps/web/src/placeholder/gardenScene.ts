@@ -1,6 +1,6 @@
 import { AmbientLight, ImageBitmapLoader, LinearFilter, LinearMipmapLinearFilter, SRGBColorSpace, Texture, Vector3, type Group, type Mesh, type ShaderMaterial } from 'three';
 import { smoothstep, type CameraPose, type Frame, type LayeredRenderer, type ViewState } from '@universe/engine';
-import { Atoms, Grain } from '@universe/layers';
+import { Atoms, Grain, Scanned } from '@universe/layers';
 import { ATOMS_FROM, loadFile, surfaceAhead, type Garden, type Thing } from '../garden';
 import type { StandName, ThingName } from '../things';
 import type { ScaleRing } from './rings';
@@ -8,6 +8,7 @@ import { buildAtomScene } from './atomScene';
 import { buildCrowds } from './micro';
 import { gate, iron, salt, sand, sandpit, table } from './models/crystals';
 import { joined, type Build, type StandModel } from './models/helpers';
+import { bench, organ } from './models/organs';
 import { bed, grass, hair, leaf, petal, tree } from './models/plants';
 import { concrete, frame, glass, path, rock } from './models/stones';
 import { barrel, bin, blood, fence, heap, panel, posts, rack, tub, white } from './models/yard';
@@ -27,11 +28,13 @@ const GRAIN_FROM = 1.5;
 const LATTICE_FROM = 3e-6;
 /** Pictures and atoms that come from files are fetched from this many metres. */
 const FETCHED_FROM = 3;
+/** What was scanned as a whole is drawn from so many metres, and its shape is fetched from there. */
+const SCAN_FROM = 25;
 /** Milliseconds. */
 const RETRY_AFTER = 15_000;
 
-const STANDS: Record<StandName, () => StandModel> = { table, sandpit, gate, path, frame, tree, bed, tub, posts, bin, rack };
-const THINGS: Record<ThingName, () => Build> = { salt, sand, iron, rock, glass, concrete, leaf, grass, petal, hair, blood, white, barrel, fence, heap, panel };
+const STANDS: Record<StandName, () => StandModel> = { table, sandpit, gate, path, frame, tree, bed, tub, posts, bin, rack, bench };
+const THINGS: Record<ThingName, () => Build> = { salt, sand, iron, rock, glass, concrete, leaf, grass, petal, hair, blood, white, barrel, fence, heap, panel, brain: organ(0xb98a80), heart: organ(0x9c3a30), lung: organ(0xc97a80), kidney: organ(0xa85a3c) };
 
 /** The solar panel stands between two others just like it, this many metres apart. */
 const PANELS_APART = 1.24;
@@ -67,6 +70,8 @@ interface Look {
   object: Group;
   skins: ShaderMaterial[];
   grain: Grain;
+  /** All of it, if it was scanned as a whole. */
+  scanned: Scanned | null;
   /** What lies right beside it. */
   close: Mesh[];
   atoms: Atoms;
@@ -108,10 +113,12 @@ export function buildGardenScene(garden: Garden, renderer: LayeredRenderer, isDa
     const { crystal, depth, skin, pictures, stirs, laid, wet, ripples, filling, cut, beyondLight } = thing;
     const grain = new Grain({ ...build.grain(thing), crystal, depth, skin, pictures: pictures.map(({ width }) => width), stirs, laid, wet, ripples, filling, cut, beyondLight });
     const atoms = new Atoms(crystal);
+    const scanned = thing.scan ? new Scanned(thing.scan, pictures[0]!.width, depth) : null;
+    if (scanned) object.add(scanned.object);
     renderer.rootOf(thing.object).add(object);
     renderer.rootOf(thing.grain).add(grain.mesh, ...build.close);
     renderer.rootOf(thing.lattice).add(atoms.mesh);
-    return { thing, object, skins: build.skins ?? [], grain, close: build.close, atoms, gathered: new Vector3(Infinity, 0, 0), moves: !thing.film };
+    return { thing, object, skins: [...(build.skins ?? []), ...(scanned?.skins ?? [])], grain, scanned, close: build.close, atoms, gathered: new Vector3(Infinity, 0, 0), moves: !thing.film };
   });
 
   const crowds = buildCrowds((name) => garden.get(name)!.depth);
@@ -126,24 +133,42 @@ export function buildGardenScene(garden: Garden, renderer: LayeredRenderer, isDa
     renderer.gl.initTexture(picture);
     done();
   }, 40))));
-  const wanted = new Set<ThingName>();
-  /** Fetches what is needed to go into something, once. What fails is tried again after a while. */
+  const load = async (file: string) => {
+    const picture = new Texture(await loader.loadAsync(file));
+    picture.flipY = false;
+    picture.colorSpace = SRGBColorSpace;
+    picture.minFilter = LinearMipmapLinearFilter;
+    picture.magFilter = LinearFilter;
+    picture.anisotropy = 8;
+    picture.needsUpdate = true;
+    await handOver(picture);
+    return picture;
+  };
+  const wanted = new Set<string>();
+  /** Waits for what was asked for. What fails is tried again after a while. */
+  const expect = (what: string, { title }: Thing, parts: Promise<unknown>[]) => {
+    garden.waitFor(Promise.all(parts)).catch((reason) => {
+      window.setTimeout(() => wanted.delete(what), RETRY_AFTER);
+      console.warn(`Part of ${title} did not load`, reason);
+    });
+  };
+  /** Fetches the whole of what was scanned, once. */
+  const fetchWhole = ({ thing, scanned }: Look) => {
+    const what = `${thing.name} as a whole`;
+    if (!scanned || wanted.has(what)) return;
+    wanted.add(what);
+    expect(what, thing, [loadFile(thing.scan!.shape).then((file) => scanned.setShape(file)), load(thing.scan!.cut.file).then((picture) => scanned.setCut(picture))]);
+  };
+  /** Fetches what is needed to go into something, once. */
   const fetchFor = (look: Look) => {
-    const { thing, grain, gathered } = look;
+    const { thing, grain, scanned, gathered } = look;
     if (wanted.has(thing.name)) return;
     wanted.add(thing.name);
-    const load = async (file: string) => {
-      const picture = new Texture(await loader.loadAsync(file));
-      picture.flipY = false;
-      picture.colorSpace = SRGBColorSpace;
-      picture.minFilter = LinearMipmapLinearFilter;
-      picture.magFilter = LinearFilter;
-      picture.anisotropy = 8;
-      picture.needsUpdate = true;
-      await handOver(picture);
-      return picture;
+    const arrive = async (index: number) => {
+      const picture = await load(thing.pictures[index]!.file);
+      grain.setPicture(index, picture);
+      if (index === 0) scanned?.setPicture(picture);
     };
-    const arrive = async (index: number) => grain.setPicture(index, await load(thing.pictures[index]!.file));
     const complete = garden.complete(thing).then(() => gathered.set(Infinity, 0, 0));
     const parts: Promise<unknown>[] = [...thing.pictures.map((_, index) => arrive(index)), complete];
     if (thing.film && !look.moves) {
@@ -152,10 +177,7 @@ export function buildGardenScene(garden: Garden, renderer: LayeredRenderer, isDa
         look.moves = true;
       }));
     }
-    garden.waitFor(Promise.all(parts)).catch((reason) => {
-      window.setTimeout(() => wanted.delete(thing.name), RETRY_AFTER);
-      console.warn(`Part of ${thing.title} did not load`, reason);
-    });
+    expect(thing.name, thing, parts);
   };
 
   /** The same daylight as on the buildings. At night a lamp comes along for what is small. */
@@ -229,21 +251,27 @@ export function buildGardenScene(garden: Garden, renderer: LayeredRenderer, isDa
         lightUp(skins);
       }
       for (const look of looks) {
-        const { thing, object, skins, grain, atoms } = look;
+        const { thing, object, skins, grain, scanned, atoms } = look;
         const camera = renderer.positionIn(thing.lattice, pose);
         const metres = camera.length() * 1e-9;
+        // All of it first, and then what is inside.
+        if (scanned && metres < SCAN_FROM) fetchWhole(look);
         if (metres < FETCHED_FROM) fetchFor(look);
+        const drawnFrom = scanned ? SCAN_FROM : 4;
+        // Where all of something is a scan, the opening needs one too. Until then there is none.
+        const opens = metres < GRAIN_FROM && (!scanned || scanned.complete);
+        scanned?.makeRoom(opens);
         // From further away, the grains of a sandpit are a pattern.
-        if (!thing.beside) renderer.rootOf(thing.object).visible = object.children.length > 0 && metres < (thing.name === 'sand' ? 0.1 : 4);
-        renderer.rootOf(thing.grain).visible = metres < GRAIN_FROM;
+        if (!thing.beside) renderer.rootOf(thing.object).visible = object.children.length > 0 && metres < (thing.name === 'sand' ? 0.1 : drawnFrom);
+        renderer.rootOf(thing.grain).visible = opens;
         renderer.rootOf(thing.lattice).visible = metres < LATTICE_FROM;
-        if (metres < 4) lightUp(skins);
-        if (metres > GRAIN_FROM) continue;
+        if (metres < drawnFrom) lightUp(skins);
+        if (!opens) continue;
         const size = thing.depth * 1e-6;
         const open = smoothstep((Math.log10(30 * size) - Math.log10(metres)) / Math.log10(5));
         // The widest picture is there by the time that it fills half of the view.
         const widest = (thing.pictures[0]?.width ?? 0) * 1e-6;
-        const pictured = widest > 0 ? Math.max(open, smoothstep((Math.log10(6 * widest) - Math.log10(metres)) / Math.log10(3))) : 0;
+        const pictured = scanned ? 1 : widest > 0 ? Math.max(open, smoothstep((Math.log10(6 * widest) - Math.log10(metres)) / Math.log10(3))) : 0;
         const convention = smoothstep((Math.log10(COLOUR_ENDS) - Math.log10(metres)) / Math.log10(COLOUR_ENDS / CONVENTION_FROM));
         let shown = 0;
         if (metres < LATTICE_FROM) {

@@ -309,6 +309,22 @@ export const EXPLANATIONS: Explanations = {
     'Baltieji kraujo kūneliai gina kūną. T ląstelė apčiupinėja kitas ląsteles ir ieško viruso dalelių ar kitų bėdos ženklų. Kiekviena T ląstelė atpažįsta tik kelias formas, bet skirtingų ląstelių yra daugybė milijonų. Vienos sunaikina sergančias ląsteles, kitos kviečia pagalbą. Po infekcijos kelios jų lieka metų metus ir ją prisimena. Šia atmintimi remiasi skiepai: jie parodo kūnui, ko ieškoti, be pačios ligos.',
     'T limfocitai',
   ],
+  'thing brain': [
+    'Nervinės ląstelės savo ataugomis siunčia elektrinius signalus, o kitai ląstelei juos perduoda signalinėmis medžiagomis. Kiekviena sujungta su tūkstančiais kitų. Nė viena atskirai nieko nežino: tai, ką matome, jaučiame ir prisimename, slypi tame, kurios ląstelės sujungtos ir kaip stipriai. Kai mokomės, tos jungtys keičiasi. Skirtingos smegenų dalys atlieka skirtingus darbus: mato, kalba, judina kūną. Kaip iš viso to gimsta mintis, tebėra vienas didžiųjų neatsakytų klausimų.',
+    'Smegenys',
+  ],
+  'thing heart': [
+    'Širdis – tai du siurbliai viename. Dešinė pusė varo kraują per plaučius, kur jis pasiima deguonies, o kairė – per visą kitą kūną. Keturi vožtuvai žiūri, kad kraujas tekėtų tik viena kryptimi, ir būtent jų užsidarymą girdi gydytojas. Ritmą elektros impulsu nustato mažas ląstelių lopinėlis. Tada kiekvienoje raumens ląstelėje vyksta tas pats: miozino siūlai traukia aktino siūlus, ir ląstelė sutrumpėja.',
+    'Širdis',
+  ],
+  'thing lung': [
+    'Kiekvienai kūno ląstelei reikia deguonies, o anglies dioksido ji turi atsikratyti. Plaučiuose kraujas vieną iškeičia į kitą. Raumenų kvėpuoti plaučiai neturi: krūtinės ląstą išplečia diafragma ir šonkauliai, o oras įteka pats. Jis eina vis išsišakojančiais vamzdeliais ir pasiekia milijonus mažyčių pūslelių, kurių sienelės tokios plonos, kad dujos tiesiog prasiskverbia. Kelią švarų laiko gleivės ir plakančios blakstienėlės.',
+    'Plaučiai',
+  ],
+  'thing kidney': [
+    'Inkstai rūpinasi, kad kraujas būtų toks, koks turi būti. Maždaug milijone mažyčių filtrų kraujo spaudimas išstumia vandenį su viskuo, kas smulkaus jame ištirpę. Kraujo ląstelės ir baltymai lieka. Tada skystis teka ilgais plonais kanalėliais, kurie susigrąžina tai, ko kūnui dar reikia: beveik visą vandenį, cukrų ir druską. Kas lieka, yra šlapimas. Jei neveikia abu inkstai, kraują turi valyti aparatas arba kito žmogaus inkstas.',
+    'Inkstas',
+  ],
   'thing barrel': [
     'Vanduo keistesnis, nei atrodo. Jo molekulės prie deguonies šiek tiek neigiamos, o prie vandenilio šiek tiek teigiamos, todėl kimba viena prie kitos. Dėl to vanduo susitraukia į lašus, kyla augalais aukštyn ir užverda tik gavęs daug šilumos. Ledas už vandenį lengvesnis, todėl ežerai užšąla nuo viršaus, o žuvys po ledu gyvena toliau. Lietaus vanduo statinėje ilgai nebūna tuščias: vėjas ir dulkės netrukus atneša dumblių ir bakterijų.',
     'Vanduo',

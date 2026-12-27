@@ -21,6 +21,7 @@ export const HOMESTEAD_SPOTS = {
   posts: [-2.9, -11.5, 0],
   bin: [-13.1, 3.4, 0],
   rack: [10.6, 5.4, 0],
+  bench: [3.2, -5.9, 0],
 } as const satisfies Record<string, Point3>;
 
 /** The fence goes round this. One of its sections is 1.4 m long. */
@@ -176,7 +177,7 @@ const BARE = [
   area(...WELL, 0.75),
   ...COLUMNS.flatMap((x) => ROWS.map((y) => area(x, y, PATCH[0] + 0.05, PATCH[1] + 0.05))),
   area(-8.6, 1.7, 0.6, 0.4), area(9.4, -5.2, 0.86), area(2.45, 0.55, 0.66, 0.4), area(-13.1, 3.4, 0.5), area(-4.78, 4.85, 0.3),
-  area(4.05, 0.55, 0.66, 0.4), area(5.65, 0.55, 0.66, 0.4),
+  area(4.05, 0.55, 0.66, 0.4), area(5.65, 0.55, 0.66, 0.4), area(2.18, -5.9, 0.05, 0.31), area(4.22, -5.9, 0.05, 0.31),
 ];
 const isBare = (x: number, y: number, margin = 0) => BARE.some((one) => within(x, y, one, margin));
 
@@ -960,6 +961,10 @@ function shadows(m: Model): void {
       for (let i = 0; i < 9; i++) m.box(-0.605 + i * 0.14, -0.025, -0.515 + i * 0.14, -0.01, 0.05, 0.96, wood);
     });
     at('bin', () => m.box(-0.5, -0.5, 0.5, 0.5, 0.01, 0.8, wood));
+    at('bench', () => {
+      m.box(-1.25, -0.35, 1.25, 0.35, 0.766, 0.8, wood);
+      for (const x of [-1.02, 1.02]) for (const y of [-0.22, 0.22]) m.box(x - 0.035, y - 0.035, x + 0.035, y + 0.035, 0.01, 0.76, wood);
+    });
     // The panel, and its two neighbours.
     for (const x of [-1.24, 0, 1.24]) {
       at('rack', () => m.quad([x - 0.56, -0.66, 0.35], [x + 0.56, -0.66, 0.35], [x + 0.56, 0.74, 1.33], [x - 0.56, 0.74, 1.33], wood));

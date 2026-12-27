@@ -97,6 +97,13 @@ const list = {
   soilScan: { name: 'Rippner et al. 2022', use: 'The crumb of soil', url: 'https://doi.org/10.15482/USDA.ADC/1524793', credit: 'Rippner et al. 2022', licence: CC_BY },
   bacteriaScan: { name: 'Obioma et al. 2026', use: 'Bacteria on a piece of a plant', url: 'https://doi.org/10.5281/zenodo.24507062', credit: 'Obioma, Yazdanipour, Iacoviello and Barr 2026', licence: CC_BY },
   subtilisScan: { name: 'Khanna and Villa 2021', use: 'The inside of a bacterium', url: 'https://www.ebi.ac.uk/emdb/EMD-23964', credit: 'Khanna and Villa 2021, EMD-23964', licence: 'CC0' },
+  organAtlas: { name: 'Human Organ Atlas', use: 'The brain, the heart, the lung and the kidney, as a whole and into their tissue', url: 'https://human-organ-atlas.esrf.fr', credit: 'The Human Organ Atlas Collaboration, ESRF', licence: CC_BY },
+  cortexScan: { name: 'H01', use: 'The nerve cells of a human brain', url: 'https://h01-release.storage.googleapis.com/data.html', credit: 'Shapson-Coe et al. 2024, Lichtman Laboratory at Harvard and Google', licence: CC_BY },
+  synapseScan: { name: 'CryoET Data Portal, hippocampus', use: 'A synapse of a mouse', url: 'https://cryoetdataportal.czscience.com/datasets/10534', credit: 'Glynn et al. 2025, dataset 10534 on the CryoET Data Portal', licence: 'CC0' },
+  heartScan: { name: 'OpenOrganelle, mouse heart', use: 'The muscle cells of a heart', url: 'https://doi.org/10.25378/janelia.24020919', credit: 'CellMap Project Team, HHMI Janelia, jrc_mus-heart-1, on OpenOrganelle', licence: CC_BY },
+  airwayScan: { name: 'OpenOrganelle, human airway', use: 'The lining of an airway', url: 'https://openorganelle.janelia.org/datasets/jrc_hum-airway-14953vc', credit: 'CellMap Project Team, HHMI Janelia, jrc_hum-airway-14953vc, on OpenOrganelle', licence: CC_BY },
+  tailScan: { name: 'CryoET Data Portal, tail of a sperm cell', use: 'The tubes inside a tail that is built like a cilium', url: 'https://cryoetdataportal.czscience.com/datasets/10005', credit: 'Chen et al. 2023, dataset 10005 on the CryoET Data Portal', licence: 'CC0' },
+  filterScan: { name: 'OpenOrganelle, filters of mouse kidneys', use: 'The filters of a kidney', url: 'https://openorganelle.janelia.org/datasets/jrc_mus-kidney-glomerulus-2', credit: 'CellMap Project Team, HHMI Janelia, jrc_mus-kidney-3 and jrc_mus-kidney-glomerulus-2, on OpenOrganelle', licence: CC_BY },
   geonames: { name: 'GeoNames', use: 'Towns in the search box', url: 'https://www.geonames.org/', credit: 'GeoNames', licence: CC_BY },
 } satisfies Record<string, Source>;
 

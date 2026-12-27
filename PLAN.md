@@ -14,7 +14,7 @@ Real data does not exist at every scale for every place. This table is the hones
 | Other galaxies | Position, distance, brightness; photographs of nearby ones | Their individual stars and planets |
 | Milky Way | Stars with measured distances, mostly in our part of the disc | The overall spiral shape, and the far side |
 | Other star systems | Star properties, planet orbits and sizes | Planet surfaces |
-| Solar System | Positions, sizes, surface maps | Some touched-up maps: gaps on Venus, and the colours of the giant planets |
+| Solar System | Positions, sizes, surface maps | Some touched-up maps: the colours of the giant planets. Venus is as radar saw it, and gaps in the maps of far moons are left dim |
 | Moon and Mars | Orbital imagery and terrain | Nothing. No houses, obviously |
 | Earth | Terrain, imagery, building footprints and heights | Building facades, unless Google 3D Tiles are used |
 | Things at the homestead | Their sizes and what they are made of, and the meadow | The homestead and the objects themselves, which we place there |
@@ -85,6 +85,8 @@ Brightness needs the same care: exposure adapts automatically with scale, or the
 | Earth terrain | [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) | Zoom 0–15, load from a browser ✅ | [Credits required](DATA_LICENSES.md) ✅ |
 | Earth imagery | [Sentinel-2 cloudless 2016](https://cloudless.eox.at/documentation/license) | 10 m per pixel, load from a browser ✅ | CC BY 4.0; 2018 and later are non-commercial ✅ |
 | Sharper photos of nine countries and Bavaria | Their own mapping agencies, see Phase 5 | 8 cm to 2 m per pixel, load from a browser ✅ | [Open, most need credit](DATA_LICENSES.md) ✅ |
+| Maps of Venus, 14 moons, 2 dwarf planets and 2 asteroids | [USGS Astrogeology](https://astrogeology.usgs.gov/search) mosaics of spacecraft photos and radar | 50 MB, comes with the app ✅ | Public domain ✅ |
+| Heights of Mercury, Venus, Phobos, Ceres, Vesta, Pluto, Charon and Bennu | The same, made by the teams of the spacecraft | Comes with the app ✅ | Public domain ✅ |
 | Heights of the Moon and Mars | LOLA, MOLA and HRSC, through USGS and MIT | 61 MB, comes with the app ✅ | Public domain, CC0 and CC BY-SA 3.0 IGO ✅ |
 | Buildings | [Overture Maps](https://docs.overturemaps.org/guides/buildings/) release 2026-12-16 | Global, monthly ✅ | ODbL ✅ |
 
@@ -123,6 +125,10 @@ A is built, in Phase 1. B is an optional switch since Phase 5, for people with a
 | Soil | [X-ray scan of forest soil](https://doi.org/10.15482/USDA.ADC/1524793) with voxels of 0.65 µm | One slice, and its outline marked by hand by its makers ✅ | CC BY 4.0 ✅ |
 | Bacteria on a plant | [X-ray scan of walnut shell char](https://doi.org/10.5281/zenodo.24507062) with voxels of 0.126 µm | One of 12 samples ✅ | CC BY 4.0 ✅ |
 | Inside of a bacterium | [EMD-23964](https://www.ebi.ac.uk/emdb/EMD-23964), *Bacillus subtilis* | One volume ✅ | CC0 ✅ |
+| Whole organs | [Human Organ Atlas](https://human-organ-atlas.esrf.fr): X-ray scans of whole human organs, and of spots in them ten times sharper | Read in blocks from its open storage ✅ | CC BY 4.0 ✅ |
+| Nerve cells | [H01](https://h01-release.storage.googleapis.com/data.html), a cubic millimetre of human cortex | 1.4 PB, of which 0.2 GB are used ✅ | CC BY 4.0 ✅ |
+| Heart, airway and kidney cells | OpenOrganelle `jrc_mus-heart-1`, `jrc_hum-airway-14953vc`, `jrc_mus-kidney-3` and `jrc_mus-kidney-glomerulus-2` | Only blocks of them ✅ | CC BY 4.0 ✅ |
+| Synapse, and the tail of a sperm cell | [CryoET Data Portal](https://cryoetdataportal.czscience.com), datasets 10534 and 10005 | Some slices ✅ | CC0 ✅ |
 | Surface of a solar cell | No open picture found, so its pyramids are drawn at the angle that the crystal gives them | | |
 
 [Mol*](https://molstar.org) 5.14 (MIT ✅) is the standard web viewer for molecules, but it brings its own renderer and camera. We use it to read the files at most, and draw the atoms ourselves so that the zoom stays unbroken.
@@ -206,7 +212,7 @@ Planets, Moon and the first 10 million stars, with the tile pipeline.
 Known limits:
 - About 3% of the stars down to magnitude 13.5 are missing, mostly hot ones fainter than magnitude 8, because Gaia's smaller bulk files leave them out.
 - Dust between us and a star is not allowed for. Sizes are worked out from brightness and temperature: within 40% for nine stars checked, but further out for some red supergiants, such as Antares.
-- Of all the moons, only ours is there. Planets move since Phase 5.
+- Of all the moons, only ours was there. Others came in Phase 14. Planets move since Phase 5.
 - Standing on the Moon or Mars, one pixel of the photo is over 100 m wide. Their mountains came in Phase 5.
 - The view leaves out the bending of light by air, and the shift of up to 0.35 arcminutes caused by Earth's own speed.
 - The 60 fps target is not confirmed yet. On 2026-12-23 the performance test failed, with a median of 19 to 32 ms a frame, on a laptop that was on battery and busy with other work. The same zoom without any stars was just as slow, so it was run again on an idle, plugged-in one: see Phase 3.
@@ -646,11 +652,41 @@ Checks:
 - [x] The view never jumps: not when landing after days have gone by, not on the way to another place, and not on the way into the Milky Way from outside
 - [x] Nothing moves by itself for whoever asked for less motion, or at a chosen moment
 
+### Phase 14: As many scans as possible (large) — done 2026-12-27
+Whatever has been scanned, by a spacecraft or a microscope, should come from the scan.
+
+**Worlds.** Eighteen more moons, dwarf planets and asteroids, with maps that USGS put together from spacecraft photos: Phobos, the four large moons of Jupiter, seven of Saturn, Triton, Pluto and Charon, Ceres, Vesta and Bennu. Mercury, Venus and six of the new ones have their measured heights, and Venus the radar map of Magellan. The search knows 2,000 names of places on them.
+
+**Organs.** A brain, a heart, a lung and a kidney lie on a bench at the homestead. They are no models: each is one real organ of a person who gave their body to science, scanned as a whole and then once or twice more at one spot. The cut goes through that spot, so the first steps in all lead into the same organ.
+
+| Organ | The same organ, sharper | Then, from others | Ends in |
+|---|---|---|---|
+| Brain | 2.45 µm | Human cortex at 4 nm (H01), a frozen synapse of a mouse | A human NMDA receptor |
+| Heart | 2.26 µm | Heart of a mouse at 8 nm | Human cardiac myosin on actin |
+| Lung | 2.5 µm | Lining of a human airway, the frozen tail of a sperm cell of a mouse | A double tube of a human cilium |
+| Kidney | 6.5 µm and 1.4 µm | Two filters of mice | Human collagen IV |
+
+How it works:
+- The shape of an organ is a surface around everything denser than the liquid it was scanned in, thinned out to triangles, with colours by density. The cut is a picture with holes where there is no tissue, and comes with the shape: neither is shown without the other.
+- The first picture in the opening is laid over the cut before the opening takes its place, so that nothing jumps.
+- Only what surrounds the opening is downloaded from the big scans, block by block.
+
+Known limits:
+- The colours are added. X-rays and electrons show density only.
+- From about a tenth of a millimetre down, the scans are of other people or of mice, and the card says so at each step.
+- Between the last scan and the molecule nothing is in between: where the molecule lies in the tissue is made up.
+- Where the sharper scan lies in the whole organ is known from the atlas. Tissue shifts a little between two scans, so near the opening it was moved by up to 0.4 mm more to fit.
+
+Checks:
+- [x] Every picture lies within the one before it, and every step has a source and a note in both languages
+- [x] The four organs take less than 2 MB each, and are only loaded from 25 m away
+- [x] No medical details of the donors are shown anywhere, although the scans come with some
+
 ## 7. Targets and tests
 
 - **Performance:** 60 fps on a mid-range laptop GPU, under 20 MB before the first view, under 1.5 GB GPU memory, at most 5M points drawn.
 - **Maths:** unit tests that convert positions through every frame and back; random roaming routes that check for jumps and for passing through the ground; reference positions generated with astropy.
-- **Visuals:** Playwright screenshots at about 12 fixed camera positions, from 10²⁷ m to 10 m, plus 9 more from 1 m to 10⁻¹⁰ m in each of the sixteen things at the homestead, and 11 from there to a quark in two of their atoms.
+- **Visuals:** Playwright screenshots at about 12 fixed camera positions, from 10²⁷ m to 10 m, plus 9 more from 1 m to 10⁻¹⁰ m in each of the twenty things at the homestead, and 11 from there to a quark in two of their atoms.
 - **Data:** each pipeline run checks row counts and a list of well-known objects before it publishes tiles.
 
 ## 8. Risks
@@ -666,7 +702,7 @@ Checks:
 | Stars shift slightly when approached, because tiles store rounded positions | Solved: a star's own frame is placed at its rounded position too, so nothing moves. Seen from the Sun, rounding moves no star by more than 0.083 arcminutes |
 | Joins between microscope scans look fake, since each comes from a different specimen | Fade the edges, match sizes to published figures, and label them as stand-ins |
 | Colour means nothing below about 0.5 µm, the size of a light wave | Keep the microscope's greys, add tints only to tell parts apart, and say so in the UI |
-| Cell scans run to hundreds of GB | Only what an opening shows is kept, as flat pictures. All sixteen things together take 5.5 MB |
+| Cell scans run to hundreds of GB | Only what an opening shows is kept, as flat pictures. All twenty things together take 13 MB, and none more than 2 MB |
 | Many public human cell scans are HeLa cells, taken from Henrietta Lacks without her consent | Use other cells by default |
 | Third-party tile servers change or throttle | Provider interface, plus our own copy where the licence allows |
 

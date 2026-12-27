@@ -72,6 +72,13 @@ export const CREDITS: Record<string, string> = {
   'The crumb of soil': 'Dirvožemio trupinėlis',
   'Bacteria on a piece of a plant': 'Bakterijos ant augalo gabalėlio',
   'The inside of a bacterium': 'Bakterijos vidus',
+  'The brain, the heart, the lung and the kidney, as a whole and into their tissue': 'Smegenys, širdis, plautis ir inkstas: visi organai ir jų audiniai',
+  'The nerve cells of a human brain': 'Žmogaus smegenų nervinės ląstelės',
+  'A synapse of a mouse': 'Pelės sinapsė',
+  'The muscle cells of a heart': 'Širdies raumens ląstelės',
+  'The lining of an airway': 'Kvėpavimo takų gleivinė',
+  'The tubes inside a tail that is built like a cilium': 'Kaip blakstienėlė sudarytos uodegėlės vamzdeliai',
+  'The filters of a kidney': 'Inksto filtrai',
   'Towns in the search box': 'Miestai paieškos laukelyje',
 
   'CC BY-NC 3.0 IGO, no commercial use': 'CC BY-NC 3.0 IGO, komerciškai naudoti negalima',

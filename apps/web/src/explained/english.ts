@@ -331,6 +331,22 @@ export const EXPLANATIONS: Explanations = {
     'White blood cells defend the body. A T cell feels its way over other cells, and looks for bits of a virus or other signs of trouble. Each T cell fits only a few shapes, but there are many millions of different ones. Some kill cells that are ill, and others call for help. After an infection a few of them stay for years and remember it. Vaccines work because of that memory: they show the body what to look for, without the illness.',
     'T cell',
   ],
+  'thing brain': [
+    'Nerve cells send signals down their branches as electricity, and hand them on to the next cell with messengers. Each cell is joined to thousands of others. No single one knows anything: what we see, feel and remember lies in which cells are joined, and how strongly. When we learn, those links change. Parts of the brain have their own jobs, such as seeing, speaking or moving. How all of this becomes a thought is still one of the great open questions.',
+    'Human brain',
+  ],
+  'thing heart': [
+    'The heart is two pumps in one. The right half presses blood through the lungs, where it takes up oxygen, and the left half presses it through the rest of the body. Four valves make sure that it only flows one way, and their closing is the sound that a doctor hears. A small patch of cells sets the beat with a pulse of electricity. In every muscle cell the same thing follows: threads of myosin pull on threads of actin, and the cell gets shorter.',
+    'Heart',
+  ],
+  'thing lung': [
+    'Every cell in the body needs oxygen, and has to get rid of carbon dioxide. The lungs are where the blood trades one for the other. They have no muscle to breathe with: the diaphragm and the ribs widen the chest, and the air flows in by itself. It goes through tubes that fork again and again, and ends in millions of tiny sacs with walls so thin that gases simply pass through. Slime and beating cilia keep the way clean.',
+    'Human lung',
+  ],
+  'thing kidney': [
+    'The kidneys keep the blood as it should be. In about a million tiny filters, the pressure of the blood squeezes out water with everything small that is dissolved in it. Blood cells and proteins stay behind. Then the fluid runs through long, thin tubes that take back what the body still needs: nearly all of the water, sugar and salt. What is left is urine. If both kidneys fail, a machine has to clean the blood, or the kidney of somebody else.',
+    'Kidney',
+  ],
   'thing barrel': [
     'Water is odder than it looks. Its molecules are slightly negative at the oxygen and slightly positive at the hydrogen, so they cling to each other. That is why it forms drops, climbs up inside plants, and takes so much heat to boil. Ice is lighter than water, so lakes freeze from the top, and fish live on below. Rain water in a barrel does not stay empty for long: wind and dust soon bring algae and bacteria.',
     'Properties of water',

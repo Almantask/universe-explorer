@@ -1151,6 +1151,117 @@ export const FACTS: Facts = {
     'DNR turi tik keturias raides: A, T, G ir C. Jas pačias naudoja visa, kas gyva Žemėje.',
     'Viena DNR spiralės vija yra 3,4 nanometro ilgio, ir joje telpa dešimt kopėčių laiptelių.',
   ],
+  'thing brain': [
+    'Smegenys sudaro apie 2\u00a0% jūsų svorio, bet sunaudoja maždaug penktadalį energijos.',
+    'Smegenys skausmo nejaučia, nes neturi jam skirtų nervų galūnėlių. Kai kurios jų operacijos atliekamos pacientui nemiegant.',
+    'Jūsų smegenims užtenka apie 20 vatų – ne daugiau nei mažai lempai.',
+  ],
+  'step brain 1': [
+    'Išlygintas raukšlėtas žmogaus smegenų kraštas uždengtų tris ar keturis A4 popieriaus lapus.',
+  ],
+  'step brain 2': [
+    'Pilkoji medžiaga čia tik 2–4\u00a0mm storio, ir apie du trečdaliai jos pasislėpę raukšlėse.',
+  ],
+  'step brain 3': [
+    'Iš 86 milijardų smegenų nervinių ląstelių raukšlėtame krašte yra tik apie 16 milijardų. Dauguma kitų – mažose smegenėlėse pakaušyje.',
+  ],
+  'step brain 4': [
+    'Šis smegenų gabalėlis buvo kaip pusė ryžio grūdo. Jo skenavimas užima 1 400 terabaitų – tiek telpa į tūkstančius telefonų.',
+  ],
+  'step brain 5': [
+    'Greičiausiais nervais signalai bėga apie 100 metrų per sekundę – kaip lenktyninis automobilis.',
+    'Šiame smegenų gabalėlyje kelias nervinių ląstelių poras jungia net apie 50 sinapsių. Kam to reikia, dar niekas nežino.',
+  ],
+  'step brain 6': [
+    'Plyšys tarp dviejų nervinių ląstelių – apie 20 milijoninių milimetro dalių. Signalinės medžiagos jį įveikia greičiau nei per tūkstantąją sekundės.',
+  ],
+  'step brain 7': [
+    'Kai ko nors išmokstate, vienos sinapsės sustiprėja. Tos, kurios beveik nenaudojamos, silpnėja.',
+    'Vienoje tokioje pūslelėje telpa keli tūkstančiai signalinės medžiagos molekulių, o ištuštėjusi ji panaudojama vėl.',
+  ],
+  'step brain 8': [
+    'Šis receptorius atsiveria tik tada, kai abi jo jungiamos ląstelės veikia vienu metu. Taip smegenys gali susieti du dalykus.',
+    'Ketaminas, kuriuo gydytojai užmigdo žmones, veikia daugiausia užkimšdamas šio receptoriaus kanalą.',
+  ],
+  'thing heart': [
+    'Jūsų širdis per parą suplaka apie 100 000 kartų, o per ilgą gyvenimą – beveik tris milijardus.',
+    'Širdis plaka pati. Net išimta iš kūno ji gali plakti dar kurį laiką, kol gauna deguonies.',
+    'Dauguma žinduolių, nuo pelės iki banginio, per gyvenimą gauna apie milijardą širdies dūžių. Mes – daugiau nei dvigubai tiek.',
+  ],
+  'step heart 1': [
+    'Kairės širdies pusės sienelė storesnė, nes ji varo kraują po visą kūną. Dešinei tereikia pasiekti plaučius.',
+  ],
+  'step heart 2': [
+    'Su kiekvienu dūžiu širdis susisuka lyg gręžiama šluostė. Raumuo jos sienelėje vyniojasi kampais, kurie kinta einant gilyn.',
+  ],
+  'step heart 3': [
+    'Širdies raumens ląstelės beveik nesidalija. Jauno suaugusiojo širdyje per metus pakeičiama maždaug viena iš šimto, vėliau – dar mažiau.',
+  ],
+  'step heart 4': [
+    'Pelės širdis per minutę suplaka apie 600 kartų – beveik dešimt kartų greičiau nei jūsų.',
+  ],
+  'step heart 5': [
+    'Mitochondrijos užima apie trečdalį širdies raumens ląstelės. Jai tenka dirbti dieną ir naktį be pertraukos.',
+  ],
+  'step heart 6': [
+    'Vienas storasis raumens siūlas – maždaug 300 miozino molekulių pluoštas. Jos traukia plonuosius siūlus iš abiejų galų.',
+  ],
+  'step heart 7': [
+    'Vienas šio variklio žingsnis – 0,00001\u00a0mm. Iš tokių žingsnių sudarytas kiekvienas širdies dūžis ir kiekvienas jūsų judesys.',
+  ],
+  'thing lung': [
+    'Per parą įkvepiate apie 20 000 kartų, dažniausiai nė nepagalvoję.',
+    'Išskleistos visos jūsų plaučių oro pūslelės uždengtų maždaug pusę teniso korto.',
+    'Kairysis plautis mažesnis už dešinįjį. Jis turi dvi skiltis, o ne tris, tad lieka vietos širdžiai.',
+  ],
+  'step lung 1': [
+    'Pakeliui nuo trachėjos iki oro pūslelių kvėpavimo takai išsišakoja apie 23 kartus.',
+  ],
+  'step lung 2': [
+    'Lyg muilas slidi plėvelė neleidžia oro pūslelėms sulipti. Per anksti gimusiems kūdikiams jos gali trūkti, todėl ji duodama kaip vaistas.',
+  ],
+  'step lung 3': [
+    'Orą nuo kraujo skiria sienelė, kuri vietomis plonesnė už tūkstantąją milimetro dalį.',
+  ],
+  'step lung 4': [
+    'Jūsų kvėpavimo takus dengia gleivių kilimas. Blakstienėlės stumia jį aukštyn po kelis milimetrus per minutę, ir jūs jį nepastebimai nuryjate.',
+  ],
+  'step lung 5': [
+    'Blakstienėlės plaka viena po kitos, todėl per jas ritasi bangos, kaip vėjas banguoja kviečių lauką.',
+    'Nuo tabako dūmų blakstienėlės dirba prasčiau, o ilgainiui žūva. Tai viena priežasčių, kodėl rūkaliai kosėja.',
+  ],
+  'step lung 6': [
+    'Beveik visos plakančios blakstienėlės, tiek žmonių, tiek vienaląsčių, sudarytos vienodai: devyni dvigubi vamzdeliai aplink du viengubus.',
+  ],
+  'step lung 7': [
+    'Tokie vamzdeliai – ir ląstelės bėgiai. Jais krovinius gabena maži varikliai, o ląstelei dalijantis jie išskiria chromosomas.',
+  ],
+  'thing kidney': [
+    'Abu jūsų inkstai sveria tik apie 300 gramų, bet jiems tenka penktadalis širdies pumpuojamo kraujo.',
+    'Gyventi užtenka vieno inksto. Netekus kito, jis padidėja ir dirba daugiau, todėl vieną inkstą galima padovanoti.',
+    'Inkstai dar ir tikrina, kiek kraujyje deguonies. Kai jo mažai, jie siunčia signalą gaminti daugiau raudonųjų kraujo ląstelių.',
+  ],
+  'step kidney 1': [
+    'Kai geriate per mažai, inkstai sulaiko vandenį. Todėl šlapimas tada būna tamsesnis.',
+  ],
+  'step kidney 2': [
+    'Visi ploni vieno inksto kanalėliai, sudėti į vieną liniją, būtų dešimčių kilometrų ilgio.',
+  ],
+  'step kidney 3': [
+    'Iš 180 litrų, kuriuos filtrai praleidžia per parą, kūną palieka tik vienas ar du. Visa kita kanalėliai susigrąžina.',
+  ],
+  'step kidney 4': [
+    'Gimėte jau turėdami visus savo filtrus. Naujų inkstas pagaminti negali.',
+  ],
+  'step kidney 5': [
+    'Ląstelės su kojytėmis vadinamos podocitais. Graikiškai tai ir reiškia „kojų ląstelės“.',
+  ],
+  'step kidney 6': [
+    'Kraujo ląstelės ir beveik visi baltymai lieka už šios sienelės. Baltymai šlapime gali būti ženklas, kad ji pažeista.',
+  ],
+  'step kidney 7': [
+    'Beveik trečdalis visų jūsų kūno baltymų yra kolagenas. Dažniausiai jis sudaro virves, kaip sausgyslėse, bet šis – kilimėlius.',
+  ],
   'thing barrel': [
     'Vandens lašo gyvybę XVII a. aštuntajame dešimtmetyje pirmas pamatė Antonis van Levenhukas, audinių pirklys iš Delfto, turėjęs savadarbių lęšių.',
     'Šios statinės vanduo senas kaip Žemė. Jis daug kartų buvo debesis, ledas, jūra ir dinozauras.',

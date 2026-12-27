@@ -1,6 +1,6 @@
 """Packs what has thousands of atoms for the page: glass, sap, water, and the large molecules of living things.
 
-Usage: python pipeline/molecules.py [glass|leaf|petal|hair|blood|white|barrel|fence|heap ...]
+Usage: python pipeline/molecules.py [glass|leaf|petal|hair|blood|white|barrel|fence|heap|brain|heart|lung|kidney ...]
 
 Run simulate.py and arrange.py first. Each file has three whole numbers for each atom, its place in thousandths of a
 nanometre, and then one byte for each that says which kind it is. The first atom is the one the zoom ends at.
@@ -20,6 +20,7 @@ from common import DATA, ROOT, download
 OUT = ROOT / "apps/web/public/things"
 INDEX = ROOT / "apps/web/src/molecules.json"
 SLOPE = np.tan(np.radians(25))
+BANK = "https://pdbsnapshots.s3.us-west-2.amazonaws.com/20260101/pub/pdb/data/structures/divided/mmCIF"
 
 
 def pack(name, elements, parts, at, first, sides, depth, density=None, single=False):
@@ -79,7 +80,8 @@ def petal():
 
 def structure(entry):
     """The atoms of an entry in the Protein Data Bank, as rows with the names of their columns."""
-    path = download(f"https://files.rcsb.org/download/{entry}.cif.gz", DATA / f"molecules/{entry}.cif.gz")
+    # From the copy of the archive that Amazon hosts, as it was at the start of 2026.
+    path = download(f"{BANK}/{entry[1:3].lower()}/{entry.lower()}.cif.gz", DATA / f"molecules/{entry}.cif.gz")
     with gzip.open(path, "rt", encoding="utf-8") as file:
         text = file.read()
     lines = text[text.index("loop_\n_atom_site.") :].split("\n#")[0].splitlines()[1:]
@@ -207,7 +209,103 @@ def barrel():
     return pack("barrel", elements, None, at, first, np.eye(3) * side, 0.6)
 
 
-JOBS = {"glass": glass, "petal": petal, "leaf": leaf, "hair": hair, "blood": blood, "white": white, "barrel": barrel, "fence": fence, "heap": heap}
+def at_opening(name, atoms, parts, axes, first, depth, reach, density):
+    """
+    One large molecule at the bottom of an opening. Only the atoms are kept that are not cut away with the opening, and no
+    deeper below its surface than `depth`. The rows of `axes` say what goes to the right, up, and towards the camera.
+    """
+    axes = np.array(axes, float)
+    axes /= np.linalg.norm(axes, axis=1, keepdims=True)
+    assert np.allclose(axes @ axes.T, np.eye(3), atol=1e-6) and np.linalg.det(axes) > 0
+    at = places(atoms)
+    at = (at - at[first]) @ axes.T
+    far = np.hypot(at[:, 0], at[:, 1])
+    gap = SLOPE * far - at[:, 2]
+    kept = np.flatnonzero((gap >= 0) & (gap <= depth) & (far <= reach))
+    elements = np.array([atom["type_symbol"].capitalize() for atom in atoms])
+    print(f"{len(atoms)} atoms, {len(kept)} of them at the opening")
+    return pack(name, elements[kept], np.array(parts)[kept], at[kept], int(np.flatnonzero(kept == first)[0]), np.eye(3) * 40, depth, density=density, single=True)
+
+
+def across(angle):
+    """Which way something lies in a picture that is turned by so many degrees from the right, and which way is a quarter turn further."""
+    turned = np.radians(angle)
+    return np.array([np.cos(turned), np.sin(turned)]), np.array([-np.sin(turned), np.cos(turned)])
+
+
+def lying(long, out, angle):
+    """The axes for a molecule whose axis `long` lies in the picture, turned by so many degrees from the right, with `out` towards the camera."""
+    long, out = np.array(long, float), np.array(out, float)
+    side = np.cross(out, long)
+    along, beside = across(angle)
+    return [along[0] * long + beside[0] * side, along[1] * long + beside[1] * side, out]
+
+
+def brain():
+    """
+    A receptor for glutamate, in the membrane where one nerve cell listens to another (Wang et al. 2021). Its outer end
+    points to the other cell, which lies down and to the right in the picture around it. Ends at the narrowest place of its channel.
+    """
+    atoms = structure("7EOS")
+    first = next(i for i, atom in enumerate(atoms) if atom["auth_asym_id"] == "B" and atom["auth_seq_id"] == "616" and atom["label_atom_id"] == "ND2")
+    parts = ["sugar" if atom["auth_comp_id"] == "NAG" else {"A": "half for glutamate", "C": "half for glutamate", "B": "half for glycine", "D": "half for glycine"}[atom["auth_asym_id"]] for atom in atoms]
+    return at_opening("brain", atoms, parts, lying((0, 0, 1), (1, 0, 0), -41), first, 3, 30, 45)
+
+
+def heart():
+    """Myosin that pulls at a thread of actin, both of a human heart (Doran et al. 2023). Ends at the magnesium in its engine."""
+    atoms = structure("8EFH")
+    first = next(i for i, atom in enumerate(atoms) if atom["type_symbol"] == "MG" and atom["auth_asym_id"] == "A")
+    kinds = {"A": "myosin", "O": "tropomyosin", "P": "tropomyosin"}
+    parts = ["spent fuel" if atom["auth_comp_id"] == "ADP" else kinds.get(atom["auth_asym_id"], "actin") for atom in atoms]
+    return at_opening("heart", atoms, parts, lying((0, 0, 1), (0, 1, 0), -50), first, 2.4, 30, 45)
+
+
+def lung():
+    """
+    The double tube that keeps a cilium of a human airway stiff, and that it bends with (Gui et al. 2022). It lies along
+    the one in the picture around it, opened lengthwise. Ends at a magnesium beside the fuel in its wall.
+    """
+    atoms = structure("7UNG")
+    at = places(atoms)
+    middle = (at.min(0) + at.max(0)) / 2
+    metals = [i for i, atom in enumerate(atoms) if atom["type_symbol"] == "MG"]
+    # Where there is a tube to look into, and a wall behind it.
+    first = min(metals, key=lambda i: np.linalg.norm((at[i] - middle - np.array([-6, -9, 0])) * (1, 1, 0.5)))
+    print("ends", np.round(at[first] - middle, 1), "nm from the middle")
+    kinds = {"8": "alpha tubulin", "9": "beta tubulin"}
+    parts = ["fuel" if atom["auth_comp_id"] in ("GTP", "GDP", "MG") else kinds.get(atom["label_entity_id"], "protein inside the tube") for atom in atoms]
+    return at_opening("lung", atoms, parts, lying((0, 0, 1), (0, 1, 0), 0), first, 1.5, 24, 45)
+
+
+def tetragonal(a, c):
+    """The sides of a block with the symmetry P 41 21 2, and the eight places in it that one molecule turns up in, as turns and shifts of shares."""
+    rules = [
+        ([[1, 0, 0], [0, 1, 0], [0, 0, 1]], (0, 0, 0)),
+        ([[-1, 0, 0], [0, -1, 0], [0, 0, 1]], (0, 0, 1 / 2)),
+        ([[0, -1, 0], [1, 0, 0], [0, 0, 1]], (1 / 2, 1 / 2, 1 / 4)),
+        ([[0, 1, 0], [-1, 0, 0], [0, 0, 1]], (1 / 2, 1 / 2, 3 / 4)),
+        ([[-1, 0, 0], [0, 1, 0], [0, 0, -1]], (1 / 2, 1 / 2, 1 / 4)),
+        ([[1, 0, 0], [0, -1, 0], [0, 0, -1]], (1 / 2, 1 / 2, 3 / 4)),
+        ([[0, 1, 0], [1, 0, 0], [0, 0, -1]], (0, 0, 0)),
+        ([[0, -1, 0], [-1, 0, 0], [0, 0, -1]], (0, 0, 1 / 2)),
+    ]
+    return np.diag([a, a, c]), [(np.array(turn, float), np.array(shift, float)) for turn, shift in rules]
+
+
+def kidney():
+    """The ends of threads of the collagen in the filter of a kidney, as they are packed in their crystal (Boudko et al. 2021). Ends at a chloride that holds them together."""
+    atoms = structure("6WKU")
+    sides, copies = tetragonal(12.842, 10.471)
+    shares = places(atoms) @ np.linalg.inv(sides)
+    at = np.concatenate([shares @ turn.T + shift for turn, shift in copies]) @ sides
+    names = atoms * len(copies)
+    first = next(i for i, atom in enumerate(names) if atom["type_symbol"] == "CL")
+    parts = np.array(["collagen" if atom["group_PDB"] == "ATOM" or atom["type_symbol"] == "CL" else "water" if atom["auth_comp_id"] == "HOH" else "glycol" for atom in names])
+    return pack("kidney", np.array([atom["type_symbol"].capitalize() for atom in names]), parts, at, first, sides, 2.2)
+
+
+JOBS = {"glass": glass, "petal": petal, "leaf": leaf, "hair": hair, "blood": blood, "white": white, "barrel": barrel, "fence": fence, "heap": heap, "brain": brain, "heart": heart, "lung": lung, "kidney": kidney}
 
 
 def main():

@@ -25,6 +25,35 @@
    }
   ]
  },
+ "brain": {
+  "depth": 1000.0,
+  "pictures": [
+   {
+    "file": "brain-1.webp",
+    "width": 6400
+   },
+   {
+    "file": "brain-2.webp",
+    "width": 1600
+   },
+   {
+    "file": "brain-3.webp",
+    "width": 180
+   },
+   {
+    "file": "brain-4.webp",
+    "width": 14
+   },
+   {
+    "file": "brain-5.webp",
+    "width": 2.1
+   },
+   {
+    "file": "brain-6.webp",
+    "width": 0.66
+   }
+  ]
+ },
  "concrete": {
   "depth": 6.0,
   "pictures": [
@@ -102,6 +131,52 @@
    }
   ]
  },
+ "heart": {
+  "depth": 1000.0,
+  "pictures": [
+   {
+    "file": "heart-1.webp",
+    "width": 6400
+   },
+   {
+    "file": "heart-2.webp",
+    "width": 1600
+   },
+   {
+    "file": "heart-3.webp",
+    "width": 100
+   },
+   {
+    "file": "heart-4.webp",
+    "width": 8
+   }
+  ]
+ },
+ "kidney": {
+  "depth": 1000.0,
+  "pictures": [
+   {
+    "file": "kidney-1.webp",
+    "width": 6400
+   },
+   {
+    "file": "kidney-2.webp",
+    "width": 1000
+   },
+   {
+    "file": "kidney-3.webp",
+    "width": 100
+   },
+   {
+    "file": "kidney-4.webp",
+    "width": 9
+   },
+   {
+    "file": "kidney-5.webp",
+    "width": 1.6
+   }
+  ]
+ },
  "leaf": {
   "depth": 45.0,
   "pictures": [
@@ -116,6 +191,31 @@
    {
     "file": "leaf-3.webp",
     "width": 3.67
+   }
+  ]
+ },
+ "lung": {
+  "depth": 1000.0,
+  "pictures": [
+   {
+    "file": "lung-1.webp",
+    "width": 6400
+   },
+   {
+    "file": "lung-2.webp",
+    "width": 1600
+   },
+   {
+    "file": "lung-3.webp",
+    "width": 100
+   },
+   {
+    "file": "lung-4.webp",
+    "width": 9
+   },
+   {
+    "file": "lung-5.webp",
+    "width": 0.6
    }
   ]
  },

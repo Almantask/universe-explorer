@@ -1,10 +1,11 @@
 import { Vector3 } from 'three';
-import { Crystal, Motion, type AtomLook, type CrystalData, type Cut, type Filling, type Laid, type Skin, type Stir } from '@universe/layers';
+import { Crystal, Motion, type AtomLook, type CrystalData, type Cut, type Filling, type Laid, type ScannedData, type Skin, type Stir } from '@universe/layers';
 import type { SourceKey } from './credits';
 import CRYSTALS from './crystals.json';
 import type { Truth } from './details';
 import MOLECULES from './molecules.json';
 import { BENDS, CHANCES, CRAWLS, CROWDS, DRIFTS, FLICKERS, GLASS_TREMBLES, JIGGLES, JOSTLES, LIVES, PUSHED_ABOUT, PUSHES, PUSHES_DROPLETS, RACES, RUNS, RUSHES, SQUIRMS, STREAMS, STUCK, SWIMS, TREMBLES, TREMBLES_IN_WATER, TUGS, TUMBLES, type Movement } from './movements';
+import ORGANS from './organs.json';
 import type { PartKind } from './particles';
 import PICTURES from './pictures.json';
 
@@ -14,11 +15,11 @@ import PICTURES from './pictures.json';
  */
 export type ThingName =
   | 'salt' | 'sand' | 'iron' | 'rock' | 'glass' | 'concrete' | 'leaf' | 'grass' | 'petal' | 'hair'
-  | 'blood' | 'white' | 'barrel' | 'fence' | 'heap' | 'panel';
+  | 'blood' | 'white' | 'barrel' | 'fence' | 'heap' | 'panel' | 'brain' | 'heart' | 'lung' | 'kidney';
 
 /** What stands on one spot of the ground. Some carry more than one thing. */
-export type StandName = 'table' | 'sandpit' | 'gate' | 'path' | 'frame' | 'tree' | 'bed' | 'tub' | 'posts' | 'bin' | 'rack';
-export const STANDS: readonly StandName[] = ['table', 'sandpit', 'gate', 'path', 'frame', 'tree', 'bed', 'tub', 'posts', 'bin', 'rack'];
+export type StandName = 'table' | 'sandpit' | 'gate' | 'path' | 'frame' | 'tree' | 'bed' | 'tub' | 'posts' | 'bin' | 'rack' | 'bench';
+export const STANDS: readonly StandName[] = ['table', 'sandpit', 'gate', 'path', 'frame', 'tree', 'bed', 'tub', 'posts', 'bin', 'rack', 'bench'];
 
 /** What there is to see from one distance to the next, on the way in. */
 export interface Step {
@@ -47,6 +48,8 @@ export interface ThingFacts {
   crystal: Crystal;
   /** How its atoms wander off, if it is a liquid. */
   film?: string;
+  /** It was scanned as a whole. Its shape and the picture of its cut are files too. */
+  scan?: ScannedData;
   /** The middle of the opening, from the spot on the ground where the thing stands, in metres. */
   spot: Vector3;
   /** Which way out of the surface is, in the axes of the garden. What is slanted lies between the two. */
@@ -176,6 +179,8 @@ const LOOKS: Record<string, AtomLook> = {
 const CARBON: Record<string, number> = {
   chlorophyll: 0x4fa348, carotene: 0xe39b3a, fat: 0xb5ac92, 'carrier of electrons': 0xc67f5c, protein: 0x8b919b, pigment: 0xb14fc0, keratin: 0x9a7f68,
   haem: 0xb0503c, DNA: 0x6f63b8, 'DNA between': 0xa58fd8, cellulose: 0xa88b5e, 'RNA of the ribosome': 0xa08a55, 'RNA with the plan': 0x3f9f9a, 'new protein': 0xd4617c, 'protein of the ribosome': 0x6b8cab,
+  'half for glutamate': 0x6b8cab, 'half for glycine': 0xc98a5a, sugar: 0xb9b27a, myosin: 0xb0503c, actin: 0x8b919b, tropomyosin: 0x5fa39a, 'spent fuel': 0xe3a53a,
+  'alpha tubulin': 0x5f9f8a, 'beta tubulin': 0x7f93c4, fuel: 0xe3a53a, 'protein inside the tube': 0xc67f8c, collagen: 0xb59a6a, glycol: 0xa89cb8,
 };
 
 /**
@@ -208,6 +213,28 @@ const SMOOTH = 'Smaller than a wave of light, so nothing here has a colour. How 
 const BALLS = 'The balls and their colours are a convention.';
 const OTHER_CRYSTAL = 'Its place was measured with X-rays, in another crystal of the same kind.';
 const MADE_UP = 'The homestead and everything in it are made up. Keep zooming in: what is inside was measured, all the way to the atoms.';
+
+const ORGANS_ARE_REAL = 'The homestead and the bench are made up. The organs on it are not: each was scanned as a whole. Keep zooming in, all the way to the atoms.';
+const BY_COMPUTER = 'It was cut only on the computer, and the colours are added.';
+
+/** The four trays on the bench, in metres from its middle. */
+export const TRAYS = [-0.93, -0.31, 0.31, 0.93].map((x) => ({ x, y: 0.04 }));
+/** The cloth in them, above the ground. */
+const TRAY_FLOOR = 0.8065;
+/** An organ in one of the trays: in the middle of it, and resting on its lowest point. */
+const organ = (name: keyof typeof ORGANS, tray: number) => {
+  const scan = ORGANS[name] as unknown as ScannedData;
+  const { depth, pictures: walls } = pictures(name);
+  const { x, y } = TRAYS[tray]!;
+  const { low, high } = scan;
+  const spot = new Vector3(x - (low[0] + high[0]) / 2000, y - (low[1] + high[1]) / 2000, TRAY_FLOOR - low[2] / 1000 - depth * 1e-6);
+  return {
+    stand: 'bench', outward: 'up', scan, spot, depth, pictures: walls, laid: walls.map((_, i) => ({ relief: i === 0 ? 0 : i === 1 ? 0.35 : 0.6 })), wet: true, beyondLight: true, height: 1.12,
+    crystal: molecule(name),
+    box: { half: new Vector3(1.25, 0.35, 0.41), middle: new Vector3(0, 0, 0.41) },
+    grab: { half: new Vector3(0.16, 0.17, 0.05), middle: new Vector3(x, y, 0.84) },
+  } satisfies Partial<ThingFacts>;
+};
 
 /** The way into a perfect crystal. */
 const intoCrystal = (outside: string): Step[] => [
@@ -770,5 +797,128 @@ export const THINGS: readonly ThingFacts[] = [
     measured: entry('panel', 'Hom et al. 1975'),
     roles: { Si: 'It holds on to four other silicon atoms, as carbon does in a diamond. Light can knock one of the electrons between them loose.' },
     also: ['solar cell', 'photovoltaic', 'silicon', 'electricity', 'sun', 'semiconductor'],
+  },
+  {
+    name: 'brain',
+    label: 'Brain',
+    title: 'the brain',
+    ...organ('brain', 0),
+    places: ['On the cut through a brain', 'Inside the brain', 'In a receptor'],
+    steps: [
+      { from: Infinity, truth: 'illustration', note: ORGANS_ARE_REAL, sources: [] },
+      { from: -0.35, truth: 'real', note: `A real scan of a whole human brain, made with the X-rays of a synchrotron. The darker rim is grey matter, where the nerve cells are, and the paler inside is their wiring. ${BY_COMPUTER}`, sources: ['organAtlas'] },
+      { from: -1.7, truth: 'real', note: 'The same brain. This part of it was scanned once more, ten times as sharp. Two folds of the grey matter meet here, and the pale ring between them is a blood vessel. The colours are added.', sources: ['organAtlas'] },
+      { from: -2.45, place: 'In the grey matter', truth: 'real', note: 'Still the same brain. Every small dot in the grey matter is about as large as one cell. The thin skin along its edge holds it together. The colours are added.', sources: ['organAtlas'] },
+      { from: -3.25, place: 'Among nerve cells', truth: 'stand-in', note: 'A real scan with an electron microscope, of the brain of another person. The large pale bodies are nerve cells, each with its round nucleus. All that is between them is their wiring. The colours are added.', sources: ['cortexScan'] },
+      { from: -4.4, place: 'In the wiring of the brain', truth: 'stand-in', note: 'The same scan. Each closed outline is a branch of some nerve cell, cut across. Those with a thick dark wall are wrapped in fat, so that signals run faster along them. The colours are added.', sources: ['cortexScan'] },
+      { from: -5.25, place: 'Where nerve cells meet', truth: 'stand-in', note: 'The same scan. The dark seam in the middle is a synapse: here one cell passes signals on to the next. The small bubbles are full of messengers. The colours are added.', sources: ['cortexScan'] },
+      { from: -5.85, place: 'At a synapse', truth: 'stand-in', note: 'A real scan of the brain of a mouse, frozen so fast that no ice could form. Two membranes face each other across a narrow gap. The round bubbles below bring the messengers. The colours are added.', sources: ['synapseScan'] },
+      { from: -7.2, place: 'A receptor for messengers', truth: 'stand-in', note: `This protein sits in the membrane of the cell that listens, cut open lengthwise here. When messengers arrive, a channel through its middle opens. Every atom is where an electron microscope found it. Where in the synapse it sits is made up. ${BALLS}`, sources: ['proteinBank'], motion: BENDS },
+    ],
+    about: 'A human brain on a bench in the garden. The bench is made up, and the brain is real: a person gave their body to science, and all of it was scanned with X-rays. Further in are scans of a piece of another human brain and of a mouse, and at the end a protein that helps us learn.',
+    facts: [['Nerve cells', 'about 86 billion'], ['Synapses in a cubic millimetre', 'about 150 million'], ['Atoms in the receptor', '24,600, without hydrogen']],
+    pair: ['Nitrogen to carbon', 0.132],
+    known: 'Its place was measured with an electron microscope, in a receptor made after the human plan.',
+    truth: 'stand-in',
+    measured: protein('7EOS', 'Wang et al. 2021'),
+    roles: {
+      'half for glycine': 'It belongs to one of the two parts of the receptor that hold on to glycine. The channel only opens while glycine and glutamate are both there.',
+      'half for glutamate': 'It belongs to one of the two parts of the receptor that hold on to glutamate, the most common messenger in the brain.',
+      sugar: 'It is part of a sugar on the outside of the receptor. Many proteins on the skin of cells carry some.',
+    },
+    also: ['organ', 'organs', 'brain', 'human brain', 'nerve cell', 'neuron', 'synapse', 'receptor', 'cortex', 'grey matter', 'anatomy', 'bench'],
+  },
+  {
+    name: 'heart',
+    label: 'Heart',
+    title: 'the heart',
+    ...organ('heart', 1),
+    places: ['On the cut through a heart', 'Inside the wall of the heart', 'In the motor of a muscle'],
+    steps: [
+      { from: Infinity, truth: 'illustration', note: ORGANS_ARE_REAL, sources: [] },
+      { from: -0.35, truth: 'real', note: `A real scan of a whole human heart, made with the X-rays of a synchrotron. The red is muscle, which presses the blood through the body. The yellow around it is fat, and the smooth hollow is a way for the blood. ${BY_COMPUTER}`, sources: ['organAtlas'] },
+      { from: -1.7, truth: 'real', note: 'The same heart. This part of its wall was scanned once more, almost nine times as sharp. Muscle runs through it in thin sheets, with dark gaps in between that let them slide past each other. The colours are added.', sources: ['organAtlas'] },
+      { from: -2.45, place: 'Among fibres of muscle', truth: 'real', note: 'Still the same heart. Each fine thread is a chain of muscle cells, and they all run the same way. The colours are added.', sources: ['organAtlas'] },
+      { from: -3.45, place: 'Among the cells of a heart', truth: 'stand-in', note: 'A real scan with an electron microscope, of the heart of a young mouse. The striped cells are the muscle. The pale holes are the finest blood vessels, and the round bodies are nuclei. The colours are added.', sources: ['heartScan'] },
+      { from: -4.6, place: 'Inside a cell that beats', truth: 'stand-in', note: 'The same scan. The stripes are bundles of threads that pull on each other, and with each beat the stripes move closer together. The dark bodies beside them are mitochondria, which supply the energy, and the pale space is a fine blood vessel. The colours are added.', sources: ['heartScan'] },
+      { from: -6.0, place: 'Between the threads of a muscle', truth: 'stand-in', note: 'The scan ends here. Its smallest dots are 0.008 thousandths of a millimetre wide, as wide as one of the thin threads. So what comes next was measured on its own.', sources: ['heartScan'] },
+      { from: -7.2, place: 'The motor of a muscle', truth: 'stand-in', note: `Myosin, in red, holds on to a thread of actin and pulls at it. Both are of a human heart. Every atom is where an electron microscope found it. How it lies in the opening is made up. ${BALLS}`, sources: ['proteinBank'], motion: BENDS },
+    ],
+    about: 'A human heart on a bench in the garden. The bench is made up, and the heart is real: a person gave their body to science, and all of it was scanned with X-rays. Further in is a scan of the heart of a mouse, and at the end the motor that makes a human heart beat.',
+    facts: [['Beats in a day', 'about 100,000'], ['Steps of one motor', 'about 0.00001 mm long'], ['Atoms in the motor and its thread', '23,228, without hydrogen']],
+    pair: ['Magnesium to oxygen', 0.219],
+    known: 'Its place was measured with an electron microscope, in proteins of a human heart.',
+    truth: 'stand-in',
+    measured: protein('8EFH', 'Doran et al. 2023'),
+    roles: {
+      'Mg myosin': 'It sits in the engine of the motor, and holds the fuel in place while that is being split.',
+      'Mg actin': 'It holds the spent fuel in place inside a bead of actin.',
+      myosin: 'It is part of myosin, the motor. Billions of billions of them pull at the same time when a heart beats.',
+      actin: 'It is part of actin, the thread that the motor pulls at. It is made of beads in two twisted rows.',
+      tropomyosin: 'It is part of tropomyosin, a cord along the thread. While the heart rests, it lies in the way of the motor.',
+      'spent fuel': 'It is part of ADP, which is left of the fuel once it has been used. Once it falls out, the motor lets go and can take its next step.',
+    },
+    also: ['organ', 'organs', 'human heart', 'muscle', 'myosin', 'actin', 'mitochondria', 'heartbeat', 'anatomy', 'bench'],
+  },
+  {
+    name: 'lung',
+    label: 'Lung',
+    title: 'the lung',
+    ...organ('lung', 2),
+    places: ['On the cut through a lung', 'Inside the lung', 'In the wall of a tube'],
+    steps: [
+      { from: Infinity, truth: 'illustration', note: ORGANS_ARE_REAL, sources: [] },
+      { from: -0.35, truth: 'real', note: `A real scan of a whole human lung, the left one, made with the X-rays of a synchrotron. The holes are airways and blood vessels, which branch until they are finer than a hair. ${BY_COMPUTER}`, sources: ['organAtlas'] },
+      { from: -1.7, truth: 'real', note: 'The same lung. This part of it was scanned once more, ten times as sharp. The fine net is made of air sacs, and the thick walls belong to airways and vessels. The colours are added.', sources: ['organAtlas'] },
+      { from: -2.45, place: 'Between the air sacs', truth: 'real', note: 'Still the same lung. In the walls of the air sacs, thinner than a hair, the blood takes up oxygen and gives off carbon dioxide. The colours are added.', sources: ['organAtlas'] },
+      { from: -3.45, place: 'At the lining of an airway', truth: 'stand-in', note: 'A real scan with an electron microscope, of the lining of an airway of another person. Along its edge stands a fringe of tiny hairs, called cilia. They sweep out dust and germs. The colours are added.', sources: ['airwayScan'] },
+      { from: -4.5, place: 'Among cilia', truth: 'stand-in', note: 'The same scan. Each cilium is about 0.0003 mm thick, and beats some ten times a second while its cell is alive. The dark spots in the cell below are mitochondria, which supply the energy. The colours are added.', sources: ['airwayScan'] },
+      { from: -5.8, place: 'Inside a cilium', truth: 'stand-in', note: 'A real scan of the tail of a sperm cell of a mouse, frozen so fast that no ice could form. It is built like a cilium, with some thick fibres added. The long bands are tubes that slide along each other to bend it. The colours are added.', sources: ['tailScan'] },
+      { from: -7.2, place: 'A tube in a cilium', truth: 'stand-in', note: `One of the nine double tubes in a cilium, of a human airway. It is cut open lengthwise, so that you look in. Every atom is where an electron microscope found it. ${BALLS}`, sources: ['proteinBank'], motion: BENDS },
+    ],
+    about: 'A human lung on a bench in the garden. The bench is made up, and the lung is real: a person gave their body to science, and all of it was scanned with X-rays. Further in are scans of the airway of another person and of a tail that is built like the hairs in there, and at the end a tube out of such a hair.',
+    facts: [['Air sacs in two lungs', 'about 480 million'], ['Cilia on one cell', 'about 200'], ['Atoms in this piece of the tube', '1,265,783, without hydrogen. The 41,354 at the opening are drawn']],
+    pair: ['Magnesium to oxygen', 0.214],
+    known: 'Its place was measured with an electron microscope, in cilia of a human airway.',
+    truth: 'stand-in',
+    measured: protein('7UNG', 'Gui et al. 2022'),
+    roles: {
+      'Mg fuel': 'It holds a molecule of fuel in place between two bricks of the tube.',
+      'alpha tubulin': 'It is part of alpha tubulin, one of the two kinds of brick that the wall of the tube is made of.',
+      'beta tubulin': 'It is part of beta tubulin, one of the two kinds of brick that the wall of the tube is made of.',
+      fuel: 'It is part of GTP or of what is left of it. The bricks need it to join up into a tube.',
+      'protein inside the tube': 'It is part of one of more than thirty other proteins. They line the tube, so that it does not break when the cilium beats.',
+    },
+    also: ['organ', 'organs', 'human lung', 'lungs', 'alveoli', 'air sac', 'airway', 'cilia', 'cilium', 'microtubule', 'tubulin', 'anatomy', 'bench'],
+  },
+  {
+    name: 'kidney',
+    label: 'Kidney',
+    title: 'the kidney',
+    ...organ('kidney', 3),
+    places: ['On the cut through a kidney', 'Inside the kidney', 'Between threads of collagen'],
+    steps: [
+      { from: Infinity, truth: 'illustration', note: ORGANS_ARE_REAL, sources: [] },
+      { from: -0.35, truth: 'real', note: `A real scan of a whole human kidney, made with the X-rays of a synchrotron. The blood is filtered in its outer rim, and the hollows inside gather the urine. ${BY_COMPUTER}`, sources: ['organAtlas'] },
+      { from: -1.7, truth: 'real', note: 'The same kidney. This part of it was scanned once more, four times as sharp. Fine tubes run through it side by side, and the large holes are blood vessels. The colours are added.', sources: ['organAtlas'] },
+      { from: -2.55, place: 'Among filters and tubes', truth: 'real', note: 'Still the same kidney, scanned for a third time and even sharper. The round bodies are filters, each a tangle of blood vessels finer than a hair. The colours are added.', sources: ['organAtlas'] },
+      { from: -3.4, place: 'At a filter of a kidney', truth: 'stand-in', note: 'A real scan with an electron microscope, of a whole filter of a mouse. It is about a third as wide as one of ours. Blood runs through the pale loops in it, and what they let through gathers around them. The colours are added.', sources: ['filterScan'] },
+      { from: -4.5, place: 'At the wall of a tiny vessel', truth: 'stand-in', note: 'A real scan of a filter of another mouse. The pale rooms are vessels and the space around them. Cells wrap around the vessels with rows of small feet, and only water and small molecules get past. The colours are added.', sources: ['filterScan'] },
+      { from: -5.3, place: 'In the wall that filters', truth: 'stand-in', note: 'The same scan. On the right is the inside of the vessel, and on the left are the feet of a cell. The even grey band between them is a mat of protein, which holds back whatever is large. The colours are added.', sources: ['filterScan'] },
+      { from: -7.2, place: 'In the mat of a filter', truth: 'stand-in', note: `The ends of threads of collagen, which the mat is woven from, by the human plan. Every atom is where X-rays found it, in a crystal. In the mat they lie less neatly. ${BALLS}`, sources: ['proteinBank'], motion: BENDS },
+    ],
+    about: 'A human kidney on a bench in the garden. The bench is made up, and the kidney is real: a person gave their body to science, and all of it was scanned with X-rays. Further in are scans of the filters of two mice, and at the end the protein that the filter is woven from.',
+    facts: [['Filters in one kidney', 'about a million'], ['Water that passes them in a day', 'about 180 litres, nearly all of which is taken back'], ['Atoms in one block of the crystal', '50,176, without hydrogen']],
+    pair: ['Chlorine to oxygen', 0.312],
+    known: 'Its place was measured with X-rays, in a crystal of human collagen.',
+    truth: 'stand-in',
+    measured: protein('6WKU', 'Boudko et al. 2021'),
+    roles: {
+      'Cl collagen': 'It is a chloride, as in table salt. Several of them hold the ends of two threads together. Without chloride the mat falls apart.',
+      collagen: 'It is part of the end of a thread of collagen, where it joins up with the next one. People in whom it is built wrongly can lose their kidneys.',
+      water: 'It belongs to a molecule of water. Its two hydrogen atoms were not seen.',
+      glycol: 'It is part of a glycol from the liquid that the crystal grew in. There is none in a kidney.',
+    },
+    also: ['organ', 'organs', 'human kidney', 'glomerulus', 'filter', 'collagen', 'urine', 'nephron', 'anatomy', 'bench'],
   },
 ];

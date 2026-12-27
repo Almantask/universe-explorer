@@ -23,6 +23,7 @@ export * from './motion';
 export * from './octree';
 export * from './queue';
 export * from './relief';
+export * from './scanned';
 export * from './seaLevel';
 export * from './skin';
 export { lookout } from './skyline';

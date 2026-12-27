@@ -2,7 +2,7 @@
 
 Zoom from the whole observable universe down to a front door, and on into a grain of salt, a leaf or a hair until a single atom fills the screen, and into that down to its quarks, in the browser, without a cut.
 
-**Status: Phase 13.** It speaks English and Lithuanian, explains what you click, tells facts about wherever you are, and shows how things move. You can also explore it in a spaceship. Everything along the way is real: eleven million galaxies and quasars, ten million stars (or 257 million, see [below](#rebuild-the-star-and-planet-data)) and 6,127 planets that go round them, our own planets, 15 of their moons, Pluto, Ceres and two asteroids, each where it has been measured to be, and Earth with its terrain, imagery and buildings. All of them have maps put together from what spacecraft saw, and ten worlds besides Earth have their measured mountains and craters. The best known buildings and monuments of Vilnius, Birštonas and Plungė are models made by eye from photos and measurements, and each says how its height is known. Some things are illustrations, and say so: the Milky Way beyond the stars around us, the stars inside other galaxies, what planets of other stars look like, the faces of stars, auroras, the homestead with the things to zoom into, and the inside of atoms. Inside those things are real scans, and atoms that lie where they were measured in something else of the same kind. See [PLAN.md](PLAN.md).
+**Status: Phase 14.** It speaks English and Lithuanian, explains what you click, tells facts about wherever you are, and shows how things move. You can also explore it in a spaceship. Everything along the way is real: eleven million galaxies and quasars, ten million stars (or 257 million, see [below](#rebuild-the-star-and-planet-data)) and 6,127 planets that go round them, our own planets, 15 of their moons, Pluto, Ceres and two asteroids, each where it has been measured to be, and Earth with its terrain, imagery and buildings. All of them have maps put together from what spacecraft saw, and ten worlds besides Earth have their measured mountains and craters. The best known buildings and monuments of Vilnius, Birštonas and Plungė are models made by eye from photos and measurements, and each says how its height is known. Some things are illustrations, and say so: the Milky Way beyond the stars around us, the stars inside other galaxies, what planets of other stars look like, the faces of stars, auroras, the homestead with the things to zoom into, and the inside of atoms. Inside those things are real scans, and atoms that lie where they were measured in something else of the same kind. See [PLAN.md](PLAN.md).
 
 ## Run it
 
@@ -82,11 +82,11 @@ Small things move too, only slower than in truth, by as much as it says: atoms t
 
 ### Facts
 
-*Facts* shows one short fact after the other about wherever you are, also in the ship. There are 678 of them, about the Sun, the planets, moons and small worlds and their ground, stars, galaxies, constellations, cities, monuments, and every step on the way into the things under the microscope. Others are worked out for the very place and moment, such as how long light takes to get to you from there.
+*Facts* shows one short fact after the other about wherever you are, also in the ship. There are 723 of them, about the Sun, the planets, moons and small worlds and their ground, stars, galaxies, constellations, cities, monuments, and every step on the way into the things under the microscope. Others are worked out for the very place and moment, such as how long light takes to get to you from there.
 
 ### Down to an atom, and into it
 
-*Microscope*, beside the names of the cities, leads to a homestead on a meadow 3 km north of Birštonas, with sixteen things that open up. The meadow is real, and the homestead is made up. It is only there once somebody asks for it: through *Microscope*, by searching for one of its things, or with a link to one.
+*Microscope*, beside the names of the cities, leads to a homestead on a meadow 3 km north of Birštonas, with twenty things that open up. The meadow is real, and the homestead is made up. Four of the things are real as a whole: a human brain, heart, lung and kidney, each scanned with X-rays and cut open on the computer. It is only there once somebody asks for it: through *Microscope*, by searching for one of its things, or with a link to one.
 
 Each thing has its name above it. Double-click one, or search for it, and keep zooming in, all the way to its atoms:
 
@@ -108,6 +108,10 @@ Each thing has its name above it. Double-click one, or search for it, and keep z
 | `Wood` | The top of a fence post | Carbon | Real scans of pine cells and of a cell wall of poplar |
 | `Compost` | A crumb of soil in the box | Nitrogen | Real scans of soil, bacteria and the inside of one, and a ribosome |
 | `Solar panel` | On its stand | Silicon | Tiny pyramids, drawn in |
+| `Brain` | The bench | Nitrogen | A real human brain, twice sharper at one spot, then real scans of nerve cells of another person and of a synapse of a mouse, and a receptor |
+| `Heart` | The bench | Magnesium | A real human heart, sharper at one spot, then the muscle cells of a mouse, and the motor in them |
+| `Lung` | The bench | Magnesium | A real human lung, sharper at one spot, then the lining of an airway of another person, a tail of a sperm cell, which is built like a cilium, and a tube out of a cilium |
+| `Kidney` | The bench | Chlorine | A real human kidney, sharper at one spot and sharper again, then the filters of two mice, and the collagen in them |
 
 Click an atom to see its element and who found out where it is. Zoom out again, or hold `S` to back out and walk on. The badge says at each step whether that is a real measurement of another specimen (*stand-in*), worked out by a computer (*simulated*) or drawn in.
 
@@ -128,7 +132,7 @@ Type the name of a planet, star, constellation, galaxy or town, or coordinates s
 
 ### Explanations
 
-The card about anything you click has a part called *Explained*: what it is, how it works or came to be, and why that matters. There are 150 of them, about the planets, moons and small worlds, kinds of stars and galaxies, the sixteen things to zoom into, atoms and what is inside them, and the history of each landmark. Each is a few sentences long and links to a page of Wikipedia that says more.
+The card about anything you click has a part called *Explained*: what it is, how it works or came to be, and why that matters. There are 154 of them, about the planets, moons and small worlds, kinds of stars and galaxies, the twenty things to zoom into, atoms and what is inside them, and the history of each landmark. Each is a few sentences long and links to a page of Wikipedia that says more.
 
 ### English and Lithuanian
 
@@ -195,9 +199,10 @@ The files are already in `apps/web/public/things/` (6 MB). Nothing of them loads
 | `pipeline/crystals.py` | Works out where the atoms are in salt, sand, iron, feldspar, calcium hydroxide, cellulose and silicon, and checks their distances and weight | Seconds |
 | `pipeline/simulate.py glass`, and again with `sap` and `water` | Melts and cools a tiny block of glass, lets a molecule of pigment float in water, and stirs plain water | 10 to 15 minutes each |
 | `pipeline/arrange.py haemoglobin`, and again with `chromatin`, `cellulose` and `ribosomes` | Downloads molecules and lays them side by side the way they lie in a cell | Seconds to 15 minutes each |
-| `pipeline/molecules.py` | Packs all of these, and downloads and packs the proteins of leaf and hair | Seconds |
+| `pipeline/molecules.py` | Packs all of these, and downloads and packs the proteins of leaf, hair and the four organs | Seconds |
 | `pipeline/motion.py barrel`, and again with `petal` | Lets the water in the rain and in the sap of a petal move on, for the film of it | Minutes each |
 | `pipeline/things.py cement`, and again with `leaf`, `grass`, `petal`, `hair`, `blood`, `white`, `barrel`, `fence`, `heap` and `panel` | Cuts the openings out of the scans, and draws what has none | Seconds to 5 minutes each |
+| `pipeline/organs.py`, or with the name of one organ | Fetches the parts it needs of the scans of whole organs and of cells, makes the shape of each organ, and cuts the openings. Keeps about 15 GB in `data/` | Up to 10 minutes each. Needs up to 6 GB of memory |
 | `pipeline/swimmers.py`, once, right after `pipeline/things.py barrel` | Takes the other algae out of the picture of the rain water, so that others can swim there | Seconds |
 | `pipeline/bodies.py` | Measures the shapes of haemoglobin, of a bead of DNA, of a ribosome and of photosystem II, for the crowds of them. Writes `apps/web/src/bodies.json` | Seconds |
 
