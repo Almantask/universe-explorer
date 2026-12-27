@@ -21,6 +21,7 @@ import { nearestPoint, STEPS } from './octree';
 import { RequestQueue } from './queue';
 import { DUST_COLORS, REDDENING, StarDust } from './starDust';
 import { BLUEST, COLOR_STEP, COLORS_KEPT, dwarfAt, kelvinOf, starColor, starRadius, SUN_RADIUS } from './starLooks';
+import { swingingRadius, type StarTraits } from './starNature';
 import { DUST_STEP, StarNode, type BrightRow, type DeepStars, type StarNames, type StarRef, type StarSource } from './starTiles';
 
 /** The faintest star drawn near the Sun, in magnitudes. The best eyes under a dark sky reach 6.5. */
@@ -118,6 +119,8 @@ export interface StarFacts {
   /** Whether close studies of it found its size, and the angle between its axis and the line from it to the Sun, if they did. */
   sizeMeasured: boolean;
   tilt: number | null;
+  /** What sets it apart, as far as astronomers noticed. */
+  traits: StarTraits;
 }
 
 /**
@@ -164,6 +167,7 @@ export class Stars {
   /** The fainter stars, once somebody has come near enough to want them. */
   private deep: DeepStars | null = null;
   private deepening: Promise<void> | null = null;
+  private learning: Promise<void> | null = null;
   private starting = true;
   private cache: { at: Vector3; star: StarRef | null; distance: number } | null = null;
 
@@ -187,19 +191,7 @@ export class Stars {
   /** Learn what there is, without loading any stars yet. */
   async load(): Promise<void> {
     try {
-      // Without the last two the stars are only less exact.
-      const [index, names, dust, bright] = await Promise.all([
-        this.source.index(),
-        this.source.names(),
-        this.source.dust?.().then(StarDust.read).catch((error: unknown) => console.warn('No dust', error)),
-        this.source.bright?.().catch((error: unknown) => console.warn('No spectra', error)),
-      ]);
-      this.dust = dust ?? null;
-      for (const row of bright ?? []) {
-        const tile = Math.floor((row[0] - 1) / CODES_A_TILE);
-        this.bright.set(row[0], row);
-        this.brightIn.set(tile, [...(this.brightIn.get(tile) ?? []), row]);
-      }
+      const [index, names] = await Promise.all([this.source.index(), this.source.names()]);
       const { root, byKey } = StarNode.tree(index);
       this.byKey = byKey;
       this.keys = Object.keys(index.nodes);
@@ -215,6 +207,24 @@ export class Stars {
     } finally {
       this.starting = false;
       this.onChange();
+    }
+  }
+
+  /** Learn about the dust and the spectra, once. Without them the stars are only less exact. */
+  private learn(): Promise<void> {
+    return (this.learning ??= this.findDetails());
+  }
+
+  private async findDetails(): Promise<void> {
+    const [dust, bright] = await Promise.all([
+      this.source.dust?.().then(StarDust.read).catch((error: unknown) => console.warn('No dust', error)),
+      this.source.bright?.().catch((error: unknown) => console.warn('No spectra', error)),
+    ]);
+    this.dust = dust ?? null;
+    for (const row of bright ?? []) {
+      const tile = Math.floor((row[0] - 1) / CODES_A_TILE);
+      this.bright.set(row[0], row);
+      this.brightIn.set(tile, [...(this.brightIn.get(tile) ?? []), row]);
     }
   }
 
@@ -460,7 +470,9 @@ export class Stars {
 
   private async fetch(node: StarNode, signal: AbortSignal): Promise<void> {
     try {
-      const words = new Uint32Array(await this.sourceOf(node.key).tile(node.key, signal));
+      // By day nobody needs any of it.
+      const [file] = await Promise.all([this.sourceOf(node.key).tile(node.key, signal), this.learn()]);
+      const words = new Uint32Array(file);
       if (words.length !== node.count * 3) throw new Error(`${words.length / 3} stars instead of ${node.count}`);
       this.take(node, words);
       this.loaded.set(node, this.clock);
@@ -531,18 +543,21 @@ export class Stars {
     const dust = node.dust(index);
     const seen = node.magnitude(index);
     const absoluteMagnitude = seen - dust;
-    const [, spectrum = null, measured, , speed, suns, tilt] = this.bright.get(1 + CODES_A_TILE * (this.numbers.get(star.key) ?? -1) + star.index) ?? [];
+    const [, spectrum = null, measured, , speed, suns, tilt, traits = {}] = this.bright.get(1 + CODES_A_TILE * (this.numbers.get(star.key) ?? -1) + star.index) ?? [];
     const kelvin = measured ?? kelvinOf(node.color(index) - REDDENING * dust, absoluteMagnitude);
+    // What is seen from here is the light of two stars, if there is a companion.
+    const alone = absoluteMagnitude - 2.5 * Math.log10(traits.pair?.[4] ?? 1);
     return {
       absoluteMagnitude,
       seenFromSun: seen + 5 * Math.log10(this.fromSun(star).length() / 10),
       dust,
       kelvin,
-      radiusMetres: suns ? suns * SUN_RADIUS : starRadius(absoluteMagnitude, kelvin),
+      radiusMetres: (suns || swingingRadius(kelvin, traits)) * SUN_RADIUS || starRadius(alone, kelvin),
       spectrum,
       kmPerSecond: speed || null,
-      sizeMeasured: suns !== undefined,
-      tilt: tilt === undefined ? null : (tilt * Math.PI) / 180,
+      sizeMeasured: Boolean(suns),
+      tilt: tilt ? (tilt * Math.PI) / 180 : null,
+      traits,
     };
   }
 

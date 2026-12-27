@@ -1,5 +1,8 @@
 import { Quaternion, Vector3 } from 'three';
 import { SUN_IN_GALAXY } from '@universe/engine';
+import { randomDirection } from '@universe/layers';
+
+export { randomDirection };
 
 /** Clouds of dots for what nobody can map star by star: the whole Milky Way, and the insides of other galaxies. */
 export interface PointData {
@@ -145,13 +148,6 @@ export function imaginedGalaxy(random: () => number, shape: GalaxyShape): PointD
 /** Mostly between -1 and 1, and most often near 0. */
 function spread(random: () => number): number {
   return (random() + random() + random() - 1.5) * 1.4;
-}
-
-export function randomDirection(random: () => number): Vector3 {
-  const z = 2 * random() - 1;
-  const angle = 2 * Math.PI * random();
-  const flat = Math.sqrt(1 - z * z);
-  return new Vector3(flat * Math.cos(angle), flat * Math.sin(angle), z);
 }
 
 /** A rotation that points z along a direction, turned round it by any angle. */

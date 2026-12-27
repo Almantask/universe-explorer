@@ -787,36 +787,46 @@ Checks:
 - [x] A picture takes as long as before, measured with a graphics card imitated in software. On a real one it has yet to be measured
 
 ### Phase 18: Stars as they really are (medium) — done 2026-12-27
-Nothing new to see, but what was there looks and behaves as real stars do. Constellations came first, and the Big Dipper before all others.
+The stars that were there look and behave as real ones do, and no two are the same. Constellations came first, and the Big Dipper before all others.
 
 | Part | What is there |
 |---|---|
 | Constellations | Bright stars stand out from faint ones much more than before, with a glow around them that grows with their light. The stars of the constellation in the middle of the view get their names |
 | Colours | From spectra of real stars and how eyes see them. Before, a star had the colour of something glowing as hot, which is too red for cool stars |
-| Spectra | 8,861 stars that one can see with the naked eye have their type, such as A1 V, a temperature worked out from it, and 3,008 of them the speed of their edge |
+| Spectra | 8,868 stars that one can see with the naked eye have their type, such as A1 V, a temperature worked out from it, and 3,001 of them the speed of their edge |
 | Sizes | 243 stars have the size that telescopes joined together measured, or that a study of them found. All seven of the Big Dipper are among them |
 | Turning | A star that turns fast is flattened, and cooler and darker around its equator. For 12 stars, such as Phecda, Megrez, Alkaid, Vega and Regulus, it is known how they are tilted as seen from the Earth |
 | Dust | A map of the dust up to 4,000 light-years away. From the Sun, all stars look as they do in the sky. On the way to a star the dust between clears, and it gets brighter and bluer |
-| Size of the data | 0.5 MB more |
+| What sets a star apart | 1,046 stars have what astronomers noted about them. 503 have a companion that is too close to be seen from here, 145 a disc of gas, 126 patches of metals, 122 waves on their face and 19 huge spots, and 185 swell and shrink. How long one turn takes is known for 100 |
+| Companions | One can fly to them. They go round in the days that were measured, and what is turned to a hot star glows more. Mizar, Capella, Spica and Algol follow close studies |
+| All other stars | Each has its own speed, axis, cells, spots, waves and streamers, drawn from what is usual for its size and temperature. A number that belongs to the star decides, so it looks the same on every visit |
+| Size of the data | 0.7 MB more |
 
 How it works:
 - The face of a star follows from physics. Its middle is brighter than its edge, by the law of Eddington and the light that something so hot gives off in red, green and blue. How flat it is follows from its speed and mass, and how much cooler its equator is from Espinosa Lara and Rieutord 2011. That gives 0.92 of the heat of the poles for Alkaid and 0.79 for Altair, as in the best models of both.
 - When a tile arrives, the app works out once for each star how much dust is in front of it, and what colour it has. The graphics card does the rest, so drawing costs what it did before.
+- What is usual comes from measurements: speeds from the Bright Star Catalogue, how stars slow down with age from Mamajek and Hillenbrand 2008 and Newton et al. 2016, spots from Wright et al. 2011 and Berdyugina 2005, where they come up from Schüssler and Solanki 1992, and bright spots on the heaviest stars from Cantiello and Braithwaite 2011. One in twelve A and B stars gets patches of metals, and one in six B stars a disc.
+- A star in the Bright Star Catalogue never gets a disc, patches or a companion that nobody noted. It was looked at closely enough to say that it has none.
 - How much of the dust is still in the way from another place is a guess: the same share as that of the distance. It is exact at the Sun and at the star.
 
 Known limits:
 - Without measurements, sizes are worked out from light and temperature. On the measured stars, that is right to within a tenth for seven out of ten, and to within a quarter for 95 of 100.
-- Pairs that no telescope of the Phases before shows apart are still one star. Mizar, Capella, Spica and Algol have the size of the larger one, but the light of all.
+- In the sky, close pairs are still one star with the light of both. The companion shows up close to it. Those of the 60 million stars without a spectrum are not known, so none is shown.
+- Where a companion is on its round is made up, and all go in circles. For most, what it weighs follows from how it pulls at its star, at an unknown tilt, so its size can be far off. 7 of the 503 would touch their star and are drawn farther out.
+- Waves, patches and bright spots show a few times more strongly than on real stars, or nobody would see them.
+- Mira and stars like it hide most of their light in dust and steam, so their size comes from how long they swing.
 - Which way a star is turned around the line to us is made up, and so is the tilt of all but those 12.
 - Behind the end of the map there is a little more dust than it shows, and it is spread evenly.
 - Some distances of Hipparcos are off, and sizes with them. Deneb comes out half as wide as it may be.
-- Stars do not change their brightness.
+- Stars swell, shrink and flare up close by, but seen from afar they do not change their brightness.
 
 Checks:
 - [x] Seen from the Earth, every star is as bright as it is measured to be
 - [x] Red clump giants, which are all alike, have the same colour near by and behind much dust, to within a tenth of a magnitude
 - [x] No star that should show is missing, from the Sun and from 0.03 to 20 parsecs away, with the dust that is in the way there
 - [x] Of 20 famous stars, those of the Big Dipper among them, sizes are within 27% and temperatures within 8% of what others published
+- [x] Hundreds of stars of each of seven kinds were made up, and no two were the same, none was torn apart by its speed, and each came out the same again
+- [x] For the stars checked, made-up shares and speeds fit: the Sun would turn in 26 days, Betelgeuse in about 30 years, and Alioth's 5.09 days fit the speed of its edge
 - [x] A picture takes as long as before, measured with a graphics card imitated in software. On a real one it has yet to be measured
 
 ## 7. Targets and tests

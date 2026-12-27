@@ -1,7 +1,7 @@
 import { Quaternion, Vector3 } from 'three';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AU, createCosmos, Navigator, projectToScreen, rebase, type Focus } from '@universe/engine';
-import { Ephemeris, faceOf, lastsFor, spinOf, StarBall, SUN_RADIUS, type Earth, type Galaxies, type Stars } from '@universe/layers';
+import { Ephemeris, faceOf, lastsFor, spinOf, StarBall, SUN_RADIUS, sunNature, type Earth, type Galaxies, type Stars } from '@universe/layers';
 import { VIEWPORT } from '../../../packages/engine/test/gpu';
 import { loadAround, testEarth, testGalaxies, testStars } from '../../../packages/layers/test/support';
 import { Clock } from './clock';
@@ -281,7 +281,7 @@ describe('the face of a star', () => {
     expect(giant.lasts / 86_400).toBeGreaterThan(10);
     expect(giant.lasts / 86_400).toBeLessThan(60);
     expect(faceOf(3000, 0.15 * SUN_RADIUS).kind).toBe('dwarf');
-    expect(faceOf(9900, 1.7 * SUN_RADIUS)).toMatchObject({ kind: 'hot', contrast: 0, spots: 0 });
+    expect(faceOf(9900, 1.7 * SUN_RADIUS)).toMatchObject({ kind: 'hot', contrast: 0 });
     expect(faceOf(25_000, 0.008 * SUN_RADIUS).kind).toBe('remnant');
   });
 
@@ -308,22 +308,22 @@ describe('the face of a star', () => {
   });
 
   it('has spots that go round with it and never stand at the poles', () => {
-    const star = new StarBall({ radiusMetres: SUN_RADIUS, metresPerUnit: AU, kelvin: 5772, seed: 3, axis: new Vector3(0, 0, 1) });
+    const star = new StarBall({ radiusMetres: SUN_RADIUS, metresPerUnit: AU, kelvin: 5772, nature: sunNature(new Vector3(0, 0, 1)) });
     const ball = star.group.children[0]! as unknown as { quaternion: Quaternion; material: { uniforms: { spots: { value: { x: number; y: number; z: number; w: number }[] } } } };
     const view = { local: { position: new Vector3(0, -0.02, 0), orientation: new Quaternion() }, pixelsPerRadian: 700 } as unknown as Parameters<StarBall['update']>[0];
     let seen = 0;
     for (let days = 1000; days < 1200; days += 5) {
-      star.update(view, days * 86_400, 1);
-      for (const { x, y, z, w } of ball.material.uniforms.spots.value) {
+      star.update(view, days * 86_400, days, 1);
+      for (const { x, y, z, w } of ball.material.uniforms.spots.value.filter((spot) => spot.w > 0)) {
         expect(Math.hypot(x, y, z)).toBeCloseTo(1, 5);
         expect(Math.abs(z)).toBeLessThan(Math.sin((36 * Math.PI) / 180));
         if (w > 0.005) seen++;
       }
     }
     expect(seen).toBeGreaterThan(100);
-    star.update(view, 0, 1);
+    star.update(view, 0, 0, 1);
     const start = ball.quaternion.clone();
-    star.update(view, (25.4 / 4) * 86_400, 1);
+    star.update(view, (25.4 / 4) * 86_400, 0, 1);
     expect(ball.quaternion.angleTo(start)).toBeCloseTo(Math.PI / 2, 5);
   });
 });

@@ -1,12 +1,12 @@
 import { Quaternion } from 'three';
 import { AU, PARSEC, smoothstep, type Frame, type Navigator, type Rest } from '@universe/engine';
-import { faceOf, lastsFor, type StarFace } from '@universe/layers';
+import { faceOf, lastsFor, SUN_RADIUS, type StarFace } from '@universe/layers';
 import type { Clock } from './clock';
 import type { Movement } from './movements';
 import type { Flow } from './placeholder/gardenScene';
 import { LOCKED_DAYS } from './placeholder/farPlanets';
-import { DWARF, type Body, type PlaceholderWorld } from './placeholder/world';
-import { FAR_PLANET_CIRCLES, FAR_PLANET_TURNS, FAR_PLANETS_CIRCLE, GALAXY_PACE, GALAXY_TURNS, MILKY_WAY_TURNS, MOON_CIRCLES, MOON_TURNS, MOONS_CIRCLE, PACES, PLANETS_CIRCLE, STARS_BOIL, TURNS } from './spaceMovements';
+import { DWARF, type Body, type NearBody, type PlaceholderWorld } from './placeholder/world';
+import { FAR_PLANET_CIRCLES, FAR_PLANET_TURNS, FAR_PLANETS_CIRCLE, GALAXY_PACE, GALAXY_TURNS, MILKY_WAY_TURNS, MOON_CIRCLES, MOON_TURNS, MOONS_CIRCLE, PACES, PLANETS_CIRCLE, STARS_BOIL, STARS_DIFFER, TURNS } from './spaceMovements';
 import { turnHours } from './worlds';
 
 const HOUR = 3600;
@@ -31,6 +31,13 @@ const PLANET_NEAR = 30;
 /** The path of a moon round its planet can be watched from up to this many times as far as the two are apart. */
 const MOON_PATH_NEAR = 20;
 const STAR_NEAR = 60;
+/** Two stars that go round each other can be watched from up to this many times as far as they are apart. */
+const PAIR_NEAR = 8;
+/** A breath of a star, or a turn that shows its patches or spots, takes about so many seconds here, and a wave on its face so many. */
+const BREATH_LASTS = 15;
+const WAVE_LASTS = 6;
+/** From so many times as many spots as the Sun, these are what stands out on a star. */
+const SPOTTED = 12;
 /** Log distances: from where to where the Earth and the Moon are in view together, and where the Solar System gets too small. */
 const MOON_FROM = 8.2;
 const MOON_WHOLE = 8.9;
@@ -291,11 +298,28 @@ export class SpaceMotion implements Pick<Flow, 'playing'> {
   private nearStar(): Scene | null {
     const { navigator, world } = this.options;
     const star = world.nearestStar(navigator.pose);
-    if (!star || star.metres > STAR_NEAR * star.body.radiusMetres) return null;
+    if (!star) return null;
     const { body, metres } = star;
+    const pair = body === world.star ? world.companion?.pair : null;
+    if (metres > Math.max(STAR_NEAR * body.radiusMetres, pair ? PAIR_NEAR * pair[1] * SUN_RADIUS : 0)) return null;
+    if (pair) return { text: STARS_DIFFER.pair, pace: paceFor((pair[0] * DAY) / TRIP_LASTS), what: 'date' };
+    const apart = body === world.star ? this.different(world.star) : null;
+    if (apart) return apart;
     const face = this.face(body);
     const size = Math.min(30 * face.cell, Math.max(face.cell, CLEAR_SIZE * (metres - body.radiusMetres)));
     return { text: STARS_BOIL[body.name === 'Sun' && !body.place ? 'Sun' : face.kind], pace: paceFor(lastsFor(face, size) / CHANGE_LASTS), what: 'face' };
+  }
+
+  /** What there is to see on a star that others like it do not have. */
+  private different({ nature, kelvin, radiusMetres }: NearBody): Scene | null {
+    const { swells, disc, patches, waves, activity, speed } = nature;
+    const turn = (2 * Math.PI * radiusMetres) / speed;
+    if (swells) return { text: kelvin > 4600 ? STARS_DIFFER.breathing : STARS_DIFFER.swinging, pace: paceFor((swells.days * DAY) / BREATH_LASTS), what: 'date' };
+    if (disc) return { text: STARS_DIFFER.disc, pace: paceFor(turn / TURN_LASTS), what: 'face' };
+    if (patches) return { text: STARS_DIFFER.patches, pace: paceFor((3 * turn) / TURN_LASTS), what: 'face' };
+    if (waves) return { text: STARS_DIFFER.ripples, pace: paceFor((waves.days * DAY) / WAVE_LASTS), what: 'face' };
+    if (activity > SPOTTED && kelvin < 7300) return { text: STARS_DIFFER.spotted, pace: PACES[1]!, what: 'face' };
+    return null;
   }
 
   private face({ kelvin, radiusMetres }: Body & { kelvin?: number }): StarFace {

@@ -1,9 +1,8 @@
 import { BufferAttribute, BufferGeometry, Color, LineBasicMaterial, LineLoop, Vector3 } from 'three';
 import { PARSEC, pixelsPerRadian, PointField, rebase, smoothstep, type CameraPose, type Frame, type LayeredRenderer } from '@universe/engine';
-import { AROUND_SUN, Aurora, Background, Globe, PLANETS, Rings, spinOf, StarBall, type Ephemeris, type RequestQueue } from '@universe/layers';
+import { AROUND_SUN, Aurora, Background, Globe, PLANETS, Rings, StarBall, sunNature, type Ephemeris, type RequestQueue, type StarNature } from '@universe/layers';
 import { BACKGROUND_URL, PLANET_MAPS, SATURN_RINGS } from '../sources';
 import type { Subject } from '../subjects';
-import { randomDirection, seededRandom } from './clouds';
 import { FarPlanetScene, nearestLine } from './farPlanets';
 import { addScaleRings, ringOpacity, type ScaleRing } from './rings';
 import { GALAXY_RADIUS, type Body, type PlaceholderWorld } from './world';
@@ -19,6 +18,8 @@ const MARK_BELOW = 14;
 const SUN_KELVIN = 5772;
 /** Seconds that the faces of the stars have been changing for at the start. */
 const STARS_AGE = 4e8;
+/** How much of the light of one star that falls on another warms it, for the middle of its face. */
+const WARMS = 0.5;
 /** How many layers of dots, on average, to draw a small galaxy with. More would make it a white blob. */
 const DOT_LAYERS = 0.8;
 /** How much of the oldest light still shows from among the galaxies. */
@@ -99,11 +100,18 @@ export function buildPlaceholderScene({ world, renderer, ephemeris, queue, point
   const stars = new Map<Frame, StarBall>();
   // Long enough for spots to have come up.
   let age = STARS_AGE;
-  const addStar = ({ frame, radiusMetres }: Body, kelvin: number, axis: Vector3, seed: number, speed?: number) => {
-    const star = new StarBall({ radiusMetres, metresPerUnit: frame.metresPerUnit, kelvin, seed, axis, speed });
+  const addStar = ({ frame, radiusMetres }: Body, kelvin: number, nature: StarNature, other?: Body & { kelvin: number }) => {
+    const star = new StarBall({ radiusMetres, metresPerUnit: frame.metresPerUnit, kelvin, nature });
     stars.set(frame, star);
     renderer.rootOf(frame).add(star.group);
-    renderer.onBeforeRender(frame, (view) => star.update(view, age, pointScale));
+    renderer.onBeforeRender(frame, (view) => {
+      if (other) {
+        const towards = tree.transformPoint(other.frame, frame, new Vector3());
+        const metres = towards.length() * frame.metresPerUnit;
+        star.shine = { towards: towards.normalize(), strength: WARMS * (other.kelvin / kelvin) ** 4 * (other.radiusMetres / metres) ** 2 };
+      }
+      star.update(view, age, ephemeris.date.getTime() / 86_400_000, pointScale);
+    });
   };
 
   for (const body of world.bodies) {
@@ -120,7 +128,7 @@ export function buildPlaceholderScene({ world, renderer, ephemeris, queue, point
       renderer.rootOf(frame).add(globe.group);
       renderer.onBeforeRender(frame, (view) => globe.update(view));
     } else {
-      addStar(body, SUN_KELVIN, new Vector3(0, 0, 1).applyQuaternion(ephemeris.planet('Sun').axes), 3);
+      addStar(body, SUN_KELVIN, sunNature(new Vector3(0, 0, 1).applyQuaternion(ephemeris.planet('Sun').axes)));
     }
   }
 
@@ -138,13 +146,9 @@ export function buildPlaceholderScene({ world, renderer, ephemeris, queue, point
       return;
     }
     if ('star' in item) {
-      const random = seededRandom([...item.star.id].reduce((sum, letter) => (Math.imul(sum, 31) + letter.charCodeAt(0)) | 0, 7));
-      const { star } = item;
-      const { kelvin, radiusMetres, kmPerSecond, tilt } = star;
-      const anyWay = () => randomDirection(random);
-      const sight = tree.transformPoint(tree.get('system'), star.frame, new Vector3()).normalize();
-      const spin = kmPerSecond ? spinOf(kelvin, radiusMetres, 1000 * kmPerSecond, sight, anyWay, tilt) : { axis: anyWay(), speed: undefined };
-      addStar(star, kelvin, spin.axis, Math.floor(1000 * random()), spin.speed);
+      const { star, companion } = item;
+      addStar(star, star.kelvin, star.nature, companion ?? undefined);
+      if (companion) addStar(companion, companion.kelvin, companion.nature, star);
       return;
     }
     const { frame, stars } = item.galaxy;

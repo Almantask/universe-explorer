@@ -59,6 +59,17 @@ export const STARS_BOIL = {
   remnant: 'This is the core that is left of a star like the Sun. It makes no new heat. It only glows and cools down, which takes many billions of years, so nothing on it seems to move.',
 } as const;
 
+/** What sets some stars apart, which shows better than how they boil. */
+export const STARS_DIFFER = {
+  pair: 'Two stars go round each other here, so close together that from Earth they look like one. How long a round takes was measured, from the way their light shifts. Where on it they are just now is made up. Where one lights up the other from nearby, it heats that side.',
+  breathing: 'This star swells and shrinks as if it breathed, and is hottest while it swells. For stars like this one, a longer breath means a brighter star. So by timing them in other galaxies, astronomers find out how far away those are. How long a breath takes was measured.',
+  swinging: 'Red giants as large and cool as this one swell and shrink, over months or years. Their gas thins out so slowly that they have no sharp edge, and some of it is lost with every swing. The Sun will do the same in more than seven billion years, before it goes out.',
+  disc: 'This star turns so fast that it is close to flying apart, and it has thrown gas off into a disc around it. The disc glows in the red light of hydrogen. On some stars such a disc was gone for years and then came back. The shape of this one is made up.',
+  patches: 'Hardly any gas stirs on the face of this star, and its strong magnetic field keeps metals such as chromium together in patches. As it turns, they come into view and go again, which is how astronomers time its turns. Where the patches are is made up.',
+  ripples: 'Waves run round this star, driven by gas deep inside that holds back heat and lets it go again. They make its light flicker, mostly by a few percent or less, and many times a day on some stars. They are shown more clearly here, and their shapes are made up.',
+  spotted: 'This star turns fast for one so cool, so its magnetic field is strong. Its dark spots are far larger than those of the Sun, and can even cover a pole. Outbursts light up its face for some minutes. Where the spots are is made up, and so is when it flares.',
+} as const;
+
 export const MILKY_WAY_TURNS =
   'The Milky Way turns, and the Sun with us goes round once in about 220 million years. Since the dinosaurs died out, that was not even a third of a turn. The arms are where stars and gas crowd together: stars move into them and out again. That is left out here, and so is the bar in the middle turning a little faster.';
 export const GALAXY_TURNS =

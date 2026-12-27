@@ -21,7 +21,7 @@ import {
   type FrameTree,
   type ViewState,
 } from '@universe/engine';
-import { BLOCK_LEVEL, Ephemeris, toMap, type Building, type Earth, type Galaxies, type Stars } from '@universe/layers';
+import { BLOCK_LEVEL, Ephemeris, SUN_RADIUS, toMap, type Building, type Earth, type Galaxies, type Stars } from '@universe/layers';
 import { loadAround, testEarth, testGalaxies, testStars, windsAround } from '../../../../packages/layers/test/support';
 import { exactProject, gpuProject, onScreen, pixelGap, VIEWPORT } from '../../../../packages/engine/test/gpu';
 import { randomDirection, seededRandom } from './clouds';
@@ -262,6 +262,39 @@ describe('free roaming', () => {
     const seen = travel(60, { until: () => world.star?.id === idOf(second!) && world.clearance(navigator.pose) < 1e9, each: () => aim(galaxy, target) });
     expect(seen.at(-1)).toBe(idOf(second!));
     expect(tree.all().filter(({ id }) => id.startsWith('star-'))).toHaveLength(1);
+  });
+
+  it('finds the companion of a star beside it, and stops short of that too', () => {
+    navigator.jumpTo(12);
+    const algol = stars.named('Algol')!;
+    navigator.focusOn(world.focusOnStar(algol));
+    navigator.jumpTo(11);
+    navigator.jumpTo(Math.log10(8 * world.star!.radiusMetres));
+    const companion = world.companion!;
+    expect(companion.radiusMetres / SUN_RADIUS).toBeCloseTo(3.48, 2);
+    // Whoever comes from the Sun has it in view, and a click on it leads to the star it belongs to.
+    const at = projectToScreen(tree, navigator.pose, VIEWPORT, companion.frame, new Vector3())!;
+    expect(at.x > 0 && at.x < VIEWPORT.width && at.y > 0 && at.y < VIEWPORT.height).toBe(true);
+    expect(world.placeOf(world.pick(navigator.pose, VIEWPORT, at.x, at.y)!)).toMatchObject({ kind: 'star', star: algol });
+    expect(world.landmarks().map(({ name }) => name)).toContain('Companion star');
+
+    Object.assign(navigator.movement, { forward: 1, fast: true });
+    const over = () => world.metresTo(navigator.pose, companion.frame) - companion.radiusMetres;
+    travel(60, { until: () => over() < 0.1 * companion.radiusMetres, each: () => aim(companion.frame, new Vector3()) });
+    travel(3, { each: () => aim(companion.frame, new Vector3()) });
+    expect(navigator.pose.frame).toBe(companion.frame);
+    expect(over()).toBeGreaterThan(0);
+
+    // Another star, without one, takes its place.
+    navigator.movement.forward = 0;
+    navigator.goHome();
+    travel(4);
+    navigator.jumpTo(12);
+    navigator.focusOn(world.focusOnStar(stars.named('Vega')!));
+    navigator.jumpTo(11);
+    expect(world.star!.name).toBe('Vega');
+    expect(world.companion).toBeNull();
+    expect(tree.all().filter(({ id }) => id.includes('companion'))).toHaveLength(0);
   });
 
   it('flies to every planet and stops short of it', () => {

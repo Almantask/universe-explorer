@@ -30,6 +30,7 @@ import {
   hostName,
   lookout,
   MOONS,
+  natureOf,
   PlanetOrbit,
   starColor,
   SUN_RADIUS,
@@ -46,6 +47,7 @@ import {
   type PlanetSystem,
   type Relief,
   type Spot,
+  type StarNature,
   type StarRef,
   type Stars,
 } from '@universe/layers';
@@ -53,6 +55,7 @@ import { SEEN_FROM, type Garden, type Thing } from '../garden';
 import { SATURN_RINGS } from '../sources';
 import type { Part } from '../particles';
 import type { Place, Subject } from '../subjects';
+import { addCompanion, moveCompanion, type Companion } from './companions';
 import { addFarPlanets, moveFarPlanets, type FarPlanet } from './farPlanets';
 import { imaginedGalaxy, milkyWay, randomTurnAbout, seededRandom, type GalaxyShape, type PointData } from './clouds';
 
@@ -77,7 +80,7 @@ export interface Body {
 }
 
 /** A star close to the camera, drawn as a ball. */
-export type NearBody = Body & { id: string; place: Place; kelvin: number; kmPerSecond: number | null; tilt: number | null };
+export type NearBody = Body & { id: string; place: Place; kelvin: number; nature: StarNature };
 
 /** A galaxy close to the camera. Its place, size and colour are real; its stars are imagined. */
 export interface OtherGalaxy {
@@ -169,11 +172,13 @@ export class PlaceholderWorld implements World {
   readonly spiral: PointField;
   /** The star being approached, if any. */
   star: NearBody | null = null;
+  /** The star that goes round it, if it has a companion close by. */
+  companion: Companion | null = null;
   /** Its planets, if any are known. */
   farPlanets: FarPlanet[] = [];
   /** The galaxy being approached, other than our own. */
   otherGalaxy: OtherGalaxy | null = null;
-  onAdd: (item: { star: NearBody } | { galaxy: OtherGalaxy } | { star: NearBody; planets: FarPlanet[] }) => void = () => {};
+  onAdd: (item: { star: NearBody; companion: Companion | null } | { galaxy: OtherGalaxy } | { star: NearBody; planets: FarPlanet[] }) => void = () => {};
   onRemove: (frame: Frame) => void = () => {};
 
   /** What galaxies look like up close. */
@@ -229,6 +234,7 @@ export class PlaceholderWorld implements World {
   setTime(ephemeris: Ephemeris): void {
     this.date = ephemeris.date;
     moveFarPlanets(this.farPlanets, this.date);
+    if (this.companion) moveCompanion(this.companion, this.date);
     for (const { name, planet, frame } of this.bodies) {
       if (name === 'Sun') continue;
       const { origin, axes } = planet ? ephemeris.placed(planet) : ephemeris.earth();
@@ -238,7 +244,7 @@ export class PlaceholderWorld implements World {
 
   /** All frames that move by themselves: planets and moons, and galaxies as a whole. */
   moving(): Frame[] {
-    const frames = [...this.bodies.filter(({ name }) => name !== 'Sun'), ...this.farPlanets].map(({ frame }) => frame);
+    const frames = [...this.bodies.filter(({ name }) => name !== 'Sun'), ...this.farPlanets, ...(this.companion ? [this.companion] : [])].map(({ frame }) => frame);
     return [this.milkyWay, ...(this.otherGalaxy ? [this.otherGalaxy.frame] : []), ...frames];
   }
 
@@ -516,7 +522,7 @@ export class PlaceholderWorld implements World {
   beside(frame: Frame): Focus {
     const body = this.bodies.find((candidate) => candidate.frame === (this.garden && frame.isWithin(this.garden.frame) ? this.earthFrame : frame));
     if (body) return this.focusOnBody(body);
-    const far = [this.star, ...this.farPlanets].find((candidate) => candidate?.frame === frame);
+    const far = [this.star, this.companion, ...this.farPlanets].find((candidate) => candidate?.frame === frame);
     if (far) return this.focusOnPlace(far.place);
     if (this.otherGalaxy?.frame === frame) return this.focusOnGalaxy(this.otherGalaxy.galaxy);
     return this.focusOnMilkyWay();
@@ -748,7 +754,7 @@ export class PlaceholderWorld implements World {
   landmarks(): Landmark[] {
     const marks: Landmark[] = this.bodies.map(({ name, frame, radiusMetres, around }) => ({ name, frame, radiusMetres, around }));
     marks.push({ name: 'Milky Way', frame: this.milkyWay, radiusMetres: GALAXY_RADIUS, around: null, galaxy: true });
-    for (const near of [this.star, ...this.farPlanets]) if (near) marks.push({ name: near.name, frame: near.frame, radiusMetres: near.radiusMetres, around: near.around, crowded: near !== this.star });
+    for (const near of [this.star, this.companion, ...this.farPlanets]) if (near) marks.push({ name: near.name, frame: near.frame, radiusMetres: near.radiusMetres, around: near.around, crowded: near !== this.star });
     if (this.otherGalaxy) {
       const { galaxy, frame } = this.otherGalaxy;
       marks.push({ name: frame.name, frame, radiusMetres: (galaxy.diameter / 2) * PARSEC, around: null, galaxy: true });
@@ -837,7 +843,7 @@ export class PlaceholderWorld implements World {
 
   bodiesNear(frame: Frame): Body[] {
     const bodies = this.galaxyAround(frame) === this.milkyWay ? [...this.bodies] : [];
-    if (this.star && frame.isWithin(this.star.frame.parent!)) bodies.push(this.star, ...this.farPlanets);
+    if (this.star && frame.isWithin(this.star.frame.parent!)) bodies.push(this.star, ...(this.companion ? [this.companion] : []), ...this.farPlanets);
     return bodies;
   }
 
@@ -946,10 +952,16 @@ export class PlaceholderWorld implements World {
     };
     const frame = this.tree.add(spec);
     const place: Place = real ? { kind: 'star', star: real } : { kind: 'imagined star', galaxy: this.otherGalaxy!.galaxy, index };
-    const star = { id: found.id, name, title: name, frame, radiusMetres: radius, color: color.getHex(), kelvin: facts?.kelvin ?? 5000, kmPerSecond: facts?.kmPerSecond ?? null, tilt: facts?.tilt ?? null, eyeHeight: null, around: null, place };
+    const kelvin = facts?.kelvin ?? 5000;
+    const random = seededRandom([...found.id].reduce((sum, letter) => (Math.imul(sum, 31) + letter.charCodeAt(0)) | 0, 7));
+    const sight = this.tree.transformPoint(this.system, frame, new Vector3()).normalize();
+    const { kmPerSecond = null, tilt = null, traits = {}, spectrum = null } = facts ?? {};
+    const nature = natureOf(kelvin, radius, { kmPerSecond, tilt, traits, studied: spectrum !== null }, sight, random);
+    const star = { id: found.id, name, title: name, frame, radiusMetres: radius, color: color.getHex(), kelvin, nature, eyeHeight: null, around: null, place };
     if (real) void nameLater(this.stars.nameOf(real), (full) => (star.name = star.title = spec.name = this.stars.properName(real) ?? full));
     this.star = star;
-    this.onAdd({ star });
+    this.companion = traits.pair ? addCompanion(this.tree, star, traits.pair, sight, this.date, random) : null;
+    this.onAdd({ star, companion: this.companion });
     if (visited) this.addPlanets(star, visited.star, visited.system);
     else if (real) void this.lookForPlanets(star, real);
     return true;
@@ -984,8 +996,9 @@ export class PlaceholderWorld implements World {
 
   private dropStar(): void {
     const { frame } = this.star!;
-    for (const planet of this.farPlanets) this.onRemove(planet.frame);
+    for (const near of [...this.farPlanets, ...(this.companion ? [this.companion] : [])]) this.onRemove(near.frame);
     this.farPlanets = [];
+    this.companion = null;
     this.onRemove(frame);
     this.tree.remove(frame);
     this.star = null;

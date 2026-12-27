@@ -1,6 +1,6 @@
 import { Vector3 } from 'three';
 import { AU, locate, MEGAPARSEC, PARSEC, SUN_IN_GALAXY } from '@universe/engine';
-import { hostName, OLDEST_LIGHT, shapeOf, SUN_RADIUS, type Atom, type Building, type Galaxy, type GalaxyKind, type Landmark, type NamedGalaxy, type PlanetFacts, type PlanetKind, type PlanetSystem } from '@universe/layers';
+import { hostName, OLDEST_LIGHT, shapeOf, SUN_RADIUS, type Atom, type Building, type Galaxy, type GalaxyKind, type Landmark, type NamedGalaxy, type PlanetFacts, type PlanetKind, type PlanetSystem, type StarPair, type StarTraits } from '@universe/layers';
 import { SOURCES, type Source, type SourceKey } from './credits';
 import type { Explained } from './explained';
 import { GALAXY_RADIUS, isCluster, type Body, type PlaceholderWorld } from './placeholder/world';
@@ -376,8 +376,28 @@ function daysOf(days: number): string {
 /** From how many percent of its light on the dust in front of a star is worth telling. */
 const DUSTY = 10;
 
+/** What astronomers noticed about a star that others like it do not have. */
+function whatSetsApart({ pair, swells, disc, patches, spots, ripples }: StarTraits): string[] {
+  const noticed: [unknown, string][] = [
+    [pair, 'A companion star goes round it, too close to be seen apart from Earth. How long a round takes was measured, and how large the companion is follows from how it pulls at this star or from its light.'],
+    [swells, 'It swells and shrinks.'],
+    [disc, 'Around it is a disc of gas that it threw off, because it turns so fast.'],
+    [patches, 'On its face, a magnetic field holds metals together in patches.'],
+    [spots, 'Its dark spots are far larger than those of the Sun.'],
+    [ripples, 'Waves run over its face, which make its light flicker a little.'],
+  ];
+  return noticed.filter(([seen]) => seen).map(([, text]) => text);
+}
+
+function companionFacts([days, away, suns]: StarPair): [string, string][] {
+  return [
+    ['Companion star', say('goes round it once in {0}, {1} away', daysOf(days), length(away * SUN_RADIUS))],
+    ['Size of the companion', say('about {0} times as wide as the Sun', number(suns, 2))],
+  ];
+}
+
 function aboutStar({ stars }: PlaceholderWorld, { star }: Subject & { kind: 'star' }, { name, system }: Findings): Details {
-  const { absoluteMagnitude, seenFromSun: magnitude, dust, kelvin, radiusMetres, spectrum, kmPerSecond, sizeMeasured, tilt } = stars.facts(star);
+  const { absoluteMagnitude, seenFromSun: magnitude, dust, kelvin, radiusMetres, spectrum, kmPerSecond, sizeMeasured, tilt, traits } = stars.facts(star);
   const known = stars.properName(star);
   const parsecs = stars.fromSun(star).length();
   const stopped = Math.round(100 * (1 - 10 ** (-0.4 * dust)));
@@ -387,6 +407,8 @@ function aboutStar({ stars }: PlaceholderWorld, { star }: Subject & { kind: 'sta
   const sources: [string, SourceKey][] = [[spectrum ? 'Place and brightness' : 'Place, brightness and temperature', source]];
   if (spectrum) sources.push(['Spectrum, and temperature from that', 'brightStars']);
   else if (stopped >= DUSTY) sources.push(['Dust', 'dust']);
+  const apart = whatSetsApart(traits);
+  if (apart.length > 0) sources.push(['What sets it apart', 'brightStars']);
   if (sizeMeasured) sources.push(['Size', 'starSizes']);
   else if (red) sources.push(['Size', 'redDwarfs']);
   if (known) sources.push(['Name', stars.isOfficial(known) ? 'starNames' : system && known === hostName(system) ? 'exoplanets' : 'constellations']);
@@ -394,7 +416,7 @@ function aboutStar({ stars }: PlaceholderWorld, { star }: Subject & { kind: 'sta
   return {
     title: skyName(known ?? (system ? hostName(system) : name) ?? 'A star'),
     truth: 'real',
-    about: say(`A real star, where it was measured to be. Its size is ${sizeMeasured ? 'what close studies of it found' : 'worked out from its light'}. Its face is made up, but it boils as stars of its size and temperature do.`),
+    about: [say(`A real star, where it was measured to be. Its size is ${sizeMeasured ? 'what close studies of it found' : 'worked out from its light'}.`), ...apart.map((text) => say(text)), say('Its face is made up as it may be on a star of its size, temperature and speed, and no other star has the same.')].join(' '),
     facts: [
       ['Distance from the Sun', length(parsecs * PARSEC)],
       ['Seen from Earth', say(`magnitude {0}, ${magnitude <= 6 ? 'visible to the naked eye' : 'too faint for the naked eye'}`, fixed(magnitude, 1).replace('-', '−'))],
@@ -402,6 +424,9 @@ function aboutStar({ stars }: PlaceholderWorld, { star }: Subject & { kind: 'sta
       ['Size', say('about {0} times as wide as the Sun', number(suns, 2))],
       ...(spectrum ? ([['Spectral type', spectrum]] as [string, string][]) : []),
       ...(kmPerSecond ? ([['Turning', tilt ? say('{0} km a second at its equator', number(kmPerSecond / Math.sin(tilt), 2)) : say('at least {0} km a second at its equator', number(kmPerSecond))]] as [string, string][]) : []),
+      ...(traits.turns ? ([['One turn', say('takes {0}', daysOf(traits.turns))]] as [string, string][]) : []),
+      ...(traits.swells?.[0] ? ([['Swells and shrinks', say('once in {0}', daysOf(traits.swells[0]))]] as [string, string][]) : []),
+      ...(traits.pair ? companionFacts(traits.pair) : []),
       ...(stopped >= DUSTY ? ([['Dust on the way', say('keeps about {0}% of its light from us', number(stopped))]] as [string, string][]) : []),
       ...(system ? ([['Known planets', String(system.planets.length)]] as [string, string][]) : []),
     ],

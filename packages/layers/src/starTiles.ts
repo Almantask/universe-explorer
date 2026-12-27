@@ -2,6 +2,7 @@ import type { Vector3 } from 'three';
 import { growTree, STEPS, TileNode, type PointRef, type TreeIndex } from './octree';
 import { unpackNumbers } from './starNumbers';
 import type { StarDust } from './starDust';
+import type { StarTraits } from './starNature';
 import { BLUEST, COLOR_BEHIND, COLOR_STEP } from './starLooks';
 import { unpackAside } from './unpacker';
 
@@ -19,7 +20,7 @@ export interface StarNames {
 }
 
 /** What the light of a star that one can see with the naked eye tells: see pipeline/bright_stars.py. */
-export type BrightRow = [code: number, spectrum: string, kelvin: number, dust: number, kmPerSecond: number, suns?: number, tilt?: number];
+export type BrightRow = [code: number, spectrum: string, kelvin: number, dust: number, kmPerSecond: number, suns?: number, tilt?: number, traits?: StarTraits];
 
 export interface StarSource {
   index(): Promise<StarIndex>;

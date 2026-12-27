@@ -8,8 +8,9 @@ Telescopes joined together measured the size of a few hundred, and how some that
 Run it after stars.py, whose tiles it reads. It writes stars/bright.json, a row for each star:
   1 + 32768 * number of the tile + place there, spectrum, temperature in K,
   dust in front of it in hundredths of a magnitude, speed of its edge in km/s or 0,
-  and if close studies of it found that: how many times it is as wide as the Sun at its equator,
-  and degrees between its axis and the line to us.
+  how many times it is as wide as the Sun at its equator, and degrees between its axis and the line
+  to us, if close studies of it found that, or 0,
+  and what else sets it apart, if there is anything: see star_traits.py.
 """
 import json
 import re
@@ -22,6 +23,7 @@ from scipy.spatial import cKDTree
 from common import DATA, download
 from search import star_places
 from star_looks import dwarfs
+from star_traits import traits_of
 from stars import EPOCH, PUBLIC as STARS, TO_GALACTIC, directions
 
 URL = "https://raw.githubusercontent.com/brettonw/YaleBrightStarCatalog/master/bsc5.json"
@@ -108,6 +110,10 @@ def main():
     scale = dwarfs()
     order = [10 * CLASSES.index(row[0][0]) + float(row[0][1:]) for row in scale]
     dwarf = lambda x, column: float(np.interp(x, order, [row[column] for row in scale]))
+    columns = {"kelvin": 1, "absolute": 4, "radius": 6, "mass": 7}
+
+    def twin(wanted, mass=None, kind=None):
+        return dwarf(kind, columns[wanted]) if kind is not None else float(np.interp(mass, [row[7] for row in scale[::-1]], [row[columns[wanted]] for row in scale[::-1]]))
 
     def angle(text):
         a, b, c = map(float, re.findall(r"[\d.]+", text))
@@ -149,7 +155,9 @@ def main():
     for at in np.argsort([float(row["Vmag"]) for row in rows], kind="stable"):
         row = rows[at]
         magnitude = float(row["Vmag"])
-        fits = [(abs(looks[i] - magnitude) + gap / ARCSECOND / 20, i) for gap, i in zip(gaps[at], near[at]) if np.isfinite(gap) and abs(looks[i] - magnitude) < 0.8]
+        # Some change so much that catalogues do not agree on their brightness.
+        loose = 4 if any(re.search(r"\bM \d", note["Remark"]) for note in row.get("Notes", [])) else 0.8
+        fits = [(abs(looks[i] - magnitude) + gap / ARCSECOND / 20, i) for gap, i in zip(gaps[at], near[at]) if np.isfinite(gap) and abs(looks[i] - magnitude) < loose]
         kind = re.match(r"[a-z]*([OBAFGKM])(\d(?:\.5)?)", row.get("SpectralCls", ""))
         i = min(fits)[1] if fits else -1
         code = int(1 + 32768 * listed[i, 0] + listed[i, 1])
@@ -160,6 +168,9 @@ def main():
         x = 10 * CLASSES.index(kind[1]) + float(kind[2])
         kelvin, dust = heat_and_dust(x, luminosity, float(row["B-V"]) if "B-V" in row else None, looks[i] - 5 * np.log10(distances[i] / 10), distances[i])
         turns = 0 if row.get("l_RotVel") else int(row.get("RotVel", 0))
+        if x >= 50 and row.get("LuminosityCls", "V") != "V":
+            # What widens the lines of red giants is mostly gas that boils, not turning.
+            turns = 0
         star, radius, tilt = int(row.get("HD", 0)), None, None
         if star in STUDIED:
             radius, warm, speed, tilt = STUDIED[star]
@@ -169,10 +180,16 @@ def main():
         elif star in angles:
             radius = angles[star] / 1000 * ARCSECOND / 2 * distances[i] * PARSEC / SUN_RADIUS
         out[code] = [code, f"{kind[1]}{kind[2]}{' ' + luminosity if luminosity else ''}", int(float(f"{kelvin:.3g}")), round(100 * dust), round(turns)]
-        if radius:
-            out[code] += [float(f"{radius:.3g}")] + ([round(tilt)] if tilt else [])
+        absolute = looks[i] - 5 * np.log10(distances[i] / 10) - dust
+        giant = absolute < dwarf(x, 4) - 1.5
+        # Cool giants began as stars somewhat heavier than the Sun, and supergiants as the heaviest.
+        mass = dwarf(x, 7) * (1.3 if giant else 1) if x < 35 else (12 if absolute < -4 else 2) if giant else dwarf(x, 7)
+        more = [float(f"{radius:.3g}") if radius else 0, round(tilt or 0), traits_of(row, x, giant, mass, absolute, twin)]
+        while more and not more[-1]:
+            more.pop()
+        out[code] += more
     OUT.write_text(json.dumps([out[code] for code in sorted(out)], separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
-    print(f"{len(out):,} of {len(rows):,} stars, {sum(row[4] > 0 for row in out.values()):,} with their speed, {sum(len(row) > 5 for row in out.values()):,} with their size: {OUT.stat().st_size / 1e3:.0f} kB")
+    print(f"{len(out):,} of {len(rows):,} stars, {sum(row[4] > 0 for row in out.values()):,} with their speed, {sum(len(row) > 5 and row[5] > 0 for row in out.values()):,} with their size, {sum(len(row) > 7 for row in out.values()):,} with traits: {OUT.stat().st_size / 1e3:.0f} kB")
 
 
 if __name__ == "__main__":

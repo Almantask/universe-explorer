@@ -97,7 +97,7 @@ describe('the star catalogue', () => {
   it('would get the sizes of measured stars right without knowing them, so it can be trusted with the others', () => {
     const { bright } = stars as unknown as { bright: Map<number, BrightRow> };
     const off = [...bright.keys()].map((code) => stars.facts(stars.fromCode(code)!)).filter(({ sizeMeasured }) => sizeMeasured)
-      .map(({ absoluteMagnitude, kelvin, radiusMetres }) => Math.log(starRadius(absoluteMagnitude, kelvin) / radiusMetres));
+      .map(({ absoluteMagnitude, kelvin, radiusMetres, traits }) => Math.log(starRadius(absoluteMagnitude - 2.5 * Math.log10(traits.pair?.[4] ?? 1), kelvin) / radiusMetres));
     const share = (within: number) => off.filter((ratio) => Math.abs(ratio) < Math.log(within)).length / off.length;
     console.info(`Sizes of ${off.length} stars: ${(100 * share(1.1)).toFixed(0)}% within a tenth, ${(100 * share(1.25)).toFixed(0)}% within a quarter`);
     expect(off.length).toBeGreaterThan(230);
@@ -120,6 +120,24 @@ describe('the star catalogue', () => {
     const named = stars.namedIn('Ursa Major').map(({ name }) => name);
     expect(named).toEqual(expect.arrayContaining(seven));
     expect(named.slice(0, 3).sort()).toEqual(['Alioth', 'Alkaid', 'Dubhe']);
+  });
+
+  it('knows what sets a thousand stars apart', () => {
+    const { bright } = stars as unknown as { bright: Map<number, BrightRow> };
+    const facts = [...bright.keys()].map((code) => stars.facts(stars.fromCode(code)!));
+    const traits = (name: string) => stars.facts(stars.named(name)!).traits;
+    expect(facts.filter((star) => Object.keys(star.traits).length > 0).length).toBeGreaterThan(1000);
+    expect(traits('Mizar').pair).toEqual([20.54, 53.6, 2.4, 9000, 0.5, 60]);
+    expect(traits('Alioth')).toEqual({ patches: 1, turns: 5.09 });
+    expect(traits('Polaris').swells![0]).toBeCloseTo(3.97, 2);
+    expect(traits('Pleione')).toEqual({ disc: 1 });
+    // These wobbles turned out not to be there.
+    for (const name of ['Titawin', 'Rigil Kentaurus', 'Chara', 'Deneb']) expect(traits(name).pair, name).toBeUndefined();
+    const pairs = facts.filter((star) => star.traits.pair);
+    const touching = pairs.filter(({ radiusMetres, traits: { pair } }) => pair![1] < radiusMetres / SUN_RADIUS + pair![2]);
+    console.info(`${pairs.length} stars with a companion, ${touching.length} of them drawn farther apart than measured`);
+    expect(pairs.length).toBeGreaterThan(450);
+    expect(touching.length).toBeLessThan(0.02 * pairs.length);
   });
 
   it('sees through the dust: red clump giants, which are all alike, get the same colour near and far', () => {

@@ -242,7 +242,7 @@ The files are already in `apps/web/public/stars/` (201 MB, or 97 in a built copy
 | `stars.py` | Turns that into tiles, after checking 21 known distances. Stop the development server first | About 3 minutes |
 | `search.py` | Prepares the towns and star names for the search box, in `apps/web/public/search/` (2 MB). Run it after `stars.py` | Under a minute |
 | `star_looks.py` | Works out the colours and temperatures of all kinds of stars, in `packages/layers/src/starScale.json` | Seconds |
-| `bright_stars.py` | Prepares the spectra, sizes and turning of the stars one can see with the naked eye. Run it after `stars.py` | Seconds |
+| `bright_stars.py` | Prepares the spectra, sizes and turning of the stars one can see with the naked eye, and with `star_traits.py` what sets each apart, such as a companion. Run it after `stars.py` | Seconds |
 | `dust.py` | Prepares the map of the dust between the stars, from 1.6 GB in `data/dust/` | Depends on your connection |
 | `planets.py` | Downloads the maps of the giant planets | Seconds |
 | `worlds.py` | Downloads the maps of Venus, the moons and the small worlds from USGS (3 GB, in `data/worlds/`) and cuts them into squares in `apps/web/public/planets/` | Depends on your connection |

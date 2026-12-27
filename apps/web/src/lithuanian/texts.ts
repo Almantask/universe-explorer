@@ -291,6 +291,14 @@ const CARDS: Record<string, string> = {
   'Known planets': 'Žinomos planetos',
   'Spectral type': 'Spektro klasė',
   Turning: 'Sukasi',
+  'One turn': 'Vienas apsisukimas',
+  'takes {0}': 'trunka {0}',
+  'Swells and shrinks': 'Išsipučia ir susitraukia',
+  'once in {0}': 'kas {0}',
+  'Companion star': 'Žvaigždė palydovė',
+  'goes round it once in {0}, {1} away': 'apskrieja ją per {0}, atstumas {1}',
+  'Size of the companion': 'Palydovės dydis',
+  'What sets it apart': 'Kuo ji ypatinga',
   'at least {0} km a second at its equator': 'bent {0} km per sekundę ties pusiauju',
   '{0} km a second at its equator': '{0} km per sekundę ties pusiauju',
   'Dust on the way': 'Dulkės pakeliui',
@@ -440,10 +448,22 @@ const CARDS: Record<string, string> = {
   '{0} years': '{0} m.',
 
   // --- Stars and galaxies
-  'A real star, where it was measured to be. Its size is worked out from its light. Its face is made up, but it boils as stars of its size and temperature do.':
-    'Tikra žvaigždė ten, kur ji išmatuota. Jos dydis apskaičiuotas pagal šviesą. Paviršius išgalvotas, bet verda taip, kaip tokio dydžio ir temperatūros žvaigždės.',
-  'A real star, where it was measured to be. Its size is what close studies of it found. Its face is made up, but it boils as stars of its size and temperature do.':
-    'Tikra žvaigždė ten, kur ji išmatuota. Jos dydis toks, kokį nustatė ją ištyrę astronomai. Paviršius išgalvotas, bet verda taip, kaip tokio dydžio ir temperatūros žvaigždės.',
+  'A real star, where it was measured to be. Its size is worked out from its light.': 'Tikra žvaigždė ten, kur ji išmatuota. Jos dydis apskaičiuotas pagal šviesą.',
+  'A real star, where it was measured to be. Its size is what close studies of it found.': 'Tikra žvaigždė ten, kur ji išmatuota. Jos dydis toks, kokį nustatė ją ištyrę astronomai.',
+  'Its face is made up as it may be on a star of its size, temperature and speed, and no other star has the same.':
+    'Paviršius išgalvotas pagal jos dydį, temperatūrą ir sukimosi greitį, ir kitos tokios pat žvaigždės nėra.',
+  'A companion star goes round it, too close to be seen apart from Earth. How long a round takes was measured, and how large the companion is follows from how it pulls at this star or from its light.':
+    'Aplink ją sukasi žvaigždė palydovė – taip arti, kad iš Žemės jų neatskirsi. Kiek trunka ratas, išmatuota, o palydovės dydis numanomas iš to, kaip ji traukia šią žvaigždę, arba iš jos šviesos.',
+  'It swells and shrinks.':
+    'Ji tai išsipučia, tai susitraukia.',
+  'Around it is a disc of gas that it threw off, because it turns so fast.':
+    'Aplink ją yra dujų diskas: jas žvaigždė išmetė, nes sukasi labai greitai.',
+  'On its face, a magnetic field holds metals together in patches.':
+    'Jos paviršiuje magnetinis laukas metalus laiko susitelkusius dėmėmis.',
+  'Its dark spots are far larger than those of the Sun.':
+    'Tamsios jos dėmės daug didesnės nei Saulės.',
+  'Waves run over its face, which make its light flicker a little.':
+    'Jos paviršiumi bėga bangos, dėl kurių šviesa šiek tiek mirga.',
   'magnitude {0}, visible to the naked eye': 'ryškis {0}, matoma plika akimi',
   'magnitude {0}, too faint for the naked eye': 'ryškis {0}, plikai akiai per blausi',
   'about {0} °C': 'apie {0} °C',
