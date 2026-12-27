@@ -5,10 +5,12 @@ import { areBonded, type Crystal } from './crystal';
 const BETWEEN = 3500;
 const MOST_BONDS = 6000;
 const MOST_LINKS = 3000;
-/** Rings from one atom to the other, and corners in each of them. */
-const [RINGS, CORNERS] = [7, 9];
+/** Rings from one atom to the other, and corners in each of them: from close by, and from further away. */
+const [FINE, SIMPLE] = [[7, 9], [5, 6]] as const;
 /** Hydrogen that is bound to one atom clings to another within so many nanometres. */
 const CLINGS_WITHIN = 0.26;
+/** Hardly any molecule of a liquid gets further than so many nanometres from where it started. */
+const WANDERS_WITHIN = 1;
 
 /** Atoms as they lie around a place: four numbers for each, and which atom of the block it is. */
 export interface Nearby {
@@ -26,30 +28,28 @@ export interface Nearby {
  */
 export class Bonds {
   readonly necks: Mesh<InstancedBufferGeometry, ShaderMaterial>;
+  private readonly shapes: { fine: InstancedBufferGeometry; simple: InstancedBufferGeometry };
   readonly links: Mesh<InstancedBufferGeometry, ShaderMaterial>;
   private readonly crystal: Crystal;
   private near: Nearby | null = null;
-  /** Each hydrogen near the middle, and what it is bound to. */
+  /** Each hydrogen near the middle, and what it is bound to, the nearest first: of the furthest there can be too many. */
   private donors: [number, number][] = [];
 
   constructor(crystal: Crystal, uniforms: Record<string, IUniform>, defines: Record<string, unknown>, shared: { placing: string; lighting: string; depth: string }) {
     this.crystal = crystal;
-    const shape = [];
-    const faces = [];
-    for (let ring = 0; ring < RINGS; ring++) {
-      for (let corner = 0; corner < CORNERS; corner++) {
-        const turn = (2 * Math.PI * (corner + 0.5 * (ring % 2))) / CORNERS;
-        shape.push(ring / (RINGS - 1), Math.cos(turn), Math.sin(turn));
-        if (ring === 0) continue;
-        const [a, b] = [(ring - 1) * CORNERS, ring * CORNERS];
-        const next = (corner + 1) % CORNERS;
-        if (ring % 2) faces.push(a + corner, a + next, b + corner, a + next, b + next, b + corner);
-        else faces.push(a + corner, b + next, b + corner, a + corner, a + next, b + next);
-      }
-    }
     const reaches = { value: 1 };
-    this.necks = pairs(MOST_BONDS, new Float32Array(shape), faces, new ShaderMaterial({ defines, uniforms: { ...uniforms, reaches }, ...neckCode(shared), alphaToCoverage: true }));
+    const [fine, simple] = [neck(...FINE), neck(...SIMPLE)];
+    this.necks = pairs(MOST_BONDS, fine.shape, fine.faces, new ShaderMaterial({ defines, uniforms: { ...uniforms, reaches }, ...neckCode(shared), alphaToCoverage: true }));
+    // Both have the same list of bonds.
+    const other = new InstancedBufferGeometry().copy(this.necks.geometry);
+    other.setAttribute('position', new BufferAttribute(simple.shape, 3)).setAttribute('which', this.necks.geometry.getAttribute('which')).setIndex(simple.faces);
+    this.shapes = { fine: this.necks.geometry, simple: other };
     this.links = pairs(MOST_LINKS, new Float32Array([0, -1, 0, 1, -1, 0, 1, 1, 0, 0, 1, 0]), [0, 1, 2, 0, 2, 3], new ShaderMaterial({ defines, uniforms: { ...uniforms, reaches }, ...linkCode(shared), alphaToCoverage: true }), true);
+  }
+
+  /** Whether they are seen from so close by that they need all their corners. */
+  set fine(fine: boolean) {
+    this.necks.geometry = fine ? this.shapes.fine : this.shapes.simple;
   }
 
   /** Finds the bonds between the atoms around a place. */
@@ -57,7 +57,7 @@ export class Bonds {
     this.near = near;
     const { crystal } = this;
     const { looks } = crystal;
-    const { atoms, numbers, count } = near;
+    const { atoms, count } = near;
     const reach = Math.min(near.reach, Math.sqrt(BETWEEN / (Math.PI * near.perArea)));
     this.necks.material.uniforms.reaches!.value = reach;
     const kindOf = (i: number) => atoms[i * 4 + 3]! >> 2;
@@ -71,12 +71,20 @@ export class Bonds {
       if (!areBonded(one, other, apart)) return;
       if (one.element === 'H') holds.set(i, j);
       if (other.element === 'H') holds.set(j, i);
-      if (bonds < MOST_BONDS) put(this.necks, bonds++, atoms, numbers, i, j);
+      if (bonds < MOST_BONDS) put(this.necks, bonds++, i, j);
     });
     shown(this.necks, bonds);
+    this.shapes.fine.instanceCount = this.shapes.simple.instanceCount = bonds;
     // Only hydrogen at oxygen or nitrogen, which pull its electron away.
-    this.donors = [...holds].filter(([, donor]) => ['O', 'N'].includes(looks[kindOf(donor)]!.element));
+    const far = (i: number) => atoms[i * 4]! ** 2 + atoms[i * 4 + 1]! ** 2 + atoms[i * 4 + 2]! ** 2;
+    this.donors = [...holds].filter(([, donor]) => ['O', 'N'].includes(looks[kindOf(donor)]!.element)).sort(([one], [other]) => far(one) - far(other));
     this.cling();
+  }
+
+  release(): void {
+    this.near = null;
+    this.donors = [];
+    for (const mesh of [this.necks, this.links]) shown(mesh, 0);
   }
 
   /** Finds out which hydrogens are near enough to another molecule now. Call again when atoms have wandered off. */
@@ -85,21 +93,22 @@ export class Bonds {
     if (!near || donors.length === 0) return void shown(this.links, 0);
     const { looks, motion } = crystal;
     const { atoms, numbers, count } = near;
-    const moved = new Float32Array(atoms.subarray(0, count * 4));
-    if (motion?.wanders) {
-      for (let i = 0; i < count; i++) motion.wander(numbers[i]!, moved, i * 4);
-    }
-    const reach = this.necks.material.uniforms.reaches!.value as number;
+    const reach = 1.2 * (this.necks.material.uniforms.reaches!.value as number);
+    const pulls = looks.map(({ element }) => element === 'O' || element === 'N');
+    const moved = atoms.slice(0, count * 4);
     const grid = new Cells(CLINGS_WITHIN + 0.06);
     for (let i = 0; i < count; i++) {
-      if (['O', 'N'].includes(looks[atoms[i * 4 + 3]! >> 2]!.element) && Math.hypot(moved[i * 4]!, moved[i * 4 + 1]!, moved[i * 4 + 2]!) < 1.2 * reach) grid.add(i, moved);
+      // Those further away are not needed, and there are many times as many.
+      if (atoms[i * 4]! ** 2 + atoms[i * 4 + 1]! ** 2 + atoms[i * 4 + 2]! ** 2 > (reach + WANDERS_WITHIN) ** 2) continue;
+      if (motion?.wanders) motion.wander(numbers[i]!, moved, i * 4);
+      if (pulls[atoms[i * 4 + 3]! >> 2] && Math.hypot(moved[i * 4]!, moved[i * 4 + 1]!, moved[i * 4 + 2]!) < reach) grid.add(i, moved);
     }
     let links = 0;
     for (const [hydrogen, donor] of donors) {
       grid.around(moved, hydrogen, (other) => {
         if (other === donor || links >= MOST_LINKS) return;
         // Which one it is bound to is needed too, because the three lie nearly in a line.
-        put(this.links, links++, atoms, numbers, hydrogen, other, donor);
+        put(this.links, links++, hydrogen, other, donor);
       });
     }
     shown(this.links, links);
@@ -150,38 +159,45 @@ function pairs(most: number, shape: Float32Array, faces: number[], material: Sha
   const geometry = new InstancedBufferGeometry();
   geometry.setAttribute('position', new BufferAttribute(shape, 3));
   geometry.setIndex(faces);
-  for (const [name, size] of [['one', 4], ['other', 4], ['which', three ? 3 : 2], ...(three ? [['holder', 4] as const] : [])] as [string, number][]) {
-    const part = new InstancedBufferAttribute(new Float32Array(most * size), size);
-    part.setUsage(DynamicDrawUsage);
-    geometry.setAttribute(name, part);
-  }
+  // Which atoms of the list they join.
+  const which = new InstancedBufferAttribute(new Float32Array(most * (three ? 3 : 2)), three ? 3 : 2);
+  which.setUsage(DynamicDrawUsage);
+  geometry.setAttribute('which', which);
   geometry.instanceCount = 0;
   const mesh = new Mesh(geometry, material);
   mesh.frustumCulled = false;
   return mesh;
 }
 
-function put({ geometry }: Mesh<InstancedBufferGeometry>, n: number, atoms: Float32Array, numbers: Float32Array, i: number, j: number, holder?: number): void {
-  const [one, other, which] = [geometry.getAttribute('one').array, geometry.getAttribute('other').array, geometry.getAttribute('which')];
-  for (let axis = 0; axis < 4; axis++) {
-    one[n * 4 + axis] = atoms[i * 4 + axis]!;
-    other[n * 4 + axis] = atoms[j * 4 + axis]!;
-    if (holder !== undefined) geometry.getAttribute('holder').array[n * 4 + axis] = atoms[holder * 4 + axis]!;
-  }
-  which.array[n * which.itemSize] = numbers[i]!;
-  which.array[n * which.itemSize + 1] = numbers[j]!;
-  if (holder !== undefined) which.array[n * which.itemSize + 2] = numbers[holder]!;
+function put({ geometry }: Mesh<InstancedBufferGeometry>, n: number, ...atoms: number[]): void {
+  const { array, itemSize } = geometry.getAttribute('which');
+  for (let i = 0; i < itemSize; i++) array[n * itemSize + i] = atoms[i]!;
 }
 
 function shown({ geometry }: Mesh<InstancedBufferGeometry>, count: number): void {
-  for (const [name, part] of Object.entries(geometry.attributes)) {
-    if (name === 'position') continue;
-    const changed = part as InstancedBufferAttribute;
-    changed.clearUpdateRanges();
-    changed.addUpdateRange(0, count * changed.itemSize);
-    changed.needsUpdate = true;
-  }
+  const which = geometry.getAttribute('which') as InstancedBufferAttribute;
+  which.clearUpdateRanges();
+  which.addUpdateRange(0, count * which.itemSize);
+  which.needsUpdate = true;
   geometry.instanceCount = count;
+}
+
+/** A tube of rings: how far along it is, and which way around. */
+function neck(rings: number, corners: number): { shape: Float32Array; faces: number[] } {
+  const shape = [];
+  const faces = [];
+  for (let ring = 0; ring < rings; ring++) {
+    for (let corner = 0; corner < corners; corner++) {
+      const turn = (2 * Math.PI * (corner + 0.5 * (ring % 2))) / corners;
+      shape.push(ring / (rings - 1), Math.cos(turn), Math.sin(turn));
+      if (ring === 0) continue;
+      const [a, b] = [(ring - 1) * corners, ring * corners];
+      const next = (corner + 1) % corners;
+      if (ring % 2) faces.push(a + corner, a + next, b + corner, a + next, b + next, b + corner);
+      else faces.push(a + corner, b + next, b + corner, a + corner, a + next, b + next);
+    }
+  }
+  return { shape: new Float32Array(shape), faces };
 }
 
 type Code = { vertexShader: string; fragmentShader: string };
@@ -189,8 +205,6 @@ type Code = { vertexShader: string; fragmentShader: string };
 /** Between two balls that share electrons their clouds run into each other: a surface that touches both of them smoothly. */
 const neckCode = ({ placing, lighting, depth }: { placing: string; lighting: string; depth: string }): Code => ({
   vertexShader: /* glsl */ `
-    attribute vec4 one;
-    attribute vec4 other;
     attribute vec2 which;
     uniform float reaches;
     varying vec3 vNormal;
@@ -203,8 +217,11 @@ const neckCode = ({ placing, lighting, depth }: { placing: string; lighting: str
     ${depth}
     ${placing}
     void main() {
-      vec3 a = placeOf(one, which.x);
-      vec3 b = placeOf(other, which.y);
+      ivec2 both = ivec2(which + 0.5);
+      vec4 one = atomAt(both.x), other = atomAt(both.y);
+      float litOne, litOther;
+      vec3 a = placeOf(both.x, one, litOne);
+      vec3 b = placeOf(both.y, other, litOther);
       float ra = radii[kindOf(one)];
       float rb = radii[kindOf(other)];
       vec3 along = b - a;
@@ -232,7 +249,7 @@ const neckCode = ({ placing, lighting, depth }: { placing: string; lighting: str
       vec3 at = a + along * on.x + around * on.y * 0.995;
       vAway = length(mix(one.xyz, other.xyz, t));
       vNormal = mat3(modelViewMatrix) * normalize(around * max(way.x, 1e-6) - along * way.y);
-      vColor = mix(litUp(a, kindOf(one)), litUp(b, kindOf(other)), smoothstep(0.3, 0.7, t));
+      vColor = mix(litUp(kindOf(one), litOne), litUp(kindOf(other), litOther), smoothstep(0.3, 0.7, t));
       outOfTheOpening(at, vOpen, vOut);
       vAt = (modelViewMatrix * vec4(at, 1.0)).xyz;
       vNear = smoothstep(1.0, 1.25, min(length((modelViewMatrix * vec4(a, 1.0)).xyz) / ra, length((modelViewMatrix * vec4(b, 1.0)).xyz) / rb));
@@ -268,9 +285,6 @@ const neckCode = ({ placing, lighting, depth }: { placing: string; lighting: str
 /** A row of beads from a hydrogen to the molecule that it clings to, as clear as the pull is strong. */
 const linkCode = ({ placing, depth }: { placing: string; depth: string }): Code => ({
   vertexShader: /* glsl */ `
-    attribute vec4 one;
-    attribute vec4 other;
-    attribute vec4 holder;
     attribute vec3 which;
     uniform float reaches;
     varying vec2 vPlace;
@@ -279,9 +293,12 @@ const linkCode = ({ placing, depth }: { placing: string; depth: string }): Code 
     ${depth}
     ${placing}
     void main() {
-      vec3 a = placeOf(one, which.x);
-      vec3 b = placeOf(other, which.y);
-      vec3 c = placeOf(holder, which.z);
+      ivec3 all_ = ivec3(which + 0.5);
+      vec4 one = atomAt(all_.x), other = atomAt(all_.y);
+      float lit;
+      vec3 a = placeOf(all_.x, one, lit);
+      vec3 b = placeOf(all_.y, other, lit);
+      vec3 c = placeOf(all_.z, atomAt(all_.z), lit);
       vec3 along = b - a;
       float apart = length(along);
       along /= apart;

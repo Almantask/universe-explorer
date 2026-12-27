@@ -33,6 +33,7 @@ import { SpaceMotion } from './spaceMotion';
 import { attachShip, type Ship } from './ship';
 import { CITIES, EARTH_SOURCES, GALAXY_SOURCE, readExoplanets, RELIEF_SOURCES, STAR_SOURCE } from './sources';
 import type { Subject } from './subjects';
+import { Pace } from './pace';
 import { attachTouch, isPhone } from './touch';
 import { goTo, loadDesignations, loadHipparcos, loadPlanetPlaces, loadTowns, STREET_VIEW, travel } from './travel';
 import './style.css';
@@ -40,8 +41,6 @@ import './style.css';
 /** Log10 of the metres from which quarks have names. */
 const NAMES_DRIFT_BELOW = -14;
 const FOV = Math.PI / 3;
-/** Seconds that a picture of something that moves by itself stays. */
-const STILL = 0.03;
 /** The first view is from 1.3 billion light-years away, where the web that the galaxies form shows best. */
 const OPENING_LOG = 25.1;
 /** Where to stop when sent to a place without a distance: near enough to see the building and its street. */
@@ -271,10 +270,20 @@ function start(canvas: HTMLCanvasElement): void {
   };
   new ResizeObserver(() => (resized = true)).observe(canvas);
 
-  const draw = (pose: CameraPose) => {
+  const pace = new Pace(pixelRatio);
+  // Tests compare views with each other, on computers without a graphics card.
+  pace.sharp = import.meta.env.MODE === 'e2e';
+  /** `same` says that nothing has changed since the last view but where the camera is, and what is small and moves by itself. */
+  const draw = (pose: CameraPose, same = false) => {
     scene.update(pose);
     gardenScene.update(pose);
-    renderer.render(pose);
+    earth.terrain.sparing = gardenScene.small;
+    const share = pace.share(gardenScene.small);
+    if (share !== renderer.share) {
+      renderer.share = share;
+      stars.pointScale = galaxies.pointScale = renderer.drawnRatio;
+    }
+    renderer.render(pose, same);
     scene.flush();
   };
 
@@ -296,23 +305,23 @@ function start(canvas: HTMLCanvasElement): void {
     return true;
   };
 
-  /** What moves by itself is drawn about thirty times a second, and less often where that takes too long. */
+  /** Seconds since the last view. */
   let since = 0;
   /** Seconds since things in space last moved on. */
   let waited = 0;
   /** What to say about something small that moves in the view. */
   let small: Movement | null = null;
-  let every = STILL;
   let last = performance.now();
   let lit: number | null = null;
   const tick = (now: number) => {
     const seconds = Math.min(0.1, (now - last) / 1000);
     last = now;
     // The time since the last frame, if that one was drawn, is about what it took.
-    if (since === 0) every = Math.min(0.25, Math.max(STILL, 2 * seconds));
+    if (since === 0) pace.drew(seconds, gardenScene.small);
     since += seconds;
     waited += seconds;
-    const due = since > every;
+    // Now, unless that would be too soon by more than it would be too late the next time.
+    const due = since + 0.5 * seconds > pace.every;
     const { aged, turned } = due ? space.advance(waited) : { aged: 0, turned: false };
     if (due) waited = 0;
     if (aged > 0) scene.advance(aged);
@@ -333,12 +342,13 @@ function start(canvas: HTMLCanvasElement): void {
     facts.update(seconds, pose);
     if (resized) renderer.resize(canvas.clientWidth, canvas.clientHeight, pixelRatio, FOV);
     const flows = (gardenScene.advance(seconds) && due) || aged > 0 || turned;
+    const elsewhere = resized || arrived || aged > 0 || turned;
     const other = changed(pose) || resized || arrived;
     if (other || flows) {
       since = 0;
       if (arrived) card.refresh();
       arrived = false;
-      draw(pose);
+      draw(pose, !elsewhere);
       // Another wave around a nucleus stands out now, and that one gets a name.
       const standing = world.garden?.inside?.lit ?? null;
       // The names of quarks go along with them.
@@ -360,7 +370,7 @@ function start(canvas: HTMLCanvasElement): void {
   requestAnimationFrame(tick);
 
   if (import.meta.env.MODE !== 'production') {
-    window.universe = { tree, clock, world, earth, stars, galaxies, ephemeris, renderer, navigator, ship, facts, space, garden: gardenScene, draw, isBusy: () => earth.busy || stars.busy || galaxies.busy || scene.busy || garden.busy };
+    window.universe = { tree, clock, world, earth, stars, galaxies, ephemeris, renderer, navigator, ship, facts, space, garden: gardenScene, pace, draw, isBusy: () => earth.busy || stars.busy || galaxies.busy || scene.busy || garden.busy };
   }
 }
 
@@ -381,7 +391,8 @@ declare global {
       facts: FactPanel;
       space: SpaceMotion;
       garden: GardenScene;
-      draw: (pose: CameraPose) => void;
+      pace: Pace;
+      draw: (pose: CameraPose, same?: boolean) => void;
       /** Whether anything is still loading. */
       isBusy: () => boolean;
     };

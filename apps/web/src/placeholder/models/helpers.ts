@@ -12,8 +12,8 @@ export interface Build {
   close: Mesh[];
   /** Materials with a skin of their own have to be told about the light. */
   skins?: ShaderMaterial[];
-  /** Gets the widest picture too, if it shows that around the opening. */
-  arrived?: (picture: Texture) => void;
+  /** Gets the widest picture too, if it shows that around the opening, or nothing when it is taken away. */
+  arrived?: (picture: Texture | null) => void;
   grain: (thing: Thing) => Omit<ConstructorParameters<typeof Grain>[0], 'crystal' | 'depth' | 'skin' | 'pictures' | 'stirs' | 'laid' | 'wet' | 'filling' | 'cut' | 'ripples' | 'beyondLight'>;
 }
 
@@ -64,6 +64,9 @@ export function joined(model: Group): Group {
   return whole;
 }
 
+/** What lies around the middle is made in pieces, so that those behind the camera do not have to be drawn: so many rings, each half as wide as the next, and so many parts of each. */
+const [RINGS, PARTS] = [3, 8];
+
 /** Many small shapes: those further away in millimetres, and those close by in micrometres. */
 export function grains(
   places: Vector3[],
@@ -74,24 +77,33 @@ export function grains(
   seed: number,
   /** Its own surface, for those further away in millimetres and for those close by in micrometres. The latter can have a finer shape. */
   own?: { far: Material; close: Material; fine: BufferGeometry },
-): [InstancedMesh, InstancedMesh] {
+): [InstancedMesh[], InstancedMesh[]] {
   const random = seededRandom(seed);
   const all = places.map((place) => {
     const { size, turn, lift } = vary(random);
     const tint = new Color(colors[Math.floor(random() * colors.length)]!).multiplyScalar(1 + 0.2 * random());
     return { at: new Vector3(place.x, place.y, floor + place.z + lift * size.z), size, turn, tint, close: Math.hypot(place.x, place.y) < CLOSE_GRAINS };
   });
-  const mesh = (close: boolean, scale: number) => {
-    const some = all.filter((one) => one.close === close);
-    const made = new InstancedMesh(own && close ? own.fine : shape, own ? (close ? own.close : own.far) : paint(0xffffff, { flatShading: true }), some.length);
+  const farthest = Math.max(...all.map(({ at }) => Math.hypot(at.x, at.y)));
+  const pieceOf = ({ x, y }: Vector3, most: number) => {
+    const ring = Math.max(0, RINGS - 1 - Math.floor(Math.log2(most / Math.hypot(x, y))));
+    return ring * PARTS + Math.min(PARTS - 1, Math.floor((Math.atan2(y, x) / (2 * Math.PI) + 0.5) * PARTS));
+  };
+  const meshes = (close: boolean, scale: number) => {
+    const material = own ? (close ? own.close : own.far) : paint(0xffffff, { flatShading: true });
+    const most = close ? CLOSE_GRAINS : farthest;
+    const pieces = Array.from({ length: RINGS * PARTS }, (_, piece) => all.filter(({ close: near, at }) => near === close && pieceOf(at, most) === piece));
+    return pieces.filter((some) => some.length > 0).map((some) => mesh(some, own && close ? own.fine : shape, material, scale));
+  };
+  const mesh = (some: typeof all, geometry: BufferGeometry, material: Material, scale: number) => {
+    const made = new InstancedMesh(geometry, material, some.length);
     some.forEach(({ at, size, turn, tint }, i) => {
       made.setMatrixAt(i, new Matrix4().compose(at.clone().multiplyScalar(scale), turn, size.clone().multiplyScalar(scale)));
       made.setColorAt(i, tint);
     });
-    made.frustumCulled = false;
     return made;
   };
-  return [mesh(false, 1), mesh(true, 1000)];
+  return [meshes(false, 1), meshes(true, 1000)];
 }
 
 /** The same shape in many places. */

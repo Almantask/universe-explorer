@@ -87,8 +87,13 @@ export class Galaxies {
   constructor(source: GalaxySource, sun: Vector3, pointScale = 1) {
     this.source = source;
     this.sun = sun;
-    this.material.uniforms.pointScale!.value = pointScale;
+    this.pointScale = pointScale;
     this.queue.onDone = () => this.onChange();
+  }
+
+  /** Pixels of the picture for each of the page. */
+  set pointScale(scale: number) {
+    this.material.uniforms.pointScale!.value = scale;
   }
 
   /** Learn what there is, and load the first galaxies: a sample of them all. */

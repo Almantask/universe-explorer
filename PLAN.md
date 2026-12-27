@@ -684,9 +684,48 @@ Checks:
 - [x] The four organs take less than 2 MB each, and are only loaded from 25 m away
 - [x] No medical details of the donors are shown anywhere, although the scans come with some
 
+### Phase 15: Light work among the small (medium) — done 2026-12-27
+The way into a thing took a strong graphics card and hundreds of megabytes. Now it asks for much less of both, and looks the same.
+
+What was in the way, and what is done instead:
+
+| | Before | Now |
+|---|---|---|
+| The town behind a thing | Drawn again for each view, although nothing in it changes | Drawn once, and kept as a picture until the view, the time or the town changes |
+| Smooth edges | The whole picture was smoothed after each of about 25 parts | Once, at the end |
+| Atoms | Each one worked out its own movement for every corner and pixel, and told the graphics card how deep each pixel lies | The movement is worked out once for each atom, in a small picture. The balls are drawn from front to back, so what is hidden costs nothing |
+| Bonds | As round far away as from close by | Fewer corners from further than 5 nm |
+| Walls of an opening | All scans and all their relief for every pixel | Only what can be told apart there |
+| Neighbours of an atom | Looked for again in each view, up to 98 ms | Looked for once |
+| Pictures | All of them stayed unpacked in memory, twice | Unpacked when somebody comes near, and let go when they leave |
+| Views in a second | As many as the screen shows | 30 for what moves by itself. If a computer cannot keep up, it draws fewer pixels of what is small, down to half, and more again when it can. Nothing moves? Then nothing is drawn |
+
+Measured without any graphics card, on four cores and at 800 × 450. The first two columns are milliseconds for a view with all its pixels:
+
+| | Before | Now |
+|---|---|---|
+| In front of the petal, 0.5 mm | 341 | 33 |
+| At the rain barrel, 3 mm | 404 | 24 |
+| Among red blood cells, 16 µm | 810 | 280 |
+| At the filter of the kidney, 16 nm | 283 | 182 |
+| Among its atoms, 2.5 nm | 381 | 165 |
+| Work for the processor in each view | 74 to 98 | Less than 1 |
+| Views in a second at the filter of the kidney, with fewer pixels | 2.5 | 11 |
+| The same among red blood cells | 1.1 | 6 |
+| Pictures on the graphics card after four things | 262 to 288 MB | 63 MB |
+| The screen itself there | 69 MB | 39 MB |
+| Shapes there | 45 MB | 13 MB |
+| Pictures kept unpacked beside those | About 200 MB | None |
+
+Checks:
+- [x] 22 views in seven things look the same as before: with the movement stopped at the same moment, no more than 0.2% of the pixels differ visibly, all at the edges of balls. Of the threads between water molecules there are too many to draw, and now it is the furthest that are left out
+- [x] A test draws the town once and then leaves it alone, and another makes sure that a turn of the head brings it back
+- [x] The pictures of a thing leave the memory when somebody leaves, and are there again later
+- [ ] On a computer with a graphics card it has not been measured yet
+
 ## 7. Targets and tests
 
-- **Performance:** 60 fps on a mid-range laptop GPU, under 20 MB before the first view, under 1.5 GB GPU memory, at most 5M points drawn.
+- **Performance:** 60 fps on a mid-range laptop GPU, and a steady 30 inside the small things on much less than that. Under 20 MB before the first view, under 1.5 GB GPU memory, at most 5M points drawn.
 - **Maths:** unit tests that convert positions through every frame and back; random roaming routes that check for jumps and for passing through the ground; reference positions generated with astropy.
 - **Visuals:** Playwright screenshots at about 12 fixed camera positions, from 10²⁷ m to 10 m, plus 9 more from 1 m to 10⁻¹⁰ m in each of the twenty things at the homestead, and 11 from there to a quark in two of their atoms.
 - **Data:** each pipeline run checks row counts and a list of well-known objects before it publishes tiles.

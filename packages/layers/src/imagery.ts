@@ -43,7 +43,8 @@ export class NoPicture extends Error {}
 
 /** Sharp enough for the ground's shape where the pictures themselves stop earlier. */
 const MIN_DEEPEST_LEVEL = 17;
-const CACHE_LIMIT = 650;
+/** So many more pictures than there are pieces of ground, which can come back soon. */
+const MORE_PICTURES = 1.25;
 const CHOICE_LIMIT = 20_000;
 
 interface Entry {
@@ -121,11 +122,12 @@ export class Imagery {
     return job;
   }
 
-  /** Free the pictures not used for longest. `inUse` says which must stay. */
-  evict(inUse: (texture: Texture) => boolean): void {
-    if (this.textures.size <= CACHE_LIMIT) return;
+  /** Free the pictures not used for longest. `inUse` says which must stay, and `pieces` how many pieces of ground are kept. */
+  evict(inUse: (texture: Texture) => boolean, pieces: number): void {
+    const limit = MORE_PICTURES * pieces;
+    if (this.textures.size <= limit) return;
     const spare = [...this.textures].filter(([, { texture }]) => !inUse(texture)).sort(([, a], [, b]) => a.used - b.used);
-    for (const [id, { texture }] of spare.slice(0, this.textures.size - CACHE_LIMIT)) {
+    for (const [id, { texture }] of spare.slice(0, this.textures.size - limit)) {
       this.textures.delete(id);
       texture.dispose();
       (texture.image as ImageBitmap).close();

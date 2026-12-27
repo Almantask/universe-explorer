@@ -1,14 +1,19 @@
-import { Color, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, BufferAttribute, Mesh, ShaderMaterial, Vector3, Vector4 } from 'three';
+import { BufferAttribute, Color, InstancedBufferGeometry, Mesh, ShaderMaterial, Vector3, Vector4, type IUniform, type WebGLRenderer } from 'three';
 import { Bonds } from './bonds';
 import { OPENING_SLOPE, type Crystal } from './crystal';
 import { motionCode } from './motion';
+import { Places, placesCode } from './places';
 
 /** About this many atoms exist at once: those nearest to what is being looked at. */
 const MOST_ATOMS = 48_000;
 /** So many places can be lit up at the same time. */
 const GLOWS = 4;
+/** Atoms are drawn from the surface down, in so many layers, so that the graphics card can skip what they hide. */
+const LAYERS = 24;
 /** Bonds are drawn from this many nanometres away. */
 const BONDS_FROM = 16;
+/** From further than this, nobody can tell that they have fewer corners. */
+const FINE_FROM = 5;
 
 /** A place among the atoms where there is more energy than elsewhere. */
 export interface Glow {
@@ -29,9 +34,7 @@ export class Atoms {
   /** How far the atoms reach from the middle, in nanometres. */
   readonly reach: number;
   private readonly crystal: Crystal;
-  private readonly offsets: InstancedBufferAttribute;
-  /** Which atom of the block each is. */
-  private readonly numbers: InstancedBufferAttribute;
+  private readonly places: Places;
   /** The place they were last made around. */
   private readonly centre = new Vector3(Infinity, 0, 0);
   /** Whether that was with all atoms. */
@@ -49,23 +52,29 @@ export class Atoms {
     const geometry = new InstancedBufferGeometry();
     geometry.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3));
     geometry.setIndex([0, 1, 2, 0, 2, 3]);
-    this.offsets = new InstancedBufferAttribute(new Float32Array(MOST_ATOMS * 4), 4);
-    this.offsets.setUsage(DynamicDrawUsage);
-    geometry.setAttribute('atom', this.offsets);
-    this.numbers = new InstancedBufferAttribute(new Float32Array(MOST_ATOMS), 1);
-    this.numbers.setUsage(DynamicDrawUsage);
-    geometry.setAttribute('number', this.numbers);
     geometry.instanceCount = 0;
-    this.mesh = new Mesh(geometry, atomMaterial(crystal, this.reach));
+    const { looks, motion } = crystal;
+    const kinds = { KINDS: looks.length };
+    const glows = {
+      glows: { value: Array.from({ length: 2 * GLOWS }, (_, i) => new Vector4(0, i % 2, 0, 0)) },
+      glowing: { value: looks.map(() => 1) },
+    };
+    this.places = new Places(MOST_ATOMS, kinds, motion && { uniforms: { ...motion.uniforms, ...glows }, way: motionCode, lit: litCode });
+    this.mesh = new Mesh(geometry, atomMaterial(crystal, this.reach, { ...this.places.uniforms, ...glows }));
     this.mesh.frustumCulled = false;
     const { uniforms, defines } = this.mesh.material;
-    this.bonds = new Bonds(crystal, uniforms, defines, { placing: placing(crystal), lighting, depth: '#include <logdepthbuf_pars_vertex>' });
+    this.bonds = new Bonds(crystal, uniforms, defines, { placing, lighting, depth: '#include <logdepthbuf_pars_vertex>' });
     // They lie around the same place, and are only there together with the atoms.
     this.mesh.add(this.bonds.necks, this.bonds.links);
   }
 
   get count(): number {
     return this.mesh.geometry.instanceCount;
+  }
+
+  /** Four numbers for each: its place in nanometres from the middle of the mesh, and four times its kind plus how loosely it is held. */
+  get list(): Float32Array {
+    return this.places.atoms;
   }
 
   /** Makes the atoms around a place in the opening, in nanometres from its middle. */
@@ -75,25 +84,43 @@ export class Atoms {
     this.complete = this.crystal.complete;
     // Stored as distances from here, so that they stay exact far from the middle of the opening.
     this.mesh.position.copy(centre);
-    const out = this.offsets.array;
+    this.places.reserve();
+    const { crystal } = this;
+    const [found, layers] = [scratch, scratchLayers];
+    const starts = new Uint32Array(LAYERS + 1);
     let count = 0;
-    this.crystal.forEachNear(centre, this.reach, (_i, _j, _k, index, x, y, z) => {
+    crystal.forEachNear(centre, this.reach, (_i, _j, _k, index, x, y, z) => {
       if (count >= MOST_ATOMS) return;
-      out[count * 4] = x - centre.x;
-      out[count * 4 + 1] = y - centre.y;
-      out[count * 4 + 2] = z - centre.z;
-      // In front of the point which kind it is, times four, and how loosely it is held.
-      out[count * 4 + 3] = 4 * this.crystal.kinds[index]! + Math.min(3.9, this.crystal.loose?.[index] ?? 1);
-      this.numbers.array[count] = index;
+      const layer = Math.min(LAYERS - 1, Math.max(0, Math.floor(((crystal.surface(x, y) - z) / crystal.depth) * LAYERS)));
+      layers[count] = layer;
+      starts[layer + 1]!++;
+      found[count * 5] = x - centre.x;
+      found[count * 5 + 1] = y - centre.y;
+      found[count * 5 + 2] = z - centre.z;
+      // Which kind it is, times four, and how loosely it is held.
+      found[count * 5 + 3] = 4 * crystal.kinds[index]! + Math.min(3.9, crystal.loose?.[index] ?? 1);
+      found[count * 5 + 4] = index;
       count++;
     });
-    for (const part of [this.offsets, this.numbers]) {
-      part.clearUpdateRanges();
-      part.addUpdateRange(0, count * part.itemSize);
-      part.needsUpdate = true;
+    for (let layer = 0; layer < LAYERS; layer++) starts[layer + 1]! += starts[layer]!;
+    const { atoms, numbers } = this.places;
+    for (let i = 0; i < count; i++) {
+      const to = starts[layers[i]!]!++;
+      for (let axis = 0; axis < 4; axis++) atoms[to * 4 + axis] = found[i * 5 + axis]!;
+      numbers[to] = found[i * 5 + 4]!;
     }
+    this.places.changed(count);
     this.mesh.geometry.instanceCount = count;
-    this.bonds.gather({ atoms: out as Float32Array, numbers: this.numbers.array as Float32Array, count, reach: this.reach, perArea: this.perArea });
+    this.bonds.gather({ atoms, numbers, count, reach: this.reach, perArea: this.perArea });
+  }
+
+  /** Forgets all of them until the next time. Call when they are too far away to be seen. */
+  release(): void {
+    if (this.count === 0) return;
+    this.places.release();
+    this.mesh.geometry.instanceCount = 0;
+    this.bonds.release();
+    this.centre.set(Infinity, 0, 0);
   }
 
   /** Leaves out the atom at a place, for another picture of it, or none. */
@@ -137,6 +164,7 @@ export class Atoms {
     const { motion } = this.crystal;
     if (this.mesh.visible) motion?.prepare(this.centre);
     this.bonds.necks.visible = this.bonds.links.visible = away < BONDS_FROM;
+    this.bonds.fine = away < FINE_FROM;
     // In a liquid, molecules let go of each other and hold on to others.
     if (this.mesh.visible && away < BONDS_FROM && motion?.wanders && motion.picture !== this.picture) {
       this.picture = motion.picture;
@@ -146,36 +174,40 @@ export class Atoms {
     this.mesh.material.uniforms.light!.value.copy(light);
     this.mesh.material.uniforms.centre!.value.copy(this.centre);
   }
+
+  /** Works out where all atoms are now. Call before drawing a view of them, after `set`. */
+  move(gl: WebGLRenderer): void {
+    if (this.mesh.visible) this.places.move(gl, (this.crystal.motion?.strength ?? 0) > 0);
+  }
 }
 
-/** For a vertex shader: where an atom is now, how bright it is, and how much of the open side can be seen from there. */
-const placing = ({ motion }: Crystal) => /* glsl */ `
-  uniform float radii[KINDS];
-  uniform vec3 colors[KINDS];
+/** Atoms on their way into the list, which has another order: five numbers for each, and which layer it is in. All crystals share it. */
+const scratch = new Float32Array(MOST_ATOMS * 5);
+const scratchLayers = new Uint8Array(MOST_ATOMS);
+
+/** How much more energy there is at a place than elsewhere. */
+const litCode = /* glsl */ `
   uniform float glowing[KINDS];
   uniform vec4 glows[${2 * GLOWS}];
-  uniform vec3 glowColor;
-  uniform vec3 centre;
-  uniform float deep;
-  ${motion ? motionCode : ''}
-  int kindOf(vec4 atom) {
-    return int(atom.w * 0.25);
-  }
-  vec3 placeOf(vec4 atom, float number) {
-    #ifdef MOVING
-      int kind = kindOf(atom);
-      return atom.xyz + wayOf(int(number + 0.5), kind, atom.xyz, atom.w - 4.0 * float(kind));
-    #else
-      return atom.xyz;
-    #endif
-  }
-  vec3 litUp(vec3 at, int kind) {
+  float litAt(vec3 at, int kind) {
     float more = 0.0;
     for (int i = 0; i < ${GLOWS}; i++) {
+      if (glows[2 * i].w <= 0.0) continue;
       float off = (distance(at, glows[2 * i].xyz) - glows[2 * i + 1].x) / glows[2 * i + 1].y;
       more += glows[2 * i].w * exp(-0.7 * off * off);
     }
-    more *= glowing[kind];
+    return more * glowing[kind];
+  }`;
+
+/** For a vertex shader: where an atom is now, how bright it is, and how much of the open side can be seen from there. */
+const placing = /* glsl */ `
+  uniform float radii[KINDS];
+  uniform vec3 colors[KINDS];
+  uniform vec3 glowColor;
+  uniform vec3 centre;
+  uniform float deep;
+  ${placesCode}
+  vec3 litUp(int kind, float more) {
     return mix(colors[kind], glowColor, min(0.8 * more, 0.8)) * (1.0 + 0.75 * more);
   }
   void outOfTheOpening(vec3 at, out float open, out vec3 way) {
@@ -208,10 +240,10 @@ const lighting = /* glsl */ `
     return seen * (1.0 - 0.45 * smoothstep(0.35, 1.0, far));
   }`;
 
-function atomMaterial(crystal: Crystal, reach: number): ShaderMaterial {
-  const { looks, motion } = crystal;
+function atomMaterial(crystal: Crystal, reach: number, uniforms: Record<string, IUniform>): ShaderMaterial {
+  const { looks } = crystal;
   return new ShaderMaterial({
-    defines: { KINDS: looks.length, ...(crystal.square && { SQUARE: 1 }), ...(motion && { MOVING: 1 }) },
+    defines: { KINDS: looks.length, ...(crystal.square && { SQUARE: 1 }) },
     uniforms: {
       radii: { value: looks.map(({ radius }) => radius) },
       colors: { value: looks.map(({ color }) => new Color(color)) },
@@ -221,14 +253,10 @@ function atomMaterial(crystal: Crystal, reach: number): ShaderMaterial {
       left: { value: new Vector3(1e9, 0, 0) },
       centre: { value: new Vector3() },
       deep: { value: crystal.depth },
-      glows: { value: Array.from({ length: 2 * GLOWS }, (_, i) => new Vector4(0, i % 2, 0, 0)) },
-      glowing: { value: looks.map(() => 1) },
       glowColor: { value: new Color() },
-      ...motion?.uniforms,
+      ...uniforms,
     },
     vertexShader: /* glsl */ `
-      attribute vec4 atom;
-      attribute float number;
       uniform vec3 left;
       varying vec3 vRay;
       varying vec3 vCentre;
@@ -238,23 +266,30 @@ function atomMaterial(crystal: Crystal, reach: number): ShaderMaterial {
       varying float vNear;
       varying float vOpen;
       varying vec3 vOut;
-      ${placing(crystal)}
+      ${placing}
+      #include <common>
+      #include <logdepthbuf_pars_vertex>
       void main() {
+        vec4 atom = atomAt(gl_InstanceID);
         int kind = kindOf(atom);
-        vec3 at = placeOf(atom, number);
+        float lit;
+        vec3 at = placeOf(gl_InstanceID, atom, lit);
         vRadius = radii[kind];
-        vColor = litUp(at, kind);
+        vColor = litUp(kind, lit);
         vAway = length(atom.xyz);
         outOfTheOpening(at, vOpen, vOut);
         vCentre = (modelViewMatrix * vec4(at, 1.0)).xyz;
-        // A square that faces the camera and just covers the ball, which looks wider from close by.
+        // A square that faces the camera and just covers the ball, which looks wider from close by. It lies where lines of sight touch
+        // the ball. Each line that hits the ball goes through that plane inside of it, so all that is in front of the ball is in front
+        // of the square, and all that is behind it is behind. That way the depth does not have to be worked out for every pixel.
         float away = length(vCentre);
         vec3 ahead = vCentre / away;
         vec3 side = normalize(cross(ahead, abs(ahead.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
         vec3 over = cross(side, ahead);
-        float wide = 1.05 * vRadius * away / sqrt(max(away * away - vRadius * vRadius, 1e-4 * away * away));
-        vRay = vCentre + (side * position.x + over * position.y) * wide;
+        float touched = max(away * away - vRadius * vRadius, 1e-4 * away * away);
+        vRay = vCentre * (touched / (away * away)) + (side * position.x + over * position.y) * (1.05 * vRadius * sqrt(touched) / away);
         gl_Position = projectionMatrix * vec4(vRay, 1.0);
+        #include <logdepthbuf_vertex>
         // On the way into one atom, the camera can pass through its neighbours. They fade before that.
         vNear = smoothstep(1.0, 1.25, away / vRadius);
         if (distance(atom.xyz, left) < 0.002 || vNear <= 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
@@ -263,7 +298,6 @@ function atomMaterial(crystal: Crystal, reach: number): ShaderMaterial {
       uniform float reach;
       uniform float shown;
       uniform vec3 light;
-      uniform mat4 projectionMatrix;
       varying vec3 vRay;
       varying vec3 vCentre;
       varying float vRadius;
@@ -273,7 +307,10 @@ function atomMaterial(crystal: Crystal, reach: number): ShaderMaterial {
       varying float vOpen;
       varying vec3 vOut;
       ${lighting}
+      #include <common>
+      #include <logdepthbuf_pars_fragment>
       void main() {
+        #include <logdepthbuf_fragment>
         vec3 ray = normalize(vRay);
         float along = dot(ray, vCentre);
         float gap = length(vCentre - ray * along);
@@ -283,15 +320,7 @@ function atomMaterial(crystal: Crystal, reach: number): ShaderMaterial {
         vec3 at = ray * (along - sqrt(max(vRadius * vRadius - gap * gap, 0.0)));
         vec3 normal = (at - vCentre) / vRadius;
         gl_FragColor = vec4(seenAt(vColor, normal, ray, light, vOpen, vOut, vAway / reach), edge);
-        vec4 clip = projectionMatrix * vec4(at, 1.0);
-        #ifdef USE_REVERSED_DEPTH_BUFFER
-          gl_FragDepth = clip.z / clip.w;
-        #elif defined(USE_LOGARITHMIC_DEPTH_BUFFER)
-          gl_FragDepth = log2(1.0 + clip.w) * logDepthBufFC * 0.5;
-        #else
-          gl_FragDepth = clip.z / clip.w * 0.5 + 0.5;
-        #endif
-      }`.replace('uniform float reach;', '#ifdef USE_LOGARITHMIC_DEPTH_BUFFER\n      uniform float logDepthBufFC;\n      #endif\n      uniform float reach;'),
+      }`,
     alphaToCoverage: true,
   });
 }

@@ -1,4 +1,4 @@
-import { AmbientLight, ImageBitmapLoader, LinearFilter, LinearMipmapLinearFilter, SRGBColorSpace, Texture, Vector3, type Group, type Mesh, type ShaderMaterial } from 'three';
+import { AmbientLight, Vector3, type Group, type Mesh, type ShaderMaterial } from 'three';
 import { smoothstep, type CameraPose, type Frame, type LayeredRenderer, type ViewState } from '@universe/engine';
 import { Atoms, Grain, Scanned } from '@universe/layers';
 import { ATOMS_FROM, loadFile, surfaceAhead, type Garden, type Thing } from '../garden';
@@ -14,6 +14,7 @@ import { bed, grass, leaf, petal, tree } from './models/plants';
 import { hair } from './models/slide';
 import { concrete, frame, glass, path, rock } from './models/stones';
 import { barrel, bin, blood, fence, heap, panel, posts, rack, tub, white } from './models/yard';
+import { Pictures, type Wanted } from './pictures';
 
 /** The colours of the elements take over between these distances, in metres: light is too coarse to show anything smaller. */
 const COLOUR_ENDS = 1e-6;
@@ -66,6 +67,8 @@ export interface GardenScene {
   flow: Flow;
   /** Whether anything in the last view moves by itself, or would if it was not stopped. */
   readonly moves: boolean;
+  /** Whether the last view was one of something small, from right in front of it. */
+  readonly small: boolean;
   /** Lets time go by. Returns whether anything that is in view moves. */
   advance(seconds: number): boolean;
   /** Call before drawing. */
@@ -82,7 +85,7 @@ interface Look {
   scanned: Scanned | null;
   /** What lies right beside it. */
   close: Mesh[];
-  arrived?: Build['arrived'];
+  pictures: Wanted[];
   atoms: Atoms;
   gathered: Vector3;
   /** Whether its atoms are known to move, and not only where they are. */
@@ -129,32 +132,27 @@ export function buildGardenScene(garden: Garden, renderer: LayeredRenderer, isDa
     renderer.rootOf(thing.object).add(object);
     renderer.rootOf(thing.grain).add(grain.mesh, ...build.close);
     renderer.rootOf(thing.lattice).add(atoms.mesh);
-    return { thing, object, skins: [...(build.skins ?? []), ...(scanned?.skins ?? [])], grain, scanned, close: build.close, arrived: build.arrived, atoms, gathered: new Vector3(Infinity, 0, 0), moves: !thing.film, energy: thing.light ? LIT[thing.light].energy(crystal) : null };
+    const pictured = pictures.map(({ file, width }, index): Wanted => ({
+      file,
+      width: width * 1e-6,
+      from: index === 0 && (scanned || build.arrived) ? FETCHED_FROM : 0,
+      show(picture) {
+        grain.setPicture(index, picture);
+        if (index > 0) return;
+        scanned?.setPicture(picture);
+        build.arrived?.(picture);
+      },
+    }));
+    // The cut has to be there when all of the rest is.
+    if (scanned) pictured.push({ file: thing.scan!.cut.file, width: 0, from: SCAN_FROM, show: (picture) => scanned.setCut(picture) });
+    return { thing, object, skins: [...(build.skins ?? []), ...(scanned?.skins ?? [])], grain, scanned, close: build.close, pictures: pictured, atoms, gathered: new Vector3(Infinity, 0, 0), moves: !thing.film, energy: thing.light ? LIT[thing.light].energy(crystal) : null };
   });
 
   const crowds = buildCrowds((name) => garden.get(name)!.depth);
   for (const { thing, within, objects } of crowds) renderer.rootOf(garden.get(thing)![within]).add(...objects);
   const atomScene = buildAtomScene(garden, renderer);
 
-  // Unpacked in the background, unlike what a TextureLoader gets.
-  const loader = new ImageBitmapLoader().setPath(`${import.meta.env.BASE_URL}things/`).setOptions({ imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
-  let handedOver: Promise<unknown> = Promise.resolve();
-  /** Gives pictures to the graphics card with some time in between. On the table there are thirteen, and all at once the view would stand still. */
-  const handOver = (picture: Texture) => (handedOver = handedOver.then(() => new Promise<void>((done) => window.setTimeout(() => {
-    renderer.gl.initTexture(picture);
-    done();
-  }, 40))));
-  const load = async (file: string) => {
-    const picture = new Texture(await loader.loadAsync(file));
-    picture.flipY = false;
-    picture.colorSpace = SRGBColorSpace;
-    picture.minFilter = LinearMipmapLinearFilter;
-    picture.magFilter = LinearFilter;
-    picture.anisotropy = 8;
-    picture.needsUpdate = true;
-    await handOver(picture);
-    return picture;
-  };
+  const album = new Pictures(renderer.gl);
   const wanted = new Set<string>();
   /** Waits for what was asked for. What fails is tried again after a while. */
   const expect = (what: string, { title }: Thing, parts: Promise<unknown>[]) => {
@@ -168,22 +166,15 @@ export function buildGardenScene(garden: Garden, renderer: LayeredRenderer, isDa
     const what = `${thing.name} as a whole`;
     if (!scanned || wanted.has(what)) return;
     wanted.add(what);
-    expect(what, thing, [loadFile(thing.scan!.shape).then((file) => scanned.setShape(file)), load(thing.scan!.cut.file).then((picture) => scanned.setCut(picture))]);
+    expect(what, thing, [loadFile(thing.scan!.shape).then((file) => scanned.setShape(file))]);
   };
   /** Fetches what is needed to go into something, once. */
   const fetchFor = (look: Look) => {
-    const { thing, grain, scanned, arrived, gathered } = look;
+    const { thing, gathered } = look;
     if (wanted.has(thing.name)) return;
     wanted.add(thing.name);
-    const arrive = async (index: number) => {
-      const picture = await load(thing.pictures[index]!.file);
-      grain.setPicture(index, picture);
-      if (index > 0) return;
-      scanned?.setPicture(picture);
-      arrived?.(picture);
-    };
     const complete = garden.complete(thing).then(() => gathered.set(Infinity, 0, 0));
-    const parts: Promise<unknown>[] = [...thing.pictures.map((_, index) => arrive(index)), complete];
+    const parts: Promise<unknown>[] = [...thing.pictures.map(({ file }) => album.fetch(file)), complete];
     if (thing.film && !look.moves) {
       parts.push(Promise.all([loadFile(thing.film), complete]).then(([film]) => {
         thing.crystal.motion!.fill(film, thing.crystal.kinds.length);
@@ -192,6 +183,21 @@ export function buildGardenScene(garden: Garden, renderer: LayeredRenderer, isDa
     }
     if (thing.swings) parts.push(loadFile(thing.swings).then((table) => thing.crystal.motion!.swing(new Int8Array(table))));
     expect(thing.name, thing, parts);
+  };
+
+  /** Pictures that could not be had are asked for again after a while. */
+  const missing = new Set<Wanted>();
+  const see = (look: Look, metres: number) => {
+    for (const one of look.pictures) {
+      if (missing.has(one)) continue;
+      const arrival = album.see(one, metres);
+      if (!arrival) continue;
+      garden.waitFor(arrival).catch((reason) => {
+        missing.add(one);
+        window.setTimeout(() => missing.delete(one), RETRY_AFTER);
+        console.warn(`A picture of ${look.thing.title} did not load`, reason);
+      });
+    }
   };
 
   /** The same daylight as on the buildings. At night a lamp comes along for what is small. */
@@ -230,6 +236,9 @@ export function buildGardenScene(garden: Garden, renderer: LayeredRenderer, isDa
     get moves() {
       return moving;
     },
+    get small() {
+      return renderer.near !== null;
+    },
     advance(seconds) {
       if (!moving || !flow.playing) return false;
       flow.time += seconds;
@@ -237,7 +246,7 @@ export function buildGardenScene(garden: Garden, renderer: LayeredRenderer, isDa
       return true;
     },
     update(pose) {
-      renderer.outermost = null;
+      renderer.outermost = renderer.near = null;
       const seconds = passed;
       passed = 0;
       moving = false;
@@ -272,6 +281,7 @@ export function buildGardenScene(garden: Garden, renderer: LayeredRenderer, isDa
         // All of it first, and then what is inside.
         if (scanned && metres < SCAN_FROM) fetchWhole(look);
         if (metres < FETCHED_FROM) fetchFor(look);
+        see(look, metres);
         const drawnFrom = scanned ? SCAN_FROM : 4;
         // Where all of something is a scan, the opening needs one too. Until then there is none.
         const opens = metres < GRAIN_FROM && (!scanned || scanned.complete);
@@ -280,6 +290,11 @@ export function buildGardenScene(garden: Garden, renderer: LayeredRenderer, isDa
         if (!thing.beside) renderer.rootOf(thing.object).visible = object.children.length > 0 && metres < (thing.name === 'sand' ? 0.1 : drawnFrom);
         renderer.rootOf(thing.grain).visible = opens;
         renderer.rootOf(thing.lattice).visible = metres < LATTICE_FROM;
+        if (metres > LATTICE_FROM && atoms.count > 0) {
+          atoms.release();
+          look.gathered.set(Infinity, 0, 0);
+        }
+        if (pose.frame.isWithin(thing.object)) renderer.near = thing.object;
         if (metres < drawnFrom) lightUp(skins);
         if (!opens) continue;
         const size = thing.depth * 1e-6;
@@ -322,6 +337,7 @@ export function buildGardenScene(garden: Garden, renderer: LayeredRenderer, isDa
           }
         }
         atoms.set(shown, light, away * 1e9);
+        atoms.move(renderer.gl);
         atoms.without(garden.inside?.thing === thing ? garden.inside.atom.position : null);
         grain.update({ open, pictured, convention, atoms: shown, centre: look.gathered, reach: atoms.reach, light, up, brightness, time: flow.time, focus: metres * 1e6 });
         // What cannot be seen does not have to be drawn: that is the whole city, from about half a millimetre on.

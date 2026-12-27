@@ -79,6 +79,7 @@ export const NEAREST_LOG = -17.7;
 /** An atom gets frames of its own from this many metres, and keeps them for a while longer. */
 const INSIDE_FROM = 5e-9;
 const INSIDE_UNTIL = 8e-9;
+const MODELS_KEPT = 24;
 /** From this many of its own radii an atom is seen from within. */
 const WITHIN = 2.5;
 /** The view moves from the top of an atom into it between so many times that and that. */
@@ -117,7 +118,8 @@ export class Garden {
   placed = false;
   /** What is inside the atom that the camera is at, if it is near enough to one. */
   inside: Inside | null = null;
-  private lastModel: { key: string; model: AtomModel } | null = null;
+  /** What is inside the atoms that were asked about last, the latest at the end. */
+  private readonly models = new Map<string, AtomModel>();
   /** The atom that the view turns around. All others move around it. */
   held: { thing: Thing; atom: Atom } | null = null;
   private readonly tree: FrameTree;
@@ -305,8 +307,12 @@ export class Garden {
   /** What is inside an atom. Which way its electrons go depends on its neighbours. */
   modelOf(thing: Thing, { block, index, element }: Atom): AtomModel {
     const key = [thing.name, thing.crystal.complete, ...block, index].join();
-    if (this.lastModel?.key !== key) this.lastModel = { key, model: insideOf(element, thing.crystal.bondsOf({ block, index }).map((way) => way.multiplyScalar(1000))) };
-    return this.lastModel.model;
+    const model = this.models.get(key) ?? insideOf(element, thing.crystal.bondsOf({ block, index }).map((way) => way.multiplyScalar(1000)));
+    this.models.delete(key);
+    this.models.set(key, model);
+    // To find the neighbours of an atom takes long, and several things are near at the same time.
+    if (this.models.size > MODELS_KEPT) this.models.delete(this.models.keys().next().value!);
+    return model;
   }
 
   /** What the view turns around inside an atom, in one of the frames there. */
@@ -316,10 +322,12 @@ export class Garden {
 
   /** What a view into something is of, from this many metres away: a thing, its middle atom, the nucleus of that, a proton in there, or a quark. */
   seen({ thing, atom, part }: Aim, metres: number): Aim {
+    // From out here no atom has opened yet, whichever it is.
+    if (part?.kind === 'electron' || metres > INSIDE_FROM) return { thing, atom, part };
     const at = atom ?? this.middleOf(thing);
     const steps: Part['kind'][] = ['nucleus', 'nucleon', 'quark'];
     const model = this.modelOf(thing, at);
-    if (part?.kind === 'electron' || metres > WHOLE * opensFrom(thing.crystal.radiusOf(at), model)) return { thing, atom, part };
+    if (metres > WHOLE * opensFrom(thing.crystal.radiusOf(at), model)) return { thing, atom, part };
     const reached = metres > NUCLEUS_SEEN ? -1 : metres > NUCLEON_SEEN ? 0 : metres > QUARK_SEEN ? 1 : 2;
     const known = part ? steps.indexOf(part.kind) : -1;
     if (reached <= known) return { thing, atom: at, part };
@@ -331,7 +339,7 @@ export class Garden {
   stepAt(aim: Aim, metres: number): Step {
     const { thing, atom, part } = this.seen(aim, metres);
     const at = atom ?? this.middleOf(thing);
-    if (metres > WHOLE * opensFrom(thing.crystal.radiusOf(at), this.modelOf(thing, at))) return stepAt(thing, Math.log10(metres));
+    if (metres > INSIDE_FROM || metres > WHOLE * opensFrom(thing.crystal.radiusOf(at), this.modelOf(thing, at))) return stepAt(thing, Math.log10(metres));
     if (part?.kind === 'electron') return INSIDE_STEPS[metres > ELECTRON_SEEN ? 'atom' : 'electron'];
     return INSIDE_STEPS[part ? insideOf(at.element).kindOf(part) : 'atom'];
   }

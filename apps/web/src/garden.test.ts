@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { Quaternion, Vector3 } from 'three';
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { chooseFrame, createCosmos, locate, MAX_LOG, Navigator, Orbit, projectToScreen, rebase, surfacePoint, type CameraPose, type Frame, type FrameTree } from '@universe/engine';
 import { Atoms, Ephemeris, HOMESTEAD, type Atom, type Earth, type Galaxies, type Stars } from '@universe/layers';
 import { exactProject, gpuProject, onScreen, pixelGap } from '../../../packages/engine/test/gpu';
@@ -260,7 +260,7 @@ describe('the crystals', () => {
   function drawn(thing: Thing, centre = new Vector3()): { element: string; at: Vector3 }[] {
     const atoms = new Atoms(thing.crystal);
     atoms.gather(centre);
-    const values = atoms.mesh.geometry.getAttribute('atom').array;
+    const values = atoms.list;
     return Array.from({ length: atoms.count }, (_, i) => ({
       element: thing.crystal.looks[Math.floor(values[i * 4 + 3]! / 4)]!.element,
       at: new Vector3(values[i * 4], values[i * 4 + 1], values[i * 4 + 2]).add(atoms.mesh.position),
@@ -375,6 +375,20 @@ describe('the crystals', () => {
 });
 
 describe('the inside of an atom', () => {
+  it('is worked out only from close by, and once for each atom, because its neighbours have to be found', () => {
+    const all = garden.things.map(({ crystal }) => vi.spyOn(crystal, 'bondsOf'));
+    const looked = () => all.reduce((sum, { mock }) => sum + mock.calls.length, 0);
+    const views = (log: number) => {
+      for (let i = 0; i < 3; i++) for (const thing of garden.things) garden.motionAt({ thing, atom: null, part: null }, 10 ** log);
+    };
+    views(-5);
+    views(-8);
+    expect(looked()).toBe(0);
+    views(-9.3);
+    expect(looked()).toBeLessThanOrEqual(garden.things.length);
+    for (const spy of all) spy.mockRestore();
+  });
+
   const view = { width: 1200, height: 800, fovY: Math.PI / 3 };
   const at = (part: Part | null, log: number) => {
     const thing = garden.get('salt')!;

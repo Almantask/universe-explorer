@@ -321,7 +321,7 @@ export function buildAtomScene(garden: Garden, renderer: LayeredRenderer): AtomS
       const metres = camera.distanceTo(centre) * 1e-12;
       const opens = opensFrom(thing.crystal.radiusOf(inside.atom), model);
       const perRadian = pixelsPerRadian(renderer.view);
-      const ratio = renderer.gl.getPixelRatio();
+      const ratio = renderer.drawnRatio;
       const turned = renderer.treeRotation(pose.frame, around).multiply(pose.orientation);
       for (const { material } of [cloud, spark, beside, quarks, pairs, point]) material.uniforms.ratio!.value = ratio;
       for (const { material } of [shell, others, open, limit]) material.uniforms.light!.value.copy(light);

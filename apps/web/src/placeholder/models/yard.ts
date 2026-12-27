@@ -391,7 +391,7 @@ export function heap(): Build {
     if (middle.clone().setZ(0).length() > way.length() + 3) object.add(rod(middle.clone().sub(way), middle.clone().add(way), 0.12 + 0.35 * random(), [0x8a6b45, 0x5d452d, 0xa58a58][Math.floor(3 * random())]!, 0.12));
   }
   const pieces = spread(60, 14).map((at) => ({ at: at.add(new Vector3(0, 0, 1.4)), turn: new Quaternion().setFromAxisAngle(SKY_UP, random() * 6.3).multiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), random() - 0.5)), size: 6 + 11 * random() }));
-  object.add(far, many(deadLeaf(), [0x6d4a28, 0x85602f, 0x553a22, 0x47341f], pieces, 151));
+  object.add(...far, many(deadLeaf(), [0x6d4a28, 0x85602f, 0x553a22, 0x47341f], pieces, 151));
   // Its own piece of the ground: from in here nothing of the bin can hide what is buried. The pattern goes on in the bin.
   const own = new RingGeometry(0, OWN_GROUND * 1000, 72, 36);
   const at = own.getAttribute('position');
@@ -408,7 +408,7 @@ export function heap(): Build {
   const wave = (angle: number) => 960 * (1 + 0.1 * Math.sin(2 * angle + 1) + 0.07 * Math.sin(3 * angle + 4) + 0.04 * Math.sin(7 * angle));
   return {
     object,
-    close: [close],
+    close,
     skins: [...skins, ground],
     grain: ({ depth }) => ({ color: EARTH, outline: wave, sides: [{ scale: 1.13, z: depth - 130 }, { scale: 1.33, z: depth - 620 }, { scale: 1.36, z: depth - 1300 }, { scale: 1.1, z: depth - 2200 }] }),
   };

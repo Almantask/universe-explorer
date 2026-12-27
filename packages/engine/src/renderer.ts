@@ -1,4 +1,5 @@
 import {
+  type Camera,
   DepthTexture,
   DirectionalLight,
   AmbientLight,
@@ -13,6 +14,7 @@ import {
   Quaternion,
   Scene,
   ShaderMaterial,
+  SRGBColorSpace,
   Vector3,
   WebGLRenderer,
   WebGLRenderTarget,
@@ -33,6 +35,11 @@ export interface ViewState {
   /** Points from the sun, in camera axes. */
   sun: DirectionalLight;
 }
+
+/** The picture of all that is far away is used until the camera has moved by this share of how far away the nearest of it is. That is less than half a pixel. */
+const SAME_WITHIN = 5e-4;
+/** That is as far away as this, or further, in metres. */
+const BEYOND = 5e-3;
 
 /** Frames whose content would be smaller than this on screen are skipped. */
 const MIN_CONTENT_PIXELS = 0.25;
@@ -71,10 +78,16 @@ export class LayeredRenderer {
   private readonly target: WebGLRenderTarget;
   private readonly outputScene = new Scene();
   private readonly outputCamera = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  private readonly nothing = new Scene();
+  private readonly backdrop: Backdrop;
+  private pixelRatio = 1;
+  private part = 1;
   private viewport: Viewport = { width: 1, height: 1, fovY: Math.PI / 3 };
   private lastLayers: string[][] = [];
   /** Draw only this frame and what is in it, because it fills the whole view. */
   outermost: Frame | null = null;
+  /** The camera is right in front of what is in this frame. All that lies beyond it is drawn only when it has changed. */
+  near: Frame | null = null;
 
   constructor({ canvas, tree, sun }: RendererOptions) {
     this.tree = tree;
@@ -91,9 +104,11 @@ export class LayeredRenderer {
     this.gl.info.autoReset = false;
 
     const depthTexture = new DepthTexture(1, 1, FloatType);
-    this.target = new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4, depthTexture });
+    this.target = new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4, depthTexture, resolveDepthBuffer: false });
     this.outputScene.add(new Mesh(new PlaneGeometry(2, 2), outputMaterial(this.target)));
-
+    this.backdrop = new Backdrop(this.target);
+    // Everything on the graphics card is lost then, and this picture is on no other place.
+    this.gl.domElement.addEventListener('webglcontextrestored', () => this.backdrop.forget());
   }
 
   /** The container for a frame's objects, in that frame's units and axes. While it is not visible, its frame takes no time at all. */
@@ -143,28 +158,85 @@ export class LayeredRenderer {
 
   resize(width: number, height: number, pixelRatio: number, fovY: number): void {
     this.viewport = { width, height, fovY };
+    this.pixelRatio = pixelRatio;
     this.gl.setPixelRatio(pixelRatio);
     this.gl.setSize(width, height, false);
-    this.target.setSize(Math.round(width * pixelRatio), Math.round(height * pixelRatio));
+    this.fit();
   }
 
-  render(pose: CameraPose): void {
-    const { gl } = this;
+  /** The view can be drawn with fewer pixels than the screen has: this share of them, along each side. Memory and work go down with its square. */
+  get share(): number {
+    return this.part;
+  }
+
+  set share(share: number) {
+    if (share === this.part) return;
+    this.part = share;
+    this.fit();
+  }
+
+  /** Pixels that are drawn for each of the page. */
+  get drawnRatio(): number {
+    return this.pixelRatio * this.part;
+  }
+
+  private fit(): void {
+    const { viewport, drawnRatio } = this;
+    this.target.setSize(Math.max(1, Math.round(viewport.width * drawnRatio)), Math.max(1, Math.round(viewport.height * drawnRatio)));
+    this.backdrop.forget();
+  }
+
+  /** `same` says that nothing has changed since the last view but where the camera is, and what is in the frame `near`. */
+  render(pose: CameraPose, same = false): void {
+    const { gl, target, near, backdrop } = this;
     gl.info.reset();
-    gl.setRenderTarget(this.target);
+    gl.setRenderTarget(target);
     gl.setClearColor(0x000000, 1);
     gl.clear(true, true, false);
 
-    this.lastLayers = [];
-    for (const { owner, frames } of this.planLayers(pose)) {
-      gl.clearDepth();
-      this.setProjection(owner, pose);
-      for (const frame of frames) this.renderFrame(frame, owner, pose);
-      this.lastLayers.push(frames.map((f) => f.id));
+    const layers = this.planLayers(pose);
+    this.lastLayers = layers.map(({ frames }) => frames.map(({ id }) => id));
+    // Between layers, only the colours count.
+    const beyond = near ? layers.findIndex(({ owner }) => owner === near) : -1;
+    const seen = beyond > 0 ? backdrop.seen(near!, this.positionIn(near!, pose), this.treeRotation(pose.frame, near!).multiply(pose.orientation), same) : 'anew';
+    if (beyond <= 0) backdrop.forget();
+    if (seen === 'kept') this.draw(backdrop.scene, this.outputCamera);
+    else {
+      this.renderLayers(layers.slice(0, Math.max(0, beyond)), pose);
+      // Only once it stays as it is. While everything turns, a copy would be of no use.
+      if (seen === 'still') {
+        this.merge();
+        backdrop.keep(gl);
+        gl.setRenderTarget(target);
+      }
     }
+    this.renderLayers(layers.slice(Math.max(0, beyond)), pose);
 
+    this.merge();
     gl.setRenderTarget(null);
     gl.render(this.outputScene, this.outputCamera);
+  }
+
+  private renderLayers(layers: readonly { owner: Frame; frames: Frame[] }[], pose: CameraPose): void {
+    for (const { owner, frames } of layers) {
+      this.gl.clearDepth();
+      this.setProjection(owner, pose);
+      for (const frame of frames) this.renderFrame(frame, owner, pose);
+    }
+  }
+
+  /** Adds to the view. By itself, three.js would make one pixel out of its samples again after each scene, for the whole screen, which can take longer than all else. */
+  private draw(scene: Scene, camera: Camera): void {
+    const { target } = this;
+    const { samples } = target;
+    target.samples = 0;
+    this.gl.render(scene, camera);
+    target.samples = samples;
+  }
+
+  /** Makes one pixel out of its samples, once all of it is there. */
+  private merge(): void {
+    this.gl.render(this.nothing, this.outputCamera);
   }
 
   /**
@@ -228,7 +300,7 @@ export class LayeredRenderer {
       sun: entry.sun,
     };
     for (const callback of entry.onBeforeRender) callback(view);
-    this.gl.render(entry.scene, this.camera);
+    this.draw(entry.scene, this.camera);
   }
 
   /** Forget a frame that has been removed from the tree. Its objects are not disposed of. */
@@ -251,6 +323,49 @@ export class LayeredRenderer {
   }
 }
 
+/** A picture of all that is far away, for as long as it looks the same. It takes no memory while there is none. */
+class Backdrop {
+  readonly scene = new Scene();
+  private readonly copying = new Scene();
+  private readonly camera = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  private readonly from: WebGLRenderTarget;
+  private readonly picture: WebGLRenderTarget;
+  /** From where it was taken, or would have been. */
+  private taken: { near: Frame; at: Vector3; turn: Quaternion; kept: boolean } | null = null;
+  private inMemory = false;
+
+  constructor(from: WebGLRenderTarget) {
+    this.from = from;
+    // As exact as the screen.
+    this.picture = new WebGLRenderTarget(1, 1, { depthBuffer: false, colorSpace: SRGBColorSpace });
+    this.copying.add(new Mesh(new PlaneGeometry(2, 2), copyMaterial(from)));
+    this.scene.add(new Mesh(new PlaneGeometry(2, 2), copyMaterial(this.picture)));
+  }
+
+  /** Whether the picture that is there still shows what can be seen from here, and if not, whether it stays as it is now. */
+  seen(near: Frame, at: Vector3, turn: Quaternion, same: boolean): 'kept' | 'still' | 'anew' {
+    const { taken } = this;
+    const apart = same && taken?.near === near ? taken.at.distanceTo(at) * near.metresPerUnit : Infinity;
+    if (taken && apart < SAME_WITHIN * BEYOND && Math.abs(taken.turn.dot(turn)) > 1 - 1e-12) return taken.kept ? 'kept' : 'still';
+    this.taken = { near, at, turn, kept: false };
+    return 'anew';
+  }
+
+  keep(gl: WebGLRenderer): void {
+    const { width, height } = this.from;
+    this.picture.setSize(width, height);
+    gl.setRenderTarget(this.picture);
+    gl.render(this.copying, this.camera);
+    this.taken!.kept = this.inMemory = true;
+  }
+
+  forget(): void {
+    if (this.inMemory) this.picture.dispose();
+    this.inMemory = false;
+    this.taken = null;
+  }
+}
+
 /** The matrix from a frame's coordinates to camera space, scaled to the layer's units. */
 export function frameToView(local: CameraPose, scale: number, out = new Matrix4()): Matrix4 {
   const rotation = new Quaternion().copy(local.orientation).conjugate();
@@ -266,7 +381,9 @@ function supportsReversedDepth(): boolean {
 }
 
 /** Copies the finished image to the screen, converting to sRGB. */
-function outputMaterial(target: WebGLRenderTarget): ShaderMaterial {
+const outputMaterial = (target: WebGLRenderTarget) => copyMaterial(target, '#include <colorspace_fragment>');
+
+function copyMaterial(target: WebGLRenderTarget, more = ''): ShaderMaterial {
   return new ShaderMaterial({
     uniforms: { image: { value: target.texture } },
     vertexShader: /* glsl */ `
@@ -280,7 +397,7 @@ function outputMaterial(target: WebGLRenderTarget): ShaderMaterial {
       varying vec2 vUv;
       void main() {
         gl_FragColor = vec4(texture2D(image, vUv).rgb, 1.0);
-        #include <colorspace_fragment>
+        ${more}
       }`,
     depthTest: false,
     depthWrite: false,

@@ -50,6 +50,18 @@ describe('bonds', () => {
     expect(far[1]).toBe(0);
   });
 
+  it('are forgotten together with the atoms, and found again', () => {
+    const atoms = new Atoms(pair(0.28));
+    const counts = () => [atoms.mesh, ...atoms.mesh.children].map((mesh) => (mesh as Atoms['mesh']).geometry.instanceCount);
+    atoms.gather(new Vector3(1, 1, -1.4));
+    const before = counts();
+    atoms.release();
+    expect(counts()).toEqual([0, 0, 0]);
+    expect(atoms.list.length).toBe(0);
+    atoms.gather(new Vector3(1, 1, -1.4));
+    expect(counts()).toEqual(before);
+  });
+
   it('are known for a single atom', () => {
     const steps = pair(0.28).bondsOf({ block: [0, 0, 0], index: 0 });
     expect(steps.map((step) => step.length().toFixed(3))).toEqual(['0.096', '0.096']);

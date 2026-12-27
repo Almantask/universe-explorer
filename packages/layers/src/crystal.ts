@@ -54,6 +54,9 @@ const METALS = new Set(['Fe', 'Mg', 'Mn', 'Al']);
 /** Neighbours that share electrons are at most so many times as far apart as the two radii together. */
 const SHARED_WITHIN = 1.22;
 
+/** Atoms further apart than so many nanometres share no electrons. */
+const BOUND_WITHIN = 0.317;
+
 /** Whether two atoms at this distance in nanometres are held together by electrons that they share. */
 export function areBonded(one: AtomLook, other: AtomLook, apart: number): boolean {
   if (apart > SHARED_WITHIN * (one.radius + other.radius) || IONS.has(one.element) || IONS.has(other.element)) return false;
@@ -170,7 +173,7 @@ export class Crystal {
   bondsOf({ block, index }: Pick<Atom, 'block' | 'index'>): Vector3[] {
     const from = this.atom(block, index);
     if (!from) return [];
-    const { places, looks, kinds } = this;
+    const { places, looks, kinds, low, high } = this;
     const look = looks[kinds[index]!]!;
     const start = new Vector3().fromArray(places, index * 3);
     const found: Vector3[] = [];
@@ -179,10 +182,15 @@ export class Crystal {
     const [a, b, c] = this.data.sides.map((side) => new Vector3().fromArray(side)) as [Vector3, Vector3, Vector3];
     for (const i of around) for (const j of around) for (const k of around) {
       shift.set(0, 0, 0).addScaledVector(a, i).addScaledVector(b, j).addScaledVector(c, k).sub(start);
+      // Most blocks are too far away altogether, and so are most atoms in the others.
+      if ((['x', 'y', 'z'] as const).some((axis) => low[axis] + shift[axis] > BOUND_WITHIN || high[axis] + shift[axis] < -BOUND_WITHIN)) continue;
       for (let n = 0; n < kinds.length; n++) {
-        const [x, y, z] = [places[n * 3]! + shift.x, places[n * 3 + 1]! + shift.y, places[n * 3 + 2]! + shift.z];
+        const x = places[n * 3]! + shift.x;
+        if (x > BOUND_WITHIN || x < -BOUND_WITHIN) continue;
+        const y = places[n * 3 + 1]! + shift.y;
+        const z = places[n * 3 + 2]! + shift.z;
         const squared = x * x + y * y + z * z;
-        if (squared < 0.1 && squared > 1e-6 && areBonded(look, looks[kinds[n]!]!, Math.sqrt(squared))) found.push(new Vector3(x, y, z));
+        if (squared < BOUND_WITHIN ** 2 && squared > 1e-6 && areBonded(look, looks[kinds[n]!]!, Math.sqrt(squared))) found.push(new Vector3(x, y, z));
       }
     }
     return found;

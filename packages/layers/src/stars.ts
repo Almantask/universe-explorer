@@ -133,12 +133,17 @@ export class Stars {
   constructor(source: StarSource, sun: Vector3, pointScale = 1) {
     this.source = source;
     this.sun = sun;
-    this.material.uniforms.pointScale!.value = pointScale;
+    this.pointScale = pointScale;
     this.figures.position.copy(sun);
     this.figures.frustumCulled = false;
     this.figures.visible = false;
     this.group.add(this.figures);
     this.queue.onDone = () => this.onChange();
+  }
+
+  /** Pixels of the picture for each of the page. */
+  set pointScale(scale: number) {
+    this.material.uniforms.pointScale!.value = scale;
   }
 
   /** Learn what there is, without loading any stars yet. */

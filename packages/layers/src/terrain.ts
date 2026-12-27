@@ -21,6 +21,8 @@ const MAX_PIXEL = 1.35;
 /** From this level on, tiles are small enough on screen for buildings to matter. */
 const BUILDING_LEVEL = 15;
 const CACHE_LIMIT = 520;
+/** While somebody looks at something small, there is no turning around to other parts of the town. */
+const SPARING_LIMIT = 120;
 /** At most this many new tiles, and this many new blocks of buildings unpacked, per frame. */
 const TILES_PER_FRAME = 5;
 const BLOCKS_PER_FRAME = 1;
@@ -68,6 +70,8 @@ export class Terrain {
   private readonly nodes = new Map<number, Node>();
   private readonly shared = sharedGrid();
   private frame = 0;
+  /** Whether to keep hardly more than what is in view, to leave the memory to something else. */
+  sparing = false;
   private tileBudget = 0;
   private blockBudget = 0;
   private unfinished = false;
@@ -395,9 +399,10 @@ export class Terrain {
   private evict(started: number): void {
     this.buildings.evict(started);
     const built = [...this.nodes.values()].filter((node) => node.mesh);
-    if (built.length > CACHE_LIMIT) {
+    const limit = this.sparing ? SPARING_LIMIT : CACHE_LIMIT;
+    if (built.length > limit) {
       const old = built.filter((node) => node.used !== this.frame && node.tile.z > ROOT_LEVEL).sort((a, b) => a.used - b.used);
-      for (const node of old.slice(0, built.length - CACHE_LIMIT)) {
+      for (const node of old.slice(0, built.length - limit)) {
         for (const block of [...node.roofs.keys()]) this.dropRoof(node, block);
         this.group.remove(node.mesh!);
         node.mesh!.geometry.dispose();
@@ -405,7 +410,7 @@ export class Terrain {
         this.nodes.delete(node.id);
       }
       const inUse = new Set([...this.nodes.values()].map((node) => node.mesh?.material.map));
-      this.imagery.evict((texture) => inUse.has(texture));
+      this.imagery.evict((texture) => inUse.has(texture), limit);
     }
     if (this.nodes.size > CACHE_LIMIT * 6) {
       for (const [id, node] of this.nodes) if (!node.mesh && !node.loaded && node.tile.z > ROOT_LEVEL) this.nodes.delete(id);

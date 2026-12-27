@@ -154,11 +154,11 @@ export class Grain {
     uniforms.focus!.value = focus;
   }
 
-  /** Puts a picture on the walls. Until then they are plain. */
-  setPicture(index: number, picture: Texture): void {
+  /** Puts a picture on the walls, or takes it away. Without it they are plain. */
+  setPicture(index: number, picture: Texture | null): void {
     const { uniforms } = this.mesh.material;
     uniforms[`picture${index}`]!.value = picture;
-    uniforms.loaded!.value[index] = 1;
+    uniforms.loaded!.value[index] = picture ? 1 : 0;
   }
 }
 
@@ -372,39 +372,51 @@ function grainMaterial({ crystal, depth, color, within = color, skin, pictures =
           vec2 dy = dFdy(at);
           float share = left * there * strength * (1.0 - smoothstep(0.38, 0.49, distance(at, vec2(0.5))));
           if (share < 0.004) return;
+          float across = float(textureSize(picture, 0).x);
+          // Pixels on the screen for one in the picture.
+          float blown = 1.0 / max(length(abs(dx) + abs(dy)) * across, 1e-6);
+          #ifdef CUT
+            float tells = 1.0 - smoothstep(1.5, 9.0, blown);
+          #else
+            float tells = 1.0 - smoothstep(4.0, 24.0, blown);
+          #endif
+          #ifndef BEYOND_LIGHT
+            // Once the colours of the atoms have taken over, nothing else of it is seen.
+            if (convention >= 1.0) {
+              told = max(told, share * tells);
+              left -= share;
+              return;
+            }
+          #endif
           vec2 from = at;
           #ifdef STIRRED
             if (stir.far > 0.0 && time > 0.0) {
               float away = distance(at, vec2(0.5));
               float free = smoothstep(stir.calm, stir.full, away) * (1.0 - smoothstep(0.33, 0.45, away)) * min(time, 1.0);
               // From a small copy, so that all of something moves alike.
-              if (stir.dark > 0.0) free *= 1.0 - smoothstep(0.36, 0.62, textureLod(picture, at, log2(float(textureSize(picture, 0).x)) - 5.0).r);
+              if (stir.dark > 0.0) free *= 1.0 - smoothstep(0.36, 0.62, textureLod(picture, at, log2(across) - 5.0).r);
               if (free > 0.0) from += swayed(at * stir.close + vec2(0.0, 1.3)) * stir.far * free;
             }
           #endif
           float soft = deep ? 5.0 + blur : blur;
-          vec4 found = textureGrad(picture, from, dx * soft, dy * soft);
+          // Where a pixel of it is larger than one on the screen, there is nothing to average, and that takes less time.
+          vec4 found = soft * max(length(dx), length(dy)) * across < 1.0 ? textureLod(picture, from, 0.0) : textureGrad(picture, from, dx * soft, dy * soft);
           if (deep) found.rgb *= 0.42;
           share *= found.a;
-          // Pixels on the screen for one in the picture.
-          float blown = 1.0 / max(length(abs(dx) + abs(dy)) * float(textureSize(picture, 0).x), 1e-6);
           seen += found.rgb * share;
           left -= share;
-          if (share > 0.01 && high > 0.0) {
+          // The sharper it is seen, the less it needs.
+          float strong = high * 3.2 / (1.0 + 0.25 * max(blown - 2.0, 0.0));
+          if (share * strong > 0.03) {
             // What is darker lies a little deeper, so light from one side shows its shape. Never finer than the picture is.
-            float grain = 1.0 / float(textureSize(picture, 0).x);
+            float grain = 1.0 / across;
             float level = max(0.0, log2(max(soft / blown, 1.0))) + 1.0;
             float step = exp2(level) * grain;
             float here = sqrt(textureLod(picture, from, level).g);
             vec2 slope = vec2(sqrt(textureLod(picture, from + vec2(step, 0.0), level).g), sqrt(textureLod(picture, from + vec2(0.0, step), level).g)) - here;
-            // The sharper it is seen, the less it needs.
-            bump.xy -= slope * share * high * 3.2 / (1.0 + 0.25 * max(blown - 2.0, 0.0));
+            bump.xy -= slope * share * strong;
           }
-          #ifdef CUT
-            told = max(told, share * (1.0 - smoothstep(1.5, 9.0, blown)));
-          #else
-            told = max(told, share * (1.0 - smoothstep(4.0, 24.0, blown)));
-          #endif
+          told = max(told, share * tells);
         }
       #endif
 
@@ -573,6 +585,9 @@ function grainMaterial({ crystal, depth, color, within = color, skin, pictures =
             #endif
             normal = normalize(normal + normalToView * bump * covered);
           }
+        #endif
+        #ifndef BEYOND_LIGHT
+          if (convention < 1.0)
         #endif
         seen = finish(seen, normal, vView, vUnit, light, up) * (1.0 - lines) * mix(brightness, 1.0, convention);
 

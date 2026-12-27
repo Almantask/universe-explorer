@@ -63,7 +63,7 @@ export class Scanned {
     this.show();
   }
 
-  setCut(picture: Texture): void {
+  setCut(picture: Texture | null): void {
     this.face.material.uniforms.cut!.value = picture;
     this.show();
   }
@@ -74,9 +74,9 @@ export class Scanned {
   }
 
   /** The widest picture on the walls of the opening goes on for a bit around it. */
-  setPicture(picture: Texture): void {
+  setPicture(picture: Texture | null): void {
     this.face.material.uniforms.picture!.value = picture;
-    this.face.material.uniforms.loaded!.value = 1;
+    this.face.material.uniforms.loaded!.value = picture ? 1 : 0;
   }
 
   /** Whether to leave out what a grain draws in its place. */

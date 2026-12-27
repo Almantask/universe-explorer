@@ -100,10 +100,10 @@ export function hair({ pictures }: Thing): Build {
   copies.material = look;
   copies.visible = false;
   object.add(copies);
-  const arrived = (picture: Texture) => {
+  const arrived = (picture: Texture | null) => {
     look.map = picture;
     look.needsUpdate = true;
-    copies.visible = true;
+    copies.visible = picture !== null;
   };
   return { object, close: [], arrived, grain: () => ({ color: SKIN, outline: () => EDGE, sides: [] }) };
 }

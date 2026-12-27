@@ -125,10 +125,10 @@ export function salt(): Build {
     return { size: new Vector3(size, size * (0.85 + 0.3 * random()), size * (0.8 + 0.2 * random())), turn: new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), random() * Math.PI), lift: 0.5 };
   };
   const [far, close] = grains(places, new BoxGeometry(1, 1, 1), cube, [0xf6f7f4, 0xffffff, 0xeceff0], -0.25, 12);
-  object.add(shaker, far);
+  object.add(shaker, ...far);
   return {
     object,
-    close: [close],
+    close,
     grain: ({ depth }) => ({
       color: 0xf6f7f4,
       outline: (angle) => 150 / Math.max(Math.abs(Math.cos(angle)), Math.abs(Math.sin(angle))),
@@ -170,12 +170,12 @@ export function sand(): Build {
   };
   const [far, close] = grains(places, new IcosahedronGeometry(1, 0), pebble, SAND, -0.24, 29);
   const object = new Group();
-  object.add(far);
+  object.add(...far);
   // Uneven, like a real one, but always the same.
   const wave = (angle: number) => 290 * (1 + 0.09 * Math.sin(2 * angle + 1) + 0.06 * Math.sin(3 * angle + 4) + 0.03 * Math.sin(7 * angle));
   return {
     object,
-    close: [close],
+    close,
     grain: ({ depth }) => ({
       color: 0xdcc296,
       outline: (angle) => Math.max(1.12 * (depth / OPENING_SLOPE), 0.75 * wave(angle)),
