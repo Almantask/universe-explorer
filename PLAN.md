@@ -827,7 +827,7 @@ Checks:
 - [x] Of 20 famous stars, those of the Big Dipper among them, sizes are within 27% and temperatures within 8% of what others published
 - [x] Hundreds of stars of each of seven kinds were made up, and no two were the same, none was torn apart by its speed, and each came out the same again
 - [x] For the stars checked, made-up shares and speeds fit: the Sun would turn in 26 days, Betelgeuse in about 30 years, and Alioth's 5.09 days fit the speed of its edge
-- [x] A picture takes as long as before, measured with a graphics card imitated in software. On a real one it has yet to be measured
+- [x] Seen from afar, stars take as long to draw as before. Right next to one, a picture takes up to a third longer, and about twice as long if it has a disc of gas, which is still less than the slowest view of a star before. Measured with a graphics card imitated in software. On a real one it has yet to be measured
 
 ## 7. Targets and tests
 
