@@ -62,6 +62,8 @@ export interface AtomScene {
    * have been moving. Returns whether nothing outside the atom can be seen.
    */
   update(pose: CameraPose, light: Vector3, time: number): boolean;
+  /** Colours the ball that the atom is from the outside. */
+  paint(color: Color): void;
 }
 
 /** From 0 at one distance to 1 at another, evenly in steps of zoom. */
@@ -223,6 +225,11 @@ export function buildAtomScene(garden: Garden, renderer: LayeredRenderer): AtomS
     all,
     get moves() {
       return moves;
+    },
+    paint({ r, g, b }) {
+      const tint = shell.geometry.getAttribute('tint');
+      tint.setXYZ(0, r, g, b);
+      tint.needsUpdate = true;
     },
     update(pose, light, time) {
       show(garden.inside);

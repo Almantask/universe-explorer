@@ -10,9 +10,27 @@ const wayOf = (motion: Motion, index: number, kind: number, place: Vector3) => {
 };
 const places = Array.from({ length: 40 }, (_, i) => new Vector3(Math.sin(i) * 9, Math.cos(i * 2.3) * 9, Math.sin(i * 3.7) * 9));
 
+/** The same as on the graphics card, from the numbers that it gets. */
+const drawnWay = (motion: Motion, kind: number, place: Vector3, centre: Vector3) => {
+  motion.prepare(centre);
+  const { waves, ways, sway, strength, moment, shaped, ride } = motion.uniforms;
+  // It takes these for a film or for the waves of a crystal otherwise.
+  expect([moment.value.w, shaped.value]).toEqual([0, 0]);
+  const at = place.clone().sub(centre);
+  const way = new Vector3();
+  waves.value.forEach(({ x, y, z, w }, i) => way.addScaledVector(ways.value[i]!, Math.cos(at.x * x + at.y * y + at.z * z + w)));
+  return way.multiplyScalar(sway.value[kind]! * strength.value).sub(ride.value);
+};
+
 describe.each([false, true])('atoms that tremble (soft: %s)', (soft) => {
   const sway = [0.015, 0.03];
   const motion = new Motion({ sway, soft });
+
+  it('go the same way on the graphics card', () => {
+    motion.strength = 1;
+    motion.time = 12.3;
+    for (const place of places) expect(drawnWay(motion, 1, place, new Vector3(3, -2, 1)).distanceTo(wayOf(motion, 0, 1, place))).toBeLessThan(1e-9);
+  });
 
   it('go as far as was measured, in all directions, and always around their places', () => {
     motion.strength = 1;
@@ -96,5 +114,38 @@ describe('a film of a liquid', () => {
 
   it('refuses a film of something else', () => {
     expect(() => motion.fill(new ArrayBuffer(100), 7)).toThrow();
+  });
+});
+
+describe('the waves in a crystal', () => {
+  // Two atoms that swing against each other in every wave.
+  const count = 2;
+  const table = new Int8Array(6 * 12 * count);
+  for (let i = 0; i < 12; i++) {
+    for (const [atom, way] of [[0, 1], [1, -1]] as const) table[6 * (atom * 12 + i) + (i % 3)] = way * 100;
+  }
+  const waves = Array.from({ length: 12 }, (_, i) => [1 + i, 2 - i, 0.5 * i, 10 + 3 * i]);
+  const motion = new Motion({ sway: [0.01], soft: false, swings: { waves, unit: 1e-4, ways: btoa(String.fromCharCode(...new Uint8Array(table.buffer))) } });
+
+  it('move each atom of a block in its own way, ten trillion times slower than in truth', () => {
+    motion.strength = 1;
+    motion.time = 0;
+    const place = new Vector3(0.2, 0.1, 0.3);
+    const [one, other] = [0, 1].map((index) => wayOf(motion, index, 0, place));
+    expect(one!.length()).toBeGreaterThan(0.005);
+    expect(one!.clone().add(other!).length()).toBeLessThan(1e-9);
+    // The slowest takes 0.63 trillionths of a second to go up and down.
+    motion.time = (2 * Math.PI) / waves[0]![3]! * 10;
+    const slowest = new Motion({ sway: [0.01], soft: false, swings: { waves: waves.map((wave) => [...wave.slice(0, 3), waves[0]![3]!]), unit: 1e-4 } });
+    slowest.swing(table);
+    slowest.strength = 1;
+    const before = wayOf(slowest, 0, 0, place);
+    slowest.time = motion.time;
+    expect(wayOf(slowest, 0, 0, place).distanceTo(before)).toBeLessThan(1e-9);
+  });
+
+  it('are given to the graphics card too', () => {
+    expect(motion.uniforms.shaped.value).toBe(1);
+    expect(motion.uniforms.shapes.value!.image).toMatchObject({ width: 24, height: count });
   });
 });

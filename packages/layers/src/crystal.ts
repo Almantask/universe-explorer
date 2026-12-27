@@ -23,6 +23,8 @@ export interface CrystalData {
   /** Where the rest is, and which element and part each kind of atom in there is. */
   file?: string;
   kinds?: string[][];
+  /** The file also says how loosely each atom is held, in eight steps. */
+  loose?: boolean;
 }
 
 /** How an element is drawn in a crystal. Neither the size nor the colour is something one could see. */
@@ -46,6 +48,22 @@ export interface Atom {
   position: Vector3;
 }
 
+/** These give electrons away or take them, and hold on to all around them evenly, instead of sharing some with one neighbour. */
+const IONS = new Set(['Na', 'Cl', 'K', 'Ca']);
+const METALS = new Set(['Fe', 'Mg', 'Mn', 'Al']);
+/** Neighbours that share electrons are at most so many times as far apart as the two radii together. */
+const SHARED_WITHIN = 1.22;
+
+/** Whether two atoms at this distance in nanometres are held together by electrons that they share. */
+export function areBonded(one: AtomLook, other: AtomLook, apart: number): boolean {
+  if (apart > SHARED_WITHIN * (one.radius + other.radius) || IONS.has(one.element) || IONS.has(other.element)) return false;
+  return !(METALS.has(one.element) && METALS.has(other.element)) && !(one.element === 'H' && other.element === 'H');
+}
+
+/** How loosely atoms are held: from the tightest to the loosest step, as a share of what is usual. */
+const LOOSEST = [0.76, 1.6];
+export const looseness = (step: number): number => LOOSEST[0]! * (LOOSEST[1]! / LOOSEST[0]!) ** (step / 7);
+
 /** How steeply the opening rises from its middle: 25 degrees. */
 export const OPENING_SLOPE = Math.tan((25 * Math.PI) / 180);
 /** Files hold places in thousandths of a nanometre. */
@@ -68,6 +86,8 @@ export class Crystal {
   motion: Motion | null = null;
   /** Which look each atom of a block has. */
   kinds: ArrayLike<number>;
+  /** How much further than others of its kind each atom of a block goes, if that is known. */
+  loose: Float32Array | null = null;
   /** Three numbers for each atom of a block. */
   private places: Float64Array;
   private low = new Vector3();
@@ -99,7 +119,11 @@ export class Crystal {
     if (!Number.isInteger(count) || !this.data.kinds) throw new Error('Not a file with atoms');
     const looks = this.data.kinds.map(([element, part]) => this.lookOf(element!, part));
     this.places = Float64Array.from(new Int16Array(file, 0, count * 3), (value) => value * FILE_UNIT);
-    this.kinds = Uint8Array.from(new Uint8Array(file, count * 6), (kind) => looks[kind]!);
+    const bytes = new Uint8Array(file, count * 6);
+    // The upper three bits are for how loosely it is held.
+    this.kinds = this.data.loose ? bytes.map((byte) => looks[byte & 31]!) : bytes.map((kind) => looks[kind]!);
+    this.loose = this.data.loose ? Float32Array.from(bytes, (byte) => looseness(byte >> 5)) : null;
+    if (this.motion) this.motion.loose = this.loose;
     this.complete = true;
     this.measure();
   }
@@ -140,6 +164,28 @@ export class Crystal {
     this.data.sides.forEach((side, i) => position.addScaledVector(new Vector3().fromArray(side), block[i]!));
     const { element, part } = this.looks[this.kinds[index]!]!;
     return { element, ...(part && { part }), block, index, position };
+  }
+
+  /** The steps from an atom to those that it shares electrons with, in nanometres, also where they were cut away with the opening. */
+  bondsOf({ block, index }: Pick<Atom, 'block' | 'index'>): Vector3[] {
+    const from = this.atom(block, index);
+    if (!from) return [];
+    const { places, looks, kinds } = this;
+    const look = looks[kinds[index]!]!;
+    const start = new Vector3().fromArray(places, index * 3);
+    const found: Vector3[] = [];
+    const around = this.data.single ? [0] : [-2, -1, 0, 1, 2];
+    const shift = new Vector3();
+    const [a, b, c] = this.data.sides.map((side) => new Vector3().fromArray(side)) as [Vector3, Vector3, Vector3];
+    for (const i of around) for (const j of around) for (const k of around) {
+      shift.set(0, 0, 0).addScaledVector(a, i).addScaledVector(b, j).addScaledVector(c, k).sub(start);
+      for (let n = 0; n < kinds.length; n++) {
+        const [x, y, z] = [places[n * 3]! + shift.x, places[n * 3 + 1]! + shift.y, places[n * 3 + 2]! + shift.z];
+        const squared = x * x + y * y + z * z;
+        if (squared < 0.1 && squared > 1e-6 && areBonded(look, looks[kinds[n]!]!, Math.sqrt(squared))) found.push(new Vector3(x, y, z));
+      }
+    }
+    return found;
   }
 
   /** Whether an atom is still there, rather than cut away with the opening. */

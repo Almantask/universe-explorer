@@ -2,6 +2,7 @@ import { AmbientLight, ImageBitmapLoader, LinearFilter, LinearMipmapLinearFilter
 import { smoothstep, type CameraPose, type Frame, type LayeredRenderer, type ViewState } from '@universe/engine';
 import { Atoms, Grain } from '@universe/layers';
 import { ATOMS_FROM, loadFile, surfaceAhead, type Garden, type Thing } from '../garden';
+import { freeing, hopping, type Energy } from '../energy';
 import type { StandName, ThingName } from '../things';
 import type { ScaleRing } from './rings';
 import { buildAtomScene } from './atomScene';
@@ -32,6 +33,12 @@ const RETRY_AFTER = 15_000;
 
 const STANDS: Record<StandName, () => StandModel> = { table, sandpit, gate, path, frame, tree, bed, tub, posts, bin, rack };
 const THINGS: Record<ThingName, () => Build> = { salt, sand, iron, rock, glass, concrete, leaf, grass, petal, hair, blood, white, barrel, fence, heap, panel };
+
+/** Only the green molecules take up energy in a leaf. */
+const LIT = {
+  hops: { energy: hopping, color: 0xffc94d, part: 'chlorophyll' },
+  frees: { energy: freeing, color: 0xffefc4, part: undefined },
+};
 
 /** The solar panel stands between two others just like it, this many metres apart. */
 const PANELS_APART = 1.24;
@@ -73,6 +80,8 @@ interface Look {
   gathered: Vector3;
   /** Whether its atoms are known to move, and not only where they are. */
   moves: boolean;
+  /** Where light has left its energy. */
+  energy: Energy | null;
 }
 
 /** The rays through the corners of the view and through the middles of its sides, in the axes of a frame. */
@@ -111,7 +120,7 @@ export function buildGardenScene(garden: Garden, renderer: LayeredRenderer, isDa
     renderer.rootOf(thing.object).add(object);
     renderer.rootOf(thing.grain).add(grain.mesh, ...build.close);
     renderer.rootOf(thing.lattice).add(atoms.mesh);
-    return { thing, object, skins: build.skins ?? [], grain, close: build.close, atoms, gathered: new Vector3(Infinity, 0, 0), moves: !thing.film };
+    return { thing, object, skins: build.skins ?? [], grain, close: build.close, atoms, gathered: new Vector3(Infinity, 0, 0), moves: !thing.film, energy: thing.light ? LIT[thing.light].energy(crystal) : null };
   });
 
   const crowds = buildCrowds((name) => garden.get(name)!.depth);
@@ -152,6 +161,7 @@ export function buildGardenScene(garden: Garden, renderer: LayeredRenderer, isDa
         look.moves = true;
       }));
     }
+    if (thing.swings) parts.push(loadFile(thing.swings).then((table) => thing.crystal.motion!.swing(new Int8Array(table))));
     garden.waitFor(Promise.all(parts)).catch((reason) => {
       window.setTimeout(() => wanted.delete(thing.name), RETRY_AFTER);
       console.warn(`Part of ${thing.title} did not load`, reason);
@@ -246,10 +256,11 @@ export function buildGardenScene(garden: Garden, renderer: LayeredRenderer, isDa
         const pictured = widest > 0 ? Math.max(open, smoothstep((Math.log10(6 * widest) - Math.log10(metres)) / Math.log10(3))) : 0;
         const convention = smoothstep((Math.log10(COLOUR_ENDS) - Math.log10(metres)) / Math.log10(COLOUR_ENDS / CONVENTION_FROM));
         let shown = 0;
+        let away = Infinity;
         if (metres < LATTICE_FROM) {
           const ray = new Vector3(0, 0, -1).applyQuaternion(pose.orientation).applyQuaternion(renderer.treeRotation(pose.frame, thing.lattice));
           const ahead = surfaceAhead(thing.crystal, camera, ray);
-          const away = ahead ? ahead.distanceTo(camera) * 1e-9 : Infinity;
+          away = ahead ? ahead.distanceTo(camera) * 1e-9 : Infinity;
           shown = smoothstep((Math.log10(ATOMS_FROM) - Math.log10(away)) / 0.35);
           if (ahead && shown > 0 && ahead.distanceTo(look.gathered) > GATHER_STEP) {
             atoms.gather(ahead);
@@ -272,8 +283,12 @@ export function buildGardenScene(garden: Garden, renderer: LayeredRenderer, isDa
           motion.time = flow.time;
           const held = garden.held?.thing === thing ? garden.held.atom : garden.middleOf(thing);
           motion.follow(held.index, thing.crystal.kinds[held.index]!, held.position, seconds);
+          if (look.energy && shown > 0) {
+            const { color, part } = LIT[thing.light!];
+            atoms.glow(trembles ? look.energy(seconds, look.gathered) : [], color, part ? thing.crystal.looks.map((one) => one.part === part) : undefined);
+          }
         }
-        atoms.set(shown, light);
+        atoms.set(shown, light, away * 1e9);
         atoms.without(garden.inside?.thing === thing ? garden.inside.atom.position : null);
         grain.update({ open, pictured, convention, atoms: shown, centre: look.gathered, reach: atoms.reach, light, up, brightness, time: flow.time, focus: metres * 1e6 });
         // What cannot be seen does not have to be drawn: that is the whole city, from about half a millimetre on.
@@ -283,6 +298,9 @@ export function buildGardenScene(garden: Garden, renderer: LayeredRenderer, isDa
       }
       if (garden.inside && atomScene.moves) moving = true;
       if (atomScene.update(pose, light, flow.time)) renderer.outermost = garden.inside!.around;
+      const { inside } = garden;
+      const lit = inside && looks.find(({ thing, energy }) => energy && thing === inside.thing);
+      if (lit) atomScene.paint(lit.atoms.colorOf(inside.atom.index, inside.atom.position));
     },
   };
 }

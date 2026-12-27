@@ -1,4 +1,5 @@
 export * from './atoms';
+export * from './bonds';
 export { Aurora } from './aurora';
 export * from './background';
 export * from './bodies';

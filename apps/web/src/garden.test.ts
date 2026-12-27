@@ -261,7 +261,7 @@ describe('the crystals', () => {
     atoms.gather(centre);
     const values = atoms.mesh.geometry.getAttribute('atom').array;
     return Array.from({ length: atoms.count }, (_, i) => ({
-      element: thing.crystal.looks[values[i * 4 + 3]!]!.element,
+      element: thing.crystal.looks[Math.floor(values[i * 4 + 3]! / 4)]!.element,
       at: new Vector3(values[i * 4], values[i * 4 + 1], values[i * 4 + 2]).add(atoms.mesh.position),
     }));
   }

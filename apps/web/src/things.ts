@@ -7,6 +7,7 @@ import MOLECULES from './molecules.json';
 import { BENDS, CHANCES, CRAWLS, CROWDS, DRIFTS, FLICKERS, GLASS_TREMBLES, JIGGLES, JOSTLES, LIVES, PUSHED_ABOUT, PUSHES, PUSHES_DROPLETS, RACES, RUNS, RUSHES, SQUIRMS, STREAMS, STUCK, SWIMS, TREMBLES, TREMBLES_IN_WATER, TUGS, TUMBLES, type Movement } from './movements';
 import type { PartKind } from './particles';
 import PICTURES from './pictures.json';
+import VIBRATIONS from './vibrations.json';
 
 /**
  * Things to zoom into, around a homestead that is made up, and so are they. What
@@ -47,6 +48,10 @@ export interface ThingFacts {
   crystal: Crystal;
   /** How its atoms wander off, if it is a liquid. */
   film?: string;
+  /** How they swing, if there are too many for that to be here from the start. */
+  swings?: string;
+  /** What light does to it: its energy hops from one green molecule to the next, or sets electrons free. */
+  light?: 'hops' | 'frees';
   /** The middle of the opening, from the spot on the ground where the thing stands, in metres. */
   spot: Vector3;
   /** Which way out of the surface is, in the axes of the garden. What is slanted lies between the two. */
@@ -184,7 +189,7 @@ const CARBON: Record<string, number> = {
  */
 const crystal = (name: keyof typeof CRYSTALS, sway: Record<string, number>, square = false) => {
   const made = new Crystal(CRYSTALS[name] as CrystalData, Object.keys(sway).map((element) => LOOKS[element]!), square);
-  made.motion = new Motion({ sway: Object.values(sway), soft: false });
+  made.motion = new Motion({ sway: Object.values(sway), soft: false, swings: VIBRATIONS[name] });
   return made;
 };
 /** The same in proteins and other large molecules, which are a lot softer. */
@@ -194,7 +199,7 @@ const molecule = (name: keyof typeof MOLECULES, sway?: Record<string, number>) =
   const data = MOLECULES[name] as CrystalData;
   const looks = data.kinds!.map(([element, part]): AtomLook => ({ ...LOOKS[element!]!, ...(part && { part }), ...(element === 'C' && part && { color: CARBON[part]! }) }));
   const made = new Crystal(data, looks, false);
-  made.motion = new Motion({ sway: looks.map(({ element }) => sway?.[element] ?? SOFT), soft: !sway });
+  made.motion = new Motion({ sway: looks.map(({ element }) => sway?.[element] ?? SOFT), soft: !sway, ...(name === 'glass' && { swings: VIBRATIONS.glass }) });
   return made;
 };
 const entry = (name: keyof typeof CRYSTALS, by: string): ThingFacts['measured'] => {
@@ -343,6 +348,7 @@ export const THINGS: readonly ThingFacts[] = [
       { from: -7.3, truth: 'simulated', note: `Glass has no pattern that repeats, so nobody can measure where each atom is. A computer melted a tiny block of quartz and cooled it down again, and this is what came out. ${BALLS}`, sources: ['silicaForces'], motion: GLASS_TREMBLES },
     ],
     crystal: molecule('glass', { Si: 0.009, O: 0.0125 }),
+    swings: 'glass-motion.bin',
     spot: new Vector3(0.12, -0.1, 0.35),
     cut: 'shells',
     outward: 'up',
@@ -406,6 +412,7 @@ export const THINGS: readonly ThingFacts[] = [
       { from: -6.0, place: 'In a stack of membranes', truth: 'simulated', note: 'A stack of thin membranes, seen from the side. Each large green body is one photosystem II in its measured shape, a machine that splits water with light. A computer set them in rows, about as crowded as they are in a leaf. The smaller bodies are made up, and the colours are added.', sources: ['chloroplastScan', 'proteinBank'], motion: STUCK },
       { from: -7.3, place: 'Photosystem II', truth: 'stand-in', note: `The machine that splits water with light, here from a pea. Every atom is where an electron microscope found it. Only the first few layers at the opening are drawn. ${BALLS}`, sources: ['proteinBank'], motion: BENDS },
     ],
+    light: 'hops',
     crystal: molecule('leaf'),
     spot: new Vector3(0.009, 0, 1.05),
     outward: 'up',
@@ -754,6 +761,7 @@ export const THINGS: readonly ThingFacts[] = [
       { from: -6.3, truth: 'partly', note: SMOOTH, sources: ['crystallography'] },
       { from: -7.3, truth: 'stand-in', note: `Every atom is where X-rays found it, in another crystal of silicon. In a cell about one in a million is another element. ${BALLS}`, sources: ['crystallography'], motion: TREMBLES },
     ],
+    light: 'frees',
     crystal: crystal('panel', { Si: 0.0076 }, true),
     spot: new Vector3(0.083, 0, 0.81),
     cut: 'steps',
