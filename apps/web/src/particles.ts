@@ -1,4 +1,5 @@
 import { Vector3 } from 'three';
+import { direction, orbitalsOf, shellsOf, type Orbital } from './orbitals';
 import { seededRandom } from './placeholder/clouds';
 
 /** What an atom is made of, as far down as anybody knows. How many there are of each was measured. How they are arranged here is only a picture. */
@@ -26,30 +27,11 @@ const MIXED = 80;
 const TOWARDS_VIEW = new Vector3(0.2, -0.65, 0.73);
 /** So many dots for the electrons of one atom. */
 const DOTS = 9000;
-/** Picometres in the radius of a hydrogen atom, after Bohr. */
-const BOHR = 52.9177;
 
-/**
- * Of the most common kind of each element: how many protons and neutrons are in its nucleus. And how
- * many electrons are drawn in each shell. Metals are without the outermost ones, which they share or give
- * away, and chlorine has the one that it takes. The last number is for the inner part of the third shell.
- */
-const MAKEUP: Record<string, { protons: number; neutrons: number; shells: number[]; inner?: number }> = {
-  H: { protons: 1, neutrons: 0, shells: [1] },
-  C: { protons: 6, neutrons: 6, shells: [2, 4] },
-  N: { protons: 7, neutrons: 7, shells: [2, 5] },
-  O: { protons: 8, neutrons: 8, shells: [2, 6] },
-  Na: { protons: 11, neutrons: 12, shells: [2, 8] },
-  Mg: { protons: 12, neutrons: 12, shells: [2, 8] },
-  Al: { protons: 13, neutrons: 14, shells: [2, 8] },
-  Si: { protons: 14, neutrons: 14, shells: [2, 8, 4] },
-  P: { protons: 15, neutrons: 16, shells: [2, 8, 5] },
-  S: { protons: 16, neutrons: 16, shells: [2, 8, 6] },
-  Cl: { protons: 17, neutrons: 18, shells: [2, 8, 8] },
-  K: { protons: 19, neutrons: 20, shells: [2, 8, 8] },
-  Ca: { protons: 20, neutrons: 20, shells: [2, 8, 8] },
-  Mn: { protons: 25, neutrons: 30, shells: [2, 8, 8], inner: 5 },
-  Fe: { protons: 26, neutrons: 30, shells: [2, 8, 8], inner: 6 },
+/** Protons and neutrons in the nucleus of the most common kind of each element. */
+const MAKEUP: Record<string, [number, number]> = {
+  H: [1, 0], C: [6, 6], N: [7, 7], O: [8, 8], Na: [11, 12], Mg: [12, 12], Al: [13, 14], Si: [14, 14],
+  P: [15, 16], S: [16, 16], Cl: [17, 18], K: [19, 20], Ca: [20, 20], Mn: [25, 30], Fe: [26, 30],
 };
 
 export interface Nucleon {
@@ -69,9 +51,12 @@ export interface Electron {
   shell: number;
   /** One of the places where it could be, in picometres from the nucleus. */
   at: Vector3;
+  /** Which of the waves around the nucleus it belongs to, and whether there is a crest (1) or a trough (-1). */
+  orbital: number;
+  sign: number;
 }
 
-/** The inside of an atom of some element. */
+/** The inside of an atom of some element, which shares electrons with neighbours that are these ways off, in picometres. */
 export class AtomModel {
   readonly protons: number;
   readonly neutrons: number;
@@ -79,21 +64,34 @@ export class AtomModel {
   readonly shells: readonly number[];
   readonly nucleons: readonly Nucleon[];
   readonly quarks: readonly Quark[];
+  readonly orbitals: readonly Orbital[];
   readonly electrons: readonly Electron[];
+  /** The ways to the atoms that it shares electrons with. */
+  readonly bonds: readonly Vector3[];
   /** Femtometres from the middle of the nucleus to its edge. */
   readonly nucleusRadius: number;
 
-  constructor(element: string) {
+  constructor(element: string, bonds: readonly Vector3[] = []) {
     const makeup = MAKEUP[element];
     if (!makeup) throw new Error(`Nothing is known about the inside of ${element}`);
-    const { protons, neutrons, shells, inner = 0 } = makeup;
+    const [protons, neutrons] = makeup;
     [this.protons, this.neutrons] = [protons, neutrons];
-    this.shells = shells.map((count, i) => count + (i === 2 ? inner : 0));
+    this.shells = shellsOf(element);
+    this.bonds = bonds;
     const random = seededRandom(100 * protons + 7);
     this.nucleons = pack(protons, neutrons, random);
     this.nucleusRadius = Math.max(...this.nucleons.map(({ at }) => at.length())) + PROTON_RADIUS;
     this.quarks = this.nucleons.flatMap(({ proton, at }, nucleon) => trio(random).map((offset, i): Quark => ({ up: i === 0 || (i === 1 && proton), nucleon, at: at.clone().add(offset) })));
-    this.electrons = scatter(protons, shells, inner, random);
+    this.orbitals = orbitalsOf(element, bonds);
+    // As many dots for each electron, and always as many in all, so that links to one of them keep working.
+    const each = DOTS / this.shells.reduce((sum, count) => sum + count, 0);
+    let [whole, made] = [0, 0];
+    this.electrons = this.orbitals.flatMap(({ shell, electrons, sample }, orbital) => {
+      whole += electrons * each;
+      const count = Math.round(whole) - made;
+      made += count;
+      return Array.from({ length: count }, (): Electron => ({ shell, orbital, ...sample(random) }));
+    });
   }
 
   /** The nucleon that something inside the nucleus belongs to. The one in the middle for the nucleus itself, and none for an electron. */
@@ -145,11 +143,17 @@ export class AtomModel {
 }
 
 const models = new Map<string, AtomModel>();
+/** Only so many are kept: each has thousands of dots. */
+const MOST_MODELS = 40;
 
-/** Every atom of an element looks the same, so each is only made once. */
-export function insideOf(element: string): AtomModel {
-  let model = models.get(element);
-  if (!model) models.set(element, (model = new AtomModel(element)));
+/** Atoms of an element whose neighbours lie the same way look the same, so each is only made once. */
+export function insideOf(element: string, bonds: readonly Vector3[] = []): AtomModel {
+  const key = [element, ...bonds.map(({ x, y, z }) => `${Math.round(x)},${Math.round(y)},${Math.round(z)}`)].join(' ');
+  let model = models.get(key);
+  if (!model) {
+    if (models.size >= MOST_MODELS) models.delete(models.keys().next().value!);
+    models.set(key, (model = new AtomModel(element, bonds)));
+  }
   return model;
 }
 
@@ -194,28 +198,4 @@ function trio(random: () => number): Vector3[] {
   const axis = direction(random).multiplyScalar(0.45).add(TOWARDS_VIEW).normalize();
   const first = new Vector3().crossVectors(axis, direction(random)).setLength(QUARKS_AT);
   return [0, 1, 2].map((i) => first.clone().applyAxisAngle(axis, (i * 2 * Math.PI) / 3));
-}
-
-/** Places where the electrons could be: as many dots for each. Worked out after Slater's rules, which say how much of the pull of the nucleus each one feels. */
-function scatter(protons: number, shells: readonly number[], inner: number, random: () => number): Electron[] {
-  const groups = shells.map((count, shell) => ({ shell, count, screened: count - 1 === 0 ? 0 : (shell === 0 ? 0.3 : 0.35) * (count - 1) + shells.slice(0, shell).reduce((sum, other, i) => sum + (i === shell - 1 ? 0.85 : 1) * other, 0) }));
-  if (inner > 0) groups.push({ shell: 2, count: inner, screened: 0.35 * (inner - 1) + shells.reduce((sum, count) => sum + count, 0) });
-  const all = groups.reduce((sum, { count }) => sum + count, 0);
-  return groups.flatMap(({ shell, count, screened }) => {
-    const n = shell + 1;
-    const pull = (protons - screened) / n / BOHR;
-    return Array.from({ length: Math.round((DOTS * count) / all) }, () => {
-      // How likely each distance is follows a gamma distribution.
-      let away = 0;
-      for (let i = 0; i < 2 * n + 1; i++) away -= Math.log(1 - random());
-      return { shell, at: direction(random).multiplyScalar(away / (2 * pull)) };
-    });
-  });
-}
-
-function direction(random: () => number): Vector3 {
-  const z = 2 * random() - 1;
-  const turn = 2 * Math.PI * random();
-  const level = Math.sqrt(1 - z * z);
-  return new Vector3(level * Math.cos(turn), level * Math.sin(turn), z);
 }

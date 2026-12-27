@@ -9,6 +9,7 @@ import type { Thing } from './garden';
 import { photosOf } from './landmarkPhotos';
 import { figureName, fixed, groundName, language, length, number, say, sayIfKnown, skyName, spotName } from './language';
 import type { Subject } from './subjects';
+import { PLANCK, type Orbital } from './orbitals';
 import { ELECTRON_LIMIT, insideOf, PROTON_RADIUS, QUARK_LIMIT, type Part } from './particles';
 import { ELEMENTS } from './things';
 import { HEIGHTS_EVERY, mappedWorld } from './worlds';
@@ -460,6 +461,24 @@ function aboutThing(thing: Thing): Details {
 }
 
 /** What is inside an atom. Nobody has seen any of it, so it is all an illustration of what was measured. */
+/** What one of the waves around a nucleus is, in a few words. Scientists call them 1s, 2p and so on. */
+export function waveName({ kind, shell }: Pick<Orbital, 'kind' | 'shell'>): string {
+  switch (kind) {
+    case 'sphere': return say('Wave like a ball, {0}', `${shell + 1}s`);
+    case 'dumbbell': return say('Wave like a dumbbell, {0}', `${shell + 1}p`);
+    case 'clover': return say('Wave like a clover leaf, {0}', `${shell + 1}d`);
+    case 'bond': return say('Shared with a neighbour');
+    case 'lone pair': return say('Pair that it keeps');
+    case 'double bond': return say('Second bond, above and below');
+  }
+}
+
+/** A round number too large for words. */
+const power = (value: number): string => {
+  const zeros = Math.floor(Math.log10(value / 0.95));
+  return `${fixed(value / 10 ** zeros, 0)} × 10${[...String(zeros)].map((digit) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(digit)]).join('')}`;
+};
+
 function aboutPart({ element }: Atom, part: Part): Details {
   const model = insideOf(element);
   const name = ELEMENTS[element]!;
@@ -483,7 +502,7 @@ function aboutPart({ element }: Atom, part: Part): Details {
     case 'neutron':
       return illustration({
         title: say(capital(kind)),
-        about: `${say(`${kind === 'proton' ? 'Two up quarks and a down quark' : 'Two down quarks and an up quark'}, held together by gluons.`)} ${say('In between, pairs of quarks keep forming and vanishing. The springs, the colours and the shining dots are only a way to draw what nobody can see.')}`,
+        about: `${say(`${kind === 'proton' ? 'Two up quarks and a down quark' : 'Two down quarks and an up quark'}, held together by gluons.`)} ${say('In between, pairs of quarks keep forming and vanishing. The glowing string, the colours and the dots are only a way to draw what nobody can see.')}`,
         facts: [
           ['Charge', say(kind === 'proton' ? 'positive, as much as an electron is negative' : 'none')],
           ['Made of', say(kind === 'proton' ? 'up, up and down quark' : 'up, down and down quark')],
@@ -501,16 +520,19 @@ function aboutPart({ element }: Atom, part: Part): Details {
       });
     }
     case 'electron': {
-      const { shell } = model.electrons[(part as { index: number }).index]!;
+      const { shell, orbital } = model.electrons[(part as { index: number }).index]!;
+      const { volts } = model.orbitals[orbital]!;
       return illustration({
         title: say('Electron'),
         about: `${say('An electron has no path and no fixed place, only places where it is more or less likely to be. This is one of them.')} ${drawn === 1 ? say('All the dots together show the electron of this atom.') : say('All the dots together show the {0} electrons of this atom.', drawn)}`,
         facts: [
           ['Shell', say(`${['the first', 'the second', 'the third'][shell]} from the inside, out of {0}`, shells.length)],
+          ['Its wave', waveName(model.orbitals[orbital]!)],
+          ['It swings', say('about {0} times a second', power(volts / PLANCK))],
           ['In this atom', drawn === protons ? say('{0}, as many as protons', drawn) : drawn < protons ? say('{0} drawn. {1} has {2} when it is alone, and shares the outermost or gives them away', drawn, capital(say(name)), protons) : say('{0}: one more than protons, taken from a neighbour', drawn)],
           ['Size', say('less than {0} wide, if it has any', length(2 * ELECTRON_LIMIT))],
         ],
-        sources: cited([['How far out electrons are', 'slater'], ['Largest size it can have', 'electronLimit']]),
+        sources: cited([['How far out electrons are', 'electronWaves'], ['Largest size it can have', 'electronLimit']]),
       });
     }
   }

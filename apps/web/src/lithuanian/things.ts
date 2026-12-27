@@ -1,6 +1,6 @@
 /** The things to zoom into, and everything on the way down to their atoms. */
 
-const BALLS = ['The balls and their colours are a convention.', 'Rutuliai ir jų spalvos – tik susitarimas.'] as const;
+const BALLS = ['The balls and their colours are a convention. Necks join atoms that share electrons.', 'Rutuliai ir jų spalvos – tik susitarimas. Sąsmaukos jungia atomus, kurie dalijasi elektronais.'] as const;
 /** Notes on atoms, which all end the same way. */
 const ATOMS: Record<string, string> = {
   'Every atom is where X-rays found it, in another crystal of the same kind.': 'Kiekvienas atomas yra ten, kur jį rado rentgeno spinduliai kitame tokios pat rūšies kristale.',
@@ -209,14 +209,14 @@ const STEPS: Record<string, string> = {
   'An opening in the cell, which is a slice of one single crystal, and splits along flat faces. The opening is made up. The atoms in it lie the way they were measured.':
     'Anga elemente, kuris yra vieno vienintelio kristalo riekelė ir skyla lygiomis plokštumomis. Anga išgalvota. Atomai joje išsidėstę taip, kaip išmatuota.',
 
-  'The ball was only a convention. Each dot is a place where one of the electrons could be, after a simple rule. The nucleus is in the middle, drawn far larger than it is.':
-    'Rutulys buvo tik susitarimas. Kiekvienas taškas – vieta, kurioje pagal paprastą taisyklę galėtų būti vienas iš elektronų. Branduolys yra viduryje, nupieštas daug didesnis, nei yra.',
-  'The nucleus holds nearly all the weight, in protons (red) and neutrons (blue). How many there are was measured. Their colours and how they lie are made up.':
-    'Beveik visas svoris yra branduolyje: protonuose (raudoni) ir neutronuose (mėlyni). Kiek jų yra, išmatuota. Spalvos ir išsidėstymas išgalvoti.',
-  'A proton is as wide as this was measured to be. Two up quarks and a down quark are in it, held by gluons, drawn as springs. Nobody can see them: the rest is a picture of an idea.':
-    'Protonas tokio pločio, koks išmatuotas. Jame yra du kylantieji ir vienas krintantysis kvarkas, kuriuos laiko gliuonai, nupiešti kaip spyruoklės. Niekas jų nemato: visa kita – tik idėjos paveikslas.',
-  'A neutron is about as wide as a proton. Two down quarks and an up quark are in it, held by gluons, drawn as springs. Nobody can see them: the rest is a picture of an idea.':
-    'Neutronas maždaug tokio pat pločio kaip protonas. Jame yra du krintantieji ir vienas kylantysis kvarkas, kuriuos laiko gliuonai, nupiešti kaip spyruoklės. Niekas jų nemato: visa kita – tik idėjos paveikslas.',
+  'The ball was only a convention. This is the cloud of the electrons, worked out with quantum mechanics for this kind of atom. Those that hold it to other atoms point at the neighbours that are there, in a simplified way. The nucleus is in the middle, drawn far larger than it is. The colours are made up.':
+    'Rutulys buvo tik susitarimas. Tai elektronų debesis, šiai atomų rūšiai apskaičiuotas pagal kvantinę mechaniką. Tie elektronai, kurie jungia atomą su kitais, supaprastintai nukreipti į tikruosius kaimynus. Branduolys yra viduryje, nupieštas daug didesnis, nei yra. Spalvos išgalvotos.',
+  'The nucleus holds nearly all the weight, in protons (red) and neutrons (blue). How many there are was measured, and also that they get thinner towards the outside, without an edge. Their colours and how they lie are made up.':
+    'Beveik visas svoris yra branduolyje: protonuose (raudoni) ir neutronuose (mėlyni). Išmatuota, kiek jų yra ir kad į išorę jie retėja, be aiškaus krašto. Spalvos ir išsidėstymas išgalvoti.',
+  'A proton is about as wide as this was measured to be. Two up quarks and a down quark are in it, held by gluons. They glow here as a string in the shape of a Y, which is what computers find. Nobody can see any of it: the rest is a picture of an idea.':
+    'Protonas maždaug tokio pločio, koks išmatuotas. Jame yra du kylantieji ir vienas krintantysis kvarkas, kuriuos laiko gliuonai. Čia jie švyti kaip Y raidės formos styga – tokią formą randa kompiuteriai. Niekas viso to nemato: visa kita – tik idėjos paveikslas.',
+  'A neutron is about as wide as a proton. Two down quarks and an up quark are in it, held by gluons. They glow here as a string in the shape of a Y, which is what computers find. Nobody can see any of it: the rest is a picture of an idea.':
+    'Neutronas maždaug tokio pat pločio kaip protonas. Jame yra du krintantieji ir vienas kylantysis kvarkas, kuriuos laiko gliuonai. Čia jie švyti kaip Y raidės formos styga – tokią formą randa kompiuteriai. Niekas viso to nemato: visa kita – tik idėjos paveikslas.',
   'A quark. No experiment has found a size, or anything inside. If it has a size, it is smaller than the ball around it. Nobody has looked any closer, so this is where the zoom ends.':
     'Kvarkas. Joks bandymas nerado nei jo dydžio, nei ko nors viduje. Jei dydį jis turi, tai mažesnį už rutulį aplink jį. Arčiau niekas nėra pažvelgęs, todėl artinimas čia ir baigiasi.',
   'An electron. No experiment has found a size, or anything inside. If it has a size, it is smaller than the ball around it. Nobody has looked any closer, so this is where the zoom ends.':

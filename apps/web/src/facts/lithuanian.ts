@@ -1392,6 +1392,7 @@ export const FACTS: Facts = {
   // --- Atoms and what is in them -------------------------------------------
   atom: [
     'Aplink branduolį atome – beveik vien tuštuma. Vis dėlto daiktai kieti, nes jų atomų elektronai stumia vieni kitus.',
+    'Elektronas yra banga. Aplink branduolį telpa tik tam tikros bangos, kaip gitaros stygoje – tik tam tikri garsai. Todėl atomas turi sluoksnius.',
     'Atomai nenusidėvi. Tie, iš kurių esate, jau buvo žvaigždžių, jūrų, augalų ir kitų žmonių dalis.',
     'Dauguma jūsų kūno atomų per kelerius metus pasikeičia. Naujų kasdien suvalgote, išgeriate ir įkvepiate.',
   ],
@@ -1463,11 +1464,13 @@ export const FACTS: Facts = {
   nucleus: [
     'Jei atomas būtų stadiono dydžio, jo branduolys būtų žirnis viduryje. Ir tas žirnis sudarytų beveik visą svorį.',
     'Cukraus gabaliukas vien iš branduolių svertų šimtus milijonų tonų. Iš tokios medžiagos sudarytos neutroninės žvaigždės.',
+    'Trauka tarp protonų ir neutronų siekia vos tiek, kokio pločio jie patys. Todėl labai dideli branduoliai, pavyzdžiui, urano, skyla.',
     '1909\u00a0m. Ernesto Rezerfordo komanda šaudė dalelėmis į aukso foliją, ir kelios atšoko. Tai, sakė jis, tarsi patrankos sviedinys būtų atšokęs nuo popierinės servetėlės.',
   ],
   proton: [
     'Atomo rūšį lemia protonų skaičius. Su 6 tai anglis, su 7 – azotas, o su 79 – auksas.',
     'Niekas niekada nematė skylančio protono. Jei jie ir skyla, tam reikia nepalyginti daugiau laiko, nei egzistuoja visata.',
+    'Kuo atidžiau žvelgiama į protoną, tuo daugiau jame kvarkų ir gliuonų. Tai iki 2007\u00a0m. matavo Hamburgo greitintuvas HERA.',
     'Ligoninės protonų pluoštais gydo navikus. Juos galima sustabdyti tiksliai ten, kur navikas.',
   ],
   neutron: [
@@ -1476,16 +1479,18 @@ export const FACTS: Facts = {
   ],
   'up quark': [
     'Pavienio kvarko dar niekas nematė. Traukiant du kvarkus vieną nuo kito, iš tam sunaudotos energijos atsiranda nauji.',
-    'Du aukštutiniai ir vienas žemutinis kvarkas sudaro protoną. Patys kvarkai tesveria apie 1\u00a0% jo masės. Visa kita – energija.',
+    'Du kylantieji ir vienas krintantysis kvarkas sudaro protoną. Patys kvarkai tesveria apie 1\u00a0% jo masės. Visa kita – energija.',
     'Žodis „kvarkas“ paimtas iš Džeimso Džoiso romano: „Trys kvarkai ponui Markui!“ O vokiškai „Quark“ reiškia varškę.',
   ],
   'down quark': [
-    'Vienas aukštutinis ir du žemutiniai kvarkai sudaro neutroną. Žemutinis kvarkas maždaug dvigubai sunkesnis už aukštutinį.',
+    'Vienas kylantysis ir du krintantieji kvarkai sudaro neutroną. Krintantysis kvarkas maždaug dvigubai sunkesnis už kylantįjį.',
     'Yra šešios kvarkų rūšys. Viskas aplink jus sudaryta tik iš dviejų. Kitos beveik akimirksniu suskyla.',
     'Kvarkus laiko stipriausia žinoma jėga. Tokiu atstumu ji traukia taip, tarsi svertų daugiau nei dešimt tonų.',
   ],
   electron: [
     'Elektrono dydžio dar niekam nepavyko išmatuoti. Jei jis ir turi dydį, tai mažesnį už tūkstantąją protono dalį.',
+    'Nuo išorinių atomo elektronų priklauso, su kuo jis gali jungtis. Visa chemija yra apie tai, kas su kuo jais dalijasi.',
+    'Tuščia erdvė paslepia dalį elektrono krūvio. Visai iš arti jo trauka maždaug 6\u00a0% stipresnė. Tai išmatuota greitintuvuose.',
     'Visi elektronai visiškai vienodi. Vieno nuo kito niekas neatskirtų.',
     'Elektros signalas sklinda beveik šviesos greičiu, bet patys elektronai laidu šliaužia lėčiau už sraigę.',
     'Elektronai tokie lengvi, kad visi jūsų kūno elektronai kartu sveria tik apie 20 gramų.',

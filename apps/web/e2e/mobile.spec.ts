@@ -137,8 +137,8 @@ for (const [name, viewport] of Object.entries(SIZES)) {
 }
 
 for (const [name, viewport] of Object.entries(SIZES)) {
-  // The Sun has the longest explanation.
-  for (const [what, place] of [['small things', 'barrel&look=0.4,1.1,2.2e-9'], ['the Sun', 'sun&look=0.4,0.3,4e9']] as const) test(`what says how fast ${what} move${what === 'the Sun' ? 's' : ''} fits on a ${name} phone`, async ({ page }) => {
+  // These two have the longest explanations.
+  for (const [what, place] of [['small things', 'leaf&look=0.4,1.1,6e-9'], ['the Sun', 'sun&look=0.4,0.3,4e9']] as const) test(`what says how fast ${what} move${what === 'the Sun' ? 's' : ''} fits on a ${name} phone`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await open(page, `#at=${place}`);
     await settled(page);
@@ -159,12 +159,39 @@ for (const [name, viewport] of Object.entries(SIZES)) {
       await page.locator('#help').tap();
       await page.locator('#motion-more').tap();
       await expect(page.locator('#motion-text')).toBeHidden();
+      // The first fact is the same explanation.
+      await expect(page.locator('#facts-text')).toHaveText(/\p{L}.{80}/u);
+      expect((await layoutOf(page)).fits).toEqual(fits);
+      await page.locator('#help').tap();
+      expect((await layoutOf(page)).fits).toEqual(fits);
+      await page.locator('#help').tap();
       await page.locator('#facts-switch').tap();
       await expect(page.locator('#facts-text')).toBeHidden();
       await page.getByRole('button', { name: other }).tap();
     }
   });
 }
+
+test('facts come back where nothing moves, and in the ship, though the explanation of motion was left open', async ({ page }) => {
+  await page.setViewportSize(SIZES.tall);
+  await open(page, '#at=leaf&look=0.4,1.1,6e-9');
+  await settled(page);
+  await page.locator('#facts-switch').tap();
+  await page.locator('#motion-more').tap();
+  const text = page.locator('#facts-text');
+  await expect(page.locator('#motion-text')).toBeVisible();
+  await expect(text).toBeHidden();
+  await page.evaluate(() => window.universe!.navigator.jumpTo(-3.2));
+  await expect(page.locator('#motion')).toBeHidden();
+  await expect(text).toBeVisible();
+  expect((await layoutOf(page)).fits).toEqual(fits);
+  await page.evaluate(() => window.universe!.navigator.jumpTo(-8.2));
+  await expect(text).toBeHidden();
+  await page.getByRole('button', { name: 'Ship' }).tap();
+  await expect(page.locator('body')).toHaveClass(/ship/);
+  await expect(text).toBeVisible();
+  expect((await layoutOf(page)).fits).toEqual(fits);
+});
 
 test('a tablet has room for the explanations, and flies with the same buttons', async ({ page }) => {
   await page.setViewportSize({ width: 820, height: 1180 });

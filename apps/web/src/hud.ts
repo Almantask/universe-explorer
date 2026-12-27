@@ -14,8 +14,8 @@ import {
   type Site,
 } from '@universe/engine';
 import { creditsInView, SOURCES, type SourceKey } from './credits';
-import { TRUTHS, type Truth } from './details';
-import { NEAREST_LOG, type Thing } from './garden';
+import { TRUTHS, type Truth, waveName } from './details';
+import { NEAREST_LOG, type Thing, opensFrom } from './garden';
 import type { Movement } from './movements';
 import { ELECTRON_LIMIT, QUARK_LIMIT } from './particles';
 import { linkTo } from './infoCard';
@@ -404,29 +404,42 @@ export class Hud {
     const { world, renderer } = this;
     const { inside } = world.garden!;
     if (!inside || !pose.frame.isWithin(inside.around)) return;
-    const { model, part, nucleus, around, end } = inside;
+    const { model, part, nucleus, around, end, now } = inside;
     const metres = 10 ** this.navigator.logDistance;
-    const show = (name: string, frame: Frame, position: Vector3, opacity: number, gap = 0) => {
+    const show = (name: string, frame: Frame, position: Vector3, opacity: number, gap = 0, whole = false) => {
       const at = projectToScreen(world.tree, pose, renderer.view, frame, position);
       if (!at || opacity < 0.05 || !this.onScreen(at)) return;
-      const box = { x: at.x + 8, y: at.y - 20 - gap, width: shownName(name, 'part').length * 7 + 8 };
+      const width = shownName(name, 'part').length * 7 + 8;
+      // Something as large as a cloud can have its name a little further to the side.
+      if (whole) at.x = Math.max(4, Math.min(at.x, renderer.view.width - width - 12));
+      const box = { x: at.x + 8, y: at.y - 20 - gap, width };
       if (this.overlaps(box)) return;
       this.taken.push(box);
-      seen.add(name);
-      this.put(this.nameLabel(name, 'part'), { x: at.x, y: at.y - gap }, opacity);
+      // Two quarks can have the same name, and each needs a label of its own.
+      const key = seen.has(name) ? `${name} ` : name;
+      seen.add(key);
+      this.put(this.nameLabel(key, 'part'), { x: at.x, y: at.y - gap }, opacity);
     };
     const between = (low: number, high: number) => Math.min(1, Math.max(0, Math.log10(metres / low) * 4), Math.max(0, Math.log10(high / metres) * 4));
     const middle = new Vector3();
     // The way ends at one of these, which is as small as things get.
     const [last, limit] = part.kind === 'electron' ? ['Electron', ELECTRON_LIMIT] : [model.quarks[part.kind === 'quark' ? part.index : 0]!.up ? 'Up quark' : 'Down quark', QUARK_LIMIT];
     if (part.kind === 'electron') show(last, around, model.electrons[part.index]!.at, metres < 1e-10 ? 1 : 0);
-    const radius = inside.thing.crystal.radiusOf(inside.atom) * 1e-9;
-    show('Nucleus', nucleus, middle, between(3e-14, 1.5 * radius));
+    const opens = opensFrom(inside.thing.crystal.radiusOf(inside.atom), model);
+    show('Nucleus', nucleus, middle, between(3e-14, 0.9 * opens));
+    const orbital = model.orbitals[inside.lit ?? -1];
+    if (orbital && part.kind !== 'electron') {
+      // Out where it is thickest: at the end that is higher up on the screen, or towards the neighbour.
+      const up = new Vector3(0, 1, 0).applyQuaternion(pose.orientation).applyQuaternion(world.tree.rotation(pose.frame, around));
+      const { kind, axis, half } = orbital;
+      const way = axis ? axis.clone().multiplyScalar(kind === 'bond' || kind === 'lone pair' || axis.dot(up) > 0 ? 1 : -1) : up;
+      show(waveName(orbital), around, way.multiplyScalar(1.1 * half), between(1e-12, 1.6 * opens), 0, true);
+    }
     if (part.kind === 'quark') {
       const open = model.nucleonOf(part)!;
       show(last, end, middle, between(1e-19, 5e-15));
-      for (let i = 3 * open; i < 3 * open + 3; i++) if (i !== part.index) show(model.quarks[i]!.up ? 'Up quark' : 'Down quark', nucleus, model.quarks[i]!.at, between(2e-16, 5e-15));
-      show(model.nucleons[open]!.proton ? 'Proton' : 'Neutron', nucleus, model.nucleons[open]!.at.clone().add(new Vector3(0, 0, 0.84)), between(1.5e-15, 1.2e-14));
+      for (let i = 3 * open; i < 3 * open + 3; i++) if (i !== part.index) show(model.quarks[i]!.up ? 'Up quark' : 'Down quark', nucleus, now?.quarks[i - 3 * open] ?? model.quarks[i]!.at, between(2e-16, 5e-15));
+      show(model.nucleons[open]!.proton ? 'Proton' : 'Neutron', nucleus, (now?.nucleons[open] ?? model.nucleons[open]!.at).clone().add(new Vector3(0, 0, 0.84)), between(1.5e-15, 1.2e-14));
     }
     const over = new Vector3(0, 1, 0).applyQuaternion(pose.orientation).applyQuaternion(world.tree.rotation(pose.frame, end));
     show(say('No larger than {0}', length(2 * limit)), end, over.multiplyScalar(limit * 1e18), between(1e-19, 1.5e-17));
@@ -561,7 +574,7 @@ function sizeUp(world: PlaceholderWorld, place: Place): Picked | null {
 
 /** What a label says in the current language. */
 function shownName(name: string, kind: string): string {
-  return kind === 'landmark' ? groundName(name) : kind === 'figure' ? figureName(name) : skyName(name);
+  return kind === 'landmark' ? groundName(name) : kind === 'figure' ? figureName(name) : skyName(name.trimEnd());
 }
 
 /** Roughly the room a name takes up, with the shift that style.css gives it. */

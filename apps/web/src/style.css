@@ -1392,19 +1392,80 @@ body.leaping #leap .start {
   }
 }
 
-/* There is more room beside something than above it on a phone that lies on its side. */
-@media (height < 500px) {
+/* An explanation of motion gets as high as there is room for below the button for facts. The rest can be scrolled to. */
+@media (width < 760px), (height < 500px) {
+  body:not(.ship) #panel:has(#motion:not([hidden]) #motion-text:not([hidden])) {
+    block-size: calc(100dvh - 116px - env(safe-area-inset-top, 0px));
+    grid-template:
+      '. . .' minmax(0, 1fr)
+      'tools tools tools' auto
+      'hint hint hint' minmax(0, auto)
+      'left left side' auto
+      'readout actions actions' auto / 1fr auto auto;
+  }
+
   #motion #motion-text {
-    max-inline-size: min(620px, 100% - 100px);
+    box-sizing: border-box;
+    max-block-size: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+@media (width < 760px) and (height < 700px), (height < 500px) {
+  #motion #motion-text {
     font-size: 0.875rem;
   }
 }
 
-/* The smallest ones have no room for facts and explanations at once. */
+/* There is more room beside something than above it on a phone that lies on its side. */
+@media (height < 500px) {
+  body:not(.ship) #panel:has(#motion:not([hidden]) #motion-text:not([hidden])) {
+    block-size: calc(100dvh - 70px - env(safe-area-inset-top, 0px));
+  }
+
+  #motion #motion-text {
+    max-inline-size: min(740px, 100% - 100px);
+  }
+}
+
+@media (width < 760px) and (height < 500px) {
+  #motion #motion-text {
+    max-inline-size: calc(100% - 116px);
+  }
+}
+
+/* Phones have no room for facts and the explanation of motion at once, and the smallest ones not even for the help beside them. */
+@media (width < 760px), (height < 500px) {
+  body:not(.ship):has(#motion:not([hidden]) #motion-text:not([hidden])) #facts.on {
+    display: none;
+  }
+}
+
+@media (width < 760px) and (height >= 500px) {
+  #facts-text {
+    max-block-size: calc(100dvh - 330px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .help #facts-text {
+    max-block-size: 5lh;
+  }
+}
+
+@media (height < 500px) {
+  #facts-text {
+    max-block-size: calc(100dvh - 196px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
 @media (width < 760px) and (height < 700px), (height < 500px) {
   .help #facts,
   .help #motion #motion-text,
-  body:has(#motion-text:not([hidden])) #facts.on {
+  .help #panel:has(#motion:not([hidden])) #tools > p:first-child {
     display: none;
   }
 }

@@ -6,6 +6,18 @@ export interface Trembling {
   sway: readonly number[];
   /** Something soft, such as a protein, mostly bends as a whole. In a hard crystal, each atom goes its own way. */
   soft: boolean;
+  /** The waves in a crystal, worked out from how stiff its bonds are. */
+  swings?: Swings;
+}
+
+/** A dozen of the ways in which the atoms of a crystal can swing together, as pipeline/vibrations.py worked them out. */
+export interface Swings {
+  /** Radians for each nanometre along x, y and z, and in a trillionth of a second. */
+  waves: number[][];
+  /** The numbers in the table are multiples of so many nanometres. */
+  unit: number;
+  /** For each atom of a block and each wave how far it goes along x, y and z, and how far a quarter of a turn later. In base64, or else it comes in a file. */
+  ways?: string;
 }
 
 /** Trembling is made up of so many waves, each of another length and in another direction. */
@@ -14,6 +26,8 @@ const WAVES = 12;
 const LENGTHS = { hard: [0.5, 5], soft: [1.1, 14] } as const;
 /** How often the shortest waves go up and down in a second of the film. */
 const PACE = { hard: 0.62, soft: 0.42 };
+/** What takes a trillionth of a second takes so many here: ten trillion times as long. */
+const SECONDS_PER_PICOSECOND = 10;
 /** Pictures of a film that are shown in a second. */
 const PICTURES = 6;
 /** Steps in a film are whole numbers of this many nanometres. */
@@ -79,26 +93,51 @@ export class Motion {
   /** What the view turns around stays where it is, and all else moves around it. */
   private readonly ride = new Vector3();
   private readonly way = new Vector3();
+  private readonly spare = new Vector3();
   /** What the view turned around before, and how much of its way is still left to make up for. */
   private readonly rest = new Vector3();
   private held = -1;
   private settled = 1;
+  /** How much further than others of its kind each atom goes, if that is known. */
+  loose: Float32Array | null = null;
+  private readonly unit: number = 1;
+  /** Two times three numbers for each wave of each atom. */
+  private table: Int8Array | null = null;
   readonly uniforms = {
-    waves: { value: Array.from({ length: WAVES }, () => new Vector4()) },
+    waves: { value: Array.from({ length: WAVES }, () => new Vector4(0, 0, 0, 0)) },
     ways: { value: Array.from({ length: WAVES }, () => new Vector3()) },
     sway: { value: [] as number[] },
     ride: { value: this.ride },
     strength: { value: 0 },
     film: { value: null as Texture | null },
     /** The picture before now, the share of the way to the next, and how many atoms there are. */
-    moment: { value: new Vector4() },
+    moment: { value: new Vector4(0, 0, 0, 0) },
+    /** How each atom of a block goes in each wave of a crystal, and whether that is known. */
+    shapes: { value: null as Texture | null },
+    shaped: { value: 0 },
   };
 
-  constructor({ sway, soft }: Trembling) {
+  constructor({ sway, soft, swings }: Trembling) {
     this.sway = sway;
-    this.waves = wavesOf(soft);
+    this.waves = swings?.waves.map(([x, y, z, pace], i) => ({ along: new Vector3(x, y, z), way: new Vector3(), pace: pace! / SECONDS_PER_PICOSECOND, start: i * 1.7 })) ?? wavesOf(soft);
     this.uniforms.sway.value = [...sway];
     this.waves.forEach(({ way }, i) => this.uniforms.ways.value[i]!.copy(way));
+    if (!swings) return;
+    this.unit = swings.unit;
+    if (swings.ways) this.swing(Int8Array.from(atob(swings.ways), (letter) => letter.charCodeAt(0)));
+  }
+
+  /** Puts in how each atom of a block goes in each wave of a crystal. */
+  swing(table: Int8Array): void {
+    const count = table.length / (6 * WAVES);
+    if (!Number.isInteger(count)) throw new Error('Not the waves of a crystal');
+    this.table = table;
+    const shapes = new Float32Array(8 * WAVES * count);
+    for (let n = 0; n < 2 * WAVES * count; n++) for (let axis = 0; axis < 3; axis++) shapes[n * 4 + axis] = table[n * 3 + axis]! * this.unit;
+    const texture = new DataTexture(shapes, 2 * WAVES, count, RGBAFormat, FloatType);
+    texture.needsUpdate = true;
+    this.uniforms.shapes.value = texture;
+    this.uniforms.shaped.value = 1;
   }
 
   /** Puts in a film of a liquid: for each picture how far each atom has gone since the one before. */
@@ -124,6 +163,22 @@ export class Motion {
     return last * (0.5 + 0.5 * (Math.asin(bend * Math.sin(turn)) / Math.asin(bend)));
   }
 
+  /** Whether atoms leave their places for good, as in a liquid. */
+  get wanders(): boolean {
+    return this.film !== null;
+  }
+
+  /** Which picture of the film was last. */
+  get picture(): number {
+    return this.film ? Math.floor(this.moment) : 0;
+  }
+
+  /** Moves the place of an atom of a liquid, three numbers in a list, to where it is now. */
+  wander(index: number, places: Float32Array, from: number): void {
+    this.shift(index, 0, this.spare.fromArray(places, from));
+    this.spare.toArray(places, from);
+  }
+
   /** How far an atom is from its place, in nanometres, without the ride. */
   private wayOf(index: number, kind: number, at: Vector3, out: Vector3): Vector3 {
     out.set(0, 0, 0);
@@ -135,8 +190,20 @@ export class Motion {
       const axis = (n: number) => between(of(before - 1, n), of(before, n), of(before + 1, n), of(before + 2, n), share);
       return out.set(axis(0), axis(1), axis(2)).multiplyScalar(this.strength);
     }
+    const { table } = this;
+    if (table) {
+      this.waves.forEach(({ along, pace, start }, i) => {
+        const phase = along.dot(at) - pace * this.time + start;
+        const [first, second] = [Math.cos(phase) * this.unit, Math.sin(phase) * this.unit];
+        const n = 6 * (index * WAVES + i);
+        out.x += first * table[n]! + second * table[n + 3]!;
+        out.y += first * table[n + 1]! + second * table[n + 4]!;
+        out.z += first * table[n + 2]! + second * table[n + 5]!;
+      });
+      return out.multiplyScalar(this.strength);
+    }
     for (const { along, way, pace, start } of this.waves) out.addScaledVector(way, Math.cos(along.dot(at) - pace * this.time + start));
-    return out.multiplyScalar(this.sway[kind]! * this.strength);
+    return out.multiplyScalar(this.sway[kind]! * (this.loose?.[index] ?? 1) * this.strength);
   }
 
   /** Moves the place of an atom to where it is now. */
@@ -175,7 +242,7 @@ export class Motion {
 /** A smooth way through four places, from the second to the third. */
 const between = (a: number, b: number, c: number, d: number, t: number) => b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
 
-/** For a vertex shader: how far an atom is from its place now, given its number, its kind and where it is from `centre`. */
+/** For a vertex shader: how far an atom is from its place now, given its number, its kind, where it is from `centre`, and how loosely it is held. */
 export const motionCode = /* glsl */ `
   uniform vec4 waves[${WAVES}];
   uniform vec3 ways[${WAVES}];
@@ -184,11 +251,13 @@ export const motionCode = /* glsl */ `
   uniform float strength;
   uniform highp sampler2D film;
   uniform vec4 moment;
+  uniform highp sampler2D shapes;
+  uniform float shaped;
   vec3 filmed(int picture, int index) {
     int n = clamp(picture, 0, int(moment.w) - 1) * int(moment.z) + index;
     return texelFetch(film, ivec2(n % ${FILM_WIDTH}, n / ${FILM_WIDTH}), 0).xyz;
   }
-  vec3 wayOf(int index, int kind, vec3 at) {
+  vec3 wayOf(int index, int kind, vec3 at, float loose) {
     vec3 way = vec3(0.0);
     if (strength <= 0.0) return way;
     if (moment.w > 0.0) {
@@ -196,9 +265,14 @@ export const motionCode = /* glsl */ `
       float t = moment.y;
       vec3 a = filmed(before - 1, index), b = filmed(before, index), c = filmed(before + 1, index), d = filmed(before + 2, index);
       way = b + 0.5 * t * (c - a + t * (2.0 * a - 5.0 * b + 4.0 * c - d + t * (3.0 * (b - c) + d - a)));
+    } else if (shaped > 0.0) {
+      for (int i = 0; i < ${WAVES}; i++) {
+        float phase = dot(waves[i].xyz, at) + waves[i].w;
+        way += texelFetch(shapes, ivec2(2 * i, index), 0).xyz * cos(phase) + texelFetch(shapes, ivec2(2 * i + 1, index), 0).xyz * sin(phase);
+      }
     } else {
       for (int i = 0; i < ${WAVES}; i++) way += ways[i] * cos(dot(waves[i].xyz, at) + waves[i].w);
-      way *= sway[kind];
+      way *= sway[kind] * loose;
     }
     return way * strength - ride;
   }`;
