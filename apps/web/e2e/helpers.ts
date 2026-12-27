@@ -53,3 +53,6 @@ export async function settled(page: Page): Promise<void> {
   });
   expect(loading, 'still loading after 30 seconds').toBe('');
 }
+
+/** Where all links on the card lead to. */
+export const linksOf = (page: Page) => page.locator('#card').getByRole('link').evaluateAll((links) => links.map((link) => (link as HTMLAnchorElement).href));

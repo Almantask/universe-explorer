@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { open, settled } from './helpers';
+import { linksOf, open, settled } from './helpers';
 
 /** What to type, which of the results that is, and what is at the very end of the way in. */
 const WAYS = [
@@ -48,7 +48,7 @@ for (const { name, typed, focus, place, truth, atom, from } of WAYS) {
     // The atom in the middle says what it is, and who found out where it is.
     await page.mouse.click(640, 360);
     await expect(page.locator('#card-title')).toHaveText(`${atom} atom`);
-    await expect(page.locator('#card').getByRole('link').first()).toHaveAttribute('href', from);
+    await expect.poll(() => linksOf(page)).toContainEqual(expect.stringMatching(from));
     await page.screenshot({ path: `test-results/stations/way-${name}.png` });
 
     const total = [...fetched.values()].reduce((sum, size) => sum + size, 0);

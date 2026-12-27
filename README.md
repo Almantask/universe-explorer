@@ -77,7 +77,7 @@ Press the pace to read why it moves like that, and what is left out or made up. 
 
 A moment that you choose stands still: pick a date, press *Now*, or open a link that somebody sent you. ▶ beside the pace lets it run on from there. Nothing moves by itself if your device asks for less motion.
 
-Small things move too, only slower than in truth, by as much as it says: atoms tremble as far as was measured, water flows as a simulation worked it out, red blood cells drift past each other, algae and a hunter covered with hairs swim, green bodies stream around in a leaf, and large molecules jostle in their crowds. The graphics card draws all of one kind at once, so that hundreds of them cost little.
+Small things move too, only slower than in truth, by as much as it says: atoms tremble as far as was measured, water flows as a simulation worked it out, red blood cells drift past each other, algae and a hunter covered with hairs swim, green bodies stream around in a leaf, and large molecules jostle in their crowds. The graphics card draws all of one kind at once, so that hundreds of them cost little. Solid things show how they break: salt along flat steps, glass in shells, iron in small bowls, and wood into threads of cellulose.
 
 ### Facts
 

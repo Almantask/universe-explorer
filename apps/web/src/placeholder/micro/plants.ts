@@ -83,7 +83,7 @@ export function leafStream(depth: number): Crowd {
     within: 'grain',
     objects: drawn.map(([{ mesh }]) => mesh),
     update({ shown, metres, seconds, light, up: above, brightness }) {
-      const there = shown * between(metres, 3.2e-5, 2.6e-6);
+      const there = shown * between(metres, 4.6e-5, 2.6e-6);
       if (there > 0 && seconds > 0) {
         step(Math.min(seconds, 0.5));
         write();

@@ -84,8 +84,8 @@ test('whatever moves is explained, and all else costs nothing', async ({ page })
     salt: ['Ten trillion times slower', 'Chances, not paths', '10²³ times slower', '10²⁴ times slower'],
     blood: ['Real speed', 'Ten million times slower', 'A few trillion times slower'],
     white: ['Real speed', 'Many thousands of times slower', 'A few trillion times slower'],
-    heap: ['A thousand times slower', 'A few trillion times slower'],
-    barrel: ['Real speed', 'About a trillion times slower'],
+    heap: ['Real speed', 'A thousand times slower', 'A few trillion times slower'],
+    barrel: ['Real speed', 'A thousand times slower', 'About a trillion times slower'],
   });
   for (const [name, paces] of Object.entries(seen.paces)) expect(paces.length, name).toBeGreaterThan(0);
 });

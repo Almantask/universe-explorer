@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { open, settled } from './helpers';
+import { linksOf, open, settled } from './helpers';
 
 const label = (page: Page, name: string) => page.locator('.label.thing', { hasText: name });
 const distance = (page: Page) => page.locator('#distance');
@@ -171,7 +171,7 @@ test('an atom says what it is and who measured its place, and a link leads back 
     const card = page.locator('#card');
     await expect(card).toContainText(name.startsWith('Sodium') ? 'sodium (Na)' : 'chlorine (Cl)');
     await expect(card).toContainText('0.282 nm apart');
-    await expect(card.getByRole('link').first()).toHaveAttribute('href', /crystallography\.net/);
+    await expect.poll(() => linksOf(page)).toContainEqual(expect.stringMatching(/crystallography\.net/));
   }
   expect([...seen].sort()).toEqual(['Chlorine atom', 'Sodium atom']);
   await page.screenshot({ path: 'test-results/stations/card-atom.png' });
