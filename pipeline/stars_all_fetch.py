@@ -1,8 +1,8 @@
 """Downloads every star of Gaia DR4 with a usable distance: about 257 million of 2 billion.
 
-The whole catalogue is 581 GB. Only the columns needed are read, about 96 GB, and
+The whole catalogue is 581 GB. Only the columns needed are read, about 102 GB, and
 of those only the stars whose distance signal is at least five times its error are
-kept, about 7 GB in `data/stars-all/`. Stop it at any time: it carries on where it
+kept, about 8 GB in `data/stars-all/`. Stop it at any time: it carries on where it
 left off. It stays within 1 GB of memory.
 """
 import re
@@ -17,7 +17,7 @@ BULK = "https://cdn.gea.esac.esa.int/Gaia/gdr4/GaiaSource/"
 FILES_AT_ONCE = 24
 # Angles as whole numbers of a ten-millionth of a degree: 0.0004 arcseconds.
 COLUMNS = """
-source_id, round(ra * 1e7)::UINTEGER AS ra, round(dec * 1e7)::INTEGER AS dec, parallax::FLOAT AS parallax,
+source_id, round(ra * 1e7)::UINTEGER AS ra, round(dec * 1e7)::INTEGER AS dec, parallax::FLOAT AS parallax, parallax_over_error::FLOAT AS signal,
 pmra::FLOAT AS pmra, pmdec::FLOAT AS pmdec, phot_g_mean_mag::FLOAT AS g, bp_rp::FLOAT AS colour
 """
 

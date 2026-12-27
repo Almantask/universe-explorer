@@ -5,7 +5,7 @@ import { open, settled } from './helpers';
 function watchStars(page: Page): () => number {
   let bytes = 0;
   page.on('requestfinished', async (request) => {
-    if (request.url().includes('/stars/')) bytes += (await request.sizes()).responseBodySize;
+    if (/\/stars(-more)?\//.test(request.url())) bytes += (await request.sizes()).responseBodySize;
   });
   return () => bytes / 1e6;
 }

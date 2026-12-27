@@ -2,7 +2,7 @@
 
 Zoom from the whole observable universe down to a front door, and on into a grain of salt, a leaf or a hair until a single atom fills the screen, and into that down to its quarks, in the browser, without a cut.
 
-**Status: Phase 14.** It speaks English and Lithuanian, explains what you click, tells facts about wherever you are, and shows how things move. You can also explore it in a spaceship. Everything along the way is real: eleven million galaxies and quasars, ten million stars (or 257 million, see [below](#rebuild-the-star-and-planet-data)) and 6,127 planets that go round them, our own planets, 15 of their moons, Pluto, Ceres and two asteroids, each where it has been measured to be, and Earth with its terrain, imagery and buildings. All of them have maps put together from what spacecraft saw, and ten worlds besides Earth have their measured mountains and craters. The best known buildings and monuments of Vilnius, Birštonas and Plungė are models made by eye from photos and measurements, and each says how its height is known. Some things are illustrations, and say so: the Milky Way beyond the stars around us, the stars inside other galaxies, what planets of other stars look like, the faces of stars, auroras, the homestead with the things to zoom into, and the inside of atoms. Inside those things are real scans, and atoms that lie where they were measured in something else of the same kind. See [PLAN.md](PLAN.md).
+**Status: Phase 17.** It speaks English and Lithuanian, explains what you click, tells facts about wherever you are, and shows how things move. You can also explore it in a spaceship. Everything along the way is real: eleven million galaxies and quasars, sixty million stars (or 257 million, see [below](#rebuild-the-star-and-planet-data)) and 6,127 planets that go round them, our own planets, 15 of their moons, Pluto, Ceres and two asteroids, each where it has been measured to be, and Earth with its terrain, imagery and buildings. All of them have maps put together from what spacecraft saw, and ten worlds besides Earth have their measured mountains and craters. The best known buildings and monuments of Vilnius, Birštonas and Plungė are models made by eye from photos and measurements, and each says how its height is known. Some things are illustrations, and say so: the Milky Way beyond the stars around us, the stars inside other galaxies, what planets of other stars look like, the faces of stars, auroras, the homestead with the things to zoom into, and the inside of atoms. Inside those things are real scans, and atoms that lie where they were measured in something else of the same kind. See [PLAN.md](PLAN.md).
 
 ## Run it
 
@@ -234,7 +234,7 @@ And these, another 2 GB, for the things that came later. The scans of blood cell
 
 ## Rebuild the star and planet data
 
-The files are already in `apps/web/public/stars/` (198 MB, of which a visit to the night sky loads about 12) `apps/web/public/planets/` (50 MB) and `apps/web/public/relief/` (106 MB), of which a visit to one world loads at most a few. To rebuild them, use the same Python and run these from `pipeline/`:
+The files are already in `apps/web/public/stars/` (201 MB, or 97 in a built copy, of which a visit to the night sky loads about 8), `apps/web/public/stars-more/` (313 MB, of which a view loads a few), `apps/web/public/planets/` (50 MB) and `apps/web/public/relief/` (106 MB), of which a visit to one world loads at most a few. To rebuild them, use the same Python and run these from `pipeline/`:
 
 | Script | Does | Takes |
 |---|---|---|
@@ -247,22 +247,23 @@ The files are already in `apps/web/public/stars/` (198 MB, of which a visit to t
 | `exoplanets.py` | Prepares the planets of other stars. Run it after `stars.py` and `search.py` | Under a minute |
 | `planet_names.py` | Prepares the names of places on planets, moons and small worlds for the search box | Seconds |
 | `relief.py` | Downloads the measured heights of ten worlds (another 7 GB) and cuts them into `apps/web/public/relief/`. Name some to make only those | Depends on your connection |
+| `stars_all_fetch.py` | Reads about 102 GB from ESA, only the columns needed, and keeps 8 GB in `data/stars-all/` | Depends on your connection |
+| `stars_more.py` | Packs the next 50 million stars into `apps/web/public/stars-more/`. Run it after `exoplanets.py` | About 3 minutes, and 10 GB of free space |
 | `reference.py` | Works out with astropy where 183 stars, the Sun, Moon and planets stand in the sky, for the tests to compare with | Seconds |
 
 ### All 257 million stars
 
-The app comes with the brightest 10 million stars. The other 247 million with a good distance take up 5 GB, too much for this repository or for GitHub Pages. To have them on your own machine, run these from `pipeline/` after the scripts above:
+The app comes with 60 million stars: the brightest, and every star within 1,000 light-years whose distance is known to within 5%, however faint. All 257 million with a usable distance take up 5 GB, too much for this repository or for GitHub Pages. To have them on your own machine, run this from `pipeline/` after the scripts above:
 
 | Script | Does | Takes |
 |---|---|---|
-| `stars_all_fetch.py` | Reads about 96 GB from ESA, only the columns needed, and keeps 7 GB in `data/stars-all/` | Depends on your connection |
 | `stars_all.py` | Packs them into `data/stars-deep/` (5 GB) | About 4 minutes, and 20 GB of free space |
 
-`npm run dev` finds them there by itself. For a published copy, put the three files of `data/stars-deep/` on any host that allows other sites to read them and answers range requests, and build with its address: `VITE_STARS_URL=https://…/stars-deep/`. The app reads only the pieces it needs.
+`npm run dev` finds them there by itself, and then does without the 50 million in `stars-more`. For a published copy, put the three files of `data/stars-deep/` on any host that allows other sites to read them and answers range requests, and build with its address: `VITE_STARS_URL=https://…/stars-deep/`. The app reads only the pieces it needs.
 
 ## Rebuild the galaxy data
 
-The files are already in `apps/web/public/galaxies/` (137 MB, of which the opening view loads about 8). To rebuild them, use the same Python and run these from `pipeline/`, after `stars_fetch.py`, whose list of constellations they need:
+The files are already in `apps/web/public/galaxies/` (137 MB, or 89 in a built copy, of which the opening view loads about 6). To rebuild them, use the same Python and run these from `pipeline/`, after `stars_fetch.py`, whose list of constellations they need:
 
 | Script | Does | Takes |
 |---|---|---|

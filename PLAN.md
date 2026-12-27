@@ -90,7 +90,7 @@ Brightness needs the same care: exposure adapts automatically with scale, or the
 | Heights of the Moon and Mars | LOLA, MOLA and HRSC, through USGS and MIT | 61 MB, comes with the app ✅ | Public domain, CC0 and CC BY-SA 3.0 IGO ✅ |
 | Buildings | [Overture Maps](https://docs.overturemaps.org/guides/buildings/) release 2026-12-16 | Global, monthly ✅ | ODbL ✅ |
 
-**How many stars are usable?** In a 500,000-row random sample of DR4, 12.8% had a distance signal at least five times its error ✅. That suggests roughly 257 million stars overall. At 12 bytes each that is about 3 GB of tiles. Version 1 ships the brightest 10 million, about 120 MB in total, streamed as needed. The other 247 million are packed since Phase 5: 5 GB, their numbers included, which needs a host of its own.
+**How many stars are usable?** In a 500,000-row random sample of DR4, 12.8% had a distance signal at least five times its error ✅. That suggests roughly 257 million stars overall. At 12 bytes each that is about 3 GB of tiles. Version 1 ships the brightest 10 million, about 120 MB in total, streamed as needed. Since Phase 17 another 50 million come with the app, in a form that takes 6 bytes a star with its number instead of 20. All others are packed since Phase 5: 5 GB for 247 million, which needs a host of its own.
 
 ### The house level
 
@@ -753,6 +753,39 @@ Checks:
 - [x] Every picture lies within the one before it, and every step has a source and a note in both languages
 - [x] It takes less than 2 MB, and is only loaded once somebody comes near
 
+### Phase 17: Fifty million more stars (medium) — done 2026-12-27
+Six times as many stars as before come with the app, on the same page and at the same cost for each picture.
+
+| Part | What is there |
+|---|---|
+| Stars | 50,013,529 more from Gaia DR4, 60,013,469 in all. 4.3 million of them complete the space within 1,000 light-years: all stars there whose distance is known to within 5%, however faint, among them 3.8 million red dwarfs and about 100,000 white dwarfs. The others are the brightest that were not there yet, down to magnitude 15.8 instead of 13.5 |
+| Size | 313 MB in 7,525 tiles: 4.0 bytes a star, and 2.2 for its number, instead of 12 and 8 |
+| The whole site | 714 MB. The brightest stars take 97 MB there instead of 201, and the galaxies 89 instead of 137, because they are packed when the site is built |
+| Holes filled | Stars that Gaia's smaller files leave out, which Phase 2 lacked: 3,600 hot ones between magnitude 8 and 13.5, and the fainter halves of pairs such as Gamma Leonis and Epsilon Lyrae |
+| How full space is | Within 30 light-years of a place 300 light-years from the Sun there are 235 stars on average, and there were 59. At 900 light-years 149 instead of 25. Within 100 light-years of a place 5,000 light-years away 219 instead of 28 |
+
+How it works:
+- A tile keeps only what cannot be worked out. The order of its stars says nothing, so they are put in the one that takes the least room. A place has as many digits as can be told apart from the Sun. A Gaia number begins with the star's place on the sky, which is known already, and goes on much like those of its neighbours. `pipeline/star_packing.py` describes all of it.
+- The ten million brightest stars and the galaxies are in this repository as before. `packages/layers/src/packTiles.ts` packs them in the built copy, which takes about 25 seconds. That way the repository does not hold them twice. They keep their order, because lists of names and numbers point to places in the tiles. They also keep every step of their brightness, size and colour. Rounding moves the stars by up to 0.025 arcminutes, and the galaxies by up to 0.1. `npm run dev` reads the files as they are.
+- Tiles are unpacked in the background, into the same 12 bytes a star as before, so drawing is unchanged: at most 600,000 stars at once, the ones that look brightest from there.
+- Sorting a tile by how bright its stars look takes half as long as before. There are up to a third more tiles to sort in a view.
+- Stars of Phase 2 that came from Hipparcos, because Gaia's smaller files lack them, are in its full catalogue about half of the time. Those would be there twice, side by side, so a star within 4 arcseconds of one that is not a magnitude fainter is left out: 4,896 in all. Their companions stay.
+- Near the Sun, "usable" is not good enough. Where the sky is crowded, two faint stars far away can pass for a near one. With the usual limit, five times the error, Gaia DR3 has 541,000 stars within 100 parsecs, but only 331,000 are real, as its own team found out. So here it is twenty times the error. In DR4 that is still not enough: it lists many more faint specks, and 1.3 million of them seem to lie within 100 parsecs even so. Most have no colour, and most others are far too faint for theirs. So a star also has to have a colour, and be on the main sequence or brighter, or among the white dwarfs. That leaves 298,000, spread evenly over the sky.
+
+Known limits:
+- Rounding moves these stars by up to 0.34 arcminutes as seen from the Sun, a third of what an eye can tell apart, and about three times as much as the others. Their brightness is in steps of 1/16 of a magnitude. Only some sixty of them can be seen from there without a telescope, and those are companions of brighter stars.
+- Among the 247 million of the larger set, the false near ones and the twins of Hipparcos stars are still there until it is made again. `pipeline/stars_all.py` now leaves out the twins, but not the false ones.
+- Wide views look much as before, because the number of dots is still limited for the sake of the graphics card. Beyond 10,000 light-years from the Sun the faintest stars are even a little dimmer, as brighter ones take their places. The new stars show up close.
+- Dust is still not allowed for, so far stars look redder and fainter than they are.
+- GitHub Pages takes 1,000 MB, so there is room for about 280 more. The number of these stars is one line in `pipeline/stars_more.py`.
+
+Checks:
+- [x] No star is there twice, and every number leads back to its star
+- [x] Every one of the 15,050 files can be read, and in a built copy every one of the ten million brightest stars and of the galaxies is in its old place, with its old brightness, colour and number
+- [x] 303,236 stars within 100 parsecs, against 331,312 in the Gaia Catalogue of Nearby Stars, which has fainter ones too, and 5,832 within 25, against 5,931 stars and brown dwarfs in the Fifth Catalogue of Nearby Stars. The fullest eighth of the sky has 1.15 times as many as the emptiest
+- [x] No star that Phase 2 took from Hipparcos has a twin, apart from real pairs of like stars
+- [x] A picture takes as long as before, measured with a graphics card imitated in software. On a real one it has yet to be measured
+
 ## 7. Targets and tests
 
 - **Performance:** 60 fps on a mid-range laptop GPU, and a steady 30 inside the small things on much less than that. Under 20 MB before the first view, under 1.5 GB GPU memory, at most 5M points drawn.
@@ -788,4 +821,4 @@ The defaults apply unless you say otherwise.
 5. **Should the zoom into objects (Phases 6 to 9) come before real Earth, stars and galaxies?** Default: no, the outward trip is finished first.
 6. **Where do the things to zoom into belong?** Answered: not in the cities, but in a place of their own that appears only when it is asked for (Phase 11).
 7. **Which object matters most to you?** Answered: after salt and the leaf, hair, concrete, grass, a flower petal, rock and glass. All are in Phase 8. The rest of the list followed in Phase 9.
-8. **Where should all 257 million stars live?** They are 5 GB, five times what GitHub Pages allows for a whole site. Default: only on your own machine, while the published page keeps its 10 million. Any host for static files works, and the address goes into `VITE_STARS_URL`.
+8. **Where should all 257 million stars live?** They are 5 GB, five times what GitHub Pages allows for a whole site. Default: only on your own machine, while the published page has 60 million. Any host for static files works, and the address goes into `VITE_STARS_URL`.

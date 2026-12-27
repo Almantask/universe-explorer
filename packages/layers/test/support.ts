@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 import { ICRS_TO_GALACTIC, SUN_IN_GALAXY } from '@universe/engine';
-import { Earth, ELEVATION_SIZE, fromMap, Galaxies, Stars, type Building, type BuildingLoader, type GalaxySource, type StarSource } from '../src';
+import { Earth, ELEVATION_SIZE, fromMap, Galaxies, smallStars, Stars, type Building, type BuildingLoader, type DeepStars, type GalaxySource, type StarSource } from '../src';
 
 const cities = fileURLToPath(new URL('../../../apps/web/public/cities', import.meta.url));
 
@@ -58,7 +58,15 @@ export const readStarList = (name: string) => buffer(readStars(name));
 /** A file made by pipeline/search.py. */
 export const readSearch = (name: string) => buffer(readStars(`../search/${name}`));
 
-/** All ten million stars, already loaded. */
+/** The other fifty million, a tile at a time. `onRead` hears how many bytes each file has. */
+export const moreStars = (onRead: (bytes: number) => void = () => {}): Promise<DeepStars> =>
+  smallStars(async (name) => {
+    const file = buffer(readStars(`../stars-more/${name}`));
+    onRead(file.byteLength);
+    return file;
+  });
+
+/** The ten million brightest stars, already loaded. */
 export async function testStars(): Promise<Stars> {
   const stars = new Stars(realStars, SUN_IN_GALAXY);
   stars.mostTiles = Infinity;

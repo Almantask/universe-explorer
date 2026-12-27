@@ -8,9 +8,11 @@ import {
   packedStars,
   shiftedLayer,
   SMALL_WORLDS,
+  smallStars,
   squaredMap,
   standardLayer,
   terrariumLoader,
+  unpackAside,
   tileAt,
   tiledMap,
   unzip,
@@ -155,18 +157,26 @@ async function read(path: string, options: RequestInit = {}): Promise<Response> 
 export const readSearchFile = (name: string): Promise<Response> => read(`search/${name}`, { priority: 'high' });
 
 /**
- * Where the other 247 million stars are, if anywhere: the address of a folder made by
+ * Where all other stars with a good distance are, if anywhere: the address of a folder made by
  * pipeline/stars_all.py, 5 GB, ending in a slash. While developing, vite.config.ts serves the one in data/.
+ * Without it, the app has the brightest of them, prepared by pipeline/stars_more.py.
  */
-const MORE_STARS: string | undefined = import.meta.env.VITE_STARS_URL ?? (import.meta.env.DEV ? '/stars-deep/' : undefined);
+const ALL_STARS: string | undefined = import.meta.env.VITE_STARS_URL ?? (import.meta.env.DEV ? '/stars-deep/' : undefined);
+
+const filesIn = (folder: string) => async (name: string, options?: RequestInit) => (await read(`${folder}/${name}`, options)).arrayBuffer();
+const starFile = filesIn('stars');
+/** A published copy has the brightest stars and the galaxies in their small form: see `smallTiles` in vite.config.ts. */
+const PACKED = import.meta.env.PROD;
+let smallOnes: ReturnType<typeof smallStars> | null = null;
+const brightest = () => (smallOnes ??= smallStars(starFile, 'r'));
 
 /** Gaia DR4 and Hipparcos, prepared by pipeline/stars.py. */
 export const STAR_SOURCE: StarSource = {
-  index: async () => (await read('stars/index.json')).json(),
+  index: async () => (PACKED ? (await brightest()).index : (await read('stars/index.json')).json()),
   names: async () => (await read('stars/names.json')).json(),
-  tile: async (key, signal) => (await read(`stars/${key}.bin`, { signal })).arrayBuffer(),
-  ids: async (key) => (await read(`stars/ids/${key}.bin`, { priority: 'high' })).arrayBuffer(),
-  ...(MORE_STARS && { deep: () => packedStars(MORE_STARS) }),
+  tile: async (key, signal) => (PACKED ? (await brightest()).tile(key, signal) : starFile(`${key}.bin`, { signal })),
+  ids: async (key) => (PACKED ? (await brightest()).ids(key) : starFile(`ids/${key}.bin`, { priority: 'high' })),
+  deep: async () => (ALL_STARS && (await packedStars(ALL_STARS).catch(() => null))) || smallStars(filesIn('stars-more')),
 };
 
 /** Planets of other stars, prepared by pipeline/exoplanets.py. */
@@ -177,7 +187,10 @@ export const GALAXY_SOURCE: GalaxySource = {
   index: async () => (await read('galaxies/index.json', { priority: 'high' })).json(),
   names: async () => (await read('galaxies/names.json')).json(),
   moreNames: async () => (await readSearchFile('galaxies.json')).json(),
-  tile: async (key, signal) => (await read(`galaxies/${key}.bin`, { signal })).arrayBuffer(),
+  tile: async (key, signal) => {
+    const tile = await filesIn('galaxies')(`${key}.bin`, { signal });
+    return PACKED ? unpackAside({ tile }) : tile;
+  },
   numbers: async () => (await read('galaxies/numbers.bin', { priority: 'high' })).arrayBuffer(),
 };
 /** The microwave background as Planck saw it, prepared by pipeline/background.py. */

@@ -17,9 +17,11 @@ import shutil
 import sys
 import time
 from concurrent.futures import ProcessPoolExecutor
+from itertools import repeat
 
 import duckdb
 import numpy as np
+from scipy.spatial import cKDTree
 
 from common import DATA
 from stars import CORNER, EPOCH, MAX_SHIFT, MOST_STARS, NODE_STARS, PUBLIC, ROOT_SIZE, STEPS, ARCSECOND, TO_GALACTIC, directions, gaia_looks
@@ -46,12 +48,37 @@ def octants(place, depth):
     return code
 
 
-def sort_by_place(path):
-    """Round one. Returns the cubes with stars in this file, and how many in each."""
+def from_hipparcos():
+    """Where the stars that stars.py took from Hipparcos are on the sky, how bright, and how far rounding may have moved them. Only the files it reads lack them, so most are among these downloads too."""
+    found = []
+    for path in PUBLIC.glob("r*.bin"):
+        words = np.fromfile(path, "<u4").reshape(-1, 3)
+        words = words[words[:, 2] >> 21 == 1]
+        corner, size = cube_of(path.stem)
+        place = corner + ((words & STEPS - 1).astype(float) + 0.5) / STEPS * size
+        distance = np.linalg.norm(place, axis=1, keepdims=True)
+        moved = np.sqrt(3) / 2 / STEPS * size / distance
+        found.append(np.hstack([place / distance, (words[:, :1] >> 21) / 64 - 12 + 5 * np.log10(distance / 10), moved]))
+    return np.concatenate(found)
+
+
+def seen_before(sky, visual, hipparcos):
+    """Which of these stars are in the app as a star of Hipparcos: one within 4 arcseconds, as in stars.py, and not a magnitude fainter, so that a companion stays."""
+    gaps, near = cKDTree(hipparcos[:, :3]).query(sky, distance_upper_bound=4 * ARCSECOND + hipparcos[:, 4].max())
+    close = np.nonzero(np.isfinite(gaps))[0]
+    close = close[gaps[close] < 4 * ARCSECOND + hipparcos[near[close], 4]]
+    close = close[visual[close] < hipparcos[near[close], 3] + 1]
+    # The closest comes first, and only the first counts.
+    close = close[np.argsort(gaps[close])]
+    return close[np.unique(near[close], return_index=True)[1]]
+
+
+def sort_by_place(path, wanted):
+    """Round one, for the stars that fit a condition in SQL. Returns the cubes with stars in this file, how many in each, and how many were left out."""
     known = np.load(WORK / "known.npy", mmap_mode="r")
     db = duckdb.connect()
     db.execute("SET threads = 1; SET memory_limit = '1GB'")
-    table = db.execute(f"SELECT * FROM read_parquet('{path.as_posix()}')").fetchnumpy()
+    table = db.execute(f"SELECT * FROM read_parquet('{path.as_posix()}') WHERE {wanted}").fetchnumpy()
     # A star without a colour gets a usual one.
     column = {name: np.ma.filled(values, np.nan) if np.ma.isMaskedArray(values) and values.dtype.kind == "f" else np.asarray(values) for name, values in table.items()}
     at = np.minimum(np.searchsorted(known, column["source_id"]), len(known) - 1)
@@ -59,19 +86,23 @@ def sort_by_place(path):
     column = {name: values[new] for name, values in column.items()}
     visual, temperature = gaia_looks(column["g"].astype(float), column["colour"].astype(float))
     distance = 1000 / column["parallax"].astype(float)
-    place = directions(column["ra"] / 1e7, column["dec"] / 1e7, column["pmra"], column["pmdec"], EPOCH - 2017.5) @ TO_GALACTIC.T * distance[:, None]
+    sky = directions(column["ra"] / 1e7, column["dec"] / 1e7, column["pmra"], column["pmdec"], EPOCH - 2017.5) @ TO_GALACTIC.T
+    place = sky * distance[:, None]
     stars = np.empty(len(place), RECORD)
     stars["place"] = place
     stars["magnitude"] = np.clip(np.floor((visual - 5 * np.log10(distance / 10) + 12) * 64), 0, 2047)
     stars["heat"] = np.round(np.log(np.clip(temperature, 1500, 50000) / 1500) / np.log(50000 / 1500) * 2047)
     stars["id"] = column["source_id"]
     inside = np.all((stars["place"] >= CORNER) & (stars["place"] < CORNER + ROOT_SIZE), axis=1)
-    stars = stars[inside]
+    twice = seen_before(sky, visual, np.load(WORK / "hipparcos.npy"))
+    new = inside.copy()
+    new[twice] = False
+    stars = stars[new]
     code = octants(stars["place"], DEPTH)
     order = np.argsort(code, kind="stable")
     np.save(WORK / f"{path.stem}.npy", stars[order])
     cubes, counts = np.unique(code, return_counts=True)
-    return path.stem, cubes, counts, len(inside) - len(stars)
+    return path.stem, cubes, counts, int(np.sum(~inside)), len(twice)
 
 
 def plan(cubes, counts):
@@ -208,31 +239,35 @@ def cut(job):
     return listing, worst
 
 
-def main():
+def downloads():
     files = sorted(SOURCE.glob("gaia-*.parquet"))
     if not files or list(SOURCE.glob("*.part")):
         sys.exit("Run stars_all_fetch.py until it is done")
-    started = time.time()
-    say = lambda text: print(f"{time.time() - started:5.0f} s  {text}", flush=True)
+    return files
+
+
+def build(files, wanted, say):
+    """Makes the octree of all stars that fit a condition in SQL. Leaves stars.bin and ids.bin in WORK, and returns the list of tiles in their order."""
     shutil.rmtree(WORK, ignore_errors=True)
     WORK.mkdir(parents=True)
     known = np.concatenate([np.fromfile(path, "<i8") for path in (PUBLIC / "ids").glob("*.bin")])
     np.save(WORK / "known.npy", np.sort(known))
+    np.save(WORK / "hipparcos.npy", from_hipparcos())
     say(f"{len(known):,} stars are in the app already")
 
     with ProcessPoolExecutor(WORKERS) as pool:
-        sorted_files = list(pool.map(sort_by_place, files))
-        outside = sum(count for *_, count in sorted_files)
+        sorted_files = list(pool.map(sort_by_place, files, repeat(wanted)))
+        outside, twice = (sum(found[i] for found in sorted_files) for i in (3, 4))
         cubes, back = np.unique(np.concatenate([found[1] for found in sorted_files]), return_inverse=True)
         counts = np.bincount(back, np.concatenate([found[2] for found in sorted_files])).astype(np.int64)
-        say(f"{counts.sum():,} others in {len(files)} files, and {outside} outside the cube")
+        say(f"{counts.sum():,} others in {len(files)} files. Left out are {outside} outside the cube and {twice:,} that the app has from Hipparcos")
 
         parts = plan(cubes, counts)
         assert sum(part[3] for part in parts) == counts.sum()
         jobs = []
         for key, first, last, _ in parts:
             slices = []
-            for name, found, many, _ in sorted_files:
+            for name, found, many, *_ in sorted_files:
                 before = np.concatenate([[0], np.cumsum(many)])
                 a, b = before[np.searchsorted(found, [first, last])]
                 if b > a:
@@ -275,6 +310,13 @@ def main():
     assert nodes["d"][1] == total == sum(count for count, *_ in nodes.values())
     assert worst < MAX_SHIFT * 1.05
 
+    return nodes
+
+
+def main():
+    started = time.time()
+    say = lambda text: print(f"{time.time() - started:5.0f} s  {text}", flush=True)
+    nodes = build(downloads(), "true", say)
     OUT.mkdir(parents=True, exist_ok=True)
     for name in ("stars.bin", "ids.bin"):
         (WORK / name).replace(OUT / name)
@@ -282,7 +324,7 @@ def main():
     (OUT / "index.json").write_text(json.dumps(index, separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
     shutil.rmtree(WORK)
     sizes = ", ".join(f"{path.name} {path.stat().st_size / 1e6:,.0f} MB" for path in sorted(OUT.iterdir()))
-    say(f"{total:,} stars: {sizes}")
+    say(f"{nodes['d'][1]:,} stars: {sizes}")
 
 
 if __name__ == "__main__":

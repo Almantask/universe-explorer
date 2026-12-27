@@ -639,9 +639,22 @@ function absoluteFrom(apparent: number, parsecs: number): number {
   return apparent - 5 * Math.log10(Math.max(parsecs, 1e-6) / 10);
 }
 
-/** Where the sorting puts its numbers in the meantime. */
+/** Where the sorting puts its numbers in the meantime. The second shows the bits of the first. */
 const far = new Float32Array(2 ** 16);
+const farBits = new Uint32Array(far.buffer);
 const bins = new Uint16Array(2 ** 16);
+
+/**
+ * Logarithms are most of the work of sorting, so they are looked up. A number is kept as a
+ * power of two, in its upper bits, and what to multiply that by. The first bits of the
+ * latter are enough: they are rounded down, by less than a fiftieth of a step, so that
+ * a star is never taken for fainter than it is.
+ */
+const LOG_BITS = 11;
+const LOGS = Float32Array.from({ length: 2 ** LOG_BITS }, (_, i) => Math.log2(1 + i / 2 ** LOG_BITS));
+/** Steps of brightness for each doubling of the distance, and the step of a star of magnitude 0 whose distance has no bits set. */
+const BINS_A_DOUBLING = 5 * Math.log10(2) * BINS_A_MAGNITUDE;
+const FIRST_BIN = (-12 - 5 - DARKEST) * BINS_A_MAGNITUDE - 127 * BINS_A_DOUBLING;
 
 /** Sorts the stars of a tile by how bright they may look from anywhere near `eye`, so that only those that show have to be drawn. */
 function sortBySight(node: StarNode, tile: Tile, eye: Vector3): void {
@@ -649,8 +662,10 @@ function sortBySight(node: StarNode, tile: Tile, eye: Vector3): void {
   const words = node.words!;
   const step = node.size / STEPS;
   const [x, y, z] = [(eye.x - corner.x) / step - 0.5, (eye.y - corner.y) / step - 0.5, (eye.z - corner.z) / step - 0.5];
-  for (let i = 0; i < count; i++) {
-    const [dx, dy, dz] = [(words[i * 3]! & (STEPS - 1)) - x, (words[i * 3 + 1]! & (STEPS - 1)) - y, (words[i * 3 + 2]! & (STEPS - 1)) - z];
+  for (let i = 0, at = 0; i < count; i++, at += 3) {
+    const dx = (words[at]! & (STEPS - 1)) - x;
+    const dy = (words[at + 1]! & (STEPS - 1)) - y;
+    const dz = (words[at + 2]! & (STEPS - 1)) - z;
     far[i] = Math.sqrt(dx * dx + dy * dy + dz * dz) * step;
   }
   // The order holds until the camera has moved by a good part of the way to the nearer stars here.
@@ -659,9 +674,12 @@ function sortBySight(node: StarNode, tile: Tile, eye: Vector3): void {
   tile.at = eye.clone();
   const { before, order } = tile;
   before.fill(0);
-  for (let i = 0; i < count; i++) {
-    const seen = (words[i * 3]! >>> 21) / 64 - 12 + 5 * Math.log10(Math.max(far[i]! - tile.reach, 1e-9) / 10);
-    const bin = Math.min(BINS - 1, Math.max(0, Math.floor((seen - DARKEST) * BINS_A_MAGNITUDE)));
+  for (let i = 0, at = 0; i < count; i++, at += 3) {
+    far[i] = Math.max(far[i]! - tile.reach, 1e-9);
+    const parts = farBits[i]!;
+    const doublings = (parts >>> 23) + LOGS[(parts >>> (23 - LOG_BITS)) & (2 ** LOG_BITS - 1)]!;
+    const seen = ((words[at]! >>> 21) / 64) * BINS_A_MAGNITUDE + FIRST_BIN + BINS_A_DOUBLING * doublings;
+    const bin = Math.min(BINS - 1, Math.max(0, Math.floor(seen)));
     bins[i] = bin;
     before[bin + 1]!++;
   }

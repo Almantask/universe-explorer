@@ -1,5 +1,7 @@
 import type { Vector3 } from 'three';
 import { growTree, TileNode, type PointRef, type TreeIndex } from './octree';
+import { unpackNumbers } from './starNumbers';
+import { unpackAside } from './unpacker';
 
 /** What the pipeline wrote about each tile: stars in it, stars in it and everything below, and the brightest of those. */
 export interface StarIndex extends TreeIndex {
@@ -54,6 +56,24 @@ export async function packedStars(folder: string): Promise<DeepStars | null> {
     return piece.arrayBuffer();
   };
   return { index, tile: (key, signal) => part('stars.bin', 12, key, { signal }), ids: (key) => part('ids.bin', 8, key, { priority: 'high' }) };
+}
+
+/** Reads stars in their small form, as pipeline/stars_more.py and packTiles.ts write them: `file` gets one by its name. `outermost` is what the keys start with. */
+export async function smallStars(file: (name: string, options?: RequestInit) => Promise<ArrayBuffer>, outermost = 'd'): Promise<DeepStars> {
+  const index = JSON.parse(new TextDecoder().decode(await file('index.json'))) as StarIndex;
+  const { byKey } = StarNode.tree(index, outermost);
+  const tile = async (key: string, options?: RequestInit) => unpackAside({ tile: await file(`${key}.bin`, options), stars: index.nodes[key]![0] });
+  return {
+    index,
+    tile: (key, signal) => tile(key, { signal }),
+    // A number begins with the star's place on the sky, which is left out because the star's own tile tells it.
+    ids: async (key) => {
+      const [words, numbers] = await Promise.all([tile(key, { priority: 'high' }), file(`ids/${key}.bin`, { priority: 'high' })]);
+      const node = Object.create(byKey.get(key)!) as StarNode;
+      node.words = new Uint32Array(words);
+      return unpackNumbers(numbers, node.count, (star, out) => node.position(star, out));
+    },
+  };
 }
 
 /** Which star: its tile, and its place in it. */
