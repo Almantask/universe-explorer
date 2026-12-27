@@ -92,7 +92,7 @@ const WHOLE = 1.15;
  * From this many metres the ball that stands for an atom has given way to its electrons: far enough to see all of their cloud.
  * Around small atoms that is much larger than the ball. `radius` is that of the ball, in nanometres.
  */
-export const opensFrom = (radius: number, { orbitals }: AtomModel): number => Math.max(2e-9 * radius, 2.7e-12 * Math.max(...orbitals.map(({ half }) => half)));
+export const opensFrom = (radius: number, { orbitals }: AtomModel): number => Math.max(2e-9 * radius, 2.6e-12 * Math.max(...orbitals.map(({ half }) => half)));
 /** From this many metres on, a view is no longer of an atom, but of its nucleus, a proton in there and a quark in that, or else an electron. */
 const NUCLEUS_SEEN = 1e-12;
 const NUCLEON_SEEN = 3.2e-15;

@@ -9,6 +9,7 @@ import { Garden, NEAREST_LOG, surfaceAhead, THINGS, type Thing, type ThingName }
 import { insideOf, type Part } from './particles';
 import { PlaceholderWorld } from './placeholder/world';
 import { CITIES } from './sources';
+import { INSIDE_STEPS } from './things';
 
 /** The Rembrandt House in Amsterdam. */
 const SITE = { latitude: 52.36936, longitude: 4.90122 };
@@ -401,6 +402,10 @@ describe('the inside of an atom', () => {
     expect(notes.size).toBeGreaterThanOrEqual(5);
     // The same object for as long as it is of the same thing, so that a card can tell.
     expect(world.seenFrom(navigator.focus, navigator.logDistance)).toBe(world.seenFrom(navigator.focus, navigator.logDistance));
+  });
+
+  it('shows what an atom is part of until one is nearer than 0.4 nanometres', () => {
+    for (const thing of garden.things) expect(garden.stepAt({ thing, atom: null, part: null }, 10 ** -9.4), thing.name).not.toBe(INSIDE_STEPS.atom);
   });
 
   it('turns around whatever was gone to', () => {

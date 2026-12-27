@@ -137,8 +137,8 @@ for (const [name, viewport] of Object.entries(SIZES)) {
 }
 
 for (const [name, viewport] of Object.entries(SIZES)) {
-  // The Sun has the longest explanation.
-  for (const [what, place] of [['small things', 'barrel&look=0.4,1.1,2.2e-9'], ['the Sun', 'sun&look=0.4,0.3,4e9']] as const) test(`what says how fast ${what} move${what === 'the Sun' ? 's' : ''} fits on a ${name} phone`, async ({ page }) => {
+  // These two have the longest explanations.
+  for (const [what, place] of [['small things', 'leaf&look=0.4,1.1,6e-9'], ['the Sun', 'sun&look=0.4,0.3,4e9']] as const) test(`what says how fast ${what} move${what === 'the Sun' ? 's' : ''} fits on a ${name} phone`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await open(page, `#at=${place}`);
     await settled(page);
@@ -159,6 +159,12 @@ for (const [name, viewport] of Object.entries(SIZES)) {
       await page.locator('#help').tap();
       await page.locator('#motion-more').tap();
       await expect(page.locator('#motion-text')).toBeHidden();
+      // The first fact is the same explanation.
+      await expect(page.locator('#facts-text')).toHaveText(/\p{L}.{80}/u);
+      expect((await layoutOf(page)).fits).toEqual(fits);
+      await page.locator('#help').tap();
+      expect((await layoutOf(page)).fits).toEqual(fits);
+      await page.locator('#help').tap();
       await page.locator('#facts-switch').tap();
       await expect(page.locator('#facts-text')).toBeHidden();
       await page.getByRole('button', { name: other }).tap();

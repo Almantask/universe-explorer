@@ -1392,19 +1392,57 @@ body.leaping #leap .start {
   }
 }
 
-/* There is more room beside something than above it on a phone that lies on its side. */
-@media (height < 500px) {
+/* The longest explanations of motion can be scrolled where there is no room for all of them, below the button for facts. */
+@media (width < 760px), (height < 500px) {
   #motion #motion-text {
-    max-inline-size: min(620px, 100% - 100px);
+    max-block-size: calc(100dvh - 330px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+@media (width < 760px) and (height < 700px), (height < 500px) {
+  #motion #motion-text {
     font-size: 0.875rem;
   }
 }
 
-/* The smallest ones have no room for facts and explanations at once. */
+/* There is more room beside something than above it on a phone that lies on its side. */
+@media (height < 500px) {
+  #motion #motion-text {
+    max-inline-size: min(740px, 100% - 100px);
+    max-block-size: calc(100dvh - 268px);
+  }
+}
+
+@media (width < 760px) and (height < 500px) {
+  #motion #motion-text {
+    max-inline-size: calc(100% - 116px);
+  }
+}
+
+/* Phones have no room for facts and the explanation of motion at once, and the smallest ones not even for the help beside them. */
+@media (width < 760px), (height < 500px) {
+  body:has(#motion-text:not([hidden])) #facts.on {
+    display: none;
+  }
+}
+
+@media (width < 760px) and (height >= 500px) {
+  #facts-text {
+    max-block-size: calc(100dvh - 330px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .help #facts-text {
+    max-block-size: 5lh;
+  }
+}
+
 @media (width < 760px) and (height < 700px), (height < 500px) {
   .help #facts,
-  .help #motion #motion-text,
-  body:has(#motion-text:not([hidden])) #facts.on {
+  .help #motion #motion-text {
     display: none;
   }
 }
