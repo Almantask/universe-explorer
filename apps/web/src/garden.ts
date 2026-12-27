@@ -92,7 +92,7 @@ const WHOLE = 1.15;
  * From this many metres the ball that stands for an atom has given way to its electrons: far enough to see all of their cloud.
  * Around small atoms that is much larger than the ball. `radius` is that of the ball, in nanometres.
  */
-export const opensFrom = (radius: number, { orbitals }: AtomModel): number => Math.max(2e-9 * radius, 3.4e-12 * Math.max(...orbitals.map(({ half }) => half)));
+export const opensFrom = (radius: number, { orbitals }: AtomModel): number => Math.max(2e-9 * radius, 2.7e-12 * Math.max(...orbitals.map(({ half }) => half)));
 /** From this many metres on, a view is no longer of an atom, but of its nucleus, a proton in there and a quark in that, or else an electron. */
 const NUCLEUS_SEEN = 1e-12;
 const NUCLEON_SEEN = 3.2e-15;
@@ -275,7 +275,7 @@ export class Garden {
         return turnAround(focus, thing.lattice, at.position.clone().addScaledVector(centre, 1e-3), metres) || left;
       }
       const radius = thing.crystal.radiusOf(at);
-      const reach = Math.max(WITHIN * radius * 1e-9, 1.5 * opensFrom(radius, model));
+      const reach = Math.max(WITHIN * radius * 1e-9, WHOLE * opensFrom(radius, model));
       const element = ELEMENTS[at.element]!;
       const around = tree.add({ id: 'atom', name: `Inside ${withArticle(element)} atom`, parent: thing.lattice.id, metresPerUnit: 1e-12, originInParent: at.position, contentRadiusMetres: 4e-10, enterMetres: reach, exitMetres: 1.4 * reach, nearMetres: 2e-15, farMetres: 1e-7 });
       const nucleus = tree.add({ id: 'nucleus', name: `At the nucleus`, parent: around.id, metresPerUnit: 1e-15, contentRadiusMetres: 1e-14, enterMetres: 1e-13, exitMetres: 1.5e-13, nearMetres: 1e-17, farMetres: 1e-9 });
