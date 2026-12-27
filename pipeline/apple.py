@@ -3,7 +3,7 @@
 Usage: python pipeline/apple.py [shape|walls ...]
 
 The apple is number 117 of 120 'Kanzi' apples that were scanned with X-rays after eight months in store (Schut et al. 2023).
-It got the worst mark of all for rot. Only its slices are read out of a file of 103 GB. It is cut through its stem, like the organs
+It got the worst mark there was, for rot. Only its slices are read out of a file of 103 GB. It is cut through its stem, like the organs
 in organs.py, and written in the same way. Scans have only greys, so its colours follow photographs of the same apple,
 which was sliced after the scan.
 

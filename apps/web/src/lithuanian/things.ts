@@ -632,8 +632,8 @@ const CARDS: Record<string, string> = {
     'Jis priklauso glikoliui iš skysčio, kuriame augo kristalas. Inkste jo nėra.',
   'Rotten apple': 'Supuvęs obuolys',
   'the rotten apple': 'supuvęs obuolys',
-  'Half a rotten apple on the compost. The compost is made up, and the apple is real: it is one of 120 that were scanned with X-rays after eight months in a store, and got the worst mark of all for rot. Further in are pictures of other apples, of the mould that spoils them, and of bacteria that make vinegar. Zooming in leads to the enzyme that they do it with.':
-    'Pusė supuvusio obuolio ant komposto. Kompostas išgalvotas, o obuolys tikras: tai vienas iš 120, kurie po aštuonių mėnesių sandėlyje nuskenuoti rentgeno spinduliais, ir už puvinį gavo blogiausią įvertinimą. Giliau – kitų obuolių, juos gadinančio pelėsio ir actą gaminančių bakterijų vaizdai. Artindami pasieksite fermentą, kuriuo jos tai daro.',
+  'Half a rotten apple on the compost. The compost is made up, and the apple is real: it is one of 120 that were scanned with X-rays after eight months in a store. Most were still fine, and this one got the worst mark there was. Further in are pictures of other apples, of the mould that spoils them, and of bacteria that make vinegar. Zooming in leads to the enzyme that they do it with.':
+    'Pusė supuvusio obuolio ant komposto. Kompostas išgalvotas, o obuolys tikras: tai vienas iš 120, kurie po aštuonių mėnesių sandėlyje nuskenuoti rentgeno spinduliais. Dauguma tebebuvo geri, o šis gavo blogiausią įmanomą įvertinimą. Giliau – kitų obuolių, juos gadinančio pelėsio ir actą gaminančių bakterijų vaizdai. Artindami pasieksite fermentą, kuriuo jos tai daro.',
   'Air in a healthy apple': 'Oras sveikame obuolyje',
   'about a quarter of it': 'apie ketvirtis tūrio',
   'Time in the store': 'Laikytas sandėlyje',

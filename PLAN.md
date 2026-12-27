@@ -727,7 +727,7 @@ Checks:
 - [ ] On a computer with a graphics card it has not been measured yet
 
 ### Phase 16: A rotten apple (small) — done 2026-12-27
-Half an apple lies on the compost. Like the organs, it is no model: it is number 117 of 120 'Kanzi' apples that were scanned with X-rays after eight months in a store, and the one with the worst mark for rot. The rest of the way in tells who eats an apple.
+Half an apple lies on the compost. Like the organs, it is no model: it is number 117 of 120 'Kanzi' apples that were scanned with X-rays after eight months in a store. Two got the worst mark: number 98 was brown inside, and this one was rotten. The rest of the way in tells who eats an apple.
 
 | From | What | Kind |
 |---|---|---|
