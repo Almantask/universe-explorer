@@ -172,6 +172,27 @@ for (const [name, viewport] of Object.entries(SIZES)) {
   });
 }
 
+test('facts come back where nothing moves, and in the ship, though the explanation of motion was left open', async ({ page }) => {
+  await page.setViewportSize(SIZES.tall);
+  await open(page, '#at=leaf&look=0.4,1.1,6e-9');
+  await settled(page);
+  await page.locator('#facts-switch').tap();
+  await page.locator('#motion-more').tap();
+  const text = page.locator('#facts-text');
+  await expect(page.locator('#motion-text')).toBeVisible();
+  await expect(text).toBeHidden();
+  await page.evaluate(() => window.universe!.navigator.jumpTo(-3.2));
+  await expect(page.locator('#motion')).toBeHidden();
+  await expect(text).toBeVisible();
+  expect((await layoutOf(page)).fits).toEqual(fits);
+  await page.evaluate(() => window.universe!.navigator.jumpTo(-8.2));
+  await expect(text).toBeHidden();
+  await page.getByRole('button', { name: 'Ship' }).tap();
+  await expect(page.locator('body')).toHaveClass(/ship/);
+  await expect(text).toBeVisible();
+  expect((await layoutOf(page)).fits).toEqual(fits);
+});
+
 test('a tablet has room for the explanations, and flies with the same buttons', async ({ page }) => {
   await page.setViewportSize({ width: 820, height: 1180 });
   await open(page, '#at=mars&look=0.5,0.3,2e7');

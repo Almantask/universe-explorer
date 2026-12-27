@@ -1392,10 +1392,21 @@ body.leaping #leap .start {
   }
 }
 
-/* The longest explanations of motion can be scrolled where there is no room for all of them, below the button for facts. */
+/* An explanation of motion gets as high as there is room for below the button for facts. The rest can be scrolled to. */
 @media (width < 760px), (height < 500px) {
+  body:not(.ship) #panel:has(#motion:not([hidden]) #motion-text:not([hidden])) {
+    block-size: calc(100dvh - 116px - env(safe-area-inset-top, 0px));
+    grid-template:
+      '. . .' minmax(0, 1fr)
+      'tools tools tools' auto
+      'hint hint hint' minmax(0, auto)
+      'left left side' auto
+      'readout actions actions' auto / 1fr auto auto;
+  }
+
   #motion #motion-text {
-    max-block-size: calc(100dvh - 330px);
+    box-sizing: border-box;
+    max-block-size: 100%;
     overflow-y: auto;
     overscroll-behavior: contain;
   }
@@ -1409,9 +1420,12 @@ body.leaping #leap .start {
 
 /* There is more room beside something than above it on a phone that lies on its side. */
 @media (height < 500px) {
+  body:not(.ship) #panel:has(#motion:not([hidden]) #motion-text:not([hidden])) {
+    block-size: calc(100dvh - 70px - env(safe-area-inset-top, 0px));
+  }
+
   #motion #motion-text {
     max-inline-size: min(740px, 100% - 100px);
-    max-block-size: calc(100dvh - 268px);
   }
 }
 
@@ -1423,7 +1437,7 @@ body.leaping #leap .start {
 
 /* Phones have no room for facts and the explanation of motion at once, and the smallest ones not even for the help beside them. */
 @media (width < 760px), (height < 500px) {
-  body:has(#motion-text:not([hidden])) #facts.on {
+  body:not(.ship):has(#motion:not([hidden]) #motion-text:not([hidden])) #facts.on {
     display: none;
   }
 }
@@ -1440,9 +1454,18 @@ body.leaping #leap .start {
   }
 }
 
+@media (height < 500px) {
+  #facts-text {
+    max-block-size: calc(100dvh - 196px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
 @media (width < 760px) and (height < 700px), (height < 500px) {
   .help #facts,
-  .help #motion #motion-text {
+  .help #motion #motion-text,
+  .help #panel:has(#motion:not([hidden])) #tools > p:first-child {
     display: none;
   }
 }
