@@ -1,6 +1,8 @@
-import { BackSide, Color, DataTexture, DataUtils, HalfFloatType, LinearFilter, Mesh, RGBAFormat, ShaderMaterial, SphereGeometry, Vector2, Vector3, Vector4 } from 'three';
+import { Color, DataTexture, DataUtils, HalfFloatType, LinearFilter, RGBAFormat, Vector2, Vector4, type Quaternion, type Vector3 } from 'three';
+import type { LayeredRenderer } from '@universe/engine';
 import { WAVES_FROM, WAVES_TO, type Orbital } from '../orbitals';
 import type { AtomModel } from '../particles';
+import { Mist } from './mist';
 
 /** Looks along each line of sight are this many. They crowd where the line passes closest to the nucleus. */
 const STEPS = 22;
@@ -20,17 +22,14 @@ export interface Standing {
  * as thick as an electron is often there. Inner waves are so much smaller that they would hide everything else, so each
  * of them is only as thick as if it was as large as the others.
  */
-export class CloudVolume {
-  readonly mesh: Mesh<SphereGeometry, ShaderMaterial>;
+export class CloudVolume extends Mist {
   private model: AtomModel | null = null;
 
   constructor(colors: { shells: readonly number[]; crest: number; trough: number }) {
-    const material = new ShaderMaterial({
-      uniforms: {
+    super(
+      {
         waves: { value: null as DataTexture | null },
-        eye: { value: new Vector3() },
         reach: { value: 1 },
-        opacity: { value: 1 },
         shells: { value: colors.shells.map((color) => new Color(color)) },
         crest: { value: new Color(colors.crest) },
         trough: { value: new Color(colors.trough) },
@@ -39,30 +38,15 @@ export class CloudVolume {
         axes: { value: [new Vector4(), new Vector4()] },
         logs: { value: new Vector2(Math.log(WAVES_FROM), 1 / Math.log(WAVES_TO / WAVES_FROM)) },
       },
-      vertexShader: /* glsl */ `
-        uniform float reach;
-        varying vec3 vAt;
-        #include <common>
-        #include <logdepthbuf_pars_vertex>
-        void main() {
-          vAt = position * reach;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(vAt, 1.0);
-          #include <logdepthbuf_vertex>
-        }`,
-      fragmentShader: /* glsl */ `
+      /* glsl */ `
         uniform sampler2D waves;
-        uniform vec3 eye;
         uniform float reach;
-        uniform float opacity;
         uniform vec3 shells[3];
         uniform vec3 crest;
         uniform vec3 trough;
         uniform vec4 which[2];
         uniform vec4 axes[2];
         uniform vec2 logs;
-        varying vec3 vAt;
-        #include <common>
-        #include <logdepthbuf_pars_fragment>
         vec4 rowAt(float away, float row) {
           return texture2D(waves, vec2(clamp((log(away) - logs.x) * logs.y, 0.0, 1.0) * ${((POINTS - 1) / POINTS).toFixed(6)} + ${(0.5 / POINTS).toFixed(6)}, (row + 0.5) / ${(MOST_ORBITALS + 1).toFixed(1)}));
         }
@@ -75,27 +59,24 @@ export class CloudVolume {
           if (axis.w < 5.5) return 1.9364917 * (way.x * way.x - way.y * way.y);
           return 1.118034 * (3.0 * way.z * way.z - 1.0);
         }
-        void main() {
-          #include <logdepthbuf_fragment>
-          vec3 ray = normalize(vAt - eye);
+        vec4 look(vec3 ray) {
           float nearest = -dot(eye, ray);
           float gap2 = max(dot(eye, eye) - nearest * nearest, 0.0);
           float inside = reach * reach - gap2;
-          if (inside <= 0.0) discard;
+          if (inside <= 0.0) return vec4(0.0);
           float half_ = sqrt(inside);
           float from = max(-half_, -nearest);
-          if (from >= half_) discard;
+          if (from >= half_) return vec4(0.0);
           // Evenly in the logarithm of the distance from where the line comes closest.
           float gap = max(sqrt(gap2), 0.4);
           float start = asinh(from / gap), end = asinh(half_ / gap);
           float step_ = (end - start) / ${STEPS.toFixed(1)};
-          // Each point starts a little further on than the one beside it, so that no layers can be seen.
-          float shift = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+          float first = shift();
           float alone = min(which[0].y + which[1].y, 1.0);
           vec3 light = vec3(0.0);
           float left = 1.0;
           for (int i = 0; i < ${STEPS}; i++) {
-            float at = start + (float(i) + shift) * step_;
+            float at = start + (float(i) + first) * step_;
             vec3 place = eye + ray * (nearest + gap * sinh(at));
             float away = max(length(place), 0.05);
             float long_ = gap * cosh(at) * step_;
@@ -116,35 +97,27 @@ export class CloudVolume {
             light += left * hides * seen / max(thick, 1e-9);
             left *= 1.0 - hides;
           }
-          gl_FragColor = vec4(light * opacity, (1.0 - left) * opacity);
+          return vec4(light, 1.0 - left);
         }`,
-      side: BackSide,
-      transparent: true,
-      premultipliedAlpha: true,
-      depthTest: false,
-      depthWrite: false,
-    });
-    this.mesh = new Mesh(new SphereGeometry(1.03, 32, 16), material);
-    this.mesh.frustumCulled = false;
+    );
   }
 
-  /** `eye` is where the camera is, in picometres from the nucleus. */
-  set(model: AtomModel, eye: Vector3, opacity: number, standing: readonly Standing[]): void {
-    const { uniforms } = this.mesh.material;
+  /** `eye` is where the camera is, in picometres from the nucleus, and `turn` how it is turned. */
+  set(renderer: LayeredRenderer, model: AtomModel, eye: Vector3, turn: Quaternion, opacity: number, standing: readonly Standing[]): void {
+    const { uniforms } = this;
     if (model !== this.model) {
       this.model = model;
       uniforms.waves!.value?.dispose();
       uniforms.waves!.value = tableOf(model.orbitals);
       uniforms.reach!.value = Math.max(...model.orbitals.map(({ reach }) => reach));
     }
-    uniforms.eye!.value.copy(eye);
-    uniforms.opacity!.value = opacity;
     for (const n of [0, 1]) {
       const one = standing[n];
       const orbital = one && model.orbitals[one.orbital];
       (uniforms.which!.value[n] as Vector4).set(one?.orbital ?? 0, orbital ? one.share : 0, one?.swing ?? 0, orbital?.shell ?? 0);
       if (orbital) (uniforms.axes!.value[n] as Vector4).set(orbital.axis?.x ?? 0, orbital.axis?.y ?? 0, orbital.axis?.z ?? 1, orbital.shape);
     }
+    this.draw(renderer, eye, turn, opacity);
   }
 }
 

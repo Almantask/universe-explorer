@@ -191,6 +191,7 @@ export function buildGardenScene(garden: Garden, renderer: LayeredRenderer, isDa
     root.add(atomScene.all);
     await garden.waitFor(renderer.precompile(garden.frame).finally(() => (ready = true)));
     root.remove(atomScene.all);
+    await atomScene.prepare();
     for (const frame of new Set(garden.things.flatMap(({ object, grain, lattice }) => [object, grain, lattice]))) await renderer.precompile(frame);
   };
   const seenFrom = (pose: CameraPose, way: Vector3) => way.applyQuaternion(renderer.treeRotation(garden.frame, pose.frame)).applyQuaternion(pose.orientation.clone().conjugate()).normalize();

@@ -80,6 +80,8 @@ export interface AtomScene {
    * have been moving. Returns whether nothing outside the atom can be seen.
    */
   update(pose: CameraPose, light: Vector3, time: number): boolean;
+  /** Prepares what `all` cannot, because it is drawn before the view. */
+  prepare(): Promise<unknown>;
   /** Colours the ball that the atom is from the outside. */
   paint(color: Color): void;
 }
@@ -279,7 +281,6 @@ export function buildAtomScene(garden: Garden, renderer: LayeredRenderer): AtomS
     setBalls(open, [{ at: middle, radius: PROTON_RADIUS, color: own }]);
     haze.position.copy(middle);
     haze.material.color.set(own).multiplyScalar(0.045);
-    field.mesh.position.copy(middle);
     held = part.kind === 'quark' ? part.index - 3 * first : 0;
     // The one that the way ends at is drawn there.
     setDots(quarks, trio.map(({ at }) => at), trio.map(({ up }, i) => (part.kind === 'quark' && i === held ? 0 : up ? UP_QUARK : DOWN_QUARK)));
@@ -303,6 +304,7 @@ export function buildAtomScene(garden: Garden, renderer: LayeredRenderer): AtomS
     get moves() {
       return moves;
     },
+    prepare: () => Promise.all([volume.prepare(renderer), field.prepare(renderer)]),
     paint({ r, g, b }) {
       const tint = shell.geometry.getAttribute('tint');
       tint.setXYZ(0, r, g, b);
@@ -321,6 +323,7 @@ export function buildAtomScene(garden: Garden, renderer: LayeredRenderer): AtomS
       const opens = opensFrom(thing.crystal.radiusOf(inside.atom), model);
       const perRadian = pixelsPerRadian(renderer.view);
       const ratio = renderer.gl.getPixelRatio();
+      const turned = renderer.treeRotation(pose.frame, around).multiply(pose.orientation);
       for (const { material } of [cloud, spark, beside, quarks, pairs, point]) material.uniforms.ratio!.value = ratio;
       for (const { material } of [shell, others, open, limit]) material.uniforms.light!.value.copy(light);
 
@@ -341,10 +344,11 @@ export function buildAtomScene(garden: Garden, renderer: LayeredRenderer): AtomS
       const seen = cloud.material.uniforms.opacity!.value > 0.02;
       inside.lit = seen ? swing(inside, metres, time, passed) : null;
       // Close to the nucleus nothing is left of it but a mist.
-      const misty = (1 - between(metres, 1.1 * opens, 1.6 * opens)) * between(metres, 1e-12, 6e-12);
+      // Close to one electron, the mist all around would outshine it.
+      const misty = (1 - between(metres, 1.1 * opens, 1.6 * opens)) * between(metres, 1e-12, 6e-12) * (electron ? 0.2 + 0.8 * between(metres, 2e-11, 1.6e-10) : 1);
       volume.mesh.visible = misty > 0.01;
       const standing = waves.value.map(({ x, y }, orbital): Standing => ({ orbital, share: x, swing: y })).filter(({ share }) => share > 0);
-      if (volume.mesh.visible) volume.set(model, camera, misty, standing.sort((one, other) => other.share - one.share).slice(0, 2));
+      if (volume.mesh.visible) volume.set(renderer, model, camera, turned, misty, standing.sort((one, other) => other.share - one.share).slice(0, 2));
       if (seen) moves = true;
       const fromNucleus = camera.length() * 1e-12;
       const wide = ((model.nucleusRadius * 1e-15) / fromNucleus) * perRadian;
@@ -368,7 +372,7 @@ export function buildAtomScene(garden: Garden, renderer: LayeredRenderer): AtomS
       paintBall(open, { opacity: 1, glass });
       const strings = electron ? 0 : glass * between(metres, 2e-17, 1.2e-15);
       field.mesh.visible = strings > 0.01;
-      if (field.mesh.visible) field.set(three!, eye.sub(middle), strings, time);
+      if (field.mesh.visible) field.set(renderer, three!, eye.sub(middle), turned, strings, time);
       const places = quarks.geometry.getAttribute('position');
       three!.at.forEach((at, i) => places.setXYZ(i, at.x + middle.x, at.y + middle.y, at.z + middle.z));
       places.needsUpdate = true;
