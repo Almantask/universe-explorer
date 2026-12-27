@@ -301,6 +301,10 @@ function grainMaterial({ crystal, depth, color, within = color, skin, pictures =
         vView = seen.xyz;
         vUnit = 1.0 / length(modelViewMatrix[0].xyz);
         gl_Position = projectionMatrix * seen;
+        // The walls reach past the eye. A corner almost exactly beside it is neither before nor behind it, and some renderers
+        // then lose the triangle. So it goes behind, by far less than anyone could see.
+        float least = 1e-5 * length(seen.xyz);
+        if (abs(gl_Position.w) < least) gl_Position.w = -least;
         #include <logdepthbuf_vertex>
       }`,
     fragmentShader: /* glsl */ `
