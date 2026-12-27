@@ -445,6 +445,16 @@ describe('the inside of an atom', () => {
     for (const index of [9, 10, 11]) expect(click(garden.inside!.nucleus, model.quarks[index]!.at)).toEqual({ kind: 'quark', index });
   });
 
+  it('is not there for a click before the ball around it opens', () => {
+    for (const thing of garden.things) {
+      navigator.focusOn(world.focusOnThing(thing));
+      navigator.jumpTo(-9.4);
+      wait(0.5);
+      const hit = world.placeOf(world.pick(navigator.pose, view, 600, 400)!);
+      expect(hit.kind === 'thing' && hit.part, thing.name).toBeNull();
+    }
+  });
+
   it('can be left again by holding a key', () => {
     at({ kind: 'quark', index: 5 }, NEAREST_LOG);
     navigator.movement.forward = -1;

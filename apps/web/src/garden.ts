@@ -367,7 +367,7 @@ export class Garden {
   partHit(pose: CameraPose, direction: Vector3, near: number): Part | null {
     const { inside, tree } = this;
     if (!inside || !pose.frame.isWithin(inside.around)) return null;
-    const { model, part, nucleus, now } = inside;
+    const { thing, atom, model, part, nucleus, now } = inside;
     const camera = tree.transformPoint(pose.frame, nucleus, pose.position);
     const ray = direction.clone().applyQuaternion(tree.rotation(pose.frame, nucleus)).normalize();
     const nearest = (places: readonly { at: Vector3 }[], scale: number, from = 0, to = places.length): number | null => {
@@ -380,6 +380,8 @@ export class Garden {
       return best;
     };
     const metres = camera.length() * 1e-15;
+    // Large balls are still closed when the camera gets there. Until they open, one can only point at the whole atom.
+    if (metres > WHOLE * opensFrom(thing.crystal.radiusOf(atom), model)) return null;
     if (metres > NUCLEUS_FROM) {
       if (part.kind === 'electron' && nearest(model.electrons, 1000, part.index, part.index + 1) !== null) return part;
       if (camera.clone().negate().angleTo(ray) < near) return { kind: 'nucleus' };

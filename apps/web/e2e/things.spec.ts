@@ -16,6 +16,10 @@ const WAYS = [
   { name: 'fence', typed: 'wooden fence', focus: 'the wood of the fence', place: 'Inside cellulose', truth: 'Simulated', atom: 'Carbon', from: /crystallography\.net/ },
   { name: 'heap', typed: 'compost', focus: 'the crumb of soil in the compost', place: 'Inside a ribosome', truth: 'Simulated', atom: 'Nitrogen', from: /3J9W/ },
   { name: 'panel', typed: 'solar panel', focus: 'the solar panel', place: 'Inside the silicon', truth: 'Stand-in', atom: 'Silicon', from: /crystallography\.net/ },
+  { name: 'brain', typed: 'human brain', focus: 'the brain', place: 'A receptor for messengers', truth: 'Stand-in', atom: 'Nitrogen', from: /7EOS/ },
+  { name: 'heart', typed: 'human heart', focus: 'the heart', place: 'The motor of a muscle', truth: 'Stand-in', atom: 'Magnesium', from: /8EFH/ },
+  { name: 'lung', typed: 'human lung', focus: 'the lung', place: 'A tube in a cilium', truth: 'Stand-in', atom: 'Magnesium', from: /7UNG/ },
+  { name: 'kidney', typed: 'human kidney', focus: 'the kidney', place: 'In the mat of a filter', truth: 'Stand-in', atom: 'Chlorine', from: /6WKU/ },
 ];
 
 for (const { name, typed, focus, place, truth, atom, from } of WAYS) {
