@@ -37,8 +37,6 @@ export interface StarFace {
 /** How hot stars turn that nobody has measured, in metres a second at the equator, and at most as a share of what would tear them apart. */
 const HOT_SPEED = 150e3;
 const FASTEST = 0.9;
-/** How much cooler a surface is that is pulled on less, as a power. Interferometers measured 0.19 to 0.23 on fast stars. */
-const GRAVITY_DARKENING = 0.21;
 
 /** How many Suns a cool star has to shine like to be a supergiant. */
 const SUPERGIANT = 2e4;
@@ -58,9 +56,10 @@ const orbiting = (mass: number, radiusMetres: number): number => Math.sqrt((SUN_
 /**
  * Where the axis of a star may point, if its edge is seen to turn towards or away from us at some speed,
  * and how fast its equator turns then: the more it is seen from above a pole, the faster. `tries` are
- * directions to choose from, and `sight` is the way to us.
+ * directions to choose from, and `sight` is the way to us. `tilt` is the angle between that and the axis, if it was measured.
  */
-export function spinOf(kelvin: number, radiusMetres: number, seen: number, sight: Vector3, tries: () => Vector3): { axis: Vector3; speed: number } {
+export function spinOf(kelvin: number, radiusMetres: number, seen: number, sight: Vector3, tries: () => Vector3, tilt: number | null = null): { axis: Vector3; speed: number } {
+  if (tilt !== null) return { axis: sight.clone().applyAxisAngle(tries().cross(sight).normalize(), tilt), speed: seen / Math.sin(tilt) };
   const most = FASTEST * orbiting(kindOf(kelvin, radiusMetres / SUN_RADIUS).mass, radiusMetres);
   for (let i = 0; i < 30; i++) {
     const axis = tries();
@@ -94,7 +93,8 @@ export function faceOf(kelvin: number, radiusMetres: number, speed?: number): St
     spotsCooler: Math.max(300, 350 + 0.62 * (kelvin - 3300)) / kelvin,
     turn: (2 * Math.PI * radiusMetres) / fast / DAY,
     flat,
-    equator: ((1 - share) * flat * flat) ** GRAVITY_DARKENING,
+    // Espinosa Lara & Rieutord 2011. It fits what telescopes saw on Alkaid, Altair and Regulus.
+    equator: Math.sqrt(2 / (2 + share)) * (1 - share) ** (1 / 12) * Math.exp((-4 * share) / (3 * (2 + share) ** 3)),
   };
 }
 

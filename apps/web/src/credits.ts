@@ -28,6 +28,7 @@ const list = {
   starNames: { name: 'IAU Catalog of Star Names', use: 'Official names of stars', url: 'https://www.pas.rochester.edu/~emamajek/WGSN/IAU-CSN.txt', credit: 'International Astronomical Union', licence: 'Free to use' },
   constellations: { name: 'd3-celestial', use: 'Lines of the constellations, and other names of stars', url: 'https://github.com/ofrohn/d3-celestial', credit: 'd3-celestial by Olaf Frohn', licence: 'BSD 3-Clause' },
   brightStars: { name: 'Yale Bright Star Catalogue', use: 'Spectra of the stars one can see, and how fast they turn', url: 'https://github.com/brettonw/YaleBrightStarCatalog', credit: 'Hoffleit & Warren 1991, Yale Bright Star Catalogue', licence: null },
+  starSizes: { name: 'Baines et al. 2023, Boyajian et al. 2013 and 11 other studies', use: 'Sizes of 243 stars, and how some of them are tilted', url: 'https://arxiv.org/abs/2505.23514', credit: 'Baines et al. 2023, Boyajian et al. 2013', licence: FACTS },
   starColors: { name: 'Pickles stellar spectral flux library', use: 'Colours of stars', url: 'https://doi.org/10.1086/316197', credit: 'Pickles 1998', licence: FACTS },
   dust: { name: 'Edenhofer et al. 2024', use: 'Dust between the stars', url: 'https://doi.org/10.5281/zenodo.10658339', credit: 'Edenhofer et al. 2024', licence: CC_BY },
   redDwarfs: { name: 'Table of dwarf star properties', use: 'Temperatures of stars from their colours, and sizes of red dwarfs', url: 'https://www.pas.rochester.edu/~emamajek/EEM_dwarf_UBVIJHK_colors_Teff.txt', credit: 'E. Mamajek', licence: null },

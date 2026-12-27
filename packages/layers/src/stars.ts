@@ -20,7 +20,7 @@ import { directionOfPixel } from './healpix';
 import { nearestPoint, STEPS } from './octree';
 import { RequestQueue } from './queue';
 import { DUST_COLORS, REDDENING, StarDust } from './starDust';
-import { BLUEST, COLOR_STEP, COLORS_KEPT, dwarfAt, kelvinOf, starColor, starRadius } from './starLooks';
+import { BLUEST, COLOR_STEP, COLORS_KEPT, dwarfAt, kelvinOf, starColor, starRadius, SUN_RADIUS } from './starLooks';
 import { DUST_STEP, StarNode, type BrightRow, type DeepStars, type StarNames, type StarRef, type StarSource } from './starTiles';
 
 /** The faintest star drawn near the Sun, in magnitudes. The best eyes under a dark sky reach 6.5. */
@@ -115,6 +115,9 @@ export interface StarFacts {
   /** The kind of light it sends, such as "A1 V", and how fast its edge turns towards or away from the Sun in km/s, if known. */
   spectrum: string | null;
   kmPerSecond: number | null;
+  /** Whether close studies of it found its size, and the angle between its axis and the line from it to the Sun, if they did. */
+  sizeMeasured: boolean;
+  tilt: number | null;
 }
 
 /**
@@ -528,16 +531,18 @@ export class Stars {
     const dust = node.dust(index);
     const seen = node.magnitude(index);
     const absoluteMagnitude = seen - dust;
-    const [, spectrum = null, measured, , speed] = this.bright.get(1 + CODES_A_TILE * (this.numbers.get(star.key) ?? -1) + star.index) ?? [];
+    const [, spectrum = null, measured, , speed, suns, tilt] = this.bright.get(1 + CODES_A_TILE * (this.numbers.get(star.key) ?? -1) + star.index) ?? [];
     const kelvin = measured ?? kelvinOf(node.color(index) - REDDENING * dust, absoluteMagnitude);
     return {
       absoluteMagnitude,
       seenFromSun: seen + 5 * Math.log10(this.fromSun(star).length() / 10),
       dust,
       kelvin,
-      radiusMetres: starRadius(absoluteMagnitude, kelvin),
+      radiusMetres: suns ? suns * SUN_RADIUS : starRadius(absoluteMagnitude, kelvin),
       spectrum,
       kmPerSecond: speed || null,
+      sizeMeasured: suns !== undefined,
+      tilt: tilt === undefined ? null : (tilt * Math.PI) / 180,
     };
   }
 

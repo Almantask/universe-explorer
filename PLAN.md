@@ -214,7 +214,7 @@ Planets, Moon and the first 10 million stars, with the tile pipeline.
 
 Known limits:
 - About 3% of the stars down to magnitude 13.5 are missing, mostly hot ones fainter than magnitude 8, because Gaia's smaller bulk files leave them out.
-- Dust between us and a star is not allowed for. Sizes are worked out from brightness and temperature: within 40% for nine stars checked, but further out for some red supergiants, such as Antares.
+- Dust between us and a star was not allowed for, and sizes were within 40% for nine stars checked. Phase 18 mended both.
 - Of all the moons, only ours was there. Others came in Phase 14. Planets move since Phase 5.
 - Standing on the Moon or Mars, one pixel of the photo is over 100 m wide. Their mountains came in Phase 5.
 - The view leaves out the bending of light by air, and the shift of up to 0.35 arcminutes caused by Earth's own speed.
@@ -776,7 +776,7 @@ Known limits:
 - Rounding moves these stars by up to 0.34 arcminutes as seen from the Sun, a third of what an eye can tell apart, and about three times as much as the others. Their brightness is in steps of 1/16 of a magnitude. Only some sixty of them can be seen from there without a telescope, and those are companions of brighter stars.
 - Among the 247 million of the larger set, the false near ones and the twins of Hipparcos stars are still there until it is made again. `pipeline/stars_all.py` now leaves out the twins, but not the false ones.
 - Wide views look much as before, because the number of dots is still limited for the sake of the graphics card. Beyond 10,000 light-years from the Sun the faintest stars are even a little dimmer, as brighter ones take their places. The new stars show up close.
-- Dust is still not allowed for, so far stars look redder and fainter than they are.
+- Dust was still not allowed for, so far stars looked redder and fainter than they are. That came in Phase 18.
 - GitHub Pages takes 1,000 MB, so there is room for about 280 more. The number of these stars is one line in `pipeline/stars_more.py`.
 
 Checks:
@@ -784,6 +784,39 @@ Checks:
 - [x] Every one of the 15,050 files can be read, and in a built copy every one of the ten million brightest stars and of the galaxies is in its old place, with its old brightness, colour and number
 - [x] 303,236 stars within 100 parsecs, against 331,312 in the Gaia Catalogue of Nearby Stars, which has fainter ones too, and 5,832 within 25, against 5,931 stars and brown dwarfs in the Fifth Catalogue of Nearby Stars. The fullest eighth of the sky has 1.15 times as many as the emptiest
 - [x] No star that Phase 2 took from Hipparcos has a twin, apart from real pairs of like stars
+- [x] A picture takes as long as before, measured with a graphics card imitated in software. On a real one it has yet to be measured
+
+### Phase 18: Stars as they really are (medium) — done 2026-12-27
+Nothing new to see, but what was there looks and behaves as real stars do. Constellations came first, and the Big Dipper before all others.
+
+| Part | What is there |
+|---|---|
+| Constellations | Bright stars stand out from faint ones much more than before, with a glow around them that grows with their light. The stars of the constellation in the middle of the view get their names |
+| Colours | From spectra of real stars and how eyes see them. Before, a star had the colour of something glowing as hot, which is too red for cool stars |
+| Spectra | 8,861 stars that one can see with the naked eye have their type, such as A1 V, a temperature worked out from it, and 3,008 of them the speed of their edge |
+| Sizes | 243 stars have the size that telescopes joined together measured, or that a study of them found. All seven of the Big Dipper are among them |
+| Turning | A star that turns fast is flattened, and cooler and darker around its equator. For 12 stars, such as Phecda, Megrez, Alkaid, Vega and Regulus, it is known how they are tilted as seen from the Earth |
+| Dust | A map of the dust up to 4,000 light-years away. From the Sun, all stars look as they do in the sky. On the way to a star the dust between clears, and it gets brighter and bluer |
+| Size of the data | 0.5 MB more |
+
+How it works:
+- The face of a star follows from physics. Its middle is brighter than its edge, by the law of Eddington and the light that something so hot gives off in red, green and blue. How flat it is follows from its speed and mass, and how much cooler its equator is from Espinosa Lara and Rieutord 2011. That gives 0.92 of the heat of the poles for Alkaid and 0.79 for Altair, as in the best models of both.
+- When a tile arrives, the app works out once for each star how much dust is in front of it, and what colour it has. The graphics card does the rest, so drawing costs what it did before.
+- How much of the dust is still in the way from another place is a guess: the same share as that of the distance. It is exact at the Sun and at the star.
+
+Known limits:
+- Without measurements, sizes are worked out from light and temperature. On the measured stars, that is right to within a tenth for seven out of ten, and to within a quarter for 95 of 100.
+- Pairs that no telescope of the Phases before shows apart are still one star. Mizar, Capella, Spica and Algol have the size of the larger one, but the light of all.
+- Which way a star is turned around the line to us is made up, and so is the tilt of all but those 12.
+- Behind the end of the map there is a little more dust than it shows, and it is spread evenly.
+- Some distances of Hipparcos are off, and sizes with them. Deneb comes out half as wide as it may be.
+- Stars do not change their brightness.
+
+Checks:
+- [x] Seen from the Earth, every star is as bright as it is measured to be
+- [x] Red clump giants, which are all alike, have the same colour near by and behind much dust, to within a tenth of a magnitude
+- [x] No star that should show is missing, from the Sun and from 0.03 to 20 parsecs away, with the dust that is in the way there
+- [x] Of 20 famous stars, those of the Big Dipper among them, sizes are within 27% and temperatures within 8% of what others published
 - [x] A picture takes as long as before, measured with a graphics card imitated in software. On a real one it has yet to be measured
 
 ## 7. Targets and tests

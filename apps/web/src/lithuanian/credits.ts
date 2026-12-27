@@ -10,6 +10,7 @@ export const CREDITS: Record<string, string> = {
   'Official names of stars': 'Oficialūs žvaigždžių vardai',
   'Lines of the constellations, and other names of stars': 'Žvaigždynų linijos ir kiti žvaigždžių vardai',
   'Spectra of the stars one can see, and how fast they turn': 'Matomų žvaigždžių spektrai ir sukimosi greičiai',
+  'Sizes of 243 stars, and how some of them are tilted': '243 žvaigždžių dydžiai ir kai kurių jų posvyriai',
   'Colours of stars': 'Žvaigždžių spalvos',
   'Dust between the stars': 'Dulkės tarp žvaigždžių',
   'Temperatures of stars from their colours, and sizes of red dwarfs': 'Žvaigždžių temperatūros pagal spalvas ir raudonųjų nykštukių dydžiai',

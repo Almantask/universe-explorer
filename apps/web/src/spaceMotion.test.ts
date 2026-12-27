@@ -1,10 +1,11 @@
 import { Quaternion, Vector3 } from 'three';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AU, createCosmos, Navigator, projectToScreen, rebase, type Focus } from '@universe/engine';
-import { Ephemeris, faceOf, lastsFor, StarBall, SUN_RADIUS, type Earth, type Galaxies, type Stars } from '@universe/layers';
+import { Ephemeris, faceOf, lastsFor, spinOf, StarBall, SUN_RADIUS, type Earth, type Galaxies, type Stars } from '@universe/layers';
 import { VIEWPORT } from '../../../packages/engine/test/gpu';
 import { loadAround, testEarth, testGalaxies, testStars } from '../../../packages/layers/test/support';
 import { Clock } from './clock';
+import { randomDirection, seededRandom } from './placeholder/clouds';
 import { PlaceholderWorld } from './placeholder/world';
 import { SpaceMotion } from './spaceMotion';
 import { MILKY_WAY_TURNS, MOON_CIRCLES, MOON_TURNS, MOONS_CIRCLE, PLANETS_CIRCLE, STARS_BOIL, TURNS } from './spaceMovements';
@@ -282,6 +283,28 @@ describe('the face of a star', () => {
     expect(faceOf(3000, 0.15 * SUN_RADIUS).kind).toBe('dwarf');
     expect(faceOf(9900, 1.7 * SUN_RADIUS)).toMatchObject({ kind: 'hot', contrast: 0, spots: 0 });
     expect(faceOf(25_000, 0.008 * SUN_RADIUS).kind).toBe('remnant');
+  });
+
+  it('bulges and cools at the equator if the star turns fast', () => {
+    const sight = new Vector3(0, 0, 1);
+    const random = seededRandom(3);
+    const anyWay = () => randomDirection(random);
+    // Regulus is seen from the side, and Vega from above a pole.
+    const regulus = spinOf(12_600, 4.21 * SUN_RADIUS, 336e3, sight, anyWay, (86 * Math.PI) / 180);
+    expect(regulus.axis.angleTo(sight)).toBeCloseTo((86 * Math.PI) / 180, 6);
+    expect(regulus.speed / 1000).toBeCloseTo(337, 0);
+    const face = faceOf(12_600, 4.21 * SUN_RADIUS, regulus.speed);
+    // Its poles were measured at 0.76 of the width of its equator, and its equator at 0.76 of the heat of its poles.
+    expect(Math.abs(face.flat - 0.765)).toBeLessThan(0.05);
+    expect(Math.abs(face.equator - 0.758)).toBeLessThan(0.06);
+    // The Sun hardly bulges at all.
+    expect(faceOf(5772, SUN_RADIUS).flat).toBeGreaterThan(0.9999);
+    for (let i = 0; i < 50; i++) {
+      // Where nobody knows the tilt, it is never one that would tear the star apart.
+      const { axis, speed } = spinOf(9000, 2 * SUN_RADIUS, 200e3, sight, anyWay);
+      expect(speed * axis.clone().cross(sight).length()).toBeCloseTo(200e3, 0);
+      expect(faceOf(9000, 2 * SUN_RADIUS, speed).flat).toBeGreaterThan(0.7);
+    }
   });
 
   it('has spots that go round with it and never stand at the poles', () => {

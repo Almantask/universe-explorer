@@ -3,7 +3,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { pixelsPerRadian, SUN_IN_GALAXY, type CameraPose, type Frame, type ViewState } from '@universe/engine';
 import { VIEWPORT } from '../../engine/test/gpu';
 import { seededRandom } from '../../../apps/web/src/placeholder/clouds';
-import { clearAway, packedStars, REDDENING, STEPS, Stars, SUN_RADIUS, type StarNode, type StarRef, type StarSource } from '../src';
+import { clearAway, packedStars, REDDENING, STEPS, Stars, starRadius, SUN_RADIUS, type BrightRow, type StarNode, type StarRef, type StarSource } from '../src';
 import { readIds, readSearch, testStars } from './support';
 
 let stars: Stars;
@@ -92,6 +92,34 @@ describe('the star catalogue', () => {
       expect(Math.abs(Math.log(ratio)), `size of ${name}, ${ratio.toFixed(2)} times the measured one`).toBeLessThan(Math.log(1.27));
       expect(Math.abs(facts.kelvin / kelvin! - 1), `temperature of ${name}, ${facts.kelvin.toFixed(0)}`).toBeLessThan(0.08);
     }
+  });
+
+  it('would get the sizes of measured stars right without knowing them, so it can be trusted with the others', () => {
+    const { bright } = stars as unknown as { bright: Map<number, BrightRow> };
+    const off = [...bright.keys()].map((code) => stars.facts(stars.fromCode(code)!)).filter(({ sizeMeasured }) => sizeMeasured)
+      .map(({ absoluteMagnitude, kelvin, radiusMetres }) => Math.log(starRadius(absoluteMagnitude, kelvin) / radiusMetres));
+    const share = (within: number) => off.filter((ratio) => Math.abs(ratio) < Math.log(within)).length / off.length;
+    console.info(`Sizes of ${off.length} stars: ${(100 * share(1.1)).toFixed(0)}% within a tenth, ${(100 * share(1.25)).toFixed(0)}% within a quarter`);
+    expect(off.length).toBeGreaterThan(230);
+    expect(share(1.1)).toBeGreaterThan(0.7);
+    expect(share(1.25)).toBeGreaterThan(0.95);
+    expect(Math.abs(off.sort((a, b) => a - b)[off.length >> 1]!)).toBeLessThan(0.04);
+  });
+
+  it('knows how the seven stars of the Big Dipper differ', () => {
+    const seven = ['Dubhe', 'Merak', 'Phecda', 'Megrez', 'Alioth', 'Mizar', 'Alkaid'];
+    const facts = seven.map((name) => stars.facts(stars.named(name)!));
+    expect(facts.every(({ sizeMeasured, spectrum }) => sizeMeasured && spectrum)).toBe(true);
+    // Dubhe is the only orange one, and by far the largest. Alkaid is the hottest.
+    expect(facts.map(({ kelvin }) => kelvin).sort((a, b) => a - b)).toEqual([facts[0]!.kelvin, ...facts.slice(1, 6).map(({ kelvin }) => kelvin).sort((a, b) => a - b), facts[6]!.kelvin]);
+    expect(facts[0]!.radiusMetres / SUN_RADIUS).toBeCloseTo(26, 0);
+    // Phecda turns faster than the lines in its light tell, because we look down on one of its poles.
+    const { kmPerSecond, tilt } = facts[2]!;
+    expect(kmPerSecond! / Math.sin(tilt!)).toBeGreaterThan(350);
+    // They, and the other stars of the Great Bear, get their names on the sky.
+    const named = stars.namedIn('Ursa Major').map(({ name }) => name);
+    expect(named).toEqual(expect.arrayContaining(seven));
+    expect(named.slice(0, 3).sort()).toEqual(['Alioth', 'Alkaid', 'Dubhe']);
   });
 
   it('sees through the dust: red clump giants, which are all alike, get the same colour near and far', () => {

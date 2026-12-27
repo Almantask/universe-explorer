@@ -140,10 +140,10 @@ export function buildPlaceholderScene({ world, renderer, ephemeris, queue, point
     if ('star' in item) {
       const random = seededRandom([...item.star.id].reduce((sum, letter) => (Math.imul(sum, 31) + letter.charCodeAt(0)) | 0, 7));
       const { star } = item;
-      const { kelvin, radiusMetres, kmPerSecond } = star;
+      const { kelvin, radiusMetres, kmPerSecond, tilt } = star;
       const anyWay = () => randomDirection(random);
       const sight = tree.transformPoint(tree.get('system'), star.frame, new Vector3()).normalize();
-      const spin = kmPerSecond ? spinOf(kelvin, radiusMetres, 1000 * kmPerSecond, sight, anyWay) : { axis: anyWay(), speed: undefined };
+      const spin = kmPerSecond ? spinOf(kelvin, radiusMetres, 1000 * kmPerSecond, sight, anyWay, tilt) : { axis: anyWay(), speed: undefined };
       addStar(star, kelvin, spin.axis, Math.floor(1000 * random()), spin.speed);
       return;
     }

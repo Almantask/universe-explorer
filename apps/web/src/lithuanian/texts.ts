@@ -292,6 +292,7 @@ const CARDS: Record<string, string> = {
   'Spectral type': 'Spektro klasė',
   Turning: 'Sukasi',
   'at least {0} km a second at its equator': 'bent {0} km per sekundę ties pusiauju',
+  '{0} km a second at its equator': '{0} km per sekundę ties pusiauju',
   'Dust on the way': 'Dulkės pakeliui',
   'keeps about {0}% of its light from us': 'sulaiko apie {0} % jos šviesos',
   'On the sky': 'Danguje',
@@ -441,6 +442,8 @@ const CARDS: Record<string, string> = {
   // --- Stars and galaxies
   'A real star, where it was measured to be. Its size is worked out from its light. Its face is made up, but it boils as stars of its size and temperature do.':
     'Tikra žvaigždė ten, kur ji išmatuota. Jos dydis apskaičiuotas pagal šviesą. Paviršius išgalvotas, bet verda taip, kaip tokio dydžio ir temperatūros žvaigždės.',
+  'A real star, where it was measured to be. Its size is what close studies of it found. Its face is made up, but it boils as stars of its size and temperature do.':
+    'Tikra žvaigždė ten, kur ji išmatuota. Jos dydis toks, kokį nustatė ją ištyrę astronomai. Paviršius išgalvotas, bet verda taip, kaip tokio dydžio ir temperatūros žvaigždės.',
   'magnitude {0}, visible to the naked eye': 'ryškis {0}, matoma plika akimi',
   'magnitude {0}, too faint for the naked eye': 'ryškis {0}, plikai akiai per blausi',
   'about {0} °C': 'apie {0} °C',

@@ -377,7 +377,7 @@ function daysOf(days: number): string {
 const DUSTY = 10;
 
 function aboutStar({ stars }: PlaceholderWorld, { star }: Subject & { kind: 'star' }, { name, system }: Findings): Details {
-  const { absoluteMagnitude, seenFromSun: magnitude, dust, kelvin, radiusMetres, spectrum, kmPerSecond } = stars.facts(star);
+  const { absoluteMagnitude, seenFromSun: magnitude, dust, kelvin, radiusMetres, spectrum, kmPerSecond, sizeMeasured, tilt } = stars.facts(star);
   const known = stars.properName(star);
   const parsecs = stars.fromSun(star).length();
   const stopped = Math.round(100 * (1 - 10 ** (-0.4 * dust)));
@@ -387,20 +387,21 @@ function aboutStar({ stars }: PlaceholderWorld, { star }: Subject & { kind: 'sta
   const sources: [string, SourceKey][] = [[spectrum ? 'Place and brightness' : 'Place, brightness and temperature', source]];
   if (spectrum) sources.push(['Spectrum, and temperature from that', 'brightStars']);
   else if (stopped >= DUSTY) sources.push(['Dust', 'dust']);
-  if (red) sources.push(['Size', 'redDwarfs']);
+  if (sizeMeasured) sources.push(['Size', 'starSizes']);
+  else if (red) sources.push(['Size', 'redDwarfs']);
   if (known) sources.push(['Name', stars.isOfficial(known) ? 'starNames' : system && known === hostName(system) ? 'exoplanets' : 'constellations']);
   if (system) sources.push([stars.addedForPlanets(star) ? 'Planets, and distance if Gaia has no good one' : 'Planets', 'exoplanets']);
   return {
     title: skyName(known ?? (system ? hostName(system) : name) ?? 'A star'),
     truth: 'real',
-    about: say('A real star, where it was measured to be. Its size is worked out from its light. Its face is made up, but it boils as stars of its size and temperature do.'),
+    about: say(`A real star, where it was measured to be. Its size is ${sizeMeasured ? 'what close studies of it found' : 'worked out from its light'}. Its face is made up, but it boils as stars of its size and temperature do.`),
     facts: [
       ['Distance from the Sun', length(parsecs * PARSEC)],
       ['Seen from Earth', say(`magnitude {0}, ${magnitude <= 6 ? 'visible to the naked eye' : 'too faint for the naked eye'}`, fixed(magnitude, 1).replace('-', '−'))],
       ['Temperature', say('about {0} °C', number(Math.round((kelvin - 273) / 100) * 100))],
       ['Size', say('about {0} times as wide as the Sun', number(suns, 2))],
       ...(spectrum ? ([['Spectral type', spectrum]] as [string, string][]) : []),
-      ...(kmPerSecond ? ([['Turning', say('at least {0} km a second at its equator', number(kmPerSecond))]] as [string, string][]) : []),
+      ...(kmPerSecond ? ([['Turning', tilt ? say('{0} km a second at its equator', number(kmPerSecond / Math.sin(tilt), 2)) : say('at least {0} km a second at its equator', number(kmPerSecond))]] as [string, string][]) : []),
       ...(stopped >= DUSTY ? ([['Dust on the way', say('keeps about {0}% of its light from us', number(stopped))]] as [string, string][]) : []),
       ...(system ? ([['Known planets', String(system.planets.length)]] as [string, string][]) : []),
     ],

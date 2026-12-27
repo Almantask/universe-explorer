@@ -19,7 +19,7 @@ export interface StarNames {
 }
 
 /** What the light of a star that one can see with the naked eye tells: see pipeline/bright_stars.py. */
-export type BrightRow = [code: number, spectrum: string, kelvin: number, dust: number, kmPerSecond: number];
+export type BrightRow = [code: number, spectrum: string, kelvin: number, dust: number, kmPerSecond: number, suns?: number, tilt?: number];
 
 export interface StarSource {
   index(): Promise<StarIndex>;

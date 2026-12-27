@@ -2,7 +2,7 @@
 
 Zoom from the whole observable universe down to a front door, and on into a grain of salt, a leaf or a hair until a single atom fills the screen, and into that down to its quarks, in the browser, without a cut.
 
-**Status: Phase 17.** It speaks English and Lithuanian, explains what you click, tells facts about wherever you are, and shows how things move. You can also explore it in a spaceship. Everything along the way is real: eleven million galaxies and quasars, sixty million stars (or 257 million, see [below](#rebuild-the-star-and-planet-data)) and 6,127 planets that go round them, our own planets, 15 of their moons, Pluto, Ceres and two asteroids, each where it has been measured to be, and Earth with its terrain, imagery and buildings. All of them have maps put together from what spacecraft saw, and ten worlds besides Earth have their measured mountains and craters. The best known buildings and monuments of Vilnius, Birštonas and Plungė are models made by eye from photos and measurements, and each says how its height is known. Some things are illustrations, and say so: the Milky Way beyond the stars around us, the stars inside other galaxies, what planets of other stars look like, the faces of stars, auroras, the homestead with the things to zoom into, and the inside of atoms. Inside those things are real scans, and atoms that lie where they were measured in something else of the same kind. See [PLAN.md](PLAN.md).
+**Status: Phase 18.** It speaks English and Lithuanian, explains what you click, tells facts about wherever you are, and shows how things move. You can also explore it in a spaceship. Everything along the way is real: eleven million galaxies and quasars, sixty million stars (or 257 million, see [below](#rebuild-the-star-and-planet-data)) and 6,127 planets that go round them, our own planets, 15 of their moons, Pluto, Ceres and two asteroids, each where it has been measured to be, and Earth with its terrain, imagery and buildings. All of them have maps put together from what spacecraft saw, and ten worlds besides Earth have their measured mountains and craters. The best known buildings and monuments of Vilnius, Birštonas and Plungė are models made by eye from photos and measurements, and each says how its height is known. Some things are illustrations, and say so: the Milky Way beyond the stars around us, the stars inside other galaxies, what planets of other stars look like, the faces of stars, auroras, the homestead with the things to zoom into, and the inside of atoms. Inside those things are real scans, and atoms that lie where they were measured in something else of the same kind. See [PLAN.md](PLAN.md).
 
 ## Run it
 
@@ -71,7 +71,7 @@ In space, everything goes on as it really does, only faster. How fast is written
 | The Earth and the Moon | The Moon goes round | 6 hours a second |
 | Another moon and its planet | The moons go round | A day a second |
 | The Solar System, or the planets of another star | The planets go round | Half a year a second |
-| The Sun or another star | Its face boils, with cells as large and as lasting as its size and temperature make them, and spots go round with it | A month a second |
+| The Sun or another star | Its face boils, with cells as large and as lasting as its size and temperature make them, and spots go round with it. One that turns fast is flattened, and darker around its equator | A month a second |
 | The Milky Way or another spiral galaxy | It turns | 5 million years a second |
 
 Press the pace to read why it moves like that, and what is left out or made up. Everything holds still while you drag or zoom. Go down to the ground, and it is the same moment again as before.
@@ -241,6 +241,9 @@ The files are already in `apps/web/public/stars/` (201 MB, or 97 in a built copy
 | `stars_fetch.py` | Reads about 5 GB from ESA and keeps 630 MB in `data/stars/` | Depends on your connection |
 | `stars.py` | Turns that into tiles, after checking 21 known distances. Stop the development server first | About 3 minutes |
 | `search.py` | Prepares the towns and star names for the search box, in `apps/web/public/search/` (2 MB). Run it after `stars.py` | Under a minute |
+| `star_looks.py` | Works out the colours and temperatures of all kinds of stars, in `packages/layers/src/starScale.json` | Seconds |
+| `bright_stars.py` | Prepares the spectra, sizes and turning of the stars one can see with the naked eye. Run it after `stars.py` | Seconds |
+| `dust.py` | Prepares the map of the dust between the stars, from 1.6 GB in `data/dust/` | Depends on your connection |
 | `planets.py` | Downloads the maps of the giant planets | Seconds |
 | `worlds.py` | Downloads the maps of Venus, the moons and the small worlds from USGS (3 GB, in `data/worlds/`) and cuts them into squares in `apps/web/public/planets/` | Depends on your connection |
 | `orbits.py` | Fits the paths and turning of 14 moons, Ceres, Vesta and Bennu to JPL's orbits, and writes positions for the tests to compare with | Seconds, after a download of 1 GB |

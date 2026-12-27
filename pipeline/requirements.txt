@@ -1,4 +1,6 @@
+PyAstronomy
 astropy==6.1.7
+astropy_healpix
 duckdb==1.5.6
 fast-simplification==0.2.0
 jpl-small-bodies-de441-n16
