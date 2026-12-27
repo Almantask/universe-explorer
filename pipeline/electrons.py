@@ -8,7 +8,7 @@ theory in its simplest form, the local density approximation of Kohn and Sham (1
 Nusair (1980). The energies are checked against the reference data of NIST, which were made in the same way.
 
 Writes apps/web/src/electrons.json: for each element and each kind of orbital how tightly it is bound, in electronvolts, and
-from how many picometres to how many each of so many equally likely parts of it reaches.
+how high the wave is from near the nucleus to far out, times the distance, in steps that are as many times as far each.
 """
 
 import json
@@ -42,8 +42,8 @@ ATOMS = {
 }
 # Total energies in hartree, from the Atomic Reference Data for Electronic Structure Calculations of NIST (LDA).
 KNOWN = {"H": -0.445671, "C": -37.425749, "N": -54.025016, "O": -74.473077, "Na": -161.440060, "Mg": -199.139406, "Al": -241.315573, "Si": -288.198397, "Cl": -458.664179, "Ca": -675.742283, "Fe": -1261.093056}
-# So many equally likely parts.
-PARTS = 40
+# Picometres, and steps in between.
+FROM, TO, POINTS = 0.3, 800, 80
 
 
 def exchange_correlation(density):
@@ -119,7 +119,7 @@ def first_guess(protons, r):
 
 
 def main():
-    out = {}
+    out = {"from": FROM, "to": TO, "atoms": {}}
     for element, (protons, text) in ATOMS.items():
         filling = [(int(one[0]), "spd".index(one[1]), int(one[2:])) for one in text.split()]
         assert sum(count for *_, count in filling) == protons
@@ -128,16 +128,20 @@ def main():
         print(f"{element}: {total:.4f} hartree after {steps} rounds" + (f", NIST {known:.4f}" if known else ""))
         assert known is None or abs(total - known) < 2e-3 * max(1, abs(known) / 50), "not what NIST has"
         about = {}
+        if protons == 1:
+            # An electron on its own can be worked out exactly: only between several of them it takes an approximation.
+            orbitals = [(1, 0, 1, -0.5, 2 * r * np.exp(-r))]
         for n, l, _, energy, u in orbitals:
             share = cumulative_simpson(u * u * r, dx=h, initial=0)
-            share /= share[-1]
-            keep = np.concatenate([[True], np.diff(share) > 1e-14])
-            edges = np.interp(np.arange(1, PARTS) / PARTS, share[keep], r[keep]) * BOHR
-            # The first and the last part have no end. What is beyond this is one in a thousand.
-            first, last = np.interp([0.001, 0.999], share[keep], r[keep]) * BOHR
-            about[f"{n}{'spd'[l]}"] = {"eV": round(float(-energy * HARTREE), 1), "pm": [float(f"{value:.4g}") for value in (first, *edges, last)]}
-        out[element] = about
-        print("   ", ", ".join(f"{name} {one['eV']:.0f} eV, half within {one['pm'][PARTS // 2]:.1f} pm" for name, one in about.items()))
+            half, outside = np.interp([0.5 * share[-1], 0.9 * share[-1]], share, r)
+            # The outermost part always counts as a crest.
+            u = u * np.sign(np.interp(outside, r, u))
+            wave = np.interp(np.log(FROM * (TO / FROM) ** np.linspace(0, 1, POINTS) / BOHR), np.log(r), u)
+            wave = np.round(999 * wave / np.abs(wave).max()).astype(int)
+            assert np.count_nonzero(np.diff(np.sign(wave[wave != 0]))) == n - l - 1, (element, n, l, wave)
+            about[f"{n}{'spd'[l]}"] = {"eV": round(float(-energy * HARTREE), 1), "wave": wave.tolist()}
+            print(f"    {n}{'spd'[l]}: {-energy * HARTREE:.0f} eV, half of the time within {half * BOHR:.1f} pm")
+        out["atoms"][element] = about
     OUT.write_text(json.dumps(out, separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
     print(f"{OUT.name}: {OUT.stat().st_size} bytes")
 

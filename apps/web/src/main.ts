@@ -302,6 +302,7 @@ function start(canvas: HTMLCanvasElement): void {
   let small: Movement | null = null;
   let every = STILL;
   let last = performance.now();
+  let lit: number | null = null;
   const tick = (now: number) => {
     const seconds = Math.min(0.1, (now - last) / 1000);
     last = now;
@@ -336,7 +337,10 @@ function start(canvas: HTMLCanvasElement): void {
       if (arrived) card.refresh();
       arrived = false;
       draw(pose);
-      if (other) {
+      // Another wave around a nucleus stands out now, and that one gets a name.
+      const standing = world.garden?.inside?.lit ?? null;
+      if (other || standing !== lit) {
+        lit = standing;
         hud.update(pose);
         small = gardenScene.moves ? hud.motion : null;
       }

@@ -17,13 +17,16 @@ import {
   ShaderMaterial,
   SphereGeometry,
   TubeGeometry,
+  Vector2,
   Vector3,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { formatLength, pixelsPerRadian, smoothstep, type CameraPose, type LayeredRenderer } from '@universe/engine';
-import { cutAt, type Garden, type Inside } from '../garden';
+import { cutAt, opensFrom, type Garden, type Inside } from '../garden';
+import type { Orbital } from '../orbitals';
 import { ELECTRON_LIMIT, PROTON_RADIUS, QUARK_LIMIT, type AtomModel } from '../particles';
 import { seededRandom } from './clouds';
+import { CloudVolume, MOST_ORBITALS, type Standing } from './cloudVolume';
 import { ringOpacity, unitCircle, type ScaleRing } from './rings';
 
 /** Everything here is a picture of something that has no colour and that nobody can see. */
@@ -35,6 +38,17 @@ const GLUON = 0xcdbcf0;
 /** From the innermost shell to the outermost. */
 const SHELLS = [0xffffff, 0x8fc4ff, 0x4d86ff];
 const ELECTRON = 0xa8d4ff;
+/** The crests and the troughs of an electron wave. */
+const CREST = 0xffab5c;
+const TROUGH = 0x4fd8ff;
+/** Seconds that all of them can be seen alike, and that each of them stands out after that. */
+const ALL_ALIKE = 3.2;
+const STANDS_OUT = 3;
+/** Electron waves swing this many times faster in truth. The seconds that a swing takes are Planck's constant over the energy. */
+const WAVES_SLOWER = 1e16;
+const PLANCK = 4.1357e-15;
+/** What swings in less than so many seconds is only a blur, and what takes twice as long can be followed. */
+const TOO_FAST = 0.3;
 /** Pixels across. */
 const ELECTRON_DOT = 3;
 const PARTICLE_DOT = 30;
@@ -77,10 +91,15 @@ export function buildAtomScene(garden: Garden, renderer: LayeredRenderer): AtomS
   veil.renderOrder = -2;
   const shell = balls(1);
   shell.renderOrder = -1;
-  const cloud = dots(ELECTRON_DOT, 0.7);
+  const waves = { value: Array.from({ length: MOST_ORBITALS }, () => new Vector2()) };
+  const cloud = electronDots(waves);
+  const volume = new CloudVolume({ shells: SHELLS, crest: CREST, trough: TROUGH });
+  volume.mesh.renderOrder = -1;
   const spark = dots(26, 1);
   setDots(spark, [new Vector3()], [0xffd9c2]);
-  atom.add(veil, shell, cloud, spark);
+  // The nuclei of the atoms that it shares electrons with.
+  const beside = dots(14, 0.55);
+  atom.add(veil, volume.mesh, shell, cloud, beside, spark);
 
   const others = balls(64);
   const open = balls(1);
@@ -113,7 +132,8 @@ export function buildAtomScene(garden: Garden, renderer: LayeredRenderer): AtomS
   const all = new Group();
   all.add(atom, nucleus, end, ...lines.values());
 
-  const clouds = new Map<AtomModel, BufferGeometry>();
+  let known: AtomModel | null = null;
+  let shining = { turn: 0, last: 0 };
   let shown: Inside | null = null;
   let moves = false;
   /** Where everything that moves belongs. */
@@ -161,6 +181,24 @@ export function buildAtomScene(garden: Garden, renderer: LayeredRenderer): AtomS
     spots.needsUpdate = tints.needsUpdate = true;
   };
 
+  /** Has the waves around the nucleus stand out one after the other, those that can be made out from here, and lets them swing. */
+  const swing = ({ model, part }: Inside, metres: number, time: number): number | null => {
+    const passed = Math.min(0.5, Math.max(0, time - shining.last));
+    shining.last = time;
+    const some = model.orbitals.flatMap(({ half }, i) => (half * 1e-12 > 0.07 * metres && half * 1e-12 < 1.6 * metres ? [i] : []));
+    if (some.length > 1) shining.turn += passed;
+    const at = shining.turn % (ALL_ALIKE + STANDS_OUT * some.length);
+    // One that somebody has picked keeps standing out.
+    const now = part.kind === 'electron' ? model.electrons[part.index]!.orbital : some.length > 1 && at > ALL_ALIKE ? some[Math.floor((at - ALL_ALIKE) / STANDS_OUT)]! : null;
+    waves.value.forEach((wave, i) => {
+      const orbital = model.orbitals[i];
+      if (!orbital) return;
+      wave.x += Math.sign((i === now ? 1 : 0) - wave.x) * Math.min(Math.abs((i === now ? 1 : 0) - wave.x), time === 0 ? 1 : passed / 0.5);
+      wave.y = swingOf(orbital, time);
+    });
+    return now;
+  };
+
   /** Moves everything to the frames of another atom, or of another part of the same. */
   const show = (inside: Inside | null) => {
     if (shown === inside) return;
@@ -177,12 +215,13 @@ export function buildAtomScene(garden: Garden, renderer: LayeredRenderer): AtomS
     const radius = thing.crystal.radiusOf(inside.atom) * 1000;
     setBalls(shell, [{ at: new Vector3(), radius, color: thing.crystal.looks[thing.crystal.kinds[inside.atom.index]!]!.color }]);
     veil.scale.setScalar(8 * radius);
-    let known = clouds.get(model);
-    if (!known) {
-      setDots(cloud, model.electrons.map(({ at }) => at), model.electrons.map((one) => SHELLS[one.shell]!));
-      clouds.set(model, (known = cloud.geometry));
+    if (known !== model) {
+      known = model;
+      setElectrons(cloud, model);
+      setDots(beside, model.bonds as Vector3[], model.bonds.map(() => 0xffd9c2));
+      for (const wave of waves.value) wave.set(0, 0);
+      shining = { turn: 0, last: 0 };
     }
-    cloud.geometry = known;
 
     const first = model.nucleonOf(part) ?? 0;
     const look = (index: number) => ({ at: model.nucleons[index]!.at, radius: PROTON_RADIUS, color: model.nucleons[index]!.proton ? PROTON : NEUTRON });
@@ -239,29 +278,37 @@ export function buildAtomScene(garden: Garden, renderer: LayeredRenderer): AtomS
       const { around, model, part, thing, centre } = inside;
       const camera = renderer.positionIn(around, pose);
       const metres = camera.distanceTo(centre) * 1e-12;
-      const radius = thing.crystal.radiusOf(inside.atom) * 1e-9;
+      const opens = opensFrom(thing.crystal.radiusOf(inside.atom), model);
       const perRadian = pixelsPerRadian(renderer.view);
       const ratio = renderer.gl.getPixelRatio();
-      for (const { material } of [cloud, spark, quarks, pairs, point]) material.uniforms.ratio!.value = ratio;
+      for (const { material } of [cloud, spark, beside, quarks, pairs, point]) material.uniforms.ratio!.value = ratio;
       for (const { material } of [shell, others, open, limit, springs]) material.uniforms.light!.value.copy(light);
 
       // The ball gives way to what it stands for.
-      const solid = between(metres, 1.15 * radius, 2.1 * radius);
+      const solid = between(metres, opens, 1.5 * opens);
       shell.visible = solid > 0;
       paintBall(shell, { opacity: solid, glass: 0 });
-      const dark = 1 - between(metres, radius, 1.9 * radius);
+      const dark = 1 - between(metres, 0.95 * opens, 1.4 * opens);
       veil.visible = dark > 0;
       veil.material.opacity = dark;
       const electron = part.kind === 'electron';
       // Close to the nucleus, or to one electron, the others are like stars in the sky.
       const faint = 0.2 + 0.8 * between(metres, 1e-13, 1e-11);
-      cloud.material.uniforms.opacity!.value = (1 - between(metres, 1.4 * radius, 2.3 * radius)) * faint * between(metres, electron ? 1e-17 : 3e-15, electron ? 1e-15 : 3e-14);
+      cloud.material.uniforms.opacity!.value = (1 - between(metres, 1.1 * opens, 1.6 * opens)) * faint * between(metres, electron ? 1e-17 : 3e-15, electron ? 1e-15 : 3e-14);
       cloud.material.uniforms.time!.value = time / LOOK_LASTS;
       cloud.material.uniforms.fleeting!.value = Math.min(1, time);
-      if (cloud.material.uniforms.opacity!.value > 0.02) moves = true;
+      beside.material.uniforms.opacity!.value = (1 - between(metres, 0.95 * opens, 1.35 * opens)) * faint;
+      const seen = cloud.material.uniforms.opacity!.value > 0.02;
+      inside.lit = seen ? swing(inside, metres, time) : null;
+      // Close to the nucleus nothing is left of it but a mist.
+      const misty = (1 - between(metres, 1.1 * opens, 1.6 * opens)) * between(metres, 1e-12, 6e-12);
+      volume.mesh.visible = misty > 0.01;
+      const standing = waves.value.map(({ x, y }, orbital): Standing => ({ orbital, share: x, swing: y })).filter(({ share }) => share > 0);
+      if (volume.mesh.visible) volume.set(model, camera, misty, standing.sort((one, other) => other.share - one.share).slice(0, 2));
+      if (seen) moves = true;
       const fromNucleus = camera.length() * 1e-12;
       const wide = ((model.nucleusRadius * 1e-15) / fromNucleus) * perRadian;
-      spark.material.uniforms.opacity!.value = (1 - smoothstep((wide - 3) / 8)) * (1 - between(metres, 1.1 * radius, 1.7 * radius)) * (electron ? between(metres, 1e-14, 1e-12) : 1);
+      spark.material.uniforms.opacity!.value = (1 - smoothstep((wide - 3) / 8)) * (1 - between(metres, 0.95 * opens, 1.35 * opens)) * (electron ? between(metres, 1e-14, 1e-12) : 1);
 
       const from = renderer.positionIn(inside.nucleus, pose);
       const away = from.distanceTo(model.nucleons[model.nucleonOf(part) ?? 0]!.at);
@@ -358,6 +405,71 @@ function dots(size: number, strength: number): Dots {
   const made = new Points(new BufferGeometry(), material);
   made.frustumCulled = false;
   return made;
+}
+
+/** How much a wave is up or down at a moment. Those that swing too fast to follow are neither. */
+function swingOf({ volts }: Orbital, time: number): number {
+  const lasts = (PLANCK / volts) * WAVES_SLOWER;
+  return smoothstep((lasts - TOO_FAST) / TOO_FAST) * Math.cos((2 * Math.PI * time) / lasts);
+}
+
+/** Places where electrons can be found. Each knows its wave, which can stand out, and whether there is a crest or a trough of it. */
+function electronDots(waves: { value: Vector2[] }): Dots {
+  const material = new ShaderMaterial({
+    uniforms: { ratio: { value: 1 }, opacity: { value: 1 }, time: { value: 0 }, fleeting: { value: 0 }, waves, crest: { value: new Color(CREST) }, trough: { value: new Color(TROUGH) } },
+    vertexShader: /* glsl */ `
+      attribute vec3 tint;
+      attribute vec2 wave;
+      uniform vec2 waves[${MOST_ORBITALS}];
+      uniform vec3 crest;
+      uniform vec3 trough;
+      uniform float time;
+      uniform float fleeting;
+      uniform float ratio;
+      varying vec3 vTint;
+      #include <common>
+      #include <logdepthbuf_pars_vertex>
+      void main() {
+        int own = int(wave.x + 0.5);
+        float all = 0.0;
+        for (int i = 0; i < ${MOST_ORBITALS}; i++) all += waves[i].x;
+        float stands = waves[own].x;
+        float up = waves[own].y * wave.y;
+        vec3 color = mix(tint, up > 0.0 ? crest : trough, abs(up) * (0.35 + 0.65 * stands));
+        vTint = color * mix(1.0, mix(0.15, 1.5, stands), min(all, 1.0));
+        vec4 at = modelViewMatrix * vec4(position, 1.0);
+        gl_Position = projectionMatrix * at;
+        // Each dot only shows for a while, and then again later. Never many of them at the same time.
+        float age = fract(time + fract(sin(float(gl_VertexID) * 12.9898) * 43758.5453));
+        vTint *= mix(1.0, 1.7 * smoothstep(0.0, 0.16, age) * (1.0 - smoothstep(0.3, 0.62, age)), fleeting);
+        gl_PointSize = ${ELECTRON_DOT.toFixed(1)} * ratio;
+        #include <logdepthbuf_vertex>
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform float opacity;
+      varying vec3 vTint;
+      #include <common>
+      #include <logdepthbuf_pars_fragment>
+      void main() {
+        #include <logdepthbuf_fragment>
+        float away = 2.0 * length(gl_PointCoord - 0.5);
+        if (away > 1.0 || opacity < 0.004) discard;
+        // A bright middle with a glow around it.
+        gl_FragColor = vec4(vTint * 0.7 * min(pow(1.0 - away, 2.5) + (1.0 - smoothstep(0.3, 0.42, away)), 1.0) * opacity, 1.0);
+      }`,
+    transparent: true,
+    depthWrite: false,
+    blending: AdditiveBlending,
+  });
+  const made = new Points(new BufferGeometry(), material);
+  made.frustumCulled = false;
+  return made;
+}
+
+function setElectrons(target: Dots, { electrons }: AtomModel): void {
+  target.geometry.dispose();
+  setDots(target, electrons.map(({ at }) => at), electrons.map(({ shell }) => SHELLS[shell]!));
+  target.geometry.setAttribute('wave', new BufferAttribute(new Float32Array(electrons.flatMap(({ orbital, sign }) => [orbital, sign])), 2));
 }
 
 function setDots(target: Dots, places: readonly Vector3[], colors: readonly number[]): void {

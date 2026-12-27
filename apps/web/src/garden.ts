@@ -51,6 +51,8 @@ export interface Inside {
   part: End;
   /** What the view turns around, in picometres from the nucleus. */
   centre: Vector3;
+  /** Which of the waves around the nucleus stands out right now, if any. */
+  lit?: number | null;
 }
 type End = Extract<Part, { kind: 'quark' | 'electron' }>;
 
@@ -82,8 +84,13 @@ const ON_TOP_FROM = 2.5;
 /** This many metres from the nucleus it is no longer a dot, and what it is made of can be told apart. */
 const NUCLEUS_FROM = 1.5e-13;
 
-/** An atom is seen as a whole, with nothing of what is around it, from this many of its own radii. */
-const WHOLE = 1.7;
+/** An atom is seen as a whole, with nothing of what is around it, from this many times as far as its ball opens. */
+const WHOLE = 1.15;
+/**
+ * From this many metres the ball that stands for an atom has given way to its electrons: far enough to see all of their cloud.
+ * Around small atoms that is much larger than the ball. `radius` is that of the ball, in nanometres.
+ */
+export const opensFrom = (radius: number, { orbitals }: AtomModel): number => Math.max(2e-9 * radius, 3.4e-12 * Math.max(...orbitals.map(({ half }) => half)));
 /** From this many metres on, a view is no longer of an atom, but of its nucleus, a proton in there and a quark in that, or else an electron. */
 const NUCLEUS_SEEN = 1e-12;
 const NUCLEON_SEEN = 3.2e-15;
@@ -108,6 +115,7 @@ export class Garden {
   placed = false;
   /** What is inside the atom that the camera is at, if it is near enough to one. */
   inside: Inside | null = null;
+  private lastModel: { key: string; model: AtomModel } | null = null;
   /** The atom that the view turns around. All others move around it. */
   held: { thing: Thing; atom: Atom } | null = null;
   private readonly tree: FrameTree;
@@ -255,15 +263,17 @@ export class Garden {
     const seen = this.seen({ thing, atom, part }, metres);
     focus.name = nameOf(thing, seen.atom, seen.part);
     const known = this.inside;
-    const same = known !== null && known.thing === thing && known.atom.index === at.index && known.atom.block.every((step, i) => step === at.block[i]);
+    const model = this.modelOf(thing, at);
+    // Its neighbours can be known only a moment later, and then its electrons lie otherwise.
+    const same = known !== null && known.thing === thing && known.model === model && known.atom.index === at.index && known.atom.block.every((step, i) => step === at.block[i]);
     const left = known !== null && (!same || metres > INSIDE_UNTIL) && this.leave();
-    const model = insideOf(at.element);
     const centre = this.centreOf({ thing, atom: at, part }, metres);
     if (!this.inside) {
       if (metres > INSIDE_FROM) {
         return turnAround(focus, thing.lattice, at.position.clone().addScaledVector(centre, 1e-3), metres) || left;
       }
-      const reach = WITHIN * thing.crystal.radiusOf(at) * 1e-9;
+      const radius = thing.crystal.radiusOf(at);
+      const reach = Math.max(WITHIN * radius * 1e-9, 1.5 * opensFrom(radius, model));
       const element = ELEMENTS[at.element]!;
       const around = tree.add({ id: 'atom', name: `Inside ${withArticle(element)} atom`, parent: thing.lattice.id, metresPerUnit: 1e-12, originInParent: at.position, contentRadiusMetres: 4e-10, enterMetres: reach, exitMetres: 1.4 * reach, nearMetres: 2e-15, farMetres: 1e-7 });
       const nucleus = tree.add({ id: 'nucleus', name: `At the nucleus`, parent: around.id, metresPerUnit: 1e-15, contentRadiusMetres: 1e-14, enterMetres: 1e-13, exitMetres: 1.5e-13, nearMetres: 1e-17, farMetres: 1e-9 });
@@ -287,7 +297,14 @@ export class Garden {
   private centreOf({ thing, atom, part }: Aim & { atom: Atom }, metres: number): Vector3 {
     const radius = thing.crystal.radiusOf(atom);
     const lift = smoothstep(Math.log((metres * 1e9) / (WITHIN * radius)) / Math.log(ON_TOP_FROM));
-    return insideOf(atom.element).centre(part, metres).add(new Vector3(0, 0, 1000 * radius * lift));
+    return this.modelOf(thing, atom).centre(part, metres).add(new Vector3(0, 0, 1000 * radius * lift));
+  }
+
+  /** What is inside an atom. Which way its electrons go depends on its neighbours. */
+  modelOf(thing: Thing, { block, index, element }: Atom): AtomModel {
+    const key = [thing.name, thing.crystal.complete, ...block, index].join();
+    if (this.lastModel?.key !== key) this.lastModel = { key, model: insideOf(element, thing.crystal.bondsOf({ block, index }).map((way) => way.multiplyScalar(1000))) };
+    return this.lastModel.model;
   }
 
   /** What the view turns around inside an atom, in one of the frames there. */
@@ -299,8 +316,8 @@ export class Garden {
   seen({ thing, atom, part }: Aim, metres: number): Aim {
     const at = atom ?? this.middleOf(thing);
     const steps: Part['kind'][] = ['nucleus', 'nucleon', 'quark'];
-    if (part?.kind === 'electron' || metres > WHOLE * thing.crystal.radiusOf(at) * 1e-9) return { thing, atom, part };
-    const model = insideOf(at.element);
+    const model = this.modelOf(thing, at);
+    if (part?.kind === 'electron' || metres > WHOLE * opensFrom(thing.crystal.radiusOf(at), model)) return { thing, atom, part };
     const reached = metres > NUCLEUS_SEEN ? -1 : metres > NUCLEON_SEEN ? 0 : metres > QUARK_SEEN ? 1 : 2;
     const known = part ? steps.indexOf(part.kind) : -1;
     if (reached <= known) return { thing, atom: at, part };
@@ -312,7 +329,7 @@ export class Garden {
   stepAt(aim: Aim, metres: number): Step {
     const { thing, atom, part } = this.seen(aim, metres);
     const at = atom ?? this.middleOf(thing);
-    if (metres > WHOLE * thing.crystal.radiusOf(at) * 1e-9) return stepAt(thing, Math.log10(metres));
+    if (metres > WHOLE * opensFrom(thing.crystal.radiusOf(at), this.modelOf(thing, at))) return stepAt(thing, Math.log10(metres));
     if (part?.kind === 'electron') return INSIDE_STEPS[metres > ELECTRON_SEEN ? 'atom' : 'electron'];
     return INSIDE_STEPS[part ? insideOf(at.element).kindOf(part) : 'atom'];
   }
