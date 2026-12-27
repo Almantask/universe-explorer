@@ -405,7 +405,7 @@ export class Hud {
     const { world, renderer } = this;
     const { inside } = world.garden!;
     if (!inside || !pose.frame.isWithin(inside.around)) return;
-    const { model, part, nucleus, around, end } = inside;
+    const { model, part, nucleus, around, end, now } = inside;
     const metres = 10 ** this.navigator.logDistance;
     const show = (name: string, frame: Frame, position: Vector3, opacity: number, gap = 0, whole = false) => {
       const at = projectToScreen(world.tree, pose, renderer.view, frame, position);
@@ -437,8 +437,8 @@ export class Hud {
     if (part.kind === 'quark') {
       const open = model.nucleonOf(part)!;
       show(last, end, middle, between(1e-19, 5e-15));
-      for (let i = 3 * open; i < 3 * open + 3; i++) if (i !== part.index) show(model.quarks[i]!.up ? 'Up quark' : 'Down quark', nucleus, model.quarks[i]!.at, between(2e-16, 5e-15));
-      show(model.nucleons[open]!.proton ? 'Proton' : 'Neutron', nucleus, model.nucleons[open]!.at.clone().add(new Vector3(0, 0, 0.84)), between(1.5e-15, 1.2e-14));
+      for (let i = 3 * open; i < 3 * open + 3; i++) if (i !== part.index) show(model.quarks[i]!.up ? 'Up quark' : 'Down quark', nucleus, now?.quarks[i - 3 * open] ?? model.quarks[i]!.at, between(2e-16, 5e-15));
+      show(model.nucleons[open]!.proton ? 'Proton' : 'Neutron', nucleus, (now?.nucleons[open] ?? model.nucleons[open]!.at).clone().add(new Vector3(0, 0, 0.84)), between(1.5e-15, 1.2e-14));
     }
     const over = new Vector3(0, 1, 0).applyQuaternion(pose.orientation).applyQuaternion(world.tree.rotation(pose.frame, end));
     show(say('No larger than {0}', length(2 * limit)), end, over.multiplyScalar(limit * 1e18), between(1e-19, 1.5e-17));

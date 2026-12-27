@@ -53,6 +53,8 @@ export interface Inside {
   centre: Vector3;
   /** Which of the waves around the nucleus stands out right now, if any. */
   lit?: number | null;
+  /** Where the protons and neutrons are at this moment, and the quarks of the one that is looked into, in femtometres from the middle of the nucleus. */
+  now?: { nucleons: readonly Vector3[]; quarks: readonly Vector3[] };
 }
 type End = Extract<Part, { kind: 'quark' | 'electron' }>;
 
@@ -365,7 +367,7 @@ export class Garden {
   partHit(pose: CameraPose, direction: Vector3, near: number): Part | null {
     const { inside, tree } = this;
     if (!inside || !pose.frame.isWithin(inside.around)) return null;
-    const { model, part, nucleus } = inside;
+    const { model, part, nucleus, now } = inside;
     const camera = tree.transformPoint(pose.frame, nucleus, pose.position);
     const ray = direction.clone().applyQuaternion(tree.rotation(pose.frame, nucleus)).normalize();
     const nearest = (places: readonly { at: Vector3 }[], scale: number, from = 0, to = places.length): number | null => {
@@ -385,16 +387,17 @@ export class Garden {
       return electron === null ? null : { kind: 'electron', index: electron };
     }
     const open = model.nucleonOf(part) ?? 0;
-    const middle = model.nucleons[open]!.at;
-    const away = camera.distanceTo(middle);
+    const places = now?.nucleons ?? model.nucleons.map(({ at }) => at);
+    const away = camera.distanceTo(places[open]!);
     if (away < 3.5) {
-      const quark = nearest(model.quarks, 1, 3 * open, 3 * open + 3);
-      if (quark !== null) return { kind: 'quark', index: quark };
+      const three = now?.quarks.map((at) => ({ at })) ?? model.quarks.slice(3 * open, 3 * open + 3);
+      const quark = nearest(three, 1);
+      if (quark !== null) return { kind: 'quark', index: 3 * open + quark };
     }
     // Those in front of the one that is looked into are cut away.
     const cut = cutAt(away, model.nucleusRadius);
     let found: { index: number; along: number } | null = null;
-    model.nucleons.forEach(({ at }, index) => {
+    places.forEach((at, index) => {
       const to = at.clone().sub(camera);
       const along = to.dot(ray);
       const gap2 = to.lengthSq() - along * along;

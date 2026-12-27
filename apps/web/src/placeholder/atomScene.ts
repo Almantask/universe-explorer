@@ -4,7 +4,6 @@ import {
   BufferAttribute,
   BufferGeometry,
   Color,
-  Curve,
   Group,
   InstancedBufferAttribute,
   InstancedBufferGeometry,
@@ -16,17 +15,18 @@ import {
   Quaternion,
   ShaderMaterial,
   SphereGeometry,
-  TubeGeometry,
   Vector2,
   Vector3,
 } from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { formatLength, pixelsPerRadian, smoothstep, type CameraPose, type LayeredRenderer } from '@universe/engine';
 import { cutAt, opensFrom, type Garden, type Inside } from '../garden';
+import { Nucleons } from '../nucleons';
 import type { Orbital } from '../orbitals';
 import { ELECTRON_LIMIT, PROTON_RADIUS, QUARK_LIMIT, type AtomModel } from '../particles';
+import { Quarks } from '../quarks';
 import { seededRandom } from './clouds';
 import { CloudVolume, MOST_ORBITALS, type Standing } from './cloudVolume';
+import { GluonField } from './gluonField';
 import { ringOpacity, unitCircle, type ScaleRing } from './rings';
 
 /** Everything here is a picture of something that has no colour and that nobody can see. */
@@ -34,7 +34,8 @@ const PROTON = 0xe2574c;
 const NEUTRON = 0x7f95b8;
 const UP_QUARK = 0xffc34d;
 const DOWN_QUARK = 0x4fd6c4;
-const GLUON = 0xcdbcf0;
+const PION = 0xf3dcff;
+const POSITRON = 0xff9d7a;
 /** From the innermost shell to the outermost. */
 const SHELLS = [0xffffff, 0x8fc4ff, 0x4d86ff];
 const ELECTRON = 0xa8d4ff;
@@ -52,13 +53,16 @@ const TOO_FAST = 0.3;
 /** Pixels across. */
 const ELECTRON_DOT = 3;
 const PARTICLE_DOT = 30;
-/** Pairs of quarks that come and go in a proton. */
-const PAIRS = 16;
-/** How far particles in a nucleus, and quarks in one of them, jostle along each axis, in femtometres. */
-const JOSTLE = 0.13;
-const QUARK_JOSTLE = 0.045;
+/** Protons and neutrons have no edge. They are drawn as far as so many times the radius that was measured. */
+const FADES_UNTIL = 1.8;
+/** What a proton and a neutron swap is a little smaller than they are. */
+const PION_RADIUS = 0.45;
+/** Pairs that come and go in empty space: so many at each step of zoom, which is so many times as small as the one before. */
+const PAIRS = 7;
+const PAIR_STEPS = 5;
+const PAIR_STEP = 3;
 /** Seconds from one time that a pair forms to the next, and that a dot of an electron is there again. */
-const PAIR_LASTS = 2.6;
+const PAIR_LASTS = 1.7;
 const LOOK_LASTS = 3.2;
 /** Metres. */
 const LARGEST_RING = 1e-11;
@@ -101,22 +105,25 @@ export function buildAtomScene(garden: Garden, renderer: LayeredRenderer): AtomS
   const beside = dots(14, 0.55);
   atom.add(veil, volume.mesh, shell, cloud, beside, spark);
 
-  const others = balls(64);
-  const open = balls(1);
+  const others = balls(64, true);
+  const open = balls(1, true);
   open.renderOrder = 1;
   // Inside a proton, there is only a glow of its colour around.
-  const haze = new Mesh(new SphereGeometry(PROTON_RADIUS, 48, 32), new MeshBasicMaterial({ side: BackSide, transparent: true, depthWrite: false }));
+  const haze = new Mesh(new SphereGeometry(FADES_UNTIL * PROTON_RADIUS, 48, 32), new MeshBasicMaterial({ side: BackSide, transparent: true, depthWrite: false }));
   const quarks = dots(PARTICLE_DOT, 1);
-  const pairs = dots(9, 0.7);
-  const springs = new Mesh(new BufferGeometry(), springMaterial());
+  const field = new GluonField();
   quarks.material.depthTest = false;
-  for (const [i, part] of [springs, pairs, quarks].entries()) part.renderOrder = 2 + i;
-  nucleus.add(others, haze, open, springs, pairs, quarks);
+  for (const [i, part] of [field.mesh, quarks].entries()) part.renderOrder = 2 + i;
+  nucleus.add(others, haze, open, field.mesh, quarks);
 
   const limit = balls(1);
   const point = dots(PARTICLE_DOT, 1);
-  point.renderOrder = 2;
-  end.add(limit, point);
+  point.renderOrder = 4;
+  const pairs = dots(10, 0.8);
+  pairs.renderOrder = 3;
+  pairs.material.depthTest = false;
+  setDots(pairs, Array.from({ length: 2 * PAIRS * PAIR_STEPS }, () => new Vector3()), Array.from({ length: 2 * PAIRS * PAIR_STEPS }, () => 0));
+  end.add(limit, pairs, point);
 
   const circle = unitCircle();
   const rings: ScaleRing[] = [];
@@ -133,61 +140,96 @@ export function buildAtomScene(garden: Garden, renderer: LayeredRenderer): AtomS
   all.add(atom, nucleus, end, ...lines.values());
 
   let known: AtomModel | null = null;
-  let shining = { turn: 0, last: 0 };
+  let [swarm, opened]: [AtomModel | null, number] = [null, 0];
+  let turn = 0;
   let shown: Inside | null = null;
   let moves = false;
-  /** Where everything that moves belongs. */
-  let nucleons: { index: number; at: Vector3 }[] = [];
-  let trio: { at: Vector3; dot: number }[] = [];
+  /** How everything in the nucleus moves, and since when. */
+  let nucleons: Nucleons | null = null;
+  let three: Quarks | null = null;
+  let last = 0;
+  /** The quark that the way ends at, of those three. It has moved this far from where it is drawn when nothing moves. */
   let held = 0;
-  const [wayOf, way, middleOfOpen] = [new Vector3(), new Vector3(), new Vector3()];
+  const [moved, shift, eye] = [new Vector3(), new Vector3(), new Vector3()];
 
-  /** Moves what is in the nucleus. The view goes along with what it turns around, so that stays in place. */
-  const jostle = (time: number, near: boolean) => {
-    const strength = Math.min(1, time);
-    if (!near) {
-      const places = others.geometry.getAttribute('ball');
-      nucleons.forEach(({ index, at }, i) => {
-        sway(index, 1.3 * time, way).multiplyScalar(JOSTLE * strength).add(at);
-        places.setXYZ(i, way.x, way.y, way.z);
-      });
-      places.needsUpdate = true;
-      return;
-    }
-    sway(100 + held, 1.9 * time, wayOf);
-    const places = quarks.geometry.getAttribute('position');
-    trio.forEach(({ at, dot }, i) => {
-      const moved = springs.material.uniforms.moved!.value[i] as Vector3;
-      sway(100 + i, 1.9 * time, moved).sub(wayOf).multiplyScalar(QUARK_JOSTLE * strength);
-      if (dot >= 0) places.setXYZ(dot, at.x + moved.x, at.y + moved.y, at.z + moved.z);
+  /**
+   * Lets everything in the nucleus go on. The view goes along with what it turns around: with the proton from the outside,
+   * and with the quark from close by.
+   */
+  const rush = ({ model, part, centre, now }: Inside, passed: number, from: { nucleus: boolean; proton: boolean }) => {
+    if (from.nucleus) nucleons!.advance(passed);
+    if (from.proton) three!.advance(passed);
+    const first = model.nucleonOf(part) ?? 0;
+    const middle = model.nucleons[first]!.at;
+    const quark = model.quarks[3 * first + held]!.at;
+    moved.copy(three!.at[held]!).add(middle).sub(quark);
+    // How far the view has gone over from the middle of the proton to the quark.
+    const way = quark.clone().sub(middle);
+    const over = part.kind === 'electron' ? 0 : Math.min(1, Math.max(0, centre.clone().multiplyScalar(1000).sub(middle).dot(way) / way.lengthSq()));
+    shift.copy(moved).multiplyScalar(-over);
+    nucleus.position.copy(shift);
+    point.position.copy(moved).multiplyScalar((1 - over) * 1000);
+    nucleons!.at.forEach((at, i) => now!.nucleons[i]!.copy(at).add(shift));
+    three!.at.forEach((at, i) => now!.quarks[i]!.copy(at).add(middle).add(shift));
+  };
+
+  /**
+   * Draws the protons and neutrons, those that are farther away first, because one can see through their edges. The one that
+   * is looked into is left out once it has opened.
+   */
+  const drawNucleons = ({ model, part }: Inside, from: Vector3, opened: boolean) => {
+    const first = model.nucleonOf(part) ?? 0;
+    const { at, changing, pions } = nucleons!;
+    const all = at.flatMap((place, i) => {
+      if (i === first && opened) return [];
+      const [own, other] = model.nucleons[i]!.proton ? [PROTON, NEUTRON] : [NEUTRON, PROTON];
+      return [{ at: place, radius: PROTON_RADIUS, color: changing[i]! > 0 ? new Color(own).lerp(new Color(other), changing[i]!) : own, away: 0 }];
     });
-    places.needsUpdate = true;
-    springs.material.uniforms.time!.value = time;
-    // Pairs come and go, each time somewhere else.
+    for (const { from: one, to, share } of pions) all.push({ at: at[one]!.clone().lerp(at[to]!, share), radius: PION_RADIUS * Math.sin(Math.PI * Math.min(1, share + 0.1)) ** 0.5, color: PION, away: 0 });
+    for (const one of all) one.away = one.at.distanceToSquared(from);
+    setBalls(others, all.sort((one, other) => other.away - one.away));
+  };
+
+  /**
+   * Pairs that form out of nothing and vanish again, around a quark or an electron. They are there at every step of zoom, and
+   * the closer one looks the more of them there are. So those of a step come into view only from about as close as they are small.
+   */
+  const flicker = ({ part }: Inside, metres: number, time: number, opacity: number) => {
     const [spots, tints] = [pairs.geometry.getAttribute('position'), pairs.geometry.getAttribute('tint')];
-    for (let i = 0; i < PAIRS; i++) {
-      const age = time / PAIR_LASTS + i * 0.381966;
-      const random = seededRandom(977 * i + Math.floor(age) * 31 + held);
-      const share = age % 1;
-      const at = way.copy(somewhere(random)).multiplyScalar(0.72 * PROTON_RADIUS * Math.cbrt(random())).add(middleOfOpen);
-      const apart = somewhere(random).multiplyScalar(0.03 + 0.05 * Math.sin(Math.PI * share));
-      const glow = smoothstep(share / 0.2) * smoothstep((1 - share) / 0.35);
-      for (const side of [0, 1]) {
-        spots.setXYZ(2 * i + side, at.x + (side - 0.5) * apart.x, at.y + (side - 0.5) * apart.y, at.z + (side - 0.5) * apart.z);
-        const { r, g, b } = PAIR_COLORS[i % 2]!;
-        tints.setXYZ(2 * i + side, r * glow, g * glow, b * glow);
+    const electron = part.kind === 'electron';
+    const level = Math.log(metres) / Math.log(PAIR_STEP);
+    const lowest = Math.round(level) - Math.floor(PAIR_STEPS / 2);
+    for (let n = 0; n < PAIR_STEPS; n++) {
+      const step = lowest + n;
+      // Always in the same slot, so that a pair stays the same while the view comes closer.
+      const slot = ((step % PAIR_STEPS) + PAIR_STEPS) % PAIR_STEPS;
+      const seen = smoothstep((1.9 - Math.abs(level - step)) / 0.8) * opacity;
+      for (let i = 0; i < PAIRS; i++) {
+        const age = time / PAIR_LASTS + i * 0.381966 + step * 0.27;
+        const random = seededRandom(977 * i + 131 * (step + 200) + Math.floor(age) * 31);
+        const share = age - Math.floor(age);
+        const far = PAIR_STEP ** step * 1e18 * (0.25 + 0.75 * random());
+        const way = somewhere(random);
+        const apart = (electron ? way : somewhere(random)).clone().multiplyScalar(far * 0.32 * Math.sin(Math.PI * share));
+        const glow = seen * smoothstep(share / 0.2) * smoothstep((1 - share) / 0.3);
+        const colors = electron ? VIRTUAL.electron : i % 2 ? VIRTUAL.up : VIRTUAL.down;
+        for (const side of [0, 1]) {
+          const at = 2 * (slot * PAIRS + i) + side;
+          spots.setXYZ(at, way.x * far + (side - 0.5) * apart.x, way.y * far + (side - 0.5) * apart.y, way.z * far + (side - 0.5) * apart.z);
+          // The positron is the one on the inside, because the electron pulls at it.
+          const { r, g, b } = colors[side]!;
+          tints.setXYZ(at, r * glow, g * glow, b * glow);
+        }
       }
     }
     spots.needsUpdate = tints.needsUpdate = true;
   };
 
   /** Has the waves around the nucleus stand out one after the other, those that can be made out from here, and lets them swing. */
-  const swing = ({ model, part }: Inside, metres: number, time: number): number | null => {
-    const passed = Math.min(0.5, Math.max(0, time - shining.last));
-    shining.last = time;
+  const swing = ({ model, part }: Inside, metres: number, time: number, passed: number): number | null => {
     const some = model.orbitals.flatMap(({ half }, i) => (half * 1e-12 > 0.07 * metres && half * 1e-12 < 1.6 * metres ? [i] : []));
-    if (some.length > 1) shining.turn += passed;
-    const at = shining.turn % (ALL_ALIKE + STANDS_OUT * some.length);
+    if (some.length > 1) turn += passed;
+    const at = turn % (ALL_ALIKE + STANDS_OUT * some.length);
     // One that somebody has picked keeps standing out.
     const now = part.kind === 'electron' ? model.electrons[part.index]!.orbital : some.length > 1 && at > ALL_ALIKE ? some[Math.floor((at - ALL_ALIKE) / STANDS_OUT)]! : null;
     waves.value.forEach((wave, i) => {
@@ -220,31 +262,27 @@ export function buildAtomScene(garden: Garden, renderer: LayeredRenderer): AtomS
       setElectrons(cloud, model);
       setDots(beside, model.bonds as Vector3[], model.bonds.map(() => 0xffd9c2));
       for (const wave of waves.value) wave.set(0, 0);
-      shining = { turn: 0, last: 0 };
+      turn = 0;
     }
 
     const first = model.nucleonOf(part) ?? 0;
-    const look = (index: number) => ({ at: model.nucleons[index]!.at, radius: PROTON_RADIUS, color: model.nucleons[index]!.proton ? PROTON : NEUTRON });
-    setBalls(others, model.nucleons.map((_, i) => look(i)).filter((_, i) => i !== first));
-    nucleons = model.nucleons.map(({ at }, index) => ({ index, at })).filter(({ index }) => index !== first);
-    setBalls(open, [look(first)]);
-    haze.position.copy(model.nucleons[first]!.at);
-    haze.material.color.set(look(first).color).multiplyScalar(0.045);
-    const three = model.quarks.slice(3 * first, 3 * first + 3);
-    const rest = three.filter((_, i) => part.kind !== 'quark' || 3 * first + i !== part.index);
-    trio = three.map((quark) => ({ at: quark.at, dot: rest.indexOf(quark) }));
-    held = part.kind === 'quark' ? part.index - 3 * first : 0;
-    for (const moved of springs.material.uniforms.moved!.value as Vector3[]) moved.set(0, 0, 0);
-    setDots(quarks, rest.map(({ at }) => at), rest.map(({ up }) => (up ? UP_QUARK : DOWN_QUARK)));
-    const middle = middleOfOpen.copy(model.nucleons[first]!.at);
+    const middle = model.nucleons[first]!.at;
+    const trio = model.quarks.slice(3 * first, 3 * first + 3);
     const random = seededRandom(31 + first);
-    const some = Array.from({ length: PAIRS }, () => {
-      const at = middle.clone().add(somewhere(random).multiplyScalar(0.72 * PROTON_RADIUS * Math.cbrt(random())));
-      return [at, at.clone().add(somewhere(random).multiplyScalar(0.05))];
-    }).flat();
-    setDots(pairs, some, some.map((_, i) => (Math.floor(i / 2) % 2 ? UP_QUARK : DOWN_QUARK)));
-    springs.geometry.dispose();
-    springs.geometry = mergeGeometries(three.map(({ at }, i) => spring(at, three[(i + 1) % 3]!.at, i)));
+    // The same atom goes on as it was, so that one can go from one part of it to another.
+    if (swarm !== model) nucleons = new Nucleons(model.nucleons, first, random);
+    else nucleons!.hold(first);
+    if (swarm !== model || opened !== first) three = new Quarks(trio.map(({ at }) => at.clone().sub(middle)), random);
+    [swarm, opened] = [model, first];
+    inside.now = { nucleons: model.nucleons.map(({ at }) => at.clone()), quarks: trio.map(({ at }) => at.clone()) };
+    const own = model.nucleons[first]!.proton ? PROTON : NEUTRON;
+    setBalls(open, [{ at: middle, radius: PROTON_RADIUS, color: own }]);
+    haze.position.copy(middle);
+    haze.material.color.set(own).multiplyScalar(0.045);
+    field.mesh.position.copy(middle);
+    held = part.kind === 'quark' ? part.index - 3 * first : 0;
+    // The one that the way ends at is drawn there.
+    setDots(quarks, trio.map(({ at }) => at), trio.map(({ up }, i) => (part.kind === 'quark' && i === held ? 0 : up ? UP_QUARK : DOWN_QUARK)));
 
     const electron = part.kind === 'electron';
     const color = electron ? ELECTRON : model.quarks[part.index]!.up ? UP_QUARK : DOWN_QUARK;
@@ -276,13 +314,15 @@ export function buildAtomScene(garden: Garden, renderer: LayeredRenderer): AtomS
       moves = false;
       if (!inside) return false;
       const { around, model, part, thing, centre } = inside;
+      const passed = Math.min(0.5, Math.max(0, time - last));
+      last = time;
       const camera = renderer.positionIn(around, pose);
       const metres = camera.distanceTo(centre) * 1e-12;
       const opens = opensFrom(thing.crystal.radiusOf(inside.atom), model);
       const perRadian = pixelsPerRadian(renderer.view);
       const ratio = renderer.gl.getPixelRatio();
       for (const { material } of [cloud, spark, beside, quarks, pairs, point]) material.uniforms.ratio!.value = ratio;
-      for (const { material } of [shell, others, open, limit, springs]) material.uniforms.light!.value.copy(light);
+      for (const { material } of [shell, others, open, limit]) material.uniforms.light!.value.copy(light);
 
       // The ball gives way to what it stands for.
       const solid = between(metres, opens, 1.5 * opens);
@@ -299,7 +339,7 @@ export function buildAtomScene(garden: Garden, renderer: LayeredRenderer): AtomS
       cloud.material.uniforms.fleeting!.value = Math.min(1, time);
       beside.material.uniforms.opacity!.value = (1 - between(metres, 0.95 * opens, 1.35 * opens)) * faint;
       const seen = cloud.material.uniforms.opacity!.value > 0.02;
-      inside.lit = seen ? swing(inside, metres, time) : null;
+      inside.lit = seen ? swing(inside, metres, time, passed) : null;
       // Close to the nucleus nothing is left of it but a mist.
       const misty = (1 - between(metres, 1.1 * opens, 1.6 * opens)) * between(metres, 1e-12, 6e-12);
       volume.mesh.visible = misty > 0.01;
@@ -311,23 +351,32 @@ export function buildAtomScene(garden: Garden, renderer: LayeredRenderer): AtomS
       spark.material.uniforms.opacity!.value = (1 - smoothstep((wide - 3) / 8)) * (1 - between(metres, 0.95 * opens, 1.35 * opens)) * (electron ? between(metres, 1e-14, 1e-12) : 1);
 
       const from = renderer.positionIn(inside.nucleus, pose);
-      const away = from.distanceTo(model.nucleons[model.nucleonOf(part) ?? 0]!.at);
+      const middle = model.nucleons[model.nucleonOf(part) ?? 0]!.at;
+      const near = from.distanceTo(middle);
+      nucleus.visible = (!electron || fromNucleus < 1e-12) && wide > 2;
+      const within = near < 12 && !electron;
+      rush(inside, passed, { nucleus: nucleus.visible && near > 1.2, proton: nucleus.visible && within });
+      eye.copy(from).sub(shift);
+      const away = eye.distanceTo(middle);
       const cut = cutAt(away, model.nucleusRadius);
       const glass = 1 - smoothstep((away - 4) / 8);
-      nucleus.visible = !electron || fromNucleus < 1e-12;
-      paintBall(others, { opacity: 1, glass: 0, cut });
-      haze.material.opacity = 1 - smoothstep((away - 0.75) / 1.3);
+      if (nucleus.visible) drawNucleons(inside, eye, glass > 0);
+      open.visible = glass > 0;
+      paintBall(others, { opacity: 1, glass: 0, cut, dim: 1 - 0.72 * glass });
+      haze.material.opacity = 1 - smoothstep((away - 1.1) / 1.3);
       haze.visible = haze.material.opacity > 0;
-      paintBall(open, { opacity: between(metres, 1e-16, 6e-16), glass });
-      const near = between(metres, 1.3e-16, 5e-16);
-      springs.material.uniforms.opacity!.value = glass * near;
-      springs.visible = glass * near > 0.01;
-      const nucleusSeen = nucleus.visible && wide > 2;
-      if (nucleusSeen && away > 1.2) jostle(time, false);
-      if (nucleusSeen && springs.visible) jostle(time, true);
-      if (nucleusSeen && (metres > 4e-15 || springs.visible)) moves = true;
-      quarks.material.uniforms.opacity!.value = glass * (part.kind === 'quark' ? 0.25 + 0.75 * between(metres, 3e-17, 3e-16) : 1);
-      pairs.material.uniforms.opacity!.value = 0.55 * glass * near;
+      paintBall(open, { opacity: 1, glass });
+      const strings = electron ? 0 : glass * between(metres, 2e-17, 1.2e-15);
+      field.mesh.visible = strings > 0.01;
+      if (field.mesh.visible) field.set(three!, eye.sub(middle), strings, time);
+      const places = quarks.geometry.getAttribute('position');
+      three!.at.forEach((at, i) => places.setXYZ(i, at.x + middle.x, at.y + middle.y, at.z + middle.z));
+      places.needsUpdate = true;
+      quarks.material.uniforms.opacity!.value = electron ? 0 : glass * (part.kind === 'quark' ? 0.25 + 0.75 * between(metres, 3e-17, 3e-16) : 1);
+      const virtual = electron ? 1 - between(metres, 3e-13, 3e-12) : 1 - between(metres, 6e-16, 2.4e-15);
+      pairs.visible = virtual > 0.01;
+      if (pairs.visible) flicker(inside, metres, time, virtual);
+      if (nucleus.visible || pairs.visible) moves = true;
 
       point.material.uniforms.opacity!.value = electron ? 1 - between(metres, 2e-11, 1.5e-10) : glass;
       paintBall(limit, { opacity: 1 - between(metres, 3e-17, 3e-16), glass: 1 });
@@ -350,13 +399,11 @@ export function buildAtomScene(garden: Garden, renderer: LayeredRenderer): AtomS
   };
 }
 
-const PAIR_COLORS = [DOWN_QUARK, UP_QUARK].map((color) => new Color(color));
-
-/** Goes back and forth in all directions, about as far as 1 along each axis, never in quite the same way. */
-function sway(which: number, time: number, out: Vector3): Vector3 {
-  const wave = (n: number) => Math.sin(time * (1 + 0.37 * Math.sin(which * 2.1 + n)) + which * 2.4 + n * 1.9) + 0.75 * Math.sin(time * (1.9 + 0.43 * Math.cos(which * 1.3 + 2 * n)) + which * 4.7 + n * 0.8);
-  return out.set(wave(0), wave(1), wave(2)).multiplyScalar(1.13);
-}
+const VIRTUAL = {
+  up: [UP_QUARK, UP_QUARK].map((color, i) => new Color(color).multiplyScalar(i ? 1 : 0.6)),
+  down: [DOWN_QUARK, DOWN_QUARK].map((color, i) => new Color(color).multiplyScalar(i ? 1 : 0.6)),
+  electron: [POSITRON, ELECTRON].map((color) => new Color(color)),
+};
 
 const somewhere = (random: () => number) => new Vector3(random() - 0.5, random() - 0.5, random() - 0.5).normalize();
 
@@ -483,23 +530,25 @@ function setDots(target: Dots, places: readonly Vector3[], colors: readonly numb
 
 type Balls = Mesh<InstancedBufferGeometry, ShaderMaterial>;
 
-function balls(most: number): Balls {
+function balls(most: number, soft = false): Balls {
   const geometry = new InstancedBufferGeometry();
   geometry.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3));
   geometry.setIndex([0, 1, 2, 0, 2, 3]);
   geometry.setAttribute('ball', new InstancedBufferAttribute(new Float32Array(most * 4), 4));
   geometry.setAttribute('tint', new InstancedBufferAttribute(new Float32Array(most * 3), 3));
   geometry.instanceCount = 0;
-  const made = new Mesh(geometry, ballMaterial());
+  const made = new Mesh(geometry, ballMaterial(soft));
   made.frustumCulled = false;
   return made;
 }
 
-function setBalls(target: Balls, all: { at: Vector3; radius: number; color: number }[]): void {
+const tinted = new Color();
+
+function setBalls(target: Balls, all: { at: Vector3; radius: number; color: number | Color }[]): void {
   const [ball, tint] = [target.geometry.getAttribute('ball'), target.geometry.getAttribute('tint')];
   all.forEach(({ at, radius, color }, i) => {
     ball.setXYZW(i, at.x, at.y, at.z, radius);
-    const { r, g, b } = new Color(color);
+    const { r, g, b } = tinted.set(color);
     tint.setXYZ(i, r, g, b);
   });
   ball.needsUpdate = tint.needsUpdate = true;
@@ -507,18 +556,21 @@ function setBalls(target: Balls, all: { at: Vector3; radius: number; color: numb
 }
 
 /** Those nearer to the camera than `cut` are left out. */
-function paintBall({ material }: Balls, { opacity, glass, cut = 0 }: { opacity: number; glass: number; cut?: number }): void {
+function paintBall({ material }: Balls, { opacity, glass, cut = 0, dim = 1 }: { opacity: number; glass: number; cut?: number; dim?: number }): void {
   const { uniforms } = material;
   uniforms.opacity!.value = opacity;
   uniforms.glass!.value = glass;
   uniforms.cut!.value = cut;
+  uniforms.dim!.value = dim;
   // Something that can be seen through must not hide what is behind it.
-  material.depthWrite = opacity === 1 && glass === 0;
+  material.depthWrite = opacity === 1 && glass === 0 && !('SOFT' in material.defines);
 }
 
-function ballMaterial(): ShaderMaterial {
+/** One that is soft gets thinner towards the outside as a proton does, where the charge falls to a third within each 0.27 femtometres. */
+function ballMaterial(soft: boolean): ShaderMaterial {
   return new ShaderMaterial({
-    uniforms: { light: { value: new Vector3(0, 0, 1) }, opacity: { value: 1 }, glass: { value: 0 }, cut: { value: 0 } },
+    defines: soft ? { SOFT: '' } : {},
+    uniforms: { light: { value: new Vector3(0, 0, 1) }, opacity: { value: 1 }, glass: { value: 0 }, cut: { value: 0 }, dim: { value: 1 } },
     vertexShader: /* glsl */ `
       attribute vec4 ball;
       attribute vec3 tint;
@@ -540,8 +592,13 @@ function ballMaterial(): ShaderMaterial {
         vec3 side = normalize(cross(ahead, abs(ahead.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
         vec3 over = cross(side, ahead);
         // From within, it is all around.
-        bool within = away < 1.02 * vRadius;
-        float wide = within ? 0.0 : 1.05 * vRadius * away / sqrt(away * away - vRadius * vRadius);
+        #ifdef SOFT
+          float reach = 1.8 * vRadius;
+        #else
+          float reach = vRadius;
+        #endif
+        bool within = away < 1.02 * reach;
+        float wide = within ? 0.0 : 1.05 * reach * away / sqrt(away * away - reach * reach);
         vRay = vCentre + (side * position.x + over * position.y) * wide;
         gl_Position = projectionMatrix * vec4(vRay, 1.0);
         if (within || vKept <= 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
@@ -553,6 +610,7 @@ function ballMaterial(): ShaderMaterial {
       uniform vec3 light;
       uniform float opacity;
       uniform float glass;
+      uniform float dim;
       uniform mat4 projectionMatrix;
       varying vec3 vRay;
       varying vec3 vCentre;
@@ -563,7 +621,13 @@ function ballMaterial(): ShaderMaterial {
         vec3 ray = normalize(vRay);
         float along = dot(ray, vCentre);
         float gap = length(vCentre - ray * along);
-        float edge = clamp((vRadius - gap) / max(fwidth(gap), 1e-9) + 0.5, 0.0, 1.0);
+        #ifdef SOFT
+          // How much of it lies along the line of sight, for something that gets thinner evenly all the way out.
+          float out_ = 3.4641 * gap / vRadius;
+          float edge = (1.0 - exp(-5.0 * exp(-out_) * sqrt(1.0 + 1.5708 * out_))) * (1.0 - smoothstep(1.3, 1.75, gap / vRadius));
+        #else
+          float edge = clamp((vRadius - gap) / max(fwidth(gap), 1e-9) + 0.5, 0.0, 1.0);
+        #endif
         if (edge * opacity * vKept < 0.01) discard;
         vec3 at = ray * (along - sqrt(max(vRadius * vRadius - gap * gap, 0.0)));
         vec3 normal = (at - vCentre) / vRadius;
@@ -573,7 +637,13 @@ function ballMaterial(): ShaderMaterial {
         float rim = pow(1.0 - max(dot(normal, -ray), 0.0), 2.2);
         vec3 color = mix(vTint * lit + 0.18 * shine, vTint * (0.55 + 0.6 * rim) + 0.35 * shine, glass);
         float clear = mix(1.0, 0.07 + 0.75 * rim + 0.4 * shine, glass);
-        gl_FragColor = vec4(color, edge * opacity * vKept * clear);
+        #ifdef SOFT
+          // Brightest in the middle, where most of it is.
+          vec3 round_ = normalize(ray * along - vCentre + ray * -vRadius * sqrt(max(1.6 - gap * gap / (vRadius * vRadius), 0.02)));
+          color = vTint * (0.35 + 0.5 * (0.5 + 0.5 * dot(round_, light)) + 0.75 * exp(-out_));
+          clear = mix(1.0, 0.16, glass);
+        #endif
+        gl_FragColor = vec4(color * dim, edge * opacity * vKept * clear);
         vec4 clip = projectionMatrix * vec4(at, 1.0);
         #ifdef USE_REVERSED_DEPTH_BUFFER
           gl_FragDepth = clip.z / clip.w;
@@ -585,58 +655,4 @@ function ballMaterial(): ShaderMaterial {
       }`,
     transparent: true,
   });
-}
-
-function springMaterial(): ShaderMaterial {
-  return new ShaderMaterial({
-    uniforms: { light: { value: new Vector3(0, 0, 1) }, opacity: { value: 1 }, color: { value: new Color(GLUON) }, time: { value: 0 }, moved: { value: [new Vector3(), new Vector3(), new Vector3()] } },
-    vertexShader: /* glsl */ `
-      attribute float link;
-      uniform float time;
-      uniform vec3 moved[3];
-      varying vec3 vNormal;
-      #include <common>
-      #include <logdepthbuf_pars_vertex>
-      void main() {
-        vNormal = mat3(modelViewMatrix) * normal;
-        // Its ends go along with the quarks, and waves run along it in between.
-        int from = int(link + 0.5);
-        vec3 at = position + mix(moved[from], moved[(from + 1) % 3], uv.x);
-        float free = sin(3.14159 * uv.x) * min(time, 1.0);
-        at += 0.024 * free * vec3(sin(11.0 * uv.x - 5.2 * time + 2.0 * link), sin(9.0 * uv.x + 4.3 * time + link), sin(13.0 * uv.x - 3.7 * time + 4.0 * link));
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(at, 1.0);
-        #include <logdepthbuf_vertex>
-      }`,
-    fragmentShader: /* glsl */ `
-      uniform vec3 light;
-      uniform vec3 color;
-      uniform float opacity;
-      varying vec3 vNormal;
-      #include <common>
-      #include <logdepthbuf_pars_fragment>
-      void main() {
-        #include <logdepthbuf_fragment>
-        gl_FragColor = vec4(color * (0.35 + 0.65 * max(dot(normalize(vNormal), light), 0.0)), opacity);
-      }`,
-    transparent: true,
-  });
-}
-
-/** A coil between two quarks, which is how gluons are usually drawn. In femtometres. The quark that it starts from has a number. */
-function spring(from: Vector3, to: Vector3, link: number): BufferGeometry {
-  const [turns, wide, thick] = [10, 0.04, 0.0055];
-  const along = to.clone().sub(from);
-  const side = new Vector3().crossVectors(along, Math.abs(along.z) < 0.9 * along.length() ? new Vector3(0, 0, 1) : new Vector3(1, 0, 0)).normalize();
-  const over = new Vector3().crossVectors(along, side).normalize();
-  class Coil extends Curve<Vector3> {
-    override getPoint(t: number, out = new Vector3()): Vector3 {
-      const angle = 2 * Math.PI * turns * t;
-      // Straight and thin where it starts and ends.
-      const reach = wide * smoothstep(Math.min(t, 1 - t) / 0.12);
-      return out.copy(from).addScaledVector(along, t).addScaledVector(side, reach * Math.cos(angle)).addScaledVector(over, reach * Math.sin(angle));
-    }
-  }
-  const tube = new TubeGeometry(new Coil(), 400, thick, 10);
-  tube.setAttribute('link', new BufferAttribute(new Float32Array(tube.getAttribute('position').count).fill(link), 1));
-  return tube;
 }

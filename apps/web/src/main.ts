@@ -37,6 +37,8 @@ import { attachTouch, isPhone } from './touch';
 import { goTo, loadDesignations, loadHipparcos, loadPlanetPlaces, loadTowns, STREET_VIEW, travel } from './travel';
 import './style.css';
 
+/** Log10 of the metres from which quarks have names. */
+const NAMES_DRIFT_BELOW = -14;
 const FOV = Math.PI / 3;
 /** Seconds that a picture of something that moves by itself stays. */
 const STILL = 0.03;
@@ -339,7 +341,9 @@ function start(canvas: HTMLCanvasElement): void {
       draw(pose);
       // Another wave around a nucleus stands out now, and that one gets a name.
       const standing = world.garden?.inside?.lit ?? null;
-      if (other || standing !== lit) {
+      // The names of quarks go along with them.
+      const drifting = navigator.logDistance < NAMES_DRIFT_BELOW && world.garden?.inside?.now !== undefined;
+      if (other || drifting || standing !== lit) {
         lit = standing;
         hud.update(pose);
         small = gardenScene.moves ? hud.motion : null;
