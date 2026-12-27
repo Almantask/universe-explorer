@@ -339,8 +339,8 @@ export class Garden {
   /** What moves in that view by itself, if anything does. */
   motionAt(aim: Aim, metres: number): Movement | null {
     const step = this.stepAt(aim, metres);
-    // The nucleus of hydrogen is a single proton.
-    if (step === INSIDE_STEPS.nucleus && insideOf((aim.atom ?? this.middleOf(aim.thing)).element).nucleons.length === 1) return null;
+    // The nucleus of hydrogen is a single proton, so there is only the cloud around it, or what is inside.
+    if (step === INSIDE_STEPS.nucleus && insideOf((aim.atom ?? this.middleOf(aim.thing)).element).nucleons.length === 1) return INSIDE_STEPS[metres > 1e-13 ? 'atom' : 'proton'].motion!;
     return step.motion ?? null;
   }
 

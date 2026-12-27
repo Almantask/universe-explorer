@@ -21,7 +21,7 @@ import {
 import { formatLength, pixelsPerRadian, smoothstep, type CameraPose, type LayeredRenderer } from '@universe/engine';
 import { cutAt, opensFrom, type Garden, type Inside } from '../garden';
 import { Nucleons } from '../nucleons';
-import type { Orbital } from '../orbitals';
+import { PLANCK, type Orbital } from '../orbitals';
 import { ELECTRON_LIMIT, PROTON_RADIUS, QUARK_LIMIT, type AtomModel } from '../particles';
 import { Quarks } from '../quarks';
 import { seededRandom } from './clouds';
@@ -45,9 +45,8 @@ const TROUGH = 0x4fd8ff;
 /** Seconds that all of them can be seen alike, and that each of them stands out after that. */
 const ALL_ALIKE = 3.2;
 const STANDS_OUT = 3;
-/** Electron waves swing this many times faster in truth. The seconds that a swing takes are Planck's constant over the energy. */
+/** Electron waves swing this many times faster in truth. */
 const WAVES_SLOWER = 1e16;
-const PLANCK = 4.1357e-15;
 /** What swings in less than so many seconds is only a blur, and what takes twice as long can be followed. */
 const TOO_FAST = 0.3;
 /** Pixels across. */

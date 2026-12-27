@@ -4,7 +4,7 @@ import type { SourceKey } from './credits';
 import CRYSTALS from './crystals.json';
 import type { Truth } from './details';
 import MOLECULES from './molecules.json';
-import { BENDS, CHANCES, CRAWLS, CROWDS, DRIFTS, FLICKERS, GLASS_TREMBLES, JIGGLES, JOSTLES, LIVES, PUSHED_ABOUT, PUSHES, PUSHES_DROPLETS, RACES, RUNS, RUSHES, SQUIRMS, STREAMS, STUCK, SWIMS, TREMBLES, TREMBLES_IN_WATER, TUGS, TUMBLES, type Movement } from './movements';
+import { BENDS, CHANCES, CRAWLS, CROWDS, DRIFTS, FLICKERS, FREES, GLASS_TREMBLES, HOPS, JIGGLES, JOSTLES, LIVES, PUSHED_ABOUT, PUSHES, PUSHES_DROPLETS, RACES, RUNS, RUSHES, SPROUTS, SQUIRMS, STREAMS, STUCK, SWIMS, TREMBLES, TREMBLES_IN_WATER, TUGS, TUMBLES, type Movement } from './movements';
 import type { PartKind } from './particles';
 import PICTURES from './pictures.json';
 import VIBRATIONS from './vibrations.json';
@@ -105,34 +105,34 @@ export interface ThingFacts {
 /** What to say about the view from this far, as log10 of metres. */
 export const stepAt = ({ steps }: Pick<ThingFacts, 'steps'>, log: number): Step => steps.filter(({ from }) => log <= from).at(-1)!;
 
-/** The same inside an atom, which nobody has ever seen. So all of it is an illustration, but one of something that was measured. */
+/** The same inside an atom, which nobody has ever seen. The electrons are worked out, and the rest is an illustration of something that was measured. */
 export const INSIDE_STEPS: Record<PartKind | 'atom', Step> = {
   atom: {
     from: -9.5,
-    truth: 'illustration',
-    note: 'The ball was only a convention. Each dot is a place where one of the electrons could be, after a simple rule. The nucleus is in the middle, drawn far larger than it is.',
-    sources: ['slater'],
+    truth: 'simulated',
+    note: 'The ball was only a convention. This is the cloud of the electrons, worked out with quantum mechanics for this kind of atom. Those that hold it to other atoms point at the neighbours that are there, in a simplified way. The nucleus is in the middle, drawn far larger than it is. The colours are made up.',
+    sources: ['electronWaves'],
     motion: CHANCES,
   },
   nucleus: {
     from: -12,
     truth: 'illustration',
-    note: 'The nucleus holds nearly all the weight, in protons (red) and neutrons (blue). How many there are was measured. Their colours and how they lie are made up.',
+    note: 'The nucleus holds nearly all the weight, in protons (red) and neutrons (blue). How many there are was measured, and also that they get thinner towards the outside, without an edge. Their colours and how they lie are made up.',
     sources: ['isotopes', 'protonSize'],
     motion: RUSHES,
   },
   proton: {
     from: -14.5,
     truth: 'illustration',
-    note: 'A proton is as wide as this was measured to be. Two up quarks and a down quark are in it, held by gluons, drawn as springs. Nobody can see them: the rest is a picture of an idea.',
-    sources: ['protonSize', 'protonInside'],
+    note: 'A proton is about as wide as this was measured to be. Two up quarks and a down quark are in it, held by gluons. They glow here as a string in the shape of a Y, which is what computers find. Nobody can see any of it: the rest is a picture of an idea.',
+    sources: ['protonSize', 'protonInside', 'gluonString'],
     motion: RACES,
   },
   neutron: {
     from: -14.5,
     truth: 'illustration',
-    note: 'A neutron is about as wide as a proton. Two down quarks and an up quark are in it, held by gluons, drawn as springs. Nobody can see them: the rest is a picture of an idea.',
-    sources: ['protonInside'],
+    note: 'A neutron is about as wide as a proton. Two down quarks and an up quark are in it, held by gluons. They glow here as a string in the shape of a Y, which is what computers find. Nobody can see any of it: the rest is a picture of an idea.',
+    sources: ['protonInside', 'gluonString'],
     motion: RACES,
   },
   quark: {
@@ -146,8 +146,8 @@ export const INSIDE_STEPS: Record<PartKind | 'atom', Step> = {
     from: -12,
     truth: 'illustration',
     note: 'An electron. No experiment has found a size, or anything inside. If it has a size, it is smaller than the ball around it. Nobody has looked any closer, so this is where the zoom ends.',
-    sources: ['electronLimit'],
-    motion: CHANCES,
+    sources: ['electronLimit', 'vacuum'],
+    motion: SPROUTS,
   },
 };
 
@@ -210,7 +210,7 @@ const protein = (number: string, by: string): ThingFacts['measured'] => ({ sourc
 const pictures = (name: keyof typeof PICTURES) => PICTURES[name] as { depth: number; pictures: ThingFacts['pictures'] };
 
 const SMOOTH = 'Smaller than a wave of light, so nothing here has a colour. How it broke is drawn in: broken surfaces look much the same at every size. Keep zooming in.';
-const BALLS = 'The balls and their colours are a convention.';
+const BALLS = 'The balls and their colours are a convention. Necks join atoms that share electrons.';
 const OTHER_CRYSTAL = 'Its place was measured with X-rays, in another crystal of the same kind.';
 const MADE_UP = 'The homestead and everything in it are made up. Keep zooming in: what is inside was measured, all the way to the atoms.';
 
@@ -410,7 +410,7 @@ export const THINGS: readonly ThingFacts[] = [
       { from: -4.35, place: 'Among the cells of a leaf', truth: 'stand-in', note: `A real scan with an electron microscope, of a relative of tobacco. The dark green bodies are chloroplasts, where a leaf turns light into sugar. The colours are added.`, sources: ['cellScan'], motion: STREAMS },
       { from: -5.5, place: 'Inside a chloroplast', truth: 'stand-in', note: 'A real scan of a chloroplast of tobacco. The dark stacks are membranes full of chlorophyll, and the large smooth body is starch. The colours are added.', sources: ['chloroplastScan'] },
       { from: -6.0, place: 'In a stack of membranes', truth: 'simulated', note: 'A stack of thin membranes, seen from the side. Each large green body is one photosystem II in its measured shape, a machine that splits water with light. A computer set them in rows, about as crowded as they are in a leaf. The smaller bodies are made up, and the colours are added.', sources: ['chloroplastScan', 'proteinBank'], motion: STUCK },
-      { from: -7.3, place: 'Photosystem II', truth: 'stand-in', note: `The machine that splits water with light, here from a pea. Every atom is where an electron microscope found it. Only the first few layers at the opening are drawn. ${BALLS}`, sources: ['proteinBank'], motion: BENDS },
+      { from: -7.3, place: 'Photosystem II', truth: 'stand-in', note: `The machine that splits water with light, here from a pea. Every atom is where an electron microscope found it. Only the first few layers at the opening are drawn. ${BALLS}`, sources: ['proteinBank', 'packing'], motion: HOPS },
     ],
     light: 'hops',
     crystal: molecule('leaf'),
@@ -529,7 +529,7 @@ export const THINGS: readonly ThingFacts[] = [
       { from: -3.5, truth: 'illustration', note: 'The cut end of the hair: a shell of overlapping scales, and long cells inside. It is drawn, in the usual sizes, because no scan of it was found that may be used.', sources: [] },
       { from: -5.1, place: 'Inside a cell of the hair', truth: 'illustration', note: 'Bundles of threads, cut across. The black grains are melanin, which gives hair its colour. All of it is drawn, in the usual sizes.', sources: [] },
       { from: -6.1, place: 'Inside a bundle', truth: 'illustration', note: 'Threads of keratin, about 7 nm thick, cut across. They are drawn, in the usual sizes.', sources: [] },
-      { from: -7.3, truth: 'stand-in', note: `Keratin of skin, a close relative of that of hair. Every atom is where X-rays found it in a crystal, where the molecules are packed in another way than in a hair. ${BALLS}`, sources: ['proteinBank'], motion: BENDS },
+      { from: -7.3, truth: 'stand-in', note: `Keratin of skin, a close relative of that of hair. Every atom is where X-rays found it in a crystal, where the molecules are packed in another way than in a hair. ${BALLS}`, sources: ['proteinBank', 'packing'], motion: BENDS },
     ],
     crystal: molecule('hair'),
     spot: new Vector3(-0.27, -0.12, 0.806),
@@ -565,7 +565,7 @@ export const THINGS: readonly ThingFacts[] = [
       { from: -3.4, truth: 'partly', note: 'Each red cell has the shape and size that were measured in human blood. Some stick together in stacks, as they like to do. The small pale ones are platelets, which close wounds. How they lie is made up, and so that you can see through, there are fewer than in truth. The colours are added.', sources: ['redCells'], motion: JOSTLES },
       { from: -4.6, place: 'Inside a red blood cell', truth: 'stand-in', note: 'A real scan with an electron microscope, of a red cell of a mouse. It has no nucleus. Nearly all that is in it is haemoglobin, so it looks the same everywhere. The colours are added.', sources: ['bloodScan'], motion: FLICKERS },
       { from: -5.9, place: 'In a crowd of haemoglobin', truth: 'simulated', note: 'Each red body is one molecule of human haemoglobin, in its measured shape. A computer packed them together, as many as there are in a red cell. The colours are added.', sources: ['proteinBank'], motion: CROWDS },
-      { from: -7.3, truth: 'simulated', note: `Within a molecule every atom is where X-rays found it, in haemoglobin of a human. How the molecules lie beside each other comes from a computer. Hydrogen and the water in between are left out. ${BALLS}`, sources: ['proteinBank'], motion: BENDS },
+      { from: -7.3, truth: 'simulated', note: `Within a molecule every atom is where X-rays found it, in haemoglobin of a human. How the molecules lie beside each other comes from a computer. Hydrogen and the water in between are left out. ${BALLS}`, sources: ['proteinBank', 'packing'], motion: BENDS },
     ],
     crystal: molecule('blood'),
     spot: new Vector3(-0.0019, 0.24, 0.7634),
@@ -608,7 +608,7 @@ export const THINGS: readonly ThingFacts[] = [
       { from: -4.4, place: 'A white blood cell', truth: 'stand-in', note: 'A real scan with an electron microscope, of a human T cell that was grown in a laboratory. T cells find other cells that are ill. The large round body is its nucleus. The colours are added.', sources: ['tCellScan'], motion: LIVES },
       { from: -5.2, place: 'Inside its nucleus', truth: 'stand-in', note: 'The same scan. Where it is dark, DNA is packed away tightly. Where it is pale, it lies open, and can be read. The colours are added.', sources: ['tCellScan'], motion: SQUIRMS },
       { from: -6.0, place: 'In a tangle of DNA', truth: 'simulated', note: 'Beads of protein, each with DNA wound around it almost twice, and more DNA from one to the next. The shapes were measured. A computer laid out the string, as crowded as it is in a nucleus. The colours are added.', sources: ['proteinBank'], motion: TUGS },
-      { from: -7.3, truth: 'simulated', note: `Within each bead every atom is where X-rays found it. The way of the DNA from one to the next comes from a computer. Hydrogen and the water in between are left out. ${BALLS}`, sources: ['proteinBank'], motion: BENDS },
+      { from: -7.3, truth: 'simulated', note: `Within each bead every atom is where X-rays found it. The way of the DNA from one to the next comes from a computer. Hydrogen and the water in between are left out. ${BALLS}`, sources: ['proteinBank', 'packing'], motion: BENDS },
     ],
     crystal: molecule('white'),
     spot: new Vector3(0.0019, 0.24, 0.7634),
@@ -720,7 +720,7 @@ export const THINGS: readonly ThingFacts[] = [
       { from: -3.8, place: 'On a piece of a plant', truth: 'stand-in', note: 'A real X-ray scan of a splinter of charred walnut shell, with bacteria on it. They are the brightest spots in the middle, only just large enough to be seen like this. The bacteria that swim around in front of it are drawn in, in the usual size. The colours are added.', sources: ['bacteriaScan'], motion: RUNS },
       { from: -5.3, place: 'Inside a bacterium', truth: 'stand-in', note: 'A real scan with an electron microscope, of Bacillus subtilis, which lives in soil and compost. The dark lines are its wall and its skin. The many dark dots inside are ribosomes. The colours are added.', sources: ['subtilisScan'], motion: JIGGLES },
       { from: -6.2, place: 'Between ribosomes', truth: 'simulated', note: 'Each large body is a ribosome in its measured shape, a machine that builds proteins. The small ones stand for all the other proteins, and are made up. A computer packed them together, as crowded as it is in a bacterium. The colours are added.', sources: ['proteinBank'], motion: JIGGLES },
-      { from: -7.3, truth: 'simulated', note: `A ribosome of the same kind of bacterium, a machine that builds proteins. Within it, atoms are where an electron microscope found them. Where each ribosome lies is made up. Hydrogen and all that swims in between are left out. ${BALLS}`, sources: ['proteinBank'], motion: BENDS },
+      { from: -7.3, truth: 'simulated', note: `A ribosome of the same kind of bacterium, a machine that builds proteins. Within it, atoms are where an electron microscope found them. Where each ribosome lies is made up. Hydrogen and all that swims in between are left out. ${BALLS}`, sources: ['proteinBank', 'packing'], motion: BENDS },
     ],
     crystal: molecule('heap'),
     spot: new Vector3(0.06, -0.16, 0.706),
@@ -759,7 +759,7 @@ export const THINGS: readonly ThingFacts[] = [
       { from: -3.4, truth: 'illustration', note: 'The bare surface of a cell, without the glass and plastic above it. It is etched into tiny pyramids, so that less light gets away. They are drawn, with the angle that such pyramids have, because no picture was found that may be used.', sources: [] },
       { from: -4.7, place: 'Inside the silicon of the cell', truth: 'partly', note: 'An opening in the cell, which is a slice of one single crystal, and splits along flat faces. The opening is made up. The atoms in it lie the way they were measured.', sources: ['crystallography'] },
       { from: -6.3, truth: 'partly', note: SMOOTH, sources: ['crystallography'] },
-      { from: -7.3, truth: 'stand-in', note: `Every atom is where X-rays found it, in another crystal of silicon. In a cell about one in a million is another element. ${BALLS}`, sources: ['crystallography'], motion: TREMBLES },
+      { from: -7.3, truth: 'stand-in', note: `Every atom is where X-rays found it, in another crystal of silicon. In a cell about one in a million is another element. ${BALLS}`, sources: ['crystallography'], motion: FREES },
     ],
     light: 'frees',
     crystal: crystal('panel', { Si: 0.0076 }, true),

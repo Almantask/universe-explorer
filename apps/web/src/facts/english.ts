@@ -1166,6 +1166,7 @@ export const FACTS: Facts = {
   // --- Atoms and what is in them -------------------------------------------
   atom: [
     'Around its nucleus, an atom is almost nothing but emptiness. Yet things feel solid, because the electrons of their atoms push each other away.',
+    'An electron is a wave. Around a nucleus only certain waves fit, as only certain notes fit on a string of a guitar. That is why atoms have shells.',
     'Atoms do not wear out. Those in you have been part of stars, seas, plants and other people before.',
     'Most of the atoms in your body are replaced over the years. You eat, drink and breathe new ones every day.',
   ],
@@ -1237,11 +1238,13 @@ export const FACTS: Facts = {
   nucleus: [
     'If an atom were as large as a stadium, its nucleus would be a pea in the middle. The pea would hold almost all of the weight.',
     'A sugar cube of nothing but nuclei would weigh hundreds of millions of tonnes. Neutron stars are made of such stuff.',
+    'The pull between protons and neutrons reaches only about as far as they are wide. So very large nuclei, such as those of uranium, fall apart.',
     'In 1909 Ernest Rutherford’s team shot particles at gold foil, and a few bounced back. It was, he said, as if a cannon shell had bounced off tissue paper.',
   ],
   proton: [
     'The number of protons decides what an atom is. With 6 it is carbon, with 7 nitrogen, and with 79 gold.',
     'Nobody has ever seen a proton fall apart. If it ever does, it takes far longer than the universe has existed.',
+    'The closer one looks into a proton, the more quarks and gluons there are. HERA, an accelerator in Hamburg, measured that until 2007.',
     'Hospitals use beams of protons against tumours. They can be made to stop exactly where the tumour is.',
   ],
   neutron: [
@@ -1260,6 +1263,8 @@ export const FACTS: Facts = {
   ],
   electron: [
     'No size has ever been measured for the electron. If it has one, it is less than a thousandth of a proton.',
+    'The outer electrons of an atom decide what it can join with. All of chemistry is about who shares them with whom.',
+    'Empty space hides a part of the charge of an electron. From very close by, its pull is about 6% stronger. That was measured in accelerators.',
     'All electrons are exactly alike. Nobody could tell one from another.',
     'Electricity is on its way at nearly the speed of light, but the electrons in a wire themselves creep along more slowly than a snail.',
     'Electrons weigh so little that all those in your body together come to about 20 grams.',

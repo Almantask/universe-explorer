@@ -1,6 +1,8 @@
 import { Vector3 } from 'three';
 import WAVES from './electrons.json';
 
+/** An electron wave takes as many seconds to swing as this divided by its energy in electronvolts. */
+export const PLANCK = 4.1357e-15;
 /** The waves are known from so many picometres to so many from the nucleus. */
 export const [WAVES_FROM, WAVES_TO] = [WAVES.from, WAVES.to];
 

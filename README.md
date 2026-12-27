@@ -114,12 +114,12 @@ Any atom opens up too:
 
 | From this far | You see |
 |---|---|
-| 0.1 nm | The cloud of electrons, in shells, and a spark in the middle |
-| 0.01 to 0.00001 nm | The nucleus, with as many protons and neutrons as the most common kind of that atom has |
-| 3 fm, which is 0.000003 nm | One proton or neutron, with three quarks and the gluons between them |
+| 0.2 nm | The cloud of electrons, worked out with quantum mechanics. One wave after the other stands out: balls, dumbbells, clover leaves, and those that hold the atom to its neighbours |
+| 0.01 to 0.00001 nm | The nucleus, with as many protons and neutrons as the most common kind of that atom has. They rush about, and swap what they are |
+| 3 fm, which is 0.000003 nm | One proton or neutron, with three quarks on a string of gluons, and pairs that come and go |
 | 2 am, a thousand times closer | One quark. Double-click an electron in the cloud to end there instead |
 
-All of this is an illustration and says so, because nobody can take a picture of it. The numbers and sizes were measured. Quarks and electrons are the end: nobody has found that they have a size or are made of anything. `Electron`, `Nucleus of an atom`, `Proton`, `Neutron` and `Quark` can be searched for as well.
+The cloud of electrons is worked out by a computer, and the rest is an illustration and says so, because nobody can take a picture of it. The numbers and sizes were measured. Quarks and electrons are the end: nobody has found that they have a size or are made of anything. `Electron`, `Nucleus of an atom`, `Proton`, `Neutron` and `Quark` can be searched for as well.
 
 ### Search
 
@@ -196,6 +196,9 @@ The files are already in `apps/web/public/things/` (6 MB). Nothing of them loads
 | `pipeline/arrange.py haemoglobin`, and again with `chromatin`, `cellulose` and `ribosomes` | Downloads molecules and lays them side by side the way they lie in a cell | Seconds to 15 minutes each |
 | `pipeline/molecules.py` | Packs all of these, and downloads and packs the proteins of leaf and hair | Seconds |
 | `pipeline/motion.py barrel`, and again with `petal` | Lets the water in the rain and in the sap of a petal move on, for the film of it | Minutes each |
+| `pipeline/vibrations.py` | Works out the waves that run through crystals and glass when they are warm. Writes `apps/web/src/vibrations.json` | Minutes |
+| `pipeline/looseness.py` | Works out how loosely each atom of a large molecule is held, after `pipeline/molecules.py` | Seconds |
+| `pipeline/electrons.py` | Works out the waves of the electrons in each kind of atom, and checks them against reference data. Writes `apps/web/src/electrons.json` | Seconds |
 | `pipeline/things.py cement`, and again with `leaf`, `grass`, `petal`, `hair`, `blood`, `white`, `barrel`, `fence`, `heap` and `panel` | Cuts the openings out of the scans, and draws what has none | Seconds to 5 minutes each |
 | `pipeline/swimmers.py`, once, right after `pipeline/things.py barrel` | Takes the other algae out of the picture of the rain water, so that others can swim there | Seconds |
 | `pipeline/bodies.py` | Measures the shapes of haemoglobin, of a bead of DNA, of a ribosome and of photosystem II, for the crowds of them. Writes `apps/web/src/bodies.json` | Seconds |

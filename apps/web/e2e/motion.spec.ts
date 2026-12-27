@@ -81,11 +81,43 @@ test('whatever moves is explained, and all else costs nothing', async ({ page })
   });
   expect(seen.unexplained).toEqual([]);
   expect(seen.paces).toMatchObject({
-    salt: ['Ten trillion times slower', 'Chances, not paths', '10²³ times slower', '10²⁴ times slower'],
+    salt: ['Ten trillion times slower', '10¹⁶ times slower', '10²³ times slower', '10²⁴ times slower'],
     blood: ['Real speed', 'Ten million times slower', 'A few trillion times slower'],
     white: ['Real speed', 'Many thousands of times slower', 'A few trillion times slower'],
     heap: ['Real speed', 'A thousand times slower', 'A few trillion times slower'],
     barrel: ['Real speed', 'A thousand times slower', 'About a trillion times slower'],
   });
   for (const [name, paces] of Object.entries(seen.paces)) expect(paces.length, name).toBeGreaterThan(0);
+});
+
+test('waves of electrons stand out one after the other, each with a name, and quarks race around the one in the middle', async ({ page }) => {
+  await open(page, '#at=iron&look=0.4,1.1,1e-3');
+  await settled(page);
+  const to = (metres: number) => page.evaluate((log) => window.universe!.navigator.jumpTo(log), Math.log10(metres));
+  const named = (name: RegExp) => page.locator('.label.part:not([hidden])').filter({ hasText: name });
+  await to(2e-10);
+  await expect(named(/^Wave like a ball, [23]s$/)).toBeVisible({ timeout: 20_000 });
+  await expect(named(/^Wave like a dumbbell, [23]p$/)).toBeVisible({ timeout: 20_000 });
+
+  await to(2e-15);
+  const quarks = named(/ quark$/);
+  await expect(quarks.first()).toBeVisible();
+  // Two may bump into each other's names for a moment.
+  await expect.poll(() => quarks.count()).toBeGreaterThan(1);
+  const places = () => quarks.evaluateAll((all) => all.map((one) => (one as HTMLElement).style.translate).join());
+  const before = await places();
+  await expect.poll(places).not.toBe(before);
+
+  // From close by, the one in the middle stays there.
+  await to(3e-16);
+  const middle = await page.evaluate(() => [window.innerWidth / 2, window.innerHeight / 2]);
+  const nearest = () => quarks.evaluateAll((all, [x, y]) => Math.min(...all.map((one) => {
+    const [left, top] = (one as HTMLElement).style.translate.split(' ').map(parseFloat) as [number, number];
+    return Math.hypot(left - x!, top - y!);
+  })), middle);
+  await expect.poll(nearest).toBeLessThan(4);
+  for (let i = 0; i < 3; i++) {
+    await page.waitForTimeout(400);
+    expect(await nearest()).toBeLessThan(4);
+  }
 });

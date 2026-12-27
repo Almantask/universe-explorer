@@ -14,10 +14,9 @@ import {
   type Site,
 } from '@universe/engine';
 import { creditsInView, SOURCES, type SourceKey } from './credits';
-import { TRUTHS, type Truth } from './details';
+import { TRUTHS, type Truth, waveName } from './details';
 import { NEAREST_LOG, type Thing, opensFrom } from './garden';
 import type { Movement } from './movements';
-import type { Orbital } from './orbitals';
 import { ELECTRON_LIMIT, QUARK_LIMIT } from './particles';
 import { linkTo } from './infoCard';
 import { figureName, groundName, length, onLanguage, say, skyName, spotName } from './language';
@@ -416,8 +415,10 @@ export class Hud {
       const box = { x: at.x + 8, y: at.y - 20 - gap, width };
       if (this.overlaps(box)) return;
       this.taken.push(box);
-      seen.add(name);
-      this.put(this.nameLabel(name, 'part'), { x: at.x, y: at.y - gap }, opacity);
+      // Two quarks can have the same name, and each needs a label of its own.
+      const key = seen.has(name) ? `${name} ` : name;
+      seen.add(key);
+      this.put(this.nameLabel(key, 'part'), { x: at.x, y: at.y - gap }, opacity);
     };
     const between = (low: number, high: number) => Math.min(1, Math.max(0, Math.log10(metres / low) * 4), Math.max(0, Math.log10(high / metres) * 4));
     const middle = new Vector3();
@@ -430,9 +431,9 @@ export class Hud {
     if (orbital && part.kind !== 'electron') {
       // Out where it is thickest: at the end that is higher up on the screen, or towards the neighbour.
       const up = new Vector3(0, 1, 0).applyQuaternion(pose.orientation).applyQuaternion(world.tree.rotation(pose.frame, around));
-      const { kind, axis, half, shell } = orbital;
+      const { kind, axis, half } = orbital;
       const way = axis ? axis.clone().multiplyScalar(kind === 'bond' || kind === 'lone pair' || axis.dot(up) > 0 ? 1 : -1) : up;
-      show(waveName(kind, shell), around, way.multiplyScalar(1.1 * half), between(1e-12, 1.6 * opens), 0, true);
+      show(waveName(orbital), around, way.multiplyScalar(1.1 * half), between(1e-12, 1.6 * opens), 0, true);
     }
     if (part.kind === 'quark') {
       const open = model.nucleonOf(part)!;
@@ -572,20 +573,8 @@ function sizeUp(world: PlaceholderWorld, place: Place): Picked | null {
 }
 
 /** What a label says in the current language. */
-/** What one of the waves around a nucleus is, in a few words. Scientists call them 1s, 2p and so on. */
-function waveName(kind: Orbital['kind'], shell: number): string {
-  switch (kind) {
-    case 'sphere': return say('Wave like a ball, {0}', `${shell + 1}s`);
-    case 'dumbbell': return say('Wave like a dumbbell, {0}', `${shell + 1}p`);
-    case 'clover': return say('Wave like a clover leaf, {0}', `${shell + 1}d`);
-    case 'bond': return say('Shared with a neighbour');
-    case 'lone pair': return say('Pair that it keeps');
-    case 'double bond': return say('Second bond, above and below');
-  }
-}
-
 function shownName(name: string, kind: string): string {
-  return kind === 'landmark' ? groundName(name) : kind === 'figure' ? figureName(name) : skyName(name);
+  return kind === 'landmark' ? groundName(name) : kind === 'figure' ? figureName(name) : skyName(name.trimEnd());
 }
 
 /** Roughly the room a name takes up, with the shift that style.css gives it. */

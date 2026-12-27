@@ -9,27 +9,36 @@ export interface Movement {
 /*
  * How fast things are shown follows from how fast they really move: atoms tremble a few trillion times a second, water spreads
  * with 2e-9 square metres in a second, haemoglobin in a red cell with 1.5e-11 and ribosomes in a bacterium with 4e-14. Pieces of
- * DNA in a nucleus go 50 nanometres in 30 milliseconds, and nucleons up to a quarter as fast as light.
+ * DNA in a nucleus go 50 nanometres in 30 milliseconds, and nucleons up to a quarter as fast as light. The wave of an electron
+ * swings as often as its energy divided by Planck's constant says, and a pair of electrons lasts for less than 10^-21 seconds.
  */
 export const TREMBLES: Movement = {
   pace: 'Ten trillion times slower',
-  text: 'Atoms are never still. The warmth of an ordinary day makes each of them tremble around its place, trillions of times a second. How far they go was measured, and which way is made up. The atom in the middle only seems to rest because you go along with it.',
+  text: 'Atoms are never still. The warmth of an ordinary day makes them tremble, trillions of times a second. They do not do so each on its own: waves run through the crystal, as sound does, and carry whole rows of atoms along. How far they go was measured. A computer worked out the waves, as if springs joined the atoms. The atom in the middle only seems to rest because you go along with it.',
+};
+export const FREES: Movement = {
+  pace: 'Ten trillion times slower',
+  text: 'Light has knocked an electron loose where it flashes. Nobody can say which way the electron flies off, only how far it can have got: that is the ring, which grows by about 230 kilometres a second in truth. The gap that it leaves behind wanders off too. A panel turns that into current. In a piece of silicon as small as this, light does so about a thousand times a second. At this pace you would wait for centuries, so here it happens every few seconds. The atoms tremble all the while, and waves run through the crystal, as sound does.',
 };
 export const GLASS_TREMBLES: Movement = {
   pace: 'Ten trillion times slower',
-  text: 'Glass is not a slow liquid. Its atoms tremble around their places like those of a crystal, trillions of times a second, but they do not wander off. How far they go is taken from quartz. The atom in the middle only seems to rest because you go along with it.',
+  text: 'Glass is not a slow liquid. Its atoms tremble around their places like those of a crystal, trillions of times a second, but they do not wander off. How far they go is taken from quartz, and a computer worked out how they pull each other along. The atom in the middle only seems to rest because you go along with it.',
 };
 export const BENDS: Movement = {
   pace: 'A few trillion times slower',
-  text: 'Large molecules are soft. Water, most of which is left out here, bumps into them all the time, so they bend and tremble trillions of times a second. Their atoms go as far as is usual in such molecules, and which way is made up. The atom in the middle only seems to rest because you go along with it.',
+  text: 'Large molecules are soft. Water, most of which is left out here, bumps into them all the time, so they bend and tremble trillions of times a second. Loose ends flap about, while what is packed tightly inside hardly moves. How much an atom can move follows from how many others are close to it. Which way it goes is made up. The atom in the middle only seems to rest because you go along with it.',
+};
+export const HOPS: Movement = {
+  pace: 'A few trillion times slower',
+  text: 'The flash that hops from one green ring to the next is the energy of light. A ring of chlorophyll catches it and hands it on within a few trillionths of a second, until it gets to where water is split. The closer two rings are, the sooner it hops. Which way it takes is chance, here as in truth. But even in full sun one ring catches light only about ten times a second. At this pace you would wait for centuries, so here it comes every few seconds. The molecule itself bends and trembles, because water keeps bumping into it.',
 };
 export const TUMBLES: Movement = {
   pace: 'About a trillion times slower',
-  text: 'Water molecules never rest, not even in a still barrel. They turn, bump into each other and find new neighbours every few trillionths of a second. A computer worked out where they go from the forces between them. The molecule in the middle only seems to stay because you go along with it.',
+  text: 'Water molecules never rest, not even in a still barrel. They turn, bump into each other and find new neighbours every few trillionths of a second. The dotted lines are hydrogen bonds: a hydrogen atom of one molecule clings to the oxygen of another. They keep breaking and forming, and that is what makes water a liquid. A computer worked out where the molecules go from the forces between them. The one in the middle only seems to stay because you go along with it.',
 };
 export const PUSHES: Movement = {
   pace: 'About a trillion times slower',
-  text: 'Water keeps bumping into the pigment and pushes it around. That is how colour and sugar spread in a liquid that nobody stirs. A computer worked out where the water goes from the forces between its molecules. The pigment was held in place, so that you can look at it.',
+  text: 'Water keeps bumping into the pigment and pushes it around. That is how colour and sugar spread in a liquid that nobody stirs. The dotted lines show where hydrogen of one molecule clings to another, each time for about a trillionth of a second. A computer worked out where the water goes from the forces between its molecules. The pigment was held in place, so that you can look at it.',
 };
 export const JOSTLES: Movement = {
   pace: 'Real speed',
@@ -96,14 +105,18 @@ export const TREMBLES_IN_WATER: Movement = {
   text: 'The alga was frozen for the scan, so it keeps still. The bacteria beside it are drawn in. Even those that do not swim tremble and turn, because molecules of water keep bumping into them. Albert Einstein explained this in 1905, and it convinced the last doubters that atoms exist.',
 };
 export const CHANCES: Movement = {
-  pace: 'Chances, not paths',
-  text: 'An electron does not fly around the nucleus as a planet does around the Sun. Each dot is a place where one could be found at that moment, and the next look finds it somewhere else. As long as nothing disturbs the atom, the cloud as a whole keeps its shape.',
+  pace: '10¹⁶ times slower',
+  text: 'An electron does not fly around the nucleus as a planet does around the Sun. It is a wave that swings on the spot, like a string of a guitar. Where its cloud is thicker, the electron is found more often, and each dot is one such place. Crests are orange and troughs are blue, and they keep swapping places. Those close to the nucleus swing so fast that they are only a blur, even at this pace. One wave after the other stands out here, only so that you can see its shape.',
 };
 export const RUSHES: Movement = {
   pace: '10²³ times slower',
-  text: 'Protons and neutrons never keep still. They rush about at up to a quarter of the speed of light. A second here stands for a time so short that light would not even get across the nucleus in it. How they move here is made up.',
+  text: 'Protons and neutrons never keep still. They rush about at up to a quarter of the speed of light. A second here stands for a time so short that light would not even get across the nucleus in it. They pull at each other, but push each other away once they get too close. Now and then a proton and a neutron swap a tiny particle, a pion, and each turns into the other. All of that was measured. The ways they take here are made up.',
 };
 export const RACES: Movement = {
   pace: '10²⁴ times slower',
-  text: 'Quarks race around at almost the speed of light. Gluons hold them together and ripple all the time, and pairs of quarks keep forming and vanishing. Experiments have measured that all of this is there. What it looks like here is only a way to picture it.',
+  text: 'Quarks race around at almost the speed of light. The string of gluons between them pulls with the weight of over ten tonnes, however long it gets, so none of them gets away. Red, green and blue stand for what physicists call colour, a kind of charge. It has nothing to do with light, though all three together make white as well. Each gluon that crosses over swaps two of them. Pairs of quarks keep forming and vanishing, and the closer you look, the more there are. Experiments and computers agree on all of that. What it looks like here is only a way to picture it.',
+};
+export const SPROUTS: Movement = {
+  pace: 'Over 10²¹ times slower',
+  text: 'Empty space is never quite empty. Around an electron, pairs keep forming and vanish at once: another electron (blue) and its opposite, a positron (orange). The electron pulls the positrons a little closer, and they hide some of its charge. That was measured: the closer something gets to an electron, the stronger its charge seems. There are such pairs at every step of the way in, and the smaller they are, the sooner they vanish. What they look like here is made up.',
 };
