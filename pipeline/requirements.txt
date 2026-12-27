@@ -1,8 +1,11 @@
 astropy==6.1.7
 duckdb==1.5.6
+jpl-small-bodies-de441-n16
 mapbox_earcut
+naif-de440
 numcodecs==0.13.1
 numpy==2.2.6
 pillow
 pyproj
 scipy==1.15.3
+spiceypy

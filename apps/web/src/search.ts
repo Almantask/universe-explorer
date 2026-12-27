@@ -1,5 +1,5 @@
 import { MEGAPARSEC } from '@universe/engine';
-import { LANDMARKS, type GalaxyRow, type PlanetSystem, type StarNames, type StarRef } from '@universe/layers';
+import { LANDMARKS, type GalaxyRow, type PlanetFacts, type PlanetSystem, type StarNames, type StarRef } from '@universe/layers';
 import { figureName, groundName, inFigure, length, say, skyName } from './language';
 import type { PartKind } from './particles';
 import { MICROSCOPE } from './place';
@@ -17,9 +17,14 @@ export interface Designations {
   stars: [number, string, string, string, number][];
 }
 
-/** An official name on the Moon, Mars, Venus or Mercury: name, which of them, kind, latitude, longitude, and kilometres across. The largest first. */
+/** An official name on the Moon, a planet or another world: name, which of them, kind, latitude, longitude, and kilometres across. The largest first. */
 export type PlanetPlace = [string, number, string, number, number, number];
-const BODIES_WITH_PLACES = ['Moon', 'Mars', 'Venus', 'Mercury'];
+/** In the order of pipeline/planet_names.py. */
+const BODIES_WITH_PLACES = [
+  'Moon', 'Mars', 'Venus', 'Mercury', 'Phobos', 'Io', 'Europa', 'Ganymede', 'Callisto', 'Mimas', 'Enceladus', 'Tethys', 'Dione', 'Rhea', 'Titan', 'Iapetus', 'Triton', 'Pluto', 'Charon', 'Ceres', 'Vesta', 'Bennu',
+];
+/** The first so many of them. A place on those is looked at from 20 km or more, where their maps are sharp. */
+const LARGE_BODIES = 4;
 
 /** Where a search result leads. */
 export type Target =
@@ -99,6 +104,27 @@ const ON_PLANETS: Record<string, string[]> = {
   Gale: ['curiosity'],
 };
 const WELL_KNOWN = new Set([...Object.keys(ON_PLANETS), 'Tycho', 'Copernicus', 'Aristarchus', 'Noctis Labyrinthus', 'Hellas Planitia', 'Maxwell Montes', 'Caloris Planitia']);
+/** The same for places on smaller worlds, with the world, because some names are found on several. */
+const ON_SMALL_WORLDS: Record<string, readonly [body: string, ...also: string[]]> = {
+  Stickney: ['Phobos'],
+  'Loki Patera': ['Io', 'lava lake'],
+  Prometheus: ['Io'],
+  Pwyll: ['Europa'],
+  Valhalla: ['Callisto'],
+  Herschel: ['Mimas', 'death star'],
+  'Baghdad Sulcus': ['Enceladus', 'tiger stripes'],
+  'Ithaca Chasma': ['Tethys'],
+  Odysseus: ['Tethys'],
+  'Kraken Mare': ['Titan', 'kraken sea'],
+  'Ligeia Mare': ['Titan'],
+  Xanadu: ['Titan'],
+  'Tombaugh Regio': ['Pluto', 'heart of pluto'],
+  'Sputnik Planitia': ['Pluto'],
+  'Wright Mons': ['Pluto'],
+  Occator: ['Ceres', 'bright spots of ceres'],
+  'Ahuna Mons': ['Ceres', 'ice volcano'],
+  Rheasilvia: ['Vesta'],
+};
 /** Stars whose planets are talked about most. */
 const NEAR_EARTHS = new Set(['TRAPPIST-1', 'Proxima Cen', '51 Peg', 'Kepler-186', 'Kepler-452', 'Kepler-16', 'HD 209458', 'HR 8799', 'tau Cet', 'LHS 1140', 'K2-18', '55 Cnc']);
 /** Places closer than this, in degrees, with the same name are the same place. */
@@ -132,11 +158,11 @@ export class Catalogue {
   private readonly byHipparcos = new Map<number, Entry>();
   private readonly cities: Record<string, City>;
 
-  constructor(bodies: { name: string; planet?: unknown }[], cities: Record<string, City>) {
+  constructor(bodies: { name: string; planet?: PlanetFacts }[], cities: Record<string, City>) {
     this.cities = cities;
     for (const { name, planet } of bodies) {
-      const detail = name === 'Sun' ? 'Our star' : name === 'Moon' ? 'Moon of Earth' : planet || name === 'Earth' ? 'Planet' : 'Star';
-      this.fixed.push(entry(name, say(detail), { kind: 'body', name }, 10));
+      const detail = name === 'Sun' ? 'Our star' : planet?.kind === 'moon' ? `Moon of ${planet.around}` : planet?.kind === 'dwarf planet' ? 'Dwarf planet' : planet?.kind === 'asteroid' ? 'Asteroid' : 'Planet';
+      this.fixed.push(entry(name, say(detail), { kind: 'body', name }, name === 'Moon' || detail === 'Planet' || detail === 'Our star' ? 10 : 9.5));
     }
     this.fixed.push(entry('Milky Way', say('Our galaxy'), { kind: 'galaxy' }, 9));
     for (const { name, label, title, also } of THINGS) this.fixed.push(entry(label, say('Zoom in to its atoms'), { kind: 'thing', name }, 7.5, [title, say(title), `${label} atom`, 'atom', ...also, ...also.map((word) => say(word))]));
@@ -216,11 +242,14 @@ export class Catalogue {
   addPlanetPlaces(places: PlanetPlace[]): void {
     this.onPlanets = places.map(([name, number, kind, latitude, longitude, across]) => {
       const body = BODIES_WITH_PLACES[number]!;
+      const large = number < LARGE_BODIES;
       const where = [say(kind), say(`on ${body === 'Moon' ? 'the Moon' : body}`)];
       const detail = across > 0 ? say('{0} {1}, {2} across', ...where, length(across * 1000)) : where.join(' ');
-      const target: Target = { kind: 'ground', body, title: name, latitude, longitude, metres: Math.min(4e6, Math.max(20_000, across * 1500)) };
-      const fame = WELL_KNOWN.has(name) ? 6.2 : 2.4 + Math.log10(Math.max(1, across)) / 2;
-      return entry(name, detail, target, fame, [`${name} ${body}`, ...(ON_PLANETS[name] ?? [])], name);
+      const target: Target = { kind: 'ground', body, title: name, latitude, longitude, metres: Math.min(4e6, Math.max(large ? 20_000 : 100, across * 1500)) };
+      const [famousOn, ...also] = ON_SMALL_WORLDS[name] ?? [''];
+      const known = large ? WELL_KNOWN.has(name) : famousOn === body;
+      const fame = known ? 6.2 : (large ? 2.4 : 2.2) + Math.log10(Math.max(1, across)) / 2;
+      return entry(name, detail, target, fame, [`${name} ${body}`, ...(large ? (ON_PLANETS[name] ?? []) : known ? also : [])], name);
     });
   }
 

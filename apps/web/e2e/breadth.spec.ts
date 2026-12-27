@@ -46,13 +46,21 @@ test('the planets of another star go round it', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-for (const { name, at, from, to } of [
+for (const { name, at, from, to, between = 5000, away } of [
   // Heights from the maps of the ground themselves, in metres.
-  { name: 'Mars', at: 'mars', from: -9000, to: 22_000 },
-  { name: 'the Moon', at: 'moon', from: -10_000, to: 11_000 },
+  { name: 'Mars', at: 'mars', from: -9000, to: 22_000, away: 8e6 },
+  { name: 'the Moon', at: 'moon', from: -10_000, to: 11_000, away: 8e6 },
+  { name: 'Mercury', at: 'mercury', from: -5400, to: 4500, away: 6e6 },
+  { name: 'Venus', at: 'venus', from: -3700, to: 10_800, away: 1.5e7 },
+  { name: 'Phobos', at: 'phobos', from: -2920, to: 2940, between: 3000, away: 3e4 },
+  { name: 'Ceres', at: 'ceres', from: -28_000, to: 17_100, away: 1.2e6 },
+  { name: 'Vesta', at: 'vesta', from: -50_800, to: 30_300, away: 7e5 },
+  { name: 'Pluto', at: 'pluto', from: -4100, to: 6300, between: 3000, away: 3e6 },
+  { name: 'Charon', at: 'charon', from: -14_100, to: 6900, away: 1.5e6 },
+  { name: 'Bennu', at: 'bennu', from: -31, to: 46, between: 40, away: 800 },
 ]) {
   test(`${name} has ground with measured heights`, async ({ page }) => {
-    const errors = await open(page, `#at=${at}&look=0.5,0.3,8e6`);
+    const errors = await open(page, `#at=${at}&look=0.5,0.3,${away}`);
     await settled(page);
     const { heights, lit } = await page.evaluate((id) => {
       const { world, navigator, renderer, draw } = window.universe!;
@@ -72,7 +80,7 @@ for (const { name, at, from, to } of [
     }, at);
     expect(Math.min(...heights)).toBeGreaterThan(from);
     expect(Math.max(...heights)).toBeLessThan(to);
-    expect(Math.max(...heights) - Math.min(...heights)).toBeGreaterThan(5000);
+    expect(Math.max(...heights) - Math.min(...heights)).toBeGreaterThan(between);
     expect(lit).toBeGreaterThan(5000);
     await page.screenshot({ path: `test-results/stations/relief-${at}.png` });
     expect(errors).toEqual([]);

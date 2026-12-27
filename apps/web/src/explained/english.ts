@@ -65,6 +65,95 @@ export const EXPLANATIONS: Explanations = {
     'Gas giant',
   ],
 
+  Phobos: [
+    'The larger of the two moons of Mars, about 27 km long and shaped like a potato. It may be an asteroid that Mars caught, or a pile of what flew up when something hit Mars. It goes round only 6,000 km above the ground, closer than any other moon to its planet. Long grooves run all over it, and nobody is quite sure what made them. A Japanese probe is to bring back a piece of it.',
+    'Phobos (moon)',
+  ],
+  Io: [
+    'Of all worlds that we know, none has more volcanoes than Io. Jupiter pulls at it, and so do the moons Europa and Ganymede, so its shape changes by up to 100 metres on every round. That rubbing heats it so much that rock melts inside. Its colours are sulphur in many shades, thrown out by the volcanoes. Io is about as large as our Moon, and as heavy.',
+    'Io (moon)',
+  ],
+  Europa: [
+    'A ball of rock with a shell of ice, a little smaller than our Moon. Below the ice there seems to be an ocean of salt water, kept liquid by the pull of Jupiter, which bends the moon a little on every round. The ice has hardly any craters, so it must be young, and it is covered with cracks. Where water meets warm rock there may be all that life needs. So Europa is one of the best places to look for it.',
+    'Europa (moon)',
+  ],
+  Ganymede: [
+    'The largest moon in the Solar System. It is made of rock and ice in about equal parts, with a core of iron that makes a magnetic field. Its dark ground is some 4 billion years old and full of craters. The lighter ground is younger: there the ice was torn apart and pulled into long grooves. Galileo Galilei found it in 1610 with one of the first telescopes, together with Io, Europa and Callisto.',
+    'Ganymede (moon)',
+  ],
+  Callisto: [
+    'Almost as large as the planet Mercury, but only a third as heavy, because half of it is ice. Callisto is so far from Jupiter that it was never kneaded and heated like the moons further in. So hardly anything has happened there since it formed, apart from impacts. Its old ground is one of the darkest among the large moons, and every fresh crater shows up as a bright spot of clean ice.',
+    'Callisto (moon)',
+  ],
+  Mimas: [
+    'The smallest and innermost of the round moons of Saturn, almost all of it ice. Its huge crater was named after William Herschel, who found the moon in 1789. The impact must nearly have shattered it: on the opposite side there are cracks. The pull of Mimas also keeps a gap in the rings of Saturn clear, the Cassini Division, which can be seen from Earth with a good telescope.',
+    'Mimas',
+  ],
+  Enceladus: [
+    'A small, bright moon with an ocean under its ice. Near the south pole there are four long cracks, called tiger stripes, where water and steam shoot out. The heat for that comes from the pull of Saturn, which bends the moon on every round. In the spray the probe Cassini found signs of warm springs on the floor of the ocean. On Earth, such springs are full of life.',
+    'Enceladus',
+  ],
+  Tethys: [
+    'A moon of almost pure ice, about 1,060 km across. Two things stand out on it: the huge, shallow crater Odysseus, whose floor has sunk back until it is as curved as the moon itself, and a valley that runs from near one pole to near the other. The valley may have opened when water froze inside and pushed the crust apart. Giovanni Cassini found this moon in 1684.',
+    'Tethys (moon)',
+  ],
+  Dione: [
+    'A moon of ice around a large core of rock, about 1,120 km across. The side that goes ahead is full of craters, and the side behind is crossed by bright cliffs, where the crust has cracked. Some of its plains are smooth, so water may once have flowed there and frozen. There may even be an ocean deep inside. Giovanni Cassini found Dione in 1684.',
+    'Dione (moon)',
+  ],
+  Rhea: [
+    'The second-largest moon of Saturn, a ball of ice with some rock, about 1,530 km across. It looks much as it did billions of years ago: craters lie on top of craters. The bright web on one side is made of cliffs of ice, like those on Dione. For a time it was thought that Rhea might have rings of its own, but the probe Cassini looked for them and found none.',
+    'Rhea (moon)',
+  ],
+  Titan: [
+    'The only moon with thick air: it is mostly nitrogen, like ours, and presses even harder. Sunlight turns the methane in it into an orange haze that hides the ground. Methane also takes the part that water has on Earth: it falls as rain, carves valleys and fills lakes near the poles. The ground itself is water ice, as hard as rock. The probe Huygens landed there in 2005.',
+    'Titan (moon)',
+  ],
+  Iapetus: [
+    'A moon with two faces. Dark dust from an outer moon rains on the side that goes ahead. Dark ground gets warmer in the sun, so ice there turns to vapour and settles on the other side, which makes the dark side ever darker and the bright one ever brighter. Along the equator runs a ridge up to 20 km high. Perhaps it is what is left of a ring that came down.',
+    'Iapetus (moon)',
+  ],
+  Triton: [
+    'The only large moon that goes round against the turning of its planet. So it cannot have formed there: Neptune must have caught it, and it was probably once a world like Pluto. Its ground is frozen nitrogen, water and carbon dioxide, with hardly any craters, so it is young. Part of it looks like the skin of a melon. All that is known from nearby comes from Voyager 2, which flew past in 1989.',
+    'Triton (moon)',
+  ],
+  Charon: [
+    'The largest moon of Pluto, half as wide as Pluto itself. The two probably came together after a slow collision, long ago. A belt of canyons, deeper than the Grand Canyon, runs round its middle: water inside froze, swelled and tore the crust. James Christy found Charon in 1978, as a bump on blurred photos of Pluto. New Horizons flew past in 2015, and saw one half of it well.',
+    'Charon (moon)',
+  ],
+  Pluto: [
+    'A dwarf planet of rock and ice, found by Clyde Tombaugh in 1930. It was counted as the ninth planet until 2006, when so many others like it had turned up beyond Neptune that they got a name of their own. New Horizons flew past in 2015 and found mountains of water ice, glaciers of nitrogen and a thin blue haze. A year there lasts 248 of ours, and for 20 of those Pluto is nearer to the Sun than Neptune.',
+    'Pluto',
+  ],
+  Ceres: [
+    'The largest thing between Mars and Jupiter, about 940 km across, and the only dwarf planet that near to the Sun. About a quarter of it is water, nearly all of it ice, and there may still be some salty water deep down. The probe Dawn circled it from 2015 to 2018 and found bright spots of salt and a lone volcano of ice. Giuseppe Piazzi found Ceres on the first day of 1801.',
+    'Ceres (dwarf planet)',
+  ],
+  Vesta: [
+    'The second-heaviest body in the asteroid belt, about 525 km across. It is one of the first small worlds that formed, and got so hot that it melted: iron sank into its middle and lava flowed on top. Then it stopped growing. Two huge impacts in the south threw so much rock into space that pieces of it still fall on the Earth. The probe Dawn circled Vesta in 2011 and 2012.',
+    '4 Vesta',
+  ],
+  Bennu: [
+    'A loose heap of dark rubble, only about 490 metres across. It is what came together again after a larger asteroid was shattered. It comes close to the Earth every six years or so. The probe OSIRIS-REx circled it from the end of 2018, mapped every stone larger than a football, and brought some of it home in 2023. Bennu is by far the smallest world that is mapped here.',
+    '101955 Bennu',
+  ],
+  'ground of ice': [
+    'So far from the Sun, water is a kind of rock. It makes up the ground, the mountains and the cliffs. Craters show how old the ground is: where there are many, nothing has covered them for billions of years. Where there are few, something has made the ground new. That can be water that came up and froze, or ice that flowed slowly, as glaciers do. Dust and radiation darken the ice with time.',
+    'Icy moon',
+  ],
+  'ground of lava': [
+    'Everything here was thrown up by volcanoes or flowed out of them. Sulphur gives the ground its yellow and orange, and frozen sulphur dioxide its white. The black spots are fresh lava. There are mountains too, some twice as high as Everest. They are blocks of crust that were pushed up, because new lava on top keeps pressing the old crust down. Every year Io gets about a centimetre of new ground.',
+    'Volcanism on Io',
+  ],
+  'ground of Titan': [
+    'Below the haze lies a landscape that looks strangely like home. There are river valleys, dunes, lakes and even weather. But the rivers are of methane, the pebbles of ice, and the dunes of grains like soot. The dark bands near the equator are seas of dunes. The map here was made in infrared light and with 4 km to a pixel, so lakes and rivers are too small for it.',
+    'Titan (moon)',
+  ],
+  'ground of asteroid': [
+    'On worlds this small there is no air, and hardly any weight. Whatever hit them left a crater, and much of the rock that flew up never came down again. What did fall back lies there as loose dust and boulders. Without wind or water nothing wears them away, but small impacts and the change between hot days and cold nights slowly crack the stones.',
+    'Asteroid',
+  ],
+
   // --- Seen from the ground ------------------------------------------------
   building: [
     'Maps of buildings are mostly made from above. People, or computers that have learned it, trace each roof in photos from planes and satellites. Heights come from laser light: a plane sends down pulses and times how long they take to come back. Where nobody has measured, the height has to be guessed, for example from the number of storeys.',

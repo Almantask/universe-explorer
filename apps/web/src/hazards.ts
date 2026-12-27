@@ -123,8 +123,10 @@ const NEAR_BODY = 22;
 const NEAR_GROUND = 1.5;
 /** How many metres above Earth there are satellites. */
 const ORBITS_FROM = 500e3;
-/** The Sun has comets that dive towards it, and Jupiter asteroids that share its orbit. The last three have rings. The rest get meteors. */
-const AROUND: Record<string, HazardKind> = { Sun: 'comet', Jupiter: 'asteroid', Saturn: 'ice', Uranus: 'ice', Neptune: 'ice' };
+/** The Sun has comets that dive towards it, and Jupiter asteroids that share its orbit. The next three have rings, and Enceladus makes one. Pluto is where comets come from. The rest get meteors. */
+const AROUND: Record<string, HazardKind> = {
+  Sun: 'comet', Jupiter: 'asteroid', Saturn: 'ice', Uranus: 'ice', Neptune: 'ice', Enceladus: 'ice', Pluto: 'comet', Charon: 'comet', Ceres: 'asteroid', Vesta: 'asteroid', Bennu: 'asteroid',
+};
 
 /** Everything that comes past a ship, and what of it hits. */
 export class Hazards {

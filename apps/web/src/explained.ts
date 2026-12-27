@@ -4,6 +4,7 @@ import { language } from './language';
 import { insideOf } from './particles';
 import { DWARF, isCluster, type PlaceholderWorld } from './placeholder/world';
 import type { Subject } from './subjects';
+import { groundTopic } from './worlds';
 
 /** How something works or came to be, and the page of Wikipedia that says more. */
 export type Explanations = Record<string, readonly [text: string, page?: string]>;
@@ -32,7 +33,7 @@ export function topicOf(world: PlaceholderWorld, subject: Subject): string {
     case 'body':
       return subject.body.name;
     case 'ground':
-      return subject.body.eyeHeight === null ? 'ground of gas' : `ground of ${subject.body.name}`;
+      return groundTopic(subject.body);
     case 'spot': {
       const building = world.earth.buildingAt(subject.spot);
       const landmark = building ? building.landmark : world.earth.landmarkAt(locate(subject.spot.position));

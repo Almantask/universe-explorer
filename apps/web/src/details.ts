@@ -1,6 +1,6 @@
 import { Vector3 } from 'three';
 import { AU, locate, MEGAPARSEC, PARSEC, SUN_IN_GALAXY } from '@universe/engine';
-import { hostName, OLDEST_LIGHT, shapeOf, SUN_RADIUS, type Atom, type Building, type Galaxy, type GalaxyKind, type Landmark, type NamedGalaxy, type PlanetKind, type PlanetSystem } from '@universe/layers';
+import { hostName, OLDEST_LIGHT, shapeOf, SUN_RADIUS, type Atom, type Building, type Galaxy, type GalaxyKind, type Landmark, type NamedGalaxy, type PlanetFacts, type PlanetKind, type PlanetSystem } from '@universe/layers';
 import { SOURCES, type Source, type SourceKey } from './credits';
 import type { Explained } from './explained';
 import { GALAXY_RADIUS, isCluster, type Body, type PlaceholderWorld } from './placeholder/world';
@@ -11,6 +11,7 @@ import { figureName, fixed, groundName, language, length, number, say, sayIfKnow
 import type { Subject } from './subjects';
 import { ELECTRON_LIMIT, insideOf, PROTON_RADIUS, QUARK_LIMIT, type Part } from './particles';
 import { ELEMENTS } from './things';
+import { HEIGHTS_EVERY, mappedWorld } from './worlds';
 
 /** How much of something is measured, and how much is drawn in. */
 export type Truth = 'real' | 'partly' | 'model' | 'stand-in' | 'simulated' | 'illustration';
@@ -189,29 +190,46 @@ function aboutBody(world: PlaceholderWorld, body: Body): Details {
   const heights = reliefSource(name);
   return {
     title: skyName(name),
-    ...surfaceOf(name),
-    facts: [size, [name === 'Moon' ? 'Distance from Earth' : 'Distance from the Sun', awayFrom(name === 'Moon' ? 'planet' : 'system')], ...(name === 'Moon' ? [] : ([['Distance from Earth', awayFrom('planet')]] as [string, string][]))],
-    sources: cited([['Place and rotation', 'astronomy'], ['Size', 'sizes'], [name === 'Saturn' ? 'Map and rings' : 'Map', planetSource(name)], ...(heights ? ([['Heights', heights]] as [string, SourceKey][]) : [])]),
+    ...surfaceOf(planet),
+    facts: [size, planet.around ? (name === 'Moon' ? null : ['Distance from its planet', awayFrom(body.around!.id)]) : ['Distance from the Sun', awayFrom('system')], ['Distance from Earth', awayFrom('planet')]].filter((fact) => fact !== null) as Details['facts'],
+    sources: cited([['Place and rotation', mappedWorld(name) && name !== 'Pluto' ? 'jpl' : 'astronomy'], ['Size', 'sizes'], [name === 'Saturn' ? 'Map and rings' : 'Map', planetSource(name)], ...(heights ? ([['Heights', heights]] as [string, SourceKey][]) : [])]),
   };
 }
 
-/** What is real about the look of a planet or the Moon. */
-function surfaceOf(name: string): Pick<Details, 'truth' | 'about'> {
+const KINDS: Record<PlanetFacts['kind'], string> = { planet: 'A planet', 'dwarf planet': 'A dwarf planet', asteroid: 'An asteroid', moon: 'A moon' };
+
+/** What is real about the look of a planet, moon or small world. */
+function surfaceOf({ name, kind: type, around }: PlanetFacts): Pick<Details, 'truth' | 'about'> {
+  const mapped = mappedWorld(name);
+  if (mapped) {
+    const { map, coloured } = mapped;
+    const said = [
+      say(`${around ? `A moon of ${around}` : KINDS[type]}, where it is at this moment.`),
+      map === 'hazy' ? say('Thick haze hides its ground and is left out here. The map was made in infrared light, which gets through, so its colours are made up.')
+      : coloured ? say('Its map is put together from colour photos by spacecraft, with the colours toned down.')
+      : say('Its map is put together from grey photos by spacecraft, so the colour is only what it has on average.'),
+      reliefSource(name) ? say('The shape of its ground was measured too.') : say('The ground is drawn smooth.'),
+      map === 'unseen' && say('Where no spacecraft has seen it by daylight, it is plain.'),
+      name === 'Bennu' && say('It passes close to the Earth now and then, so where it is in centuries from now is only a guess.'),
+    ];
+    return { truth: map ? 'partly' : 'real', about: said.filter(Boolean).join(' ') };
+  }
   const kind = name === 'Moon' ? 'The only moon of Earth' : 'A planet';
   if (planetSource(name) === 'trek') return { truth: 'real', about: say(`${kind}, where it is at this moment, with photos taken from orbit${reliefSource(name) ? ' and the measured shape of its ground.' : '. The ground is drawn smooth.'}`) };
-  if (name === 'Venus') return { truth: 'partly', about: say(`${kind}, where it is at this moment. Clouds hide its ground, so this is a radar map, with gaps filled in and colours made up.`) };
+  if (name === 'Venus') return { truth: 'partly', about: say(`${kind}, where it is at this moment. Clouds hide its ground, so the map and the heights were made with radar. The colours are made up.`) };
   return { truth: 'partly', about: say(`${kind}, where it is at this moment. Its map is made from photos, with the colours strengthened.`) };
 }
 
 function aboutGround({ body, up, title }: Subject & { kind: 'ground' }): Details {
   const heights = reliefSource(body.name);
+  const [fine, coarse] = HEIGHTS_EVERY[body.name] ?? [null, 0];
   const [latitude, longitude] = [(Math.asin(up.z) * 180) / Math.PI, (Math.atan2(up.y, up.x) * 180) / Math.PI];
   return {
     title: capital(spotName(title)),
     truth: 'partly',
     about: heights
-      ? say(`The shape of the ground was measured from orbit, about every ${heights === 'lola' ? '200 metres in a few places and every 1.3 km elsewhere' : '300 metres in a few places and every 2.6 km elsewhere'}. Smaller rocks and craters are missing, and from this close the map is blurred.`)
-      : `${surfaceOf(body.name).about.split('. ').slice(1).join('. ')} ${say('From this close, the map is blurred.')}`,
+      ? `${fine ? say('The shape of the ground was measured by spacecraft, about every {0} in a few places and every {1} elsewhere.', length(fine), length(coarse)) : say('The shape of the ground was measured by spacecraft, about every {0}.', length(coarse))} ${say('Whatever is smaller is missing, and from this close the map is blurred.')}`
+      : `${surfaceOf(body.planet!).about.split('. ').slice(1).join('. ')} ${say('From this close, the map is blurred.')}`,
     facts: [
       ['Place', placed(latitude, longitude)],
       ...(body.relief ? ([['Height', aboveAverage(body.relief.at(up))]] as [string, string][]) : []),

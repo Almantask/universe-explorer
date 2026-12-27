@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { Exoplanets, LANDMARKS, type GalaxyNames, type GalaxyRow, type StarNames, type StarRef } from '@universe/layers';
+import { AROUND_SUN, Exoplanets, LANDMARKS, MOONS, type GalaxyNames, type GalaxyRow, type StarNames, type StarRef } from '@universe/layers';
 import { readGalaxies, readSearch, readStarList } from '../../../packages/layers/test/support';
 import { language, speak, untranslated } from './language';
 import { Catalogue, simplify, type Designations, type PlanetPlace, type Town } from './search';
@@ -7,7 +7,7 @@ import { CITIES } from './sources';
 import { THINGS } from './things';
 
 const json = <T>(bytes: ArrayBuffer) => JSON.parse(new TextDecoder().decode(bytes)) as T;
-const BODIES = ['Sun', 'Earth', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Moon'].map((name) => ({ name, planet: name === 'Sun' ? undefined : {} }));
+const BODIES = [{ name: 'Sun' }, { name: 'Earth' }, ...[...AROUND_SUN, ...MOONS].map((planet) => ({ name: planet.name, planet }))];
 
 let names: StarNames;
 let keys: string[];

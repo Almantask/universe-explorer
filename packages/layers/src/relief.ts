@@ -3,8 +3,6 @@ import type { RequestQueue } from './queue';
 
 /** Steps along each side of a sheet, which has one more sample than that. */
 export const SHEET_STEPS = 512;
-/** Each kind of sheet is this many levels finer than the one before, so 8 times. */
-const LEVEL_STEP = 3;
 const SHEET_LIMIT = 48;
 
 /** What pipeline/relief.py wrote down about a body. */
@@ -36,7 +34,7 @@ interface MapPlace {
 }
 
 /**
- * The measured heights of the Moon or Mars. A coarse sheet covers everything,
+ * The measured heights of a planet, moon or asteroid. A coarse sheet covers everything,
  * finer ones are loaded where they are needed, and a few places have even finer ones.
  */
 export class Relief {
@@ -162,13 +160,14 @@ export class Relief {
   detail(from: MapPlace, to: MapPlace, wanted: number, priority: number): { loaded: number; finest: number } {
     let [loaded, finest] = [-1, -1];
     if (!this.index) return { loaded, finest };
+    let before = -1;
     for (const level of this.levels) {
       const names = sheetsOver(level, from, to);
       if (!names.every((name) => this.available.has(name))) break;
       finest = level;
       const missing = names.filter((name) => !this.sheets.has(name));
-      if (missing.length === 0 && loaded === level - LEVEL_STEP) loaded = level;
-      if (level === 0) loaded = 0;
+      if (level === 0 || (missing.length === 0 && loaded === before)) loaded = level;
+      before = level;
       if (level > wanted) continue;
       for (const name of missing) this.request(name, priority);
     }

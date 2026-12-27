@@ -6,13 +6,12 @@ import type { Movement } from './movements';
 import type { Flow } from './placeholder/gardenScene';
 import { LOCKED_DAYS } from './placeholder/farPlanets';
 import { DWARF, type Body, type PlaceholderWorld } from './placeholder/world';
-import { FAR_PLANET_CIRCLES, FAR_PLANET_TURNS, FAR_PLANETS_CIRCLE, GALAXY_PACE, GALAXY_TURNS, MILKY_WAY_TURNS, MOON_CIRCLES, PACES, PLANETS_CIRCLE, STARS_BOIL, TURNS } from './spaceMovements';
+import { FAR_PLANET_CIRCLES, FAR_PLANET_TURNS, FAR_PLANETS_CIRCLE, GALAXY_PACE, GALAXY_TURNS, MILKY_WAY_TURNS, MOON_CIRCLES, MOON_TURNS, MOONS_CIRCLE, PACES, PLANETS_CIRCLE, STARS_BOIL, TURNS } from './spaceMovements';
+import { turnHours } from './worlds';
 
 const HOUR = 3600;
 const DAY = 24 * HOUR;
 const YEAR = 365.25 * DAY;
-/** Hours for one turn against the stars. */
-const TURN_HOURS: Record<string, number> = { Mercury: 1407.6, Venus: 5832.5, Earth: 23.93, Moon: 655.7, Mars: 24.62, Jupiter: 9.925, Saturn: 10.66, Uranus: 17.24, Neptune: 16.11 };
 /** A turn, or a trip round something as wide as the view, takes about so many seconds here. */
 const TURN_LASTS = 75;
 const TRIP_LASTS = 60;
@@ -29,6 +28,8 @@ const HELD_BELOW = 0.5;
 const FREE_ABOVE = 1.5;
 /** It fills enough of the view to look at that from up to this many radii away, and a star from up to this many. */
 const PLANET_NEAR = 30;
+/** The path of a moon round its planet can be watched from up to this many times as far as the two are apart. */
+const MOON_PATH_NEAR = 20;
 const STAR_NEAR = 60;
 /** Log distances: from where to where the Earth and the Moon are in view together, and where the Solar System gets too small. */
 const MOON_FROM = 8.2;
@@ -243,10 +244,16 @@ export class SpaceMotion implements Pick<Flow, 'playing'> {
       if (!over) return metres < STAR_NEAR * (place as { body: Body }).body.radiusMetres ? this.nearStar() : this.solarSystem(log);
       const { body, height, fixed } = over;
       if (fixed && height < HELD_BELOW * body.radiusMetres) return null;
-      const spin = (TURN_HOURS[body.name]! * HOUR) / TURN_LASTS;
-      if (body.name !== 'Earth' && body.name !== 'Moon') return height < PLANET_NEAR * body.radiusMetres ? { text: TURNS[body.name]!, pace: paceFor(spin), what: 'date' } : this.solarSystem(log, spin, Math.log10(PLANET_NEAR * body.radiusMetres));
+      const spin = (turnHours(body.name) * HOUR) / TURN_LASTS;
+      if (body.name !== 'Earth' && body.name !== 'Moon') {
+        if (height < PLANET_NEAR * body.radiusMetres) return { text: TURNS[body.name] ?? MOON_TURNS, pace: paceFor(spin), what: 'date' };
+        const away = body.around!.id === 'system' ? 0 : body.frame.originInParent.length();
+        // With its planet in view, a moon goes round that in as long as it takes to turn.
+        if (metres < MOON_PATH_NEAR * away) return { text: MOONS_CIRCLE, pace: paceFor(spin), what: 'date' };
+        return this.solarSystem(log, spin, Math.log10(Math.max(PLANET_NEAR * body.radiusMetres, MOON_PATH_NEAR * away)));
+      }
       if (log < MOON_FROM) return { text: TURNS[body.name]!, pace: paceFor(spin), what: 'date' };
-      const month = (TURN_HOURS.Moon! * HOUR) / TURN_LASTS;
+      const month = (turnHours('Moon') * HOUR) / TURN_LASTS;
       if (log < MOON_TO) return { text: MOON_CIRCLES, pace: paceFor(mixed(spin, month, (log - MOON_FROM) / (MOON_WHOLE - MOON_FROM))), what: 'date' };
       return this.solarSystem(log, month, MOON_WHOLE);
     }

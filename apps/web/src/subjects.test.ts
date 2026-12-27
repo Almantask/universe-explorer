@@ -259,7 +259,7 @@ describe('links', () => {
     expect(readLink(good)).toMatchObject({ focus: { kind: 'body', name: 'mars' }, view: { mode: 'orbit', yaw: 0.1, pitch: 0.2, logDistance: 8 }, night: false, figures: true });
     for (const bad of [
       '#at=', '#at=mars', '#at=mars&look=1,2', '#at=mars&look=0,0,', '#at=mars&look=0,0,NaN', '#at=mars&look=0,0,1e99', '#at=mars&look=0,9,1e8', '#at=mars&look=0,0,-5',
-      '#at=pluto&look=0,0,1e8', '#at=constructor&look=0,0,1e8', '#at=toString:1&look=0,0,1e8', '#at=gaia:12x&look=0,0,1e12', '#at=gaia:&look=0,0,1e12', '#at=gaia:99999999999999999999&look=0,0,1e12',
+      '#at=vulcan&look=0,0,1e8', '#at=constructor&look=0,0,1e8', '#at=toString:1&look=0,0,1e8', '#at=gaia:12x&look=0,0,1e12', '#at=gaia:&look=0,0,1e12', '#at=gaia:99999999999999999999&look=0,0,1e12',
       '#at=galaxy:1,2&look=0,0,1e22', '#at=imagined:1,2,3,-4&look=0,0,1e12', '#at=imagined:1,2,3,0.5&look=0,0,1e12', '#at=earth:95,0,0,,x&look=0,0,50', '#at=earth:5,0,1e9,,x&look=0,0,50', '#at=earth:5,0,%E0%A4%A&look=0,0,50',
       '#at=cluster:&look=0,0,1e24', '#at=mars&near=mars&from=1,2,3&face=0,0,0,0', '#at=mars&near=mars&from=1,2,1e40&face=0,0,0,1', '#at=mars&from=1,2,3&face=0,0,0,1',
     ]) expect(readLink(bad), bad).toBeNull();

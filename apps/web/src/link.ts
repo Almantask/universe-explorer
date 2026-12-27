@@ -1,6 +1,6 @@
 import { Quaternion, Vector3 } from 'three';
 import { MAX_LOG, type Angle, type Focus, type Navigator, type SavedView } from '@universe/engine';
-import { straightUp, type PlacedSpot, type StarNumber } from '@universe/layers';
+import { AROUND_SUN, MOONS, straightUp, type PlacedSpot, type StarNumber } from '@universe/layers';
 import { decoded } from './place';
 import type { PlaceholderWorld } from './placeholder/world';
 import { NEAREST_LOG, THINGS, type ThingName } from './garden';
@@ -39,7 +39,7 @@ export interface Link {
   homestead: boolean;
 }
 
-const BODIES = ['sun', 'earth', 'mercury', 'venus', 'moon', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune'];
+const BODIES = ['sun', 'earth', ...[...AROUND_SUN, ...MOONS].map(({ name }) => name.toLowerCase())];
 const CATALOGUES: Record<string, StarNumber['catalogue']> = { gaia: 'Gaia', hip: 'Hipparcos' };
 /** The longest name taken from a link. */
 const LONGEST_TITLE = 60;

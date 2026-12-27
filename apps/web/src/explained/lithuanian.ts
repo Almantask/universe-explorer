@@ -65,6 +65,73 @@ export const EXPLANATIONS: Explanations = {
     'Jupiteris (planeta)',
   ],
 
+  Phobos: [
+    'Didesnysis iš dviejų Marso palydovų, apie 27 km ilgio ir panašus į bulvę. Galbūt tai Marso pagautas asteroidas, o gal krūva to, kas pakilo kažkam atsitrenkus į Marsą. Jis skrieja vos 6 000 km virš paviršiaus: joks kitas palydovas nėra taip arti savo planetos. Per visą jį eina ilgi grioveliai, ir niekas tiksliai nežino, iš kur jie. Japonijos zondas turėtų parvežti jo gabalėlį.',
+  ],
+  Io: [
+    'Iš visų žinomų pasaulių daugiausia ugnikalnių turi Ijo. Jį traukia Jupiteris ir palydovai Europa bei Ganimedas, todėl kiekvieno rato metu jo forma pakinta iki 100 metrų. Ta trintis jį taip įkaitina, kad viduje lydosi uolienos. Jo spalvos yra įvairių atspalvių siera, kurią išmetė ugnikalniai. Ijo maždaug tokio pat dydžio ir svorio kaip mūsų Mėnulis.',
+  ],
+  Europa: [
+    'Uolienų rutulys su ledo kevalu, truputį mažesnis už mūsų Mėnulį. Po ledu, atrodo, yra sūraus vandens vandenynas, kuriam neleidžia užšalti Jupiterio trauka: kiekvieno rato metu ji truputį lanksto palydovą. Ledas beveik be kraterių, vadinasi, jaunas, ir visas išraižytas plyšių. Kur vanduo liečiasi su šilta uola, gali būti visko, ko reikia gyvybei. Todėl Europa – viena geriausių vietų jos ieškoti.',
+  ],
+  Ganymede: [
+    'Didžiausias palydovas Saulės sistemoje. Jį sudaro maždaug po lygiai uolienų ir ledo, o geležies branduolys sukuria magnetinį lauką. Tamsusis paviršius yra maždaug 4 milijardų metų amžiaus ir pilnas kraterių. Šviesusis jaunesnis: ten ledas suplyšo ir išsitempė į ilgas vagas. Galilėjas Ganimedą atrado 1610 m. vienu pirmųjų teleskopų, kartu su palydovais Ijo, Europa ir Kalista.',
+  ],
+  Callisto: [
+    'Beveik tokio pat dydžio kaip Merkurijus, bet triskart lengvesnė, nes pusę jos sudaro ledas. Kalista taip toli nuo Jupiterio, kad jos niekada neminkė ir nekaitino, kaip arčiau esančių palydovų. Todėl nuo jos susidarymo, be smūgių, ten beveik nieko neįvyko. Senas jos paviršius yra vienas tamsiausių tarp didžiųjų palydovų, o kiekvienas naujas krateris švyti kaip šviesi gryno ledo dėmė.',
+  ],
+  Mimas: [
+    'Mažiausias ir artimiausias iš apvaliųjų Saturno palydovų, beveik visas iš ledo. Didžiulis jo krateris pavadintas Viljamo Heršelio, kuris palydovą atrado 1789 m., vardu. Smūgis tikriausiai jį vos nesudaužė: priešingoje pusėje matyti įtrūkimai. Mimo trauka taip pat palaiko tarpą Saturno žieduose, Kasinio plyšį, kurį pro gerą teleskopą galima pamatyti iš Žemės.',
+  ],
+  Enceladus: [
+    'Mažas šviesus palydovas su vandenynu po ledu. Prie pietų ašigalio yra keturi ilgi plyšiai, vadinami tigro dryžiais, pro kuriuos trykšta vanduo ir garai. Šilumą tam teikia Saturno trauka, kuri kiekvieno rato metu lanksto palydovą. Pursluose zondas „Cassini“ rado šiltų versmių vandenyno dugne požymių. Žemėje tokios versmės pilnos gyvybės.',
+  ],
+  Tethys: [
+    'Beveik gryno ledo palydovas, maždaug 1 060 km skersmens. Jame išsiskiria du dalykai: didžiulis seklus Odisėjo krateris, kurio dugnas vėl išlinko taip pat kaip pats palydovas, ir slėnis, besidriekiantis beveik nuo ašigalio iki ašigalio. Slėnis galėjo atsiverti, kai viduje užšalęs vanduo praplėšė plutą. Šį palydovą 1684 m. atrado Džovanis Kasinis.',
+  ],
+  Dione: [
+    'Ledo palydovas su dideliu uolienų branduoliu, maždaug 1 120 km skersmens. Priekinė pusė pilna kraterių, o galinę kerta šviesūs skardžiai, kur suskilo pluta. Kai kurios lygumos glotnios, tad ten kadaise galėjo tekėti ir sušalti vanduo. Giliai viduje gal net yra vandenynas. Dionę 1684 m. atrado Džovanis Kasinis.',
+  ],
+  Rhea: [
+    'Antras pagal dydį Saturno palydovas: maždaug 1 530 km skersmens ledo rutulys su trupučiu uolienų. Jis atrodo beveik taip pat kaip prieš milijardus metų: krateriai guli ant kraterių. Šviesus tinklas vienoje pusėje yra ledo skardžiai, tokie kaip Dionėje. Kurį laiką manyta, kad Rėja gali turėti savo žiedų, bet zondas „Cassini“ jų ieškojo ir nerado.',
+  ],
+  Titan: [
+    'Vienintelis palydovas, turintis tirštą orą: jis, kaip ir mūsų, daugiausia iš azoto, bet slegia dar stipriau. Saulės šviesa jame esantį metaną paverčia oranžine migla, kuri slepia paviršių. Metanas atlieka ir tą vaidmenį, kurį Žemėje atlieka vanduo: iškrinta lietumi, išgraužia slėnius ir pripildo ežerus prie ašigalių. Pats paviršius yra vandens ledas, kietas kaip uola. 2005 m. ten nusileido zondas „Huygens“.',
+  ],
+  Iapetus: [
+    'Palydovas dviem veidais. Ant priekinės pusės krinta tamsios dulkės iš tolimesnio palydovo. Tamsus paviršius saulėje labiau įšyla, todėl ledas ten garuoja ir nusėda kitoje pusėje: tamsioji pusė vis tamsėja, o šviesioji vis šviesėja. Palei pusiaują eina iki 20 km aukščio ketera. Galbūt tai nukritusio žiedo liekanos.',
+  ],
+  Triton: [
+    'Vienintelis didelis palydovas, skriejantis prieš savo planetos sukimąsi. Vadinasi, jis negalėjo ten susidaryti: Neptūnas jį pagavo, o anksčiau tai tikriausiai buvo pasaulis kaip Plutonas. Jo paviršius yra sušalęs azotas, vanduo ir anglies dioksidas, beveik be kraterių, taigi jaunas. Dalis jo panaši į meliono žievę. Viskas, kas žinoma iš arti, yra iš „Voyager 2“, praskriejusio 1989 m.',
+  ],
+  Charon: [
+    'Didžiausias Plutono palydovas, perpus siauresnis už patį Plutoną. Jie tikriausiai susiporavo seniai, po lėto susidūrimo. Palei vidurį juosia kanjonai, gilesni už Didįjį kanjoną: viduje vanduo užšalo, išsiplėtė ir suplėšė plutą. Charoną 1978 m. atrado Džeimsas Kristis kaip gumbą neryškiose Plutono nuotraukose. „New Horizons“ praskriejo 2015 m. ir gerai pamatė vieną jo pusę.',
+  ],
+  Pluto: [
+    'Nykštukinė planeta iš uolienų ir ledo, kurią 1930 m. atrado Klaidas Tombo. Ji buvo laikoma devintąja planeta iki 2006 m., kai už Neptūno atrasta tiek panašių, kad jos gavo atskirą pavadinimą. „New Horizons“ praskriejo 2015 m. ir rado vandens ledo kalnų, azoto ledynų ir ploną melsvą miglą. Metai ten trunka 248 mūsiškius, ir 20 iš jų Plutonas būna arčiau Saulės nei Neptūnas.',
+  ],
+  Ceres: [
+    'Didžiausias kūnas tarp Marso ir Jupiterio, maždaug 940 km skersmens, ir vienintelė nykštukinė planeta taip arti Saulės. Maždaug ketvirtis jos yra vanduo, beveik visas ledas, o giliai gal dar yra ir sūraus vandens. Zondas „Dawn“ aplink ją skriejo nuo 2015 iki 2018 m. ir rado šviesių druskos dėmių bei vienišą ledo ugnikalnį. Cererą pirmąją 1801 m. dieną atrado Džuzepė Piacis.',
+  ],
+  Vesta: [
+    'Antras pagal masę asteroidų juostos kūnas, maždaug 525 km skersmens. Tai vienas pirmųjų susidariusių mažų pasaulių. Jis taip įkaito, kad išsilydė: geležis nugrimzdo į vidurį, o viršuje tekėjo lava. Paskui jis nustojo augti. Du didžiuliai smūgiai pietuose išmetė į kosmosą tiek uolienų, kad jų gabalų iki šiol nukrinta į Žemę. Zondas „Dawn“ aplink Vestą skriejo 2011 ir 2012 m.',
+  ],
+  Bennu: [
+    'Biri tamsių nuolaužų krūva, vos apie 490 metrų skersmens. Ji vėl susitelkė sudužus didesniam asteroidui. Maždaug kas šešerius metus Benu priartėja prie Žemės. Zondas „OSIRIS-REx“ aplink jį skriejo nuo 2018 m. pabaigos, į žemėlapį įtraukė kiekvieną už futbolo kamuolį didesnį akmenį, o 2023 m. parvežė truputį jo grunto. Benu yra gerokai mažiausias iš čia parodytų pasaulių.',
+  ],
+  'ground of ice': [
+    'Taip toli nuo Saulės vanduo yra tarsi uoliena. Iš jo sudarytas paviršius, kalnai ir skardžiai. Krateriai rodo, koks paviršius senas: kur jų daug, ten milijardus metų niekas jų neužklojo. Kur mažai, ten paviršius atsinaujino. Tai galėjo padaryti iškilęs ir sušalęs vanduo arba ledas, lėtai tekėjęs kaip ledynai. Laikui bėgant ledą tamsina dulkės ir spinduliuotė.',
+  ],
+  'ground of lava': [
+    'Viskas čia išmesta ugnikalnių arba iš jų ištekėjo. Geltoną ir oranžinę spalvą paviršiui suteikia siera, baltą – sušalęs sieros dioksidas. Juodos dėmės yra šviežia lava. Yra ir kalnų, kai kurie dukart aukštesni už Everestą. Tai aukštyn išstumti plutos luitai, nes nauja lava viršuje vis spaudžia senąją plutą žemyn. Kasmet Ijo gauna maždaug centimetrą naujo paviršiaus.',
+  ],
+  'ground of Titan': [
+    'Po migla slypi kraštovaizdis, keistai panašus į mūsiškį. Ten yra upių slėnių, kopų, ežerų ir net orai keičiasi. Tačiau upės iš metano, akmenukai iš ledo, o kopos iš grūdelių, panašių į suodžius. Tamsios juostos prie pusiaujo yra kopų jūros. Šis žemėlapis sudarytas infraraudonojoje šviesoje, vienas jo taškas atitinka 4 km, todėl ežerai ir upės jam per maži.',
+  ],
+  'ground of asteroid': [
+    'Tokiuose mažuose pasauliuose nėra oro ir beveik nėra svorio. Kiekvienas smūgis paliko kraterį, o daug išmestų uolienų niekada nebenukrito. Tai, kas nukrito, guli kaip birios dulkės ir rieduliai. Be vėjo ir vandens niekas jų nedildo, bet smulkūs smūgiai ir karštų dienų bei šaltų naktų kaita pamažu skaldo akmenis.',
+  ],
+
   // --- Matoma nuo žemės ----------------------------------------------------
   building: [
     'Pastatų žemėlapiai dažniausiai daromi iš viršaus. Žmonės arba to išmokyti kompiuteriai apveda kiekvieną stogą lėktuvų ir palydovų nuotraukose. Aukštį pamatuoja lazerio šviesa: lėktuvas siunčia žemyn impulsus ir matuoja, per kiek laiko jie grįžta. Kur niekas nematavo, aukštį tenka spėti, pavyzdžiui, iš aukštų skaičiaus.',

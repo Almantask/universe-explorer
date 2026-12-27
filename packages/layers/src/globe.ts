@@ -33,6 +33,8 @@ const MAX_BUMP_PIXELS = 1.5;
 const SLOPES = 0.7;
 /** The finest sheet of heights is used up at this many levels below its own. */
 const SHEET_LEVELS = Math.log2(SHEET_STEPS / GRID);
+/** Ground this much below the average, as a share of the radius, makes a world lumpy. */
+const LUMPY = 0.02;
 const PIECE_LIMIT = 1200;
 const PICTURE_LIMIT = 250;
 /** Below this size on screen, one plain ball is enough. */
@@ -58,11 +60,49 @@ export function wholeMap(url: string): GlobeMap {
   return {
     maxLevel: 2,
     async load(level, column, row, signal) {
+      // Kept for good, because it is small.
       whole ??= loadBitmap(url, signal);
       whole.catch(() => (whole = null));
       const image = await whole;
       const size = image.height / 2 ** level;
       return createImageBitmap(image, column * size, row * size, size, size, { resizeWidth: PICTURE_PIXELS, resizeHeight: PICTURE_PIXELS, resizeQuality: 'high' });
+    },
+  };
+}
+
+/** Squares of 90 degrees cut out of a map, by their address, and how many are being cut up right now. The last used come last. */
+const squares = new Map<string, { image: Promise<ImageBitmap>; busy: number }>();
+/** As many as show half of a world at once. They are large, so all worlds share them. */
+const SQUARE_LIMIT = 6;
+
+/** The same map as one small picture of everything, and eight large ones of 90 degrees each, all cut up here. */
+export function squaredMap(maxLevel: number, whole: string, square: (column: number, row: number) => string): GlobeMap {
+  const coarse = wholeMap(whole);
+  return {
+    maxLevel,
+    async load(level, column, row, signal) {
+      if (level < 2) return coarse.load(level, column, row, signal);
+      const parts = 2 ** (level - 1);
+      const url = square(Math.floor(column / parts), Math.floor(row / parts));
+      const found = squares.get(url) ?? { image: loadBitmap(url, signal), busy: 0 };
+      squares.delete(url);
+      squares.set(url, found);
+      found.busy++;
+      try {
+        const image = await found.image;
+        const size = image.height / parts;
+        return await createImageBitmap(image, (column % parts) * size, (row % parts) * size, size, size);
+      } catch (error) {
+        squares.delete(url);
+        throw error;
+      } finally {
+        found.busy--;
+        for (const [other, { image, busy }] of [...squares].slice(0, Math.max(0, squares.size - SQUARE_LIMIT))) {
+          if (busy > 0) continue;
+          squares.delete(other);
+          void image.then((bitmap) => bitmap.close(), () => {});
+        }
+      }
     },
   };
 }
@@ -140,12 +180,19 @@ export class Globe {
       const highest = this.relief?.highest ?? 0;
       const height = Math.max(distance - this.radius - (this.relief?.at(camera) ?? 0), 0.1);
       // Mountains show above the horizon.
-      const horizon = Math.acos(Math.min(1, this.radius / Math.max(this.radius, distance))) + Math.acos(this.radius / (this.radius + highest));
+      const solid = this.solid;
+      const horizon = Math.acos(solid / Math.max(solid, distance)) + Math.acos(solid / Math.max(solid, this.radius + highest));
       const up = camera.clone().normalize();
       for (let column = 0; column < 2; column++) this.visit({ across: 0, down: 0, column, row: 0 }, camera, up, height, horizon, pixelsPerRadian);
     }
     for (const piece of this.pieces.values()) piece.mesh.visible = piece.used === this.clock;
     this.evict();
+  }
+
+  /** The radius of a ball that hides what is behind it. Small worlds are so lumpy that one can see past where a round one would end. */
+  private get solid(): number {
+    const lowest = this.relief?.lowest ?? 0;
+    return lowest < -LUMPY * this.radius ? this.radius + lowest : this.radius;
   }
 
   /** Frees everything. The globe cannot be used after that. */

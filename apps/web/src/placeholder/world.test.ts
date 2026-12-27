@@ -245,7 +245,7 @@ describe('free roaming', () => {
     expect(navigator.mode).toBe('orbit');
     expect(navigator.focus.name).toBe('the Rembrandt House');
     expect(navigator.logDistance).toBeCloseTo(MAX_LOG, 3);
-    expect(tree.all().length).toBeLessThan(20);
+    expect(tree.all().length).toBeLessThan(10 + world.bodies.length);
   }, 30_000);
 
   it('goes from one star of a close pair to the other', () => {
@@ -589,6 +589,11 @@ describe('choosing a focus', () => {
     for (const [id, name] of [['mars', 'Mars'], ['jupiter', 'Jupiter'], ['system', 'the Sun']] as const) {
       expect(click(tree.get(id))).toBe(name);
     }
+    // A moon beside its planet can be picked once the two are apart on the screen.
+    navigator.travelTo(world.focusOnBody(world.bodies.find(({ name }) => name === 'Jupiter')!), 10);
+    navigator.jumpTo(10);
+    navigator.update(1);
+    expect(click(tree.get('europa'))).toBe('Europa');
     // The rings of Saturn belong to it, but the gap inside them does not.
     const saturn = tree.get('saturn');
     navigator.travelTo(world.focusOnBody(world.bodies.find(({ name }) => name === 'Saturn')!), 9, new Vector3(0, 0, 1).applyQuaternion(tree.rotation(saturn, tree.root)));

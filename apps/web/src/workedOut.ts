@@ -25,7 +25,7 @@ const MATTER = 0.31;
 /** Megaparsecs beyond which space grows so fast that light setting out there now never gets here. */
 const EVENT_HORIZON = 5100;
 /** Days that the planets need for their way round the Sun. */
-const YEARS: Record<string, number> = { Mercury: 87.97, Venus: 224.7, Mars: 686.98, Jupiter: 4332.6, Saturn: 10_759, Neptune: 60_190 };
+const YEARS: Record<string, number> = { Mercury: 87.97, Venus: 224.7, Mars: 686.98, Jupiter: 4332.6, Saturn: 10_759, Neptune: 60_190, Ceres: 1682, Vesta: 1325.7, Bennu: 436.6 };
 
 /** With no more digits than anybody wants to read. */
 const rough = (value: number, digits = 2) => number(Number(value.toPrecision(digits)));
@@ -179,8 +179,8 @@ function ofBody(world: PlaceholderWorld, body: Body): Texts {
     ['sunlight', name !== 'Sun' && name !== 'Moon' && (sunlight > 1 ? say('Sunlight is about {0} {0:time|times} stronger here than on Earth.', rough(sunlight)) : say('Sunlight is about {0} {0:time|times} weaker here than on Earth.', rough(1 / sunlight)))],
     [
       'age',
-      age > 40 ? say('Somebody who turns 40 on Earth would turn {0} here, because the year of this planet is shorter.', number(Math.floor(age)))
-      : age >= 1 && say('Somebody who turns 40 on Earth would only turn {0} here, because the year of this planet is longer.', number(Math.floor(age))),
+      age > 40 ? say('Somebody who turns 40 on Earth would turn {0} here, because a year is shorter here.', number(Math.floor(age)))
+      : age >= 1 && say('Somebody who turns 40 on Earth would only turn {0} here, because a year is longer here.', number(Math.floor(age))),
     ],
     [
       'airliner',

@@ -40,8 +40,9 @@ const ATOM_VIEW = 2e-9;
 const PART_VIEW: Record<PartKind, number> = { nucleus: 3e-14, proton: 3e-15, neutron: 3e-15, quark: 4e-18, electron: 4e-18 };
 /** The side from which things are seen first: from the south, where the light comes from, and well above the ground. */
 const THING_ANGLE = { yaw: 0.35, pitch: 0.42 };
-/** The maps and heights of other planets look best from here, in metres. */
+/** The maps and heights of other planets look best from here, in metres, and those of small worlds from this share of their radius. */
 const GROUND_VIEW = 100_000;
+const SMALL_GROUND_VIEW = 0.5;
 
 /** The star with a catalogue number, or null if it is not among the ones here. Fails if the files do not load. */
 export async function starByNumber(stars: Stars, { catalogue, number }: StarNumber): Promise<StarRef | null> {
@@ -71,7 +72,7 @@ export function goTo(navigator: Navigator, world: PlaceholderWorld, place: Place
       return go(focus, (lit ? PLANET_VIEW : STAR_VIEW) * reach, lit);
     }
     case 'ground':
-      return navigator.approach(focus, Math.log10(GROUND_VIEW));
+      return navigator.approach(focus, Math.log10(Math.min(GROUND_VIEW, SMALL_GROUND_VIEW * place.body.radiusMetres)));
     case 'spot':
       return navigator.approach(focus, Math.log10(STREET_VIEW));
     case 'thing': {
@@ -151,7 +152,7 @@ export function travel({ navigator, world, visit }: TravelOptions): (result: Res
         const body = world.bodies.find((candidate) => candidate.name === target.body)!;
         const up = straightUp(target);
         const side = up.clone().applyQuaternion(world.tree.rotation(body.frame, world.tree.root));
-        navigator.travelTo(world.focusOnGround(body, up, target.title), Math.log10(target.metres), side);
+        navigator.travelTo(world.focusOnGround(body, up, target.title), Math.log10(Math.min(target.metres, 3 * body.radiusMetres)), side);
         return null;
       }
       case 'spot':

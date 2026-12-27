@@ -61,32 +61,33 @@ test('double-clicking a star goes to it, and it has a name', async ({ page }) =>
   expect(errors).toEqual([]);
 });
 
-test('every planet has its own picture', async ({ page }) => {
-  const errors = await open(page);
-  const names = await page.evaluate(() => window.universe!.world.bodies.filter((body) => body.planet).map((body) => body.name));
-  expect(names).toHaveLength(8);
-  for (const name of names) {
-    await page.evaluate((wanted) => {
-      const { navigator, world } = window.universe!;
-      const { frame, radiusMetres, title } = world.bodies.find((body) => body.name === wanted)!;
-      const { pose, focus } = navigator;
-      navigator.focusOn({ name: title, anchor: { frame, position: pose.position.clone().set(0, 0, 0) }, horizons: focus.horizons.slice(-1), minLog: 6 });
-      navigator.jumpTo(Math.log10(radiusMetres * 4));
-    }, name);
-    await settled(page);
-    // A grid of points over the middle of the disc: a picture has many colours, a plain ball a few.
-    const colours = await page.evaluate(() => {
-      const { renderer, navigator, draw } = window.universe!;
-      draw(navigator.pose);
-      const gl = renderer.gl.getContext();
-      const size = 160;
-      const pixels = new Uint8Array(size * size * 4);
-      gl.readPixels((gl.drawingBufferWidth - size) / 2, (gl.drawingBufferHeight - size) / 2, size, size, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
-      const seen = new Set<number>();
-      for (let i = 0; i < pixels.length; i += 4) seen.add((pixels[i]! >> 2) * 65536 + (pixels[i + 1]! >> 2) * 256 + (pixels[i + 2]! >> 2));
-      return seen.size;
-    });
-    expect(colours, name).toBeGreaterThan(8);
-  }
-  expect(errors).toEqual([]);
-});
+for (const [what, count] of [['planet', 7], ['moon', 15], ['dwarf planet', 2], ['asteroid', 2]] as const) {
+  test(`every ${what} has its own picture`, async ({ page }) => {
+    const errors = await open(page);
+    const names = await page.evaluate((kind) => window.universe!.world.bodies.filter((body) => body.planet?.kind === kind).map((body) => body.name), what);
+    expect(names).toHaveLength(count);
+    for (const name of names) {
+      await page.evaluate((wanted) => {
+        const { navigator, world } = window.universe!;
+        const body = world.bodies.find(({ name }) => name === wanted)!;
+        navigator.focusOn(world.focusOnBody(body));
+        navigator.jumpTo(Math.log10(body.radiusMetres * 4));
+      }, name);
+      await settled(page);
+      // A grid of points over the middle of the disc: a picture has many colours, a plain ball a few.
+      const colours = await page.evaluate(() => {
+        const { renderer, navigator, draw } = window.universe!;
+        draw(navigator.pose);
+        const gl = renderer.gl.getContext();
+        const size = 160;
+        const pixels = new Uint8Array(size * size * 4);
+        gl.readPixels((gl.drawingBufferWidth - size) / 2, (gl.drawingBufferHeight - size) / 2, size, size, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+        const seen = new Set<number>();
+        for (let i = 0; i < pixels.length; i += 4) seen.add((pixels[i]! >> 2) * 65536 + (pixels[i + 1]! >> 2) * 256 + (pixels[i + 2]! >> 2));
+        return seen.size;
+      });
+      expect(colours, name).toBeGreaterThan(8);
+    }
+    expect(errors).toEqual([]);
+  });
+}

@@ -25,12 +25,12 @@ import {
   type World,
 } from '@universe/engine';
 import {
+  AROUND_SUN,
   galaxyTint,
   hostName,
   lookout,
-  MOON,
+  MOONS,
   PlanetOrbit,
-  PLANETS,
   starColor,
   SUN_RADIUS,
   type Atom,
@@ -66,7 +66,7 @@ export interface Body {
   color: number;
   /** Eye height when standing on it, or null if it has no ground, like a star or Jupiter. */
   eyeHeight: number | null;
-  /** Measurements, if it is a planet or the Moon. */
+  /** Measurements, if it is not the Sun or Earth. */
   planet?: PlanetFacts;
   /** The measured shape of its ground, if it is not drawn smooth. */
   relief?: Relief;
@@ -108,6 +108,8 @@ interface NearStar {
 }
 
 const EYE_HEIGHT = 1.7;
+/** The frame of a moon reaches this share of the way to its planet. */
+const MOON_SHARE = 0.4;
 /** Spots on the ground of planets are looked at this many metres above it. */
 const SPOT_HEIGHT = 1.5;
 /** Within this fraction of its radius of the ground, only the land around fills the view. */
@@ -220,17 +222,16 @@ export class PlaceholderWorld implements World {
       { name: 'Sun', title: 'the Sun', frame: this.system, radiusMetres: SUN_RADIUS, color: 0xffd98a, eyeHeight: null, around: null },
       { name: 'Earth', title: 'Earth', frame: this.earthFrame, radiusMetres: EARTH_RADIUS, color: 0x31626d, eyeHeight: EYE_HEIGHT, around: this.system },
     );
-    for (const planet of PLANETS) this.addPlanet(planet, planet.name, 'system', ephemeris.planet(planet.name));
-    this.addPlanet(MOON, 'the Moon', 'planet', ephemeris.moon());
+    for (const planet of [...AROUND_SUN, ...MOONS]) this.addPlanet(planet, ephemeris.placed(planet));
   }
 
-  /** Puts Earth, the Moon and the planets where they are at the moment the ephemeris is set to. */
+  /** Puts Earth, the planets, the moons and the small worlds where they are at the moment the ephemeris is set to. */
   setTime(ephemeris: Ephemeris): void {
     this.date = ephemeris.date;
     moveFarPlanets(this.farPlanets, this.date);
     for (const { name, planet, frame } of this.bodies) {
       if (name === 'Sun') continue;
-      const { origin, axes } = !planet ? ephemeris.earth() : planet === MOON ? ephemeris.moon() : ephemeris.planet(name);
+      const { origin, axes } = planet ? ephemeris.placed(planet) : ephemeris.earth();
       frame.place(origin, axes);
     }
   }
@@ -280,8 +281,12 @@ export class PlaceholderWorld implements World {
     return true;
   }
 
-  private addPlanet(planet: PlanetFacts, title: string, parent: string, { origin, axes }: Placement): void {
-    const { name, radiusMetres: radius, color } = planet;
+  private addPlanet(planet: PlanetFacts, { origin, axes }: Placement): void {
+    const { name, radiusMetres: radius, color, around } = planet;
+    const title = name === 'Moon' ? 'the Moon' : name;
+    const parent = around === undefined ? 'system' : around === 'Earth' ? 'planet' : around.toLowerCase();
+    // Some moons go round close to their planet, whose frame has to be left before theirs begins. That of Saturn has room for Iapetus too.
+    const enter = Math.min(radius * (name === 'Saturn' ? 75 : 40), around === undefined ? Infinity : MOON_SHARE * origin.length());
     const frame = this.tree.add({
       id: name.toLowerCase(),
       name,
@@ -291,8 +296,8 @@ export class PlaceholderWorld implements World {
       orientationInParent: axes,
       // Room for Saturn's rings.
       contentRadiusMetres: name === 'Saturn' ? radius * 2.4 : radius,
-      enterMetres: radius * 40,
-      exitMetres: radius * 80,
+      enterMetres: enter,
+      exitMetres: 2 * enter,
       nearMetres: 0.05,
       farMetres: 1e11,
       sharesParentLayer: this.tree.get(parent).metresPerUnit === 1,
@@ -453,6 +458,9 @@ export class PlaceholderWorld implements World {
         if (large && body.eyeHeight !== null) {
           focus = this.focusOnGround(body, camera.position.clone().addScaledVector(direction, reach).normalize());
         }
+      } else if (body.planet?.around && near(body.around!, new Vector3())) {
+        // From this far off a moon is in the same place as its planet, and nobody means the moon.
+        metres = Infinity;
       } else if (near(body.frame, new Vector3()) && !this.hidden(pose, body.frame)) {
         metres = distance * unit;
       } else {
@@ -775,7 +783,7 @@ export class PlaceholderWorld implements World {
       .map(({ frame, radiusMetres, relief }) => {
         const camera = this.tree.transformPoint(pose.frame, frame, pose.position);
         // Slightly small, so that standing on low ground does not count as being inside the planet.
-        const ground = frame === this.earthFrame ? POLE_RADIUS - 500 : relief ? radiusMetres + Math.min(0, relief.at(camera)) - 500 : radiusMetres;
+        const ground = frame === this.earthFrame ? POLE_RADIUS - 500 : relief ? radiusMetres + Math.min(0, relief.at(camera)) - Math.min(500, 0.02 * radiusMetres) : radiusMetres;
         return { frame, camera, radius: ground / frame.metresPerUnit };
       })
       // Whatever is too small to see blocks nothing.

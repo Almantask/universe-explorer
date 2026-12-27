@@ -2,7 +2,7 @@
 
 Zoom from the whole observable universe down to a front door, and on into a grain of salt, a leaf or a hair until a single atom fills the screen, and into that down to its quarks, in the browser, without a cut.
 
-**Status: Phase 13.** It speaks English and Lithuanian, explains what you click, tells facts about wherever you are, and shows how things move. You can also explore it in a spaceship. Everything along the way is real: eleven million galaxies and quasars, ten million stars (or 257 million, see [below](#rebuild-the-star-and-planet-data)) and 6,127 planets that go round them, our own planets and the Moon, each where it has been measured to be, and Earth with its terrain, imagery and buildings. The Moon and Mars have their measured mountains and craters. The best known buildings and monuments of Vilnius, Birštonas and Plungė are models made by eye from photos and measurements, and each says how its height is known. Some things are illustrations, and say so: the Milky Way beyond the stars around us, the stars inside other galaxies, what planets of other stars look like, the faces of stars, auroras, the homestead with the things to zoom into, and the inside of atoms. Inside those things are real scans, and atoms that lie where they were measured in something else of the same kind. See [PLAN.md](PLAN.md).
+**Status: Phase 13.** It speaks English and Lithuanian, explains what you click, tells facts about wherever you are, and shows how things move. You can also explore it in a spaceship. Everything along the way is real: eleven million galaxies and quasars, ten million stars (or 257 million, see [below](#rebuild-the-star-and-planet-data)) and 6,127 planets that go round them, our own planets, 15 of their moons, Pluto, Ceres and two asteroids, each where it has been measured to be, and Earth with its terrain, imagery and buildings. All of them have maps put together from what spacecraft saw, and ten worlds besides Earth have their measured mountains and craters. The best known buildings and monuments of Vilnius, Birštonas and Plungė are models made by eye from photos and measurements, and each says how its height is known. Some things are illustrations, and say so: the Milky Way beyond the stars around us, the stars inside other galaxies, what planets of other stars look like, the faces of stars, auroras, the homestead with the things to zoom into, and the inside of atoms. Inside those things are real scans, and atoms that lie where they were measured in something else of the same kind. See [PLAN.md](PLAN.md).
 
 ## Run it
 
@@ -53,9 +53,9 @@ Something is in the way in many places, and it depends on where you are:
 |---|---|
 | Around Earth, from 500 km up | Satellites and old rockets |
 | The Moon, Mercury, Venus, Mars | Meteor showers |
-| Jupiter, the belt between it and Mars, planets of other stars | Asteroids |
-| Saturn, Uranus, Neptune | Blocks of ice |
-| The Sun, and beyond Neptune | Comets |
+| Jupiter, the belt between it and Mars, Ceres, Vesta, Bennu, planets of other stars | Asteroids |
+| Saturn, Uranus, Neptune, and Enceladus, which feeds a ring | Blocks of ice |
+| The Sun, Pluto and Charon, and beyond Neptune | Comets |
 
 Close to the ground of a planet or moon, Earth too, there is nothing, and no aliens come either. Things are lit by the real Sun, by the light that the nearest planet throws back, and by the lamps of the ship.
 
@@ -67,8 +67,9 @@ In space, everything goes on as it really does, only faster. How fast is written
 
 | In view | Moves | Up to |
 |---|---|---|
-| A planet or the Moon | It turns, and day and night go over it. Auroras glow around the poles of the Earth | A week a second |
+| A planet, moon or small world | It turns, and day and night go over it. Auroras glow around the poles of the Earth | A week a second |
 | The Earth and the Moon | The Moon goes round | 6 hours a second |
+| Another moon and its planet | The moons go round | A day a second |
 | The Solar System, or the planets of another star | The planets go round | Half a year a second |
 | The Sun or another star | Its face boils, with cells as large and as lasting as its size and temperature make them, and spots go round with it | A month a second |
 | The Milky Way or another spiral galaxy | It turns | 5 million years a second |
@@ -81,7 +82,7 @@ Small things move too, only slower than in truth, by as much as it says: atoms t
 
 ### Facts
 
-*Facts* shows one short fact after the other about wherever you are, also in the ship. There are 606 of them, about the Sun, the planets and their ground, stars, galaxies, constellations, cities, monuments, and every step on the way into the things under the microscope. Others are worked out for the very place and moment, such as how long light takes to get to you from there.
+*Facts* shows one short fact after the other about wherever you are, also in the ship. There are 678 of them, about the Sun, the planets, moons and small worlds and their ground, stars, galaxies, constellations, cities, monuments, and every step on the way into the things under the microscope. Others are worked out for the very place and moment, such as how long light takes to get to you from there.
 
 ### Down to an atom, and into it
 
@@ -123,11 +124,11 @@ All of this is an illustration and says so, because nobody can take a picture of
 
 ### Search
 
-Type the name of a planet, star, constellation, galaxy or town, or coordinates such as `54.6, 24.03`. Planets of other stars are in there too, such as `TRAPPIST-1 e`, and so are places on the Moon, Mars, Venus and Mercury, such as `Olympus Mons`. Stars also go by their other names and numbers: `Alpha Centauri`, `61 Cygni`, `HD 10700`, `HIP 8102` or `Gaia DR4 5853498713190525696`. So do galaxies: `Andromeda`, `M31` or `NGC 224`. There are ten great clusters and groups too, such as the `Virgo Cluster`. The arrow keys move through the list, `Enter` goes there and `Esc` closes it. A constellation is shown behind Earth, as it looks from here. Nothing you type leaves the browser.
+Type the name of a planet, star, constellation, galaxy or town, or coordinates such as `54.6, 24.03`. Planets of other stars are in there too, such as `TRAPPIST-1 e`, and so are 8,500 places on planets, moons and small worlds, such as `Olympus Mons`, `Kraken Mare` on Titan or `Occator` on Ceres. Stars also go by their other names and numbers: `Alpha Centauri`, `61 Cygni`, `HD 10700`, `HIP 8102` or `Gaia DR4 5853498713190525696`. So do galaxies: `Andromeda`, `M31` or `NGC 224`. There are ten great clusters and groups too, such as the `Virgo Cluster`. The arrow keys move through the list, `Enter` goes there and `Esc` closes it. A constellation is shown behind Earth, as it looks from here. Nothing you type leaves the browser.
 
 ### Explanations
 
-The card about anything you click has a part called *Explained*: what it is, how it works or came to be, and why that matters. There are 128 of them, about the planets, kinds of stars and galaxies, the sixteen things to zoom into, atoms and what is inside them, and the history of each landmark. Each is a few sentences long and links to a page of Wikipedia that says more.
+The card about anything you click has a part called *Explained*: what it is, how it works or came to be, and why that matters. There are 150 of them, about the planets, moons and small worlds, kinds of stars and galaxies, the sixteen things to zoom into, atoms and what is inside them, and the history of each landmark. Each is a few sentences long and links to a page of Wikipedia that says more.
 
 ### English and Lithuanian
 
@@ -158,7 +159,7 @@ Put a place at the end of the address. No API keys are needed, but the map pictu
 
 ### Pick a moment
 
-The Sun, Moon and planets stand where they are when you open the page. Choose another date and time at the top, or let time run. Seen from space it already does, until you choose a moment. A link can hold a moment too: put it before the place. `?time=2027-08-02T08:50Z#36.72,-4.42,30` is Málaga during the total solar eclipse of 2027: press `N` and look east. Any time from 1700 to 2200 works. The stars are shown as they are in 2027 and always stay put.
+The Sun, moons, planets and small worlds stand where they are when you open the page. Moons other than ours are off by up to a degree or so, as seen from their planet. Choose another date and time at the top, or let time run. Seen from space it already does, until you choose a moment. A link can hold a moment too: put it before the place. `?time=2027-08-02T08:50Z#36.72,-4.42,30` is Málaga during the total solar eclipse of 2027: press `N` and look east. Any time from 1700 to 2200 works, though nobody knows where Bennu will be after its close pass by Earth in 2135. The stars are shown as they are in 2027 and always stay put.
 
 ### Use Google's 3D tiles
 
@@ -223,17 +224,19 @@ And these, another 2 GB, for the things that came later. The scans of blood cell
 
 ## Rebuild the star and planet data
 
-The files are already in `apps/web/public/stars/` (198 MB, of which a visit to the night sky loads about 12) and `apps/web/public/planets/` (2 MB). To rebuild them, use the same Python and run these from `pipeline/`:
+The files are already in `apps/web/public/stars/` (198 MB, of which a visit to the night sky loads about 12) `apps/web/public/planets/` (50 MB) and `apps/web/public/relief/` (106 MB), of which a visit to one world loads at most a few. To rebuild them, use the same Python and run these from `pipeline/`:
 
 | Script | Does | Takes |
 |---|---|---|
 | `stars_fetch.py` | Reads about 5 GB from ESA and keeps 630 MB in `data/stars/` | Depends on your connection |
 | `stars.py` | Turns that into tiles, after checking 21 known distances. Stop the development server first | About 3 minutes |
 | `search.py` | Prepares the towns and star names for the search box, in `apps/web/public/search/` (2 MB). Run it after `stars.py` | Under a minute |
-| `planets.py` | Downloads the planet maps | Seconds |
+| `planets.py` | Downloads the maps of the giant planets | Seconds |
+| `worlds.py` | Downloads the maps of Venus, the moons and the small worlds from USGS (3 GB, in `data/worlds/`) and cuts them into squares in `apps/web/public/planets/` | Depends on your connection |
+| `orbits.py` | Fits the paths and turning of 14 moons, Ceres, Vesta and Bennu to JPL's orbits, and writes positions for the tests to compare with | Seconds, after a download of 1 GB |
 | `exoplanets.py` | Prepares the planets of other stars. Run it after `stars.py` and `search.py` | Under a minute |
-| `planet_names.py` | Prepares the names of places on the Moon, Mars, Venus and Mercury for the search box | Seconds |
-| `relief.py` | Downloads the measured heights of the Moon and Mars and cuts them into `apps/web/public/relief/` (61 MB) | Depends on your connection |
+| `planet_names.py` | Prepares the names of places on planets, moons and small worlds for the search box | Seconds |
+| `relief.py` | Downloads the measured heights of ten worlds (another 7 GB) and cuts them into `apps/web/public/relief/`. Name some to make only those | Depends on your connection |
 | `reference.py` | Works out with astropy where 183 stars, the Sun, Moon and planets stand in the sky, for the tests to compare with | Seconds |
 
 ### All 257 million stars

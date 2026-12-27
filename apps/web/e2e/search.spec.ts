@@ -21,6 +21,17 @@ test('search finds a planet, a star, a constellation and a town, and goes there'
   await expect(box).toHaveValue('');
   await expect(page.locator('#view')).toBeFocused();
 
+  // A moon, and a crater on an asteroid, seen from near enough to fill the view.
+  await box.fill('encel');
+  await expect(options.first()).toHaveText('Enceladus Moon of Saturn');
+  await page.keyboard.press('Enter');
+  await expect(focus).toHaveText('Enceladus');
+  await box.fill('bright spots of cer');
+  await expect(options.first()).toHaveText('Occator Crater on Ceres, 92 km across', { timeout: 20_000 });
+  await page.keyboard.press('Enter');
+  await expect(focus).toHaveText('Occator');
+  await expect(page.locator('#place')).toHaveText('Ceres');
+
   await box.fill('tau cet');
   await expect(options.first()).toHaveText('Tau Ceti Star in Cetus, with 3 known planets', { timeout: 20_000 });
   await options.first().click();

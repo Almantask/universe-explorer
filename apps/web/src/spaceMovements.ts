@@ -14,7 +14,7 @@ export const PACES: readonly [name: string, seconds: number][] = [
 /** For whole galaxies. */
 export const GALAXY_PACE: readonly [name: string, years: number] = ['5 million years a second', 5e6];
 
-/** How the planets and the Moon turn. */
+/** How the planets, the Moon and some other worlds turn. */
 export const TURNS: Record<string, string> = {
   Mercury: 'Mercury turns once in 59 days. Three turns take exactly as long as two trips round the Sun, because the pull of the Sun keeps them in step. From one sunrise to the next, 176 days go by.',
   Venus: 'Venus turns the other way round from nearly all planets, and more slowly than any of them: once in 243 days. Its clouds, which are left out here, race round it in only four days.',
@@ -25,7 +25,19 @@ export const TURNS: Record<string, string> = {
   Saturn: 'Saturn turns once in less than 11 hours. Its rings turn as well, but they look the same all the way round, so you cannot see it. They are pieces of ice that all go round on their own: the inner ones in 6 hours, the outer ones in 14.',
   Uranus: 'Uranus lies on its side, perhaps because something large once hit it. So it rolls round the Sun like a ball. It turns once in about 17 hours, but its haze shows hardly anything to see that by.',
   Neptune: 'Neptune turns once in about 16 hours. The fastest winds of all planets blow there, at up to 2,000 km/h against the turn. They are left out here.',
+  Phobos: 'Phobos goes round Mars in 7 hours and 39 minutes, faster than Mars itself turns, and turns once in the same time. So the same end of it always points at Mars. The tides that it raises there hold it back, which makes it sink towards Mars by about 2 metres in a century.',
+  Triton: 'Triton goes round Neptune in less than 6 days, against the turning of the planet. No other large moon does that. It turns once in the same time, so it always shows Neptune the same side.',
+  Pluto: 'Pluto and Charon both turn once in 6 days and 9 hours, which is also how long they take to go round each other. So each always shows the other the same side, like two dancers who hold hands. Both lie on their side, as Uranus does.',
+  Charon: 'Charon and Pluto both turn once in 6 days and 9 hours, which is also how long they take to go round each other. From Pluto, Charon always stands at the same place in the sky, and from one half of Pluto it is never seen at all.',
+  Ceres: 'Ceres turns once in about 9 hours. Its axis stands almost upright, so near its poles there are craters into which the Sun never shines. In some of them lies ice.',
+  Vesta: 'Vesta turns once in 5 hours and 21 minutes. Telescopes on Earth saw it grow brighter and dimmer with every turn, long before a probe went there, because it is lumpy and has lighter and darker sides.',
+  Bennu: 'Bennu turns once in 4 hours and 18 minutes, and a little faster every year: the sunlight that it takes in and gives off again as heat pushes it round. Loose stones creep towards its equator, which makes it look like a spinning top.',
 };
+/** What goes for all moons that are not named above. */
+export const MOON_TURNS =
+  'Like nearly all large moons, this one turns once in the time that it takes to go round its planet, so it always shows it the same side. Long ago it probably turned faster. The pull of the planet held it back until the two were in step.';
+export const MOONS_CIRCLE =
+  'Moons go round a planet the way planets go round the Sun: the nearer, the faster. Where this one is at the date shown follows from orbits that NASA worked out, and is right to about a degree.';
 export const MOON_CIRCLES =
   'The Moon goes round the Earth once in 27 days, at about 1 km a second. The Earth pulls at it all the time, but it moves sideways so fast that it keeps missing. Its path is tilted a little, so at most new moons its shadow passes the Earth by.';
 export const PLANETS_CIRCLE =

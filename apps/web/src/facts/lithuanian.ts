@@ -116,6 +116,124 @@ export const FACTS: Facts = {
     '1995\u00a0m. zondas parašiutu leidosi į Jupiterio debesis. Jis išsilaikė 58 minutes, kol jį įveikė karštis ir slėgis.',
   ],
 
+  // --- Moons, dwarf planets and asteroids ------------------------------------
+  Phobos: [
+    'Fobas apskrieja Marsą tris kartus per parą. Žiūrint iš Marso, jis teka vakaruose, o leidžiasi rytuose.',
+    'Fobas per šimtmetį nusileidžia Marso link maždaug 2 metrais. Maždaug po 50 milijonų metų jis ten nukris arba subyrės į žiedą.',
+    'Stiknio krateris Fobe yra 9 km pločio, nors pats palydovas tik apie 22 km skersmens. Tai, kas jį išmušė, vos nesudaužė viso palydovo.',
+    'Fobe 70 kg žmogus svertų tiek, kiek namuose sveria mažas kiaušinis.',
+  ],
+  Io: [
+    'Palydove Ijo yra apie 400 veikiančių ugnikalnių. Jupiterio ir kitų palydovų trauka jį nuolat minko, todėl viduje jis karštas.',
+    'Ijo ugnikalniai išmeta dujas ir dulkes iki maždaug 400 km aukščio. Taip aukštai virš Žemės skraido Tarptautinė kosminė stotis.',
+    'Palydove Ijo dar niekas nerado smūginio kraterio. Lava juos visus vis užlieja.',
+    'Kol Ganimedas vieną kartą apskrieja Jupiterį, Europa apskrieja du kartus, o Ijo keturis. Jų žingsnį suderina tarpusavio trauka.',
+  ],
+  Europa: [
+    'Po Europos ledu, atrodo, yra apie 100 km gylio sūrus vandenynas. Vandens jame gali būti dukart daugiau nei visose Žemės jūrose.',
+    'Europa – vienas lygiausių žinomų pasaulių. Beveik niekas joje neiškyla daugiau kaip kelis šimtus metrų.',
+    'Rudos linijos Europoje yra ledo plyšiai, kai kurie ilgesni nei 1\u00a0000 km. Galbūt juos nudažė iš gelmių iškilusi druska.',
+    'Zondas „Europa Clipper“ išskrido 2024 m. spalį. Nuo 2030 m. jis turėtų beveik 50 kartų praskrieti pro Europą ir ištirti, ar ten kas nors galėtų gyventi.',
+  ],
+  Ganymede: [
+    'Ganimedas – didžiausias iš visų palydovų, didesnis už Merkurijaus planetą. Tačiau jis daugiau nei dukart lengvesnis, nes didelė jo dalis yra ledas.',
+    'Ganimedas – vienintelis žinomas palydovas, turintis savo magnetinį lauką. Ten matomos net pašvaistės.',
+    'Giliai Ganimede tikriausiai yra vandenynas, įspraustas tarp dviejų ledo sluoksnių.',
+    'Europos zondas „Juice“ skrieja prie Ganimedo. 2034 m. jis turėtų tapti pirmuoju, kuris suks ratus aplink kitą palydovą nei mūsų Mėnulis.',
+  ],
+  Callisto: [
+    'Beveik jokiame pasaulyje nėra tiek kraterių kaip Kalistoje. Maždaug 4 milijardus metų niekas jų ten neužklojo.',
+    'Žiedai aplink šviesią Valhalos dėmę Kalistoje yra vieno didžiulio smūgio žymė. Nuo krašto iki krašto apie 3\u00a0800 km.',
+    'Kalista taip toli nuo Jupiterio, kad išvengia didžiosios dalies mirtinos jo spinduliuotės. Jei žmonės kada aplankys Jupiterio palydovą, gal tai bus ji.',
+  ],
+  Mimas: [
+    'Heršelio krateris yra trečdalio Mimo pločio. Dėl jo palydovas panašus į Mirties žvaigždę, bet tas filmas pasirodė anksčiau, nei kas nors jį pamatė.',
+    'Mimas nesiekia nė 400 km skersmens. Tai bene mažiausias žinomas pasaulis, kurį sava trauka padarė apvalų.',
+    'Mažas svyravimas išduoda, kad po Mimo ledu gali būti vandenynas. Iš tokio negyvai atrodančio palydovo to beveik niekas nesitikėjo.',
+  ],
+  Enceladus: [
+    'Pro plyšius prie pietų ašigalio Enceladas purškia vandenį į kosmosą. Ten jis sušąla ir sudaro vieną iš Saturno žiedų.',
+    'Zondas „Cassini“ praskrido tiesiai pro Encelado purslus. Jis rado druskos, vandenilio ir daug medžiagų, kurių reikia gyvybei.',
+    'Nėra kito tokio balto pasaulio kaip Enceladas. Jį dengia jo paties purslų sniegas, kuris atspindi beveik visą Saulės šviesą.',
+  ],
+  Tethys: [
+    'Tetijoje maždaug 2\u00a0000 km driekiasi Itakės slėnis. Jis iki 100 km pločio ir kelių kilometrų gylio.',
+    'Tetija sveria net šiek tiek mažiau, nei svertų tokio pat dydžio vandens rutulys. Taigi ji beveik vien iš ledo.',
+    'Odisėjo krateris Tetijoje yra apie 445 km pločio, beveik kaip visas Encelado palydovas.',
+  ],
+  Dione: [
+    'Iš toli šviesūs Dionės ruožai atrodė kaip šerkšnas. Zondas „Cassini“ pamatė, kad tai šimtų metrų aukščio ledo skardžiai.',
+    'Kol Dionė apskrieja Saturną kartą, Enceladas apskrieja du kartus. Dėl to atsirandantys trūktelėjimai padeda Encelado viduriams išlikti šiltiems.',
+    'Dionė savo keliu dalijasi su dviem mažyčiais palydovais, Helene ir Polideuku. Vienas skrieja prieš ją, kitas iš paskos.',
+  ],
+  Rhea: [
+    'Rėja yra antras pagal dydį Saturno palydovas, bet Titanas sveria beveik 60 kartų daugiau.',
+    'Zondas „Cassini“ aplink Rėją rado deguonies, trilijonus kartų retesnio nei mūsų ore. Jį iš ledo išmuša spinduliuotė.',
+    'Rėjoje maždaug −180\u00a0°C. Per tokį šaltį ledas kietas kaip uola.',
+  ],
+  Titan: [
+    'Be Žemės, lietaus, upių ir ežerų yra tik Titane. Tačiau ten −180\u00a0°C, ir teka ne vanduo, o skystos gamtinės dujos.',
+    'Titano oras toks tirštas, o trauka tokia silpna, kad žmonės ten galėtų skraidyti prisirišę prie rankų sparnus.',
+    'Zondas „Huygens“ Titane nusileido 2005 m. sausį. Toliau dar niekas nėra nusileidęs. Jis rado ledo akmenukų, nugludintų lyg upėje.',
+    'NASA kuria „Dragonfly“, nedidelio automobilio dydžio droną. Nuo 2034 m. jis turėtų skraidyti Titane iš vietos į vietą.',
+  ],
+  Iapetus: [
+    'Viena Japeto pusė tamsi kaip anglis, kita šviesi kaip sniegas. Skriedamas priekine puse jis susirenka tamsias dulkes.',
+    'Palei Japeto pusiaują eina iki 20 km aukščio ketera, dėl kurios jis panašus į graikinį riešutą. Niekas tiksliai nežino, iš kur ji.',
+    'Džovanis Kasinis Japetą atrado 1671 m., bet matydavo jį tik vienoje Saturno pusėje. Jis teisingai spėjo kodėl: viena palydovo pusė tamsi.',
+  ],
+  Triton: [
+    'Tritonas skrieja ne į tą pusę, prieš savo planetos sukimąsi. Kadaise jis tikriausiai buvo atskiras pasaulis kaip Plutonas, kol jį pagavo Neptūnas.',
+    '„Voyager 2“ 1989 m. matė Tritono geizerius, kurie azotą ir tamsias dulkes išmeta 8 km aukštyn. Joks kitas zondas ten nebuvo.',
+    'Tritone maždaug −235\u00a0°C. Ten ant žemės sušalęs guli net azotas, sudarantis didžiąją dalį mūsų kvėpuojamo oro.',
+  ],
+  Charon: [
+    'Charonas perpus siauresnis už Plutoną. Jie abu sukasi aplink tašką erdvėje tarp jų, todėl kartais vadinami dvigubu pasauliu.',
+    'Rausva Charono šiaurės ašigalio kepurė atkeliavo iš Plutono: iš ten pabėgusios dujos čia sušąla, o Saulės šviesa jas nudažo.',
+    'Žiūrint iš Plutono, Charonas maždaug septynis kartus platesnis, nei mums atrodo Mėnulis, ir niekada nepajuda iš savo vietos danguje.',
+  ],
+  Pluto: [
+    'Kairioji šviesios Plutono širdies pusė yra sušalusio azoto lyguma, maždaug 1\u00a0000 km pločio. Ji lėtai kunkuliuoja lyg tiršta sriuba puode.',
+    'Plutono vardą sugalvojo Venecija Berni, 11 metų anglė. Jis jai šovė į galvą per pusryčius, tą dieną, kai apie atradimą parašė laikraštis.',
+    '„New Horizons“ 2015 m. liepą pralėkė pro Plutoną ir iš arti matė tik vieną jo pusę. Todėl kita pusė čia neryški.',
+    'Plutono kalnai aukšti kaip Alpės, bet iš vandens ledo. Per tokį šaltį jis kietas kaip uola.',
+    'Plutonas siauresnis už mūsų Mėnulį: maždaug 2\u00a0380 km nuo krašto iki krašto.',
+  ],
+  Ceres: [
+    'Cerera sudaro daugiau nei trečdalį visos asteroidų juostos masės.',
+    'Šviesios dėmės Okatoro krateryje Cereroje yra druska. Iš gelmių iškilo sūrus vanduo ir išdžiūvo, palyginti neseniai.',
+    'Ahunos kalnas Cereroje stūkso vienišas, maždaug 4 km aukščio. Atrodo, kad tai ugnikalnis, tik ne lavos, o sūraus ledo.',
+    '1801 m. atrasta Cerera buvo vadinama planeta. Tai truko tol, kol panašių atrasta tiek daug, kad jie gavo atskirą pavadinimą.',
+  ],
+  Vesta: [
+    'Maždaug vienas iš dvidešimties Žemėje randamų meteoritų yra iš Vestos. Juos išmušė didžiuliai smūgiai.',
+    'Rėjos Silvijos krateris beveik tokio pat pločio kaip pati Vesta. Jo viduryje stūkso maždaug 20 km kalnas, daugiau nei dukart aukštesnis už Everestą.',
+    'Vesta – ryškiausias iš visų asteroidų. Retkarčiais ją galima pamatyti be teleskopo, jei žinai, kur žiūrėti.',
+    'Vesta kadaise buvo visa išsilydžiusi ir įgijo geležies branduolį, kaip ir Žemė. Ji likusi iš pačių pirmųjų planetų dienų.',
+  ],
+  Bennu: [
+    'Dalis Benu yra Žemėje. Zondas „OSIRIS-REx“ jį palietė 2020 m., o 2023 m. virš Jutos dykumos numetė maždaug 120 gramų jo grunto.',
+    'Benu yra vos besilaikanti nuolaužų krūva. Kai zondas jį palietė, jo ranka įsmuko lyg į plastikinių kamuoliukų baseiną.',
+    'Tikimybė, kad 2182 m. rugsėjį Benu atsitrenks į Žemę, yra maždaug 1 iš 2\u00a0700.',
+    'Benu dulkėse yra aminorūgščių ir druskų, likusių išdžiūvus vandeniui. Tai įvyko, kai Žemėje dar nebuvo jokios gyvybės.',
+  ],
+  'ground of ice': [
+    'Šis paviršius daugiausia iš ledo. Per tokį šaltį jis netirpsta ir net neslysta: jis kietas kaip granitas.',
+    'Kuo šviesesnis krateris ledo pasaulyje, tuo jis jaunesnis. Šviežias ledas baltas, o dulkės ir spinduliuotė jį lėtai tamsina.',
+  ],
+  'ground of lava': [
+    'Geltona, oranžinė ir balta šio paviršiaus spalva daugiausia yra siera, kurią išmetė ugnikalniai.',
+    'Lokio ugnikalnis palydove Ijo yra maždaug 200 km pločio lavos ežeras. Jo pluta vis nugrimzta, o į jos vietą iškyla nauja lava.',
+  ],
+  'ground of Titan': [
+    'Tamsios kopos palei Titano pusiaują ne smėlio. Jos iš grūdelių, panašių į suodžius, kurie iškrito iš jo miglos.',
+    'Krakeno jūra, didžiausia Titane, didesnė už Kaspijos jūrą. Ji pilna skysto metano.',
+  ],
+  'ground of asteroid': [
+    'Daug mažų pasaulių gumbuoti, nes jų trauka per silpna, kad padarytų juos apvalius.',
+    'Nuo mažo asteroido geras šuolis nuneštų jus į kosmosą visiems laikams.',
+  ],
+
   // --- Farther out ---------------------------------------------------------
   'solar system': [
     'Jei Saulė būtų futbolo kamuolys, Žemė būtų smeigtuko galvutė už maždaug 24 metrų, o Neptūnas – vyšnios kauliukas už 700 metrų.',

@@ -4,8 +4,11 @@ import {
   FILE_LEVEL,
   Gaps,
   loadBuildingFile,
+  MOONS,
   packedStars,
   shiftedLayer,
+  SMALL_WORLDS,
+  squaredMap,
   standardLayer,
   terrariumLoader,
   tileAt,
@@ -138,8 +141,8 @@ export function heightSource(site: Site): SourceKey {
   return terrainOf.has(`${ELEVATION_MAX_LEVEL}-${x}-${y}`) ? 'ahn' : 'terrainTiles';
 }
 
-/** Whose map each planet and the Moon is drawn with. */
-export const planetSource = (name: string): SourceKey => (['Mercury', 'Moon', 'Mars'].includes(name) ? 'trek' : 'solarSystemScope');
+/** Whose map each planet, moon and small world is drawn with. */
+export const planetSource = (name: string): SourceKey => (['Mercury', 'Moon', 'Mars'].includes(name) ? 'trek' : SQUARED.includes(name) ? 'usgs' : 'solarSystemScope');
 
 async function read(path: string, options: RequestInit = {}): Promise<Response> {
   const response = await fetch(`${import.meta.env.BASE_URL}${path}`, options);
@@ -183,25 +186,35 @@ export const BACKGROUND_URL = `${import.meta.env.BASE_URL}galaxies/background.jp
 const trek = (body: string, map: string, maxLevel: number) =>
   tiledMap(maxLevel, (level, column, row) => `https://trek.nasa.gov/tiles/${body}/EQ/${map}/1.0.0/default/default028mm/${level}/${row}/${column}.jpg`);
 const own = (file: string) => wholeMap(`${import.meta.env.BASE_URL}planets/${file}`);
+/** Prepared by pipeline/worlds.py from the maps of the US Geological Survey. Squares of 2048 pixels last one level longer than those of 1024. */
+const mapped = (folder: string, maxLevel = 4) => {
+  const files = `${import.meta.env.BASE_URL}planets/${folder}`;
+  return squaredMap(maxLevel, `${files}/0.webp`, (column, row) => `${files}/1-${column}-${row}.webp`);
+};
+const SQUARED = ['Venus', ...SMALL_WORLDS.map(({ name }) => name), ...MOONS.map(({ name }) => name).filter((name) => name !== 'Moon')];
+const SMALL_SQUARES = ['Mimas', 'Titan', 'Iapetus', 'Ceres'];
 
 /** Maps of everything in the Solar System that can be flown to, apart from Earth. */
 export const PLANET_MAPS: Record<string, GlobeMap> = {
   Mercury: trek('Mercury', 'Mercury_MESSENGER_MDIS_Basemap_BDR_Mosaic_Global_166m', 7),
-  Venus: own('venus.jpg'),
   Moon: trek('Moon', 'LRO_WAC_Mosaic_Global_303ppd_v02', 8),
   Mars: trek('Mars', 'Mars_Viking_MDIM21_ClrMosaic_global_232m', 7),
   Jupiter: own('jupiter.jpg'),
   Saturn: own('saturn.jpg'),
   Uranus: own('uranus.jpg'),
   Neptune: own('neptune.jpg'),
+  ...Object.fromEntries(SQUARED.map((name) => [name, mapped(name.toLowerCase(), SMALL_SQUARES.includes(name) ? 3 : 4)])),
 };
 const relief = (folder: string): ReliefSource => ({
   index: async () => (await read(`relief/${folder}/index.json`)).json(),
   sheet: async (name, signal) => unzip(await (await read(`relief/${folder}/${name}.bin`, { signal })).arrayBuffer()),
 });
 /** Measured heights, prepared by pipeline/relief.py. */
-export const RELIEF_SOURCES: Record<string, ReliefSource> = { Moon: relief('moon'), Mars: relief('mars') };
-/** Who measured the heights of a planet or the Moon, if they are drawn. */
-export const reliefSource = (name: string): SourceKey | null => (name === 'Moon' ? 'lola' : name === 'Mars' ? 'mola' : null);
+const MEASURED: Record<string, SourceKey> = {
+  Moon: 'lola', Mars: 'mola', Mercury: 'messenger', Venus: 'magellan', Phobos: 'marsExpress', Ceres: 'dawn', Vesta: 'dawn', Pluto: 'newHorizons', Charon: 'newHorizons', Bennu: 'osirisRex',
+};
+export const RELIEF_SOURCES: Record<string, ReliefSource> = Object.fromEntries(Object.keys(MEASURED).map((name) => [name, relief(name.toLowerCase())]));
+/** Who measured the heights of a planet, moon or small world, if they are drawn. */
+export const reliefSource = (name: string): SourceKey | null => MEASURED[name] ?? null;
 /** Where the edges of the picture of the rings lie, in metres from Saturn's centre. Its gaps then fall where they really are. */
 export const SATURN_RINGS = { url: `${import.meta.env.BASE_URL}planets/saturn-rings.png`, inner: 6.952e7, outer: 1.40998e8 };

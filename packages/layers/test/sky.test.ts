@@ -1,7 +1,9 @@
+import { MakeTime } from 'astronomy-engine';
 import { Quaternion, Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { createCosmos, levelAxes, surfaceNormal, surfacePoint, type Frame, type FrameTree } from '@universe/engine';
-import { Ephemeris, PLANETS, type Stars } from '../src';
+import { createCosmos, icrsToEcliptic, levelAxes, surfaceNormal, surfacePoint, type Frame, type FrameTree } from '@universe/engine';
+import { Ephemeris, MOONS, PLANETS, SMALL_WORLDS, type Stars } from '../src';
+import orbits from './orbits.json';
 import skies from './sky.json';
 import { testStars } from './support';
 
@@ -97,5 +99,63 @@ describe('planets', () => {
       const gap = Math.min(...path.map((point) => point.distanceTo(origin)));
       expect(gap / origin.length(), name).toBeLessThan(1e-6);
     }
+  });
+});
+
+/** The formulas from pipeline/orbits.py, against places and directions that came straight from JPL's files. */
+describe('moons and small worlds', () => {
+  const J2000 = Date.UTC(2000, 0, 1, 12);
+  const toIcrs = icrsToEcliptic().conjugate();
+  /** At a moment counted in days of dynamical time, which is about a minute ahead of the clocks. */
+  const at = (days: number) => {
+    const ephemeris = new Ephemeris(new Date(J2000 + days * 86_400_000));
+    const late = MakeTime(ephemeris.date).tt - days;
+    ephemeris.date = new Date(J2000 + (days - late) * 86_400_000);
+    return ephemeris;
+  };
+
+  it('stand where JPL has them', () => {
+    const errors = [...MOONS, ...SMALL_WORLDS].flatMap((world) => {
+      const samples = (orbits as Record<string, { days: number; at: number[]; zero?: number[]; north?: number[] }[]>)[world.name];
+      return (samples ?? []).map(({ days, at: real, zero, north }) => {
+        const ephemeris = at(days);
+        const { origin, axes } = ephemeris.placed(world);
+        const place = new Vector3(...(real as [number, number, number]));
+        if (!world.around) return { name: world.name, off: origin.distanceTo(place) / place.length() / DEGREE, turned: 0 };
+        // Out of the turning frame of the planet.
+        const planet = toIcrs.clone().multiply(ephemeris.planet(world.around).axes);
+        const turn = (axis: Vector3, seen: number[]) => axis.applyQuaternion(axes).applyQuaternion(planet).angleTo(new Vector3(...(seen as [number, number, number]))) / DEGREE;
+        return {
+          name: world.name,
+          off: origin.applyQuaternion(planet).distanceTo(place) / place.length() / DEGREE,
+          turned: Math.max(turn(new Vector3(1, 0, 0), zero!), turn(new Vector3(0, 0, 1), north!)),
+        };
+      });
+    });
+    console.info(errors.map(({ name, off }) => `${name} ${off.toFixed(2)}°`).join(', '));
+    expect(errors).toHaveLength(3 * 17);
+    expect(errors.filter(({ off }) => off > 1.6)).toEqual([]);
+    expect(errors.filter(({ turned }) => turned > 0.01)).toEqual([]);
+  });
+
+  it('keep one side to their planets', () => {
+    for (const moon of MOONS) {
+      for (let day = 0; day < 40; day += 1.7) {
+        const { origin, axes } = new Ephemeris(new Date(Date.UTC(2027, 0, 1) + day * 86_400_000)).placed(moon);
+        const planet = origin.clone().negate().normalize().applyQuaternion(axes.clone().conjugate());
+        expect(planet.angleTo(new Vector3(1, 0, 0)) / DEGREE, `${moon.name} on day ${day}`).toBeLessThan(11);
+      }
+    }
+  });
+
+  it('draws orbits that pass through the small worlds', () => {
+    const ephemeris = new Ephemeris(new Date('2027-01-01T00:00Z'));
+    for (const { name } of SMALL_WORLDS) {
+      const path = ephemeris.orbit(name, 512);
+      const { origin } = ephemeris.planet(name);
+      expect(Math.min(...path.map((point) => point.distanceTo(origin))) / origin.length(), name).toBeLessThan(1e-6);
+    }
+    // In days, as in JPL's tables, which say 1325.4 to 1325.9 for Vesta and 436.6 for Bennu.
+    for (const [name, days] of [['Ceres', 1682], ['Pluto', 90_560], ['Vesta', 1325.7], ['Bennu', 436.6]] as const) expect(Math.abs(ephemeris.yearOf(name) - days), name).toBeLessThan(1);
   });
 });

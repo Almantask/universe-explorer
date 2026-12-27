@@ -119,6 +119,124 @@ export const FACTS: Facts = {
     'In 1995 a probe fell into the clouds of Jupiter on a parachute. It lasted 58 minutes, until heat and pressure ended it.',
   ],
 
+  // --- Moons, dwarf planets and asteroids ------------------------------------
+  Phobos: [
+    'Phobos circles Mars three times a day. Seen from Mars, it rises in the west and sets in the east.',
+    'Phobos sinks towards Mars by about 2 metres in a century. In some 50 million years it will crash there, or break up into a ring.',
+    'The crater Stickney on Phobos is 9 km wide, on a moon only some 22 km across. Whatever made it nearly broke the moon.',
+    'On Phobos, somebody of 70 kg would weigh as much as a small egg does at home.',
+  ],
+  Io: [
+    'Io has some 400 active volcanoes. The pull of Jupiter and of the other moons kneads it all the time, and that keeps it hot inside.',
+    'Volcanoes on Io throw gas and dust up to about 400 km high, as far up as the International Space Station flies over the Earth.',
+    'Nobody has ever found a crater on Io that was made by an impact. Lava keeps covering them all.',
+    'While Ganymede goes round Jupiter once, Europa does so twice and Io four times. They keep in step because they pull at each other.',
+  ],
+  Europa: [
+    'Under the ice of Europa there seems to be a salty ocean about 100 km deep. It may hold twice as much water as all the seas of the Earth.',
+    'Europa is one of the smoothest worlds known. Hardly anything on it rises more than a few hundred metres.',
+    'The brown lines on Europa are cracks in its ice, some more than 1,000 km long. Salt from below may be what gives them their colour.',
+    'The probe Europa Clipper set out in October 2024. From 2030 on it should fly past Europa nearly 50 times to find out whether something could live there.',
+  ],
+  Ganymede: [
+    'Ganymede is the largest moon of all, larger than the planet Mercury. But it weighs less than half as much, because much of it is ice.',
+    'Ganymede is the only moon known to make a magnetic field of its own. It even has auroras.',
+    'Deep inside Ganymede there is probably an ocean, squeezed in between two layers of ice.',
+    'The European probe Juice is on its way to Ganymede. In 2034 it should become the first ever to circle a moon other than ours.',
+  ],
+  Callisto: [
+    'Hardly any world has as many craters as Callisto. For some 4 billion years nothing there has covered them up.',
+    'The rings round the bright spot Valhalla on Callisto are the mark of one great impact. They reach about 3,800 km from side to side.',
+    'Callisto is so far from Jupiter that it escapes most of its deadly radiation. If people ever visit a moon of Jupiter, it may be this one.',
+  ],
+  Mimas: [
+    'The crater Herschel is a third as wide as Mimas itself. It makes the moon look like the Death Star, but that film came out before anybody had seen it.',
+    'Mimas is not quite 400 km across. It is about the smallest world known that its own pull has made round.',
+    'A small wobble gives away that Mimas may have an ocean under its ice. Hardly anybody had expected that of a moon that looks so dead.',
+  ],
+  Enceladus: [
+    'From cracks near its south pole, Enceladus sprays water into space. It freezes there and makes one of the rings of Saturn.',
+    'The probe Cassini flew right through the spray of Enceladus. It found salt, hydrogen and many of the substances that life needs.',
+    'No other world is as white as Enceladus. Snow from its own spray covers it, and throws back nearly all the sunlight.',
+  ],
+  Tethys: [
+    'A valley called Ithaca Chasma runs over Tethys for some 2,000 km. It is up to 100 km wide and several kilometres deep.',
+    'Tethys weighs even a little less than a ball of water of the same size would. It has to be almost pure ice.',
+    'The crater Odysseus on Tethys is about 445 km wide, nearly as wide as the whole moon Enceladus.',
+  ],
+  Dione: [
+    'From afar, the bright streaks on Dione looked like frost. The probe Cassini found that they are cliffs of ice, hundreds of metres high.',
+    'Dione goes round Saturn once while Enceladus does so twice. The tugs that this gives help to keep Enceladus warm inside.',
+    'Dione shares its path with two tiny moons, Helene and Polydeuces. One runs ahead of it, and the other follows.',
+  ],
+  Rhea: [
+    'Rhea is the second-largest moon of Saturn, but Titan weighs nearly 60 times as much.',
+    'The probe Cassini found oxygen round Rhea, trillions of times thinner than in our air. Radiation knocks it out of the ice.',
+    'It is about −180\u00a0°C on Rhea. In such cold, ice is as hard as rock.',
+  ],
+  Titan: [
+    'Besides the Earth, only Titan has rain, rivers and lakes. But it is −180\u00a0°C there, and what flows is not water but liquid natural gas.',
+    'The air on Titan is so thick, and its pull so weak, that people could fly there with wings on their arms.',
+    'The probe Huygens came down on Titan in January 2005. No landing was ever farther away. It found pebbles of ice, rounded as in a river.',
+    'NASA is building Dragonfly, a drone as large as a small car. From 2034 on it should fly from place to place on Titan.',
+  ],
+  Iapetus: [
+    'One side of Iapetus is as dark as coal, and the other as bright as snow. It sweeps up dark dust with the side that goes ahead.',
+    'A ridge up to 20 km high runs along the equator of Iapetus and makes it look like a walnut. Nobody knows for certain how it got there.',
+    'Giovanni Cassini found Iapetus in 1671, but only ever saw it on one side of Saturn. He guessed why, and was right: one half of it is dark.',
+  ],
+  Triton: [
+    'Triton goes round the wrong way, against the turning of its planet. It was probably once a world of its own, like Pluto, until Neptune caught it.',
+    'Voyager 2 saw geysers on Triton in 1989 that throw nitrogen and dark dust 8 km up. No other probe has ever been there.',
+    'It is about −235\u00a0°C on Triton. Even nitrogen, most of the air that you breathe, lies frozen on the ground there.',
+  ],
+  Charon: [
+    'Charon is half as wide as Pluto. The two go round a point in the space between them, so some call them a double world.',
+    'The reddish cap at the north pole of Charon comes from Pluto: gas that escapes from there freezes on it, and sunlight turns it red.',
+    'Seen from Pluto, Charon is about seven times as wide as the Moon looks to us, and never moves from its place in the sky.',
+  ],
+  Pluto: [
+    'The left half of the bright heart of Pluto is a plain of frozen nitrogen, about 1,000 km wide. It slowly turns over, like thick soup in a pan.',
+    'The name Pluto was the idea of Venetia Burney, an English girl of 11. She came up with it at breakfast, on the day the news was in the paper.',
+    'New Horizons raced past Pluto in July 2015 and saw only one side of it from near. That is why the other side is blurred here.',
+    'The mountains on Pluto are as high as the Alps, but made of water ice. In that cold it is as hard as rock.',
+    'Pluto is narrower than our Moon: about 2,380 km from side to side.',
+  ],
+  Ceres: [
+    'Ceres weighs more than a third as much as all of the asteroid belt together.',
+    'The bright spots in the crater Occator on Ceres are salt. Briny water came up from below and dried out, not long ago as such things go.',
+    'Ahuna Mons on Ceres is a lone mountain about 4 km high. It seems to be a volcano, but one of salty ice instead of lava.',
+    'When Ceres was found in 1801, it was called a planet. That lasted until so many others like it had turned up that they got a name of their own.',
+  ],
+  Vesta: [
+    'About one in every twenty meteorites found on Earth comes from Vesta. Great impacts knocked them loose.',
+    'The crater Rheasilvia is nearly as wide as Vesta itself. The mountain in the middle of it is some 20 km high, more than twice as high as Everest.',
+    'Vesta is the brightest of all asteroids. Now and then it can be seen without a telescope, by those who know where to look.',
+    'Vesta once melted all through and got a core of iron, as the Earth did. It is left over from the very first days of the planets.',
+  ],
+  Bennu: [
+    'Some of Bennu is on Earth. The probe OSIRIS-REx touched it in 2020, and in 2023 dropped about 120 grams of it over the desert of Utah.',
+    'Bennu is a heap of rubble that hardly holds together. When the probe touched it, its arm sank in as if into a pit of plastic balls.',
+    'Bennu has a chance of about 1 in 2,700 to hit the Earth in September 2182.',
+    'The dust from Bennu holds amino acids, and salts that were left when water dried up. That was before there was any life on Earth.',
+  ],
+  'ground of ice': [
+    'This ground is mostly ice. In such cold it does not melt or even slip: it is as hard as granite.',
+    'The brighter a crater is on a world of ice, the younger it is. Fresh ice is white, and dust and radiation darken it slowly.',
+  ],
+  'ground of lava': [
+    'The yellow, orange and white of this ground are mostly sulphur, which volcanoes have thrown out.',
+    'Loki Patera on Io is a lake of lava about 200 km wide. Its crust keeps sinking, and new lava comes up in its place.',
+  ],
+  'ground of Titan': [
+    'The dark dunes along the equator of Titan are not of sand. They are of grains like soot, which fell out of its haze.',
+    'Kraken Mare, the largest sea on Titan, is larger than the Caspian Sea. It is full of liquid methane.',
+  ],
+  'ground of asteroid': [
+    'Many small worlds are lumpy, because their pull is too weak to make them round.',
+    'On a small asteroid, a good jump would carry you off into space for ever.',
+  ],
+
   // --- Farther out ---------------------------------------------------------
   'solar system': [
     'If the Sun were a football, the Earth would be a pinhead some 24 metres away, and Neptune a cherry stone 700 metres away.',

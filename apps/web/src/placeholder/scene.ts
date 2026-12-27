@@ -1,6 +1,6 @@
 import { BufferAttribute, BufferGeometry, Color, LineBasicMaterial, LineLoop, Vector3 } from 'three';
 import { PARSEC, pixelsPerRadian, PointField, rebase, smoothstep, type CameraPose, type Frame, type LayeredRenderer } from '@universe/engine';
-import { Aurora, Background, Globe, PLANETS, Rings, StarBall, type Ephemeris, type RequestQueue } from '@universe/layers';
+import { AROUND_SUN, Aurora, Background, Globe, PLANETS, Rings, StarBall, type Ephemeris, type RequestQueue } from '@universe/layers';
 import { BACKGROUND_URL, PLANET_MAPS, SATURN_RINGS } from '../sources';
 import type { Subject } from '../subjects';
 import { randomDirection, seededRandom } from './clouds';
@@ -87,7 +87,7 @@ export function buildPlaceholderScene({ world, renderer, ephemeris, queue, point
 
   const orbits = new LineBasicMaterial({ color: 0x8a7bd1, transparent: true, depthWrite: false });
   const markers = planetMarkers(world, pointScale);
-  const paths = ['Earth', ...PLANETS.map(({ name }) => name)].map((name) => ({
+  const paths = ['Earth', ...AROUND_SUN.map(({ name }) => name)].map((name) => ({
     name,
     line: new LineLoop(orbitLine(ephemeris, name), orbits),
     drawnAt: ephemeris.date.getTime(),
@@ -241,9 +241,10 @@ export function buildPlaceholderScene({ world, renderer, ephemeris, queue, point
   };
 }
 
-const isMarked = (body: Body) => body.name !== 'Moon';
+/** Moons are not: from where they are too small to see, their dots would lie on that of their planet. */
+const isMarked = (body: Body) => body.planet?.kind !== 'moon';
 
-/** Dots that keep the Sun and planets visible when their discs are too small to see. */
+/** Dots that keep the Sun and what goes round it visible when their discs are too small to see. */
 function planetMarkers(world: PlaceholderWorld, pointScale: number): PointField {
   const system = world.tree.get('system');
   const positions: number[] = [];

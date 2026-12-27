@@ -24,9 +24,21 @@ const planets = Object.entries(PLANETS).flatMap(([name, [, of, on]]) => [
 const bodies = [['The only moon of Earth', 'Vienintelis Žemės palydovas'], ['A planet', 'Planeta']].flatMap(([kind, shown]) => [
   [`${kind}, where it is at this moment, with photos taken from orbit and the measured shape of its ground.`, `${shown} ten, kur yra šią akimirką, su nuotraukomis iš orbitos ir išmatuota paviršiaus forma.`],
   [`${kind}, where it is at this moment, with photos taken from orbit. The ground is drawn smooth.`, `${shown} ten, kur yra šią akimirką, su nuotraukomis iš orbitos. Paviršius nupieštas lygus.`],
-  [`${kind}, where it is at this moment. Clouds hide its ground, so this is a radar map, with gaps filled in and colours made up.`, `${shown} ten, kur yra šią akimirką. Paviršių slepia debesys, todėl tai radaro žemėlapis su užpildytomis spragomis ir išgalvotomis spalvomis.`],
+  [`${kind}, where it is at this moment. Clouds hide its ground, so the map and the heights were made with radar. The colours are made up.`, `${shown} ten, kur yra šią akimirką. Paviršių slepia debesys, todėl žemėlapis ir aukščiai sudaryti radaru. Spalvos išgalvotos.`],
   [`${kind}, where it is at this moment. Its map is made from photos, with the colours strengthened.`, `${shown} ten, kur yra šią akimirką. Jos žemėlapis sudarytas iš nuotraukų, o spalvos paryškintos.`],
 ]);
+
+/** Moons, dwarf planets and asteroids. */
+const smallWorlds = [
+  ...['Mars', 'Jupiter', 'Saturn', 'Neptune', 'Pluto'].flatMap((name) => [
+    [`A moon of ${name}, where it is at this moment.`, `${PLANETS[name]![1]} palydovas ten, kur yra šią akimirką.`],
+    [`Moon of ${name}`, `${PLANETS[name]![1]} palydovas`],
+  ]),
+  ['A dwarf planet, where it is at this moment.', 'Nykštukinė planeta ten, kur yra šią akimirką.'],
+  ['An asteroid, where it is at this moment.', 'Asteroidas ten, kur yra šią akimirką.'],
+  ['Dwarf planet', 'Nykštukinė planeta'],
+  ['Asteroid', 'Asteroidas'],
+];
 
 const pairs = (list: string[][]): Record<string, string> => Object.fromEntries(list as [string, string][]);
 
@@ -272,6 +284,7 @@ const CARDS: Record<string, string> = {
   Planets: 'Planetos',
   'From its middle to the Sun': 'Nuo jo vidurio iki Saulės',
   'Distance from Earth': 'Atstumas nuo Žemės',
+  'Distance from its planet': 'Atstumas nuo planetos',
   'Distance from the Sun': 'Atstumas nuo Saulės',
   'Distance from its star': 'Atstumas nuo žvaigždės',
   'Seen from Earth': 'Matoma iš Žemės',
@@ -349,10 +362,17 @@ const CARDS: Record<string, string> = {
   '{0}, to where it set out from': '{0} iki vietos, iš kurios ji iškeliavo',
   'Our star. Its place and size are real. Its face boils as the real one does, but its cells and spots are made up.': 'Mūsų žvaigždė. Jos vieta ir dydis tikri. Paviršius verda kaip iš tikrųjų, bet burbulai ir dėmės išgalvoti.',
   'Our planet, turned the way it is at this moment, with real photos and the real shape of its land.': 'Mūsų planeta, pasukta taip, kaip yra šią akimirką, su tikromis nuotraukomis ir tikra sausumos forma.',
-  'The shape of the ground was measured from orbit, about every 200 metres in a few places and every 1.3 km elsewhere. Smaller rocks and craters are missing, and from this close the map is blurred.':
-    'Paviršiaus forma išmatuota iš orbitos: kai kur maždaug kas 200 metrų, kitur kas 1,3 km. Mažesnių uolų ir kraterių trūksta, o iš taip arti žemėlapis neryškus.',
-  'The shape of the ground was measured from orbit, about every 300 metres in a few places and every 2.6 km elsewhere. Smaller rocks and craters are missing, and from this close the map is blurred.':
-    'Paviršiaus forma išmatuota iš orbitos: kai kur maždaug kas 300 metrų, kitur kas 2,6 km. Mažesnių uolų ir kraterių trūksta, o iš taip arti žemėlapis neryškus.',
+  'The shape of the ground was measured by spacecraft, about every {0} in a few places and every {1} elsewhere.': 'Paviršiaus formą išmatavo kosminiai aparatai: kai kur maždaug kas {0}, kitur kas {1}.',
+  'The shape of the ground was measured by spacecraft, about every {0}.': 'Paviršiaus formą išmatavo kosminiai aparatai, maždaug kas {0}.',
+  'Whatever is smaller is missing, and from this close the map is blurred.': 'Viso, kas smulkiau, trūksta, o iš taip arti žemėlapis neryškus.',
+  'Thick haze hides its ground and is left out here. The map was made in infrared light, which gets through, so its colours are made up.':
+    'Paviršių slepia tiršta migla, kuri čia nerodoma. Žemėlapis sudarytas infraraudonojoje šviesoje, kuri pro ją prasiskverbia, todėl spalvos išgalvotos.',
+  'Its map is put together from colour photos by spacecraft, with the colours toned down.': 'Žemėlapis sudėtas iš spalvotų kosminių aparatų nuotraukų, spalvos prislopintos.',
+  'Its map is put together from grey photos by spacecraft, so the colour is only what it has on average.': 'Žemėlapis sudėtas iš pilkų kosminių aparatų nuotraukų, todėl spalva yra tik vidutinė.',
+  'The shape of its ground was measured too.': 'Išmatuota ir jo paviršiaus forma.',
+  'The ground is drawn smooth.': 'Paviršius nupieštas lygus.',
+  'Where no spacecraft has seen it by daylight, it is plain.': 'Vietos, kurių dienos šviesoje nematė joks kosminis aparatas, vienspalvės.',
+  'It passes close to the Earth now and then, so where it is in centuries from now is only a guess.': 'Kartais jis praskrieja arti Žemės, todėl kur bus po kelių šimtmečių, galima tik spėti.',
   'From this close, the map is blurred.': 'Iš taip arti žemėlapis neryškus.',
   '{0} above the average': '{0} virš vidurkio',
   '{0} below the average': '{0} žemiau vidurkio',
@@ -509,6 +529,23 @@ const SEARCH: Record<string, string> = {
   'Star by number': 'Žvaigždė pagal numerį',
   'Galaxy in {0}, {1} away': 'Galaktika {0} žvaigždyne, atstumas {1}',
   'Place on Earth': 'Vieta Žemėje',
+  'Bright arc': 'Šviesus lankas',
+  Volcano: 'Ugnikalnis',
+  'Curved ridge': 'Išlenktas gūbrys',
+  River: 'Upė',
+  Strait: 'Sąsiauris',
+  Island: 'Sala',
+  'Dry lake': 'Išdžiūvęs ežeras',
+  'Rings of an impact': 'Smūgio žiedai',
+  'Dark spot': 'Tamsi dėmė',
+  Geyser: 'Geizeris',
+  Boulder: 'Riedulys',
+  'Dark streak': 'Tamsus ruožas',
+  'Frozen flow': 'Sustingęs srautas',
+  Lake: 'Ežeras',
+  Sea: 'Jūra',
+  Bay: 'Įlanka',
+  'Small plain': 'Nedidelė lyguma',
   Crater: 'Krateris',
   'Ring of ridges': 'Gūbrių žiedas',
   Valley: 'Slėnis',
@@ -591,8 +628,8 @@ const FACTS: Record<string, string> = {
   'Light needs {0} from here to the Earth at the moment. From home, you see this place as it was that long ago.': 'Šviesa iš čia iki Žemės dabar keliauja {0}. Iš namų šią vietą matote tokią, kokia ji buvo prieš tiek laiko.',
   'Sunlight is about {0} {0:time|times} stronger here than on Earth.': 'Saulės šviesa čia maždaug {0} {0:kartą|kartus|kartų|karto} stipresnė negu Žemėje.',
   'Sunlight is about {0} {0:time|times} weaker here than on Earth.': 'Saulės šviesa čia maždaug {0} {0:kartą|kartus|kartų|karto} silpnesnė negu Žemėje.',
-  'Somebody who turns 40 on Earth would turn {0} here, because the year of this planet is shorter.': 'Tam, kam Žemėje sueina 40 metų, čia sueitų {0} {0:metai|metai|metų|metų}, nes šios planetos metai trumpesni.',
-  'Somebody who turns 40 on Earth would only turn {0} here, because the year of this planet is longer.': 'Tam, kam Žemėje sueina 40 metų, čia sueitų tik {0} {0:metai|metai|metų|metų}, nes šios planetos metai ilgesni.',
+  'Somebody who turns 40 on Earth would turn {0} here, because a year is shorter here.': 'Tam, kam Žemėje sueina 40 metų, čia sueitų {0} {0:metai|metai|metų|metų}, nes čia metai trumpesni.',
+  'Somebody who turns 40 on Earth would only turn {0} here, because a year is longer here.': 'Tam, kam Žemėje sueina 40 metų, čia sueitų tik {0} {0:metai|metai|metų|metų}, nes čia metai ilgesni.',
   'In an airliner, the way from the Earth to here would take {0} {0:day|days} at the moment.': 'Keleiviniu lėktuvu iš Žemės iki čia dabar skristumėte {0} {0:dieną|dienas|dienų|dienos}.',
   'In an airliner, the way from the Earth to here would take {0} {0:year|years} at the moment.': 'Keleiviniu lėktuvu iš Žemės iki čia dabar skristumėte {0} {0:metus|metus|metų|metų}.',
   'The light from here that now reaches the Earth set out in about {0}.': 'Šviesa, kuri iš čia dabar pasiekia Žemę, iškeliavo maždaug {0} metais.',
@@ -658,4 +695,4 @@ const FACTS: Record<string, string> = {
   'The facts could not be loaded. Switch them off and on to try again.': 'Faktų įkelti nepavyko. Išjunkite ir vėl įjunkite, kad bandytumėte dar kartą.',
 };
 
-export const TEXTS: Record<string, string> = { ...pairs(elements), ...pairs(planets), ...pairs(bodies), ...PAGE, ...VIEW, ...CARDS, ...SEARCH, ...FACTS };
+export const TEXTS: Record<string, string> = { ...pairs(elements), ...pairs(planets), ...pairs(bodies), ...pairs(smallWorlds), ...PAGE, ...VIEW, ...CARDS, ...SEARCH, ...FACTS };

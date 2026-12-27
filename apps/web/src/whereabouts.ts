@@ -7,6 +7,7 @@ import { DWARF, GALAXY_RADIUS, isCluster, type Body, type PlaceholderWorld } fro
 import { CITIES } from './sources';
 import type { Place } from './subjects';
 import { INSIDE_STEPS } from './things';
+import { groundTopic } from './worlds';
 
 /** Where somebody is, for telling them about it. */
 export interface Whereabouts {
@@ -66,7 +67,7 @@ export function topicsOf(world: PlaceholderWorld, place: Place): string[] {
   const kind = topicOf(world, place);
   switch (place.kind) {
     case 'body':
-      return [place.body.name, ...(place.body.name === 'Sun' ? ['star like the Sun'] : place.body.name === 'Earth' ? ['ground'] : [`ground of ${place.body.eyeHeight === null ? 'gas' : place.body.name}`]), 'solar system'];
+      return [place.body.name, ...(place.body.name === 'Sun' ? ['star like the Sun'] : place.body.name === 'Earth' ? ['ground'] : [groundTopic(place.body)]), 'solar system'];
     case 'ground':
       return [kind, place.body.name, 'solar system'];
     case 'spot': {
@@ -206,7 +207,7 @@ function around(world: PlaceholderWorld, pose: CameraPose): Whereabouts {
     if (body.place) return at(world, body.place, body.name);
     const height = world.metresTo(pose, body.frame) - body.radiusMetres;
     if (body.name === 'Sun' || height > NEAR_GROUND * body.radiusMetres) return at(world, { kind: 'body', body });
-    return { ...at(world, { kind: 'body', body }), id: `ground of ${body.name}`, topics: [`ground of ${body.eyeHeight === null ? 'gas' : body.name}`, body.name, 'solar system'] };
+    return { ...at(world, { kind: 'body', body }), id: `ground of ${body.name}`, topics: [groundTopic(body), body.name, 'solar system'] };
   }
 
   const galaxy = world.galaxyAround(pose.frame);

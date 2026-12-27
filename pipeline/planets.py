@@ -1,13 +1,11 @@
-"""Downloads the planet maps that come with the app. Mercury, the Moon and Mars are loaded from NASA instead."""
+"""Downloads the maps of the giant planets. Those of all other worlds are made by worlds.py or loaded from NASA."""
 import shutil
 
 from common import DATA, ROOT, download_all
 
 PUBLIC = ROOT / "apps/web/public/planets"
 SOURCE = "https://www.solarsystemscope.com/textures/download/2k_{}"
-# Venus is the radar map of its surface: its clouds hide the ground and have hardly any features to the eye.
 MAPS = {
-    "venus.jpg": "venus_surface.jpg",
     "jupiter.jpg": "jupiter.jpg",
     "saturn.jpg": "saturn.jpg",
     "saturn-rings.png": "saturn_ring_alpha.png",

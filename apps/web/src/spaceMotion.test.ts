@@ -7,8 +7,9 @@ import { loadAround, testEarth, testGalaxies, testStars } from '../../../package
 import { Clock } from './clock';
 import { PlaceholderWorld } from './placeholder/world';
 import { SpaceMotion } from './spaceMotion';
-import { MILKY_WAY_TURNS, MOON_CIRCLES, PLANETS_CIRCLE, STARS_BOIL, TURNS } from './spaceMovements';
+import { MILKY_WAY_TURNS, MOON_CIRCLES, MOON_TURNS, MOONS_CIRCLE, PLANETS_CIRCLE, STARS_BOIL, TURNS } from './spaceMovements';
 import { goTo } from './travel';
+import { turnHours } from './worlds';
 
 const VILNIUS = { latitude: 54.68, longitude: 25.28 };
 const START = new Date('2027-06-01T10:00:00Z');
@@ -193,8 +194,18 @@ describe('what goes round something else', () => {
       goTo(app.navigator, app.world, app.world.placeOf(app.navigator.focus));
       app.run(12);
       expect(app.space.movement?.text, name).toBe(TURNS[name]);
-      expect(passed(app), name).toBeGreaterThan(HOUR);
+      // Enough of a turn to see it.
+      expect(passed(app), name).toBeGreaterThan((turnHours(name) * HOUR) / 40);
     }
+  });
+
+  it('is told about for a moon from nearby, with its planet in view, and from where only the planets show', () => {
+    const at = (metres: number) => {
+      const app = openApp(metres, (world) => body(world, 'Europa'));
+      app.run(2);
+      return app.space.movement?.text;
+    };
+    expect([1e7, 3e9, 3 * AU].map(at)).toEqual([MOON_TURNS, MOONS_CIRCLE, PLANETS_CIRCLE]);
   });
 
   it('begins again where nobody knows the planets any more', () => {
