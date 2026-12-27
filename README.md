@@ -82,7 +82,7 @@ Small things move too, only slower than in truth, by as much as it says: atoms t
 
 ### Facts
 
-*Facts* shows one short fact after the other about wherever you are, also in the ship. There are 723 of them, about the Sun, the planets, moons and small worlds and their ground, stars, galaxies, constellations, cities, monuments, and every step on the way into the things under the microscope. Others are worked out for the very place and moment, such as how long light takes to get to you from there.
+*Facts* shows one short fact after the other about wherever you are, also in the ship. There are 728 of them, about the Sun, the planets, moons and small worlds and their ground, stars, galaxies, constellations, cities, monuments, and every step on the way into the things under the microscope. Others are worked out for the very place and moment, such as how long light takes to get to you from there.
 
 ### Down to an atom, and into it
 
