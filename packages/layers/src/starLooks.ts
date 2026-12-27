@@ -1,70 +1,117 @@
 import { Color } from 'three';
+import scale from './starScale.json';
 
 /** The Sun's radius in metres, and its brightness from 10 parsecs away. */
 export const SUN_RADIUS = 6.957e8;
 export const SUN_MAGNITUDE = 4.83;
-const SUN_TEMPERATURE = 5772;
+export const SUN_KELVIN = 5772;
 const SUN_BOLOMETRIC = 4.74;
 
-/** The colour of something glowing at each temperature in kelvin, as a screen shows it. */
-const GLOW: readonly [number, number][] = [
-  [1500, 0xff6c00],
-  [2500, 0xff9f46],
-  [3500, 0xffc38a],
-  [4500, 0xffdaba],
-  [5500, 0xffece0],
-  [6500, 0xfff9fb],
-  [8000, 0xe3e9ff],
-  [10000, 0xcfdaff],
-  [15000, 0xb7c9ff],
-  [50000, 0x9fb9ff],
-];
-export const COLOR_STOPS = GLOW.length;
+/** Colours, as BP-RP in Gaia's filters, are kept in this many steps from the bluest to the reddest. */
+export const COLORS_KEPT = 2048;
+export const BLUEST = -0.6;
+export const COLOR_STEP = 6.6 / (COLORS_KEPT - 1);
 
-/** The same table for the graphics card: colours as amounts of light, and logarithms of the temperatures. */
-export const glowColors = GLOW.map(([, hex]) => new Color(hex));
-export const glowHeats = GLOW.map(([kelvin]) => Math.log2(kelvin));
+// --- Colour --------------------------------------------------------------------
+
+/** What stars of each temperature look like, from measured spectra: see pipeline/star_looks.py. Colours are amounts of light. */
+const STOPS = scale.colors.map(([kelvin, hex]) => ({ heat: Math.log(kelvin as number), color: new Color(hex as string) }));
 
 export function starColor(kelvin: number, out = new Color()): Color {
-  const heat = Math.log2(kelvin);
-  const next = glowHeats.findIndex((stop) => stop > heat);
-  if (next <= 0) return out.copy(glowColors[next === 0 ? 0 : COLOR_STOPS - 1]!);
-  const [low, high] = [glowHeats[next - 1]!, glowHeats[next]!];
-  return out.copy(glowColors[next - 1]!).lerp(glowColors[next]!, (heat - low) / (high - low));
+  const heat = Math.log(kelvin);
+  const next = STOPS.findIndex((stop) => stop.heat > heat);
+  if (next <= 0) return out.copy(STOPS[next === 0 ? 0 : STOPS.length - 1]!.color);
+  const [low, high] = [STOPS[next - 1]!, STOPS[next]!];
+  return out.copy(low.color).lerp(high.color, (heat - low.heat) / (high.heat - low.heat));
 }
 
-/** Absolute magnitudes of red dwarfs, and their radii in Suns. From the table kept by E. Mamajek, after Pecaut & Mamajek 2013. */
-const RED_DWARFS: readonly [number, number][] = [
-  [8.16, 0.63],
-  [8.8, 0.588],
-  [9.64, 0.501],
-  [10.21, 0.446],
-  [11.15, 0.361],
-  [12.1, 0.3],
-  [12.61, 0.274],
-  [13.58, 0.217],
-  [14.15, 0.196],
-  [15.3, 0.156],
-  [16.32, 0.137],
-  [17.7, 0.12],
-  [19.4, 0.102],
-];
+// --- Temperature ---------------------------------------------------------------
+
+/** Stars that burn hydrogen, as the Sun does, the hottest first. */
+export interface Dwarf {
+  kelvin: number;
+  /** How much redder than Vega it looks to two pairs of filters, in magnitudes: those of old, and those of Gaia. */
+  bV: number;
+  bpRp: number;
+  absoluteMagnitude: number;
+  /** In Suns. */
+  radius: number;
+  mass: number;
+}
+export const DWARFS: readonly Dwarf[] = scale.dwarfs.map(([kelvin, bV, bpRp, absoluteMagnitude, , radius, mass]) => ({ kelvin, bV, bpRp, absoluteMagnitude, radius, mass }) as Dwarf);
+
+/** Reads one column of that table at a value of another, which has to grow or shrink all the way. */
+export function dwarfAt(by: keyof Dwarf, value: number, wanted: keyof Dwarf): number {
+  const grows = DWARFS.at(-1)![by] > DWARFS[0]![by];
+  const next = DWARFS.findIndex((dwarf) => (grows ? dwarf[by] > value : dwarf[by] < value));
+  if (next === 0) return DWARFS[0]![wanted];
+  if (next < 0) return DWARFS.at(-1)![wanted];
+  const [low, high] = [DWARFS[next - 1]!, DWARFS[next]!];
+  return low[wanted] + ((value - low[by]) / (high[by] - low[by])) * (high[wanted] - low[wanted]);
+}
+
+/** The tiles have temperatures in this many steps, from the lowest to the highest, each the same share hotter than the last. */
+const HEATS = 2048;
+const COOLEST = 1500;
+const HOTTEST = 50000;
+
+/**
+ * The colour in Gaia's filters that a temperature in the tiles was worked out from. The
+ * pipeline used one formula for all stars, which is meant for ones like the Sun: it makes
+ * the hottest come out at half of what they are. So its result is turned back into the
+ * colour, and the temperature worked out anew, without the dust.
+ */
+function colorBehind(kelvin: number, hipparcos: boolean): number {
+  if (hipparcos) {
+    // Ballesteros 2012, for B-V.
+    const k = kelvin / 4600;
+    const [b, c] = [2.32 * k - 2, 1.054 * k - 2.32];
+    return dwarfAt('bV', (-b + Math.sqrt(b * b - 4 * k * c)) / (2 * k) / 0.92, 'bpRp');
+  }
+  // Mucciarelli, Bellazzini and Massari 2021.
+  return (0.5092 - Math.sqrt(Math.max(0, 0.5092 ** 2 - 4 * 0.0353 * (5040 / kelvin - 0.4929)))) / (2 * 0.0353);
+}
+
+/** The step of the colour behind each step of temperature, for Gaia and for Hipparcos. */
+export const COLOR_BEHIND = [false, true].map((hipparcos) =>
+  Uint16Array.from({ length: HEATS }, (_, heat) => {
+    const color = colorBehind(COOLEST * (HOTTEST / COOLEST) ** (heat / (HEATS - 1)), hipparcos);
+    return Math.min(COLORS_KEPT - 1, Math.max(0, Math.round((color - BLUEST) / COLOR_STEP)));
+  }),
+) as [Uint16Array, Uint16Array];
+
+/** A star this many magnitudes brighter than those of its colour that burn hydrogen has swollen up. */
+const GIANT_BRIGHTER = 1.5;
+const GIANT_REDDER = 0.6;
+/** Up to where the formula for giants was measured. Redder ones cool more slowly. */
+const GIANT_REDDEST = 1.8;
+
+/** The temperature of a star from its colour in Gaia's filters without dust, and its brightness from 10 parsecs away. */
+export function kelvinOf(bpRp: number, absoluteMagnitude: number): number {
+  if (bpRp < GIANT_REDDER || absoluteMagnitude > dwarfAt('bpRp', bpRp, 'absoluteMagnitude') - GIANT_BRIGHTER) return dwarfAt('bpRp', bpRp, 'kelvin');
+  return giantKelvin(bpRp);
+}
+
+function giantKelvin(bpRp: number): number {
+  const c = Math.min(bpRp, GIANT_REDDEST);
+  // Mucciarelli, Bellazzini and Massari 2021, for giants with the Sun's composition.
+  return 5040 / (0.5323 + 0.4775 * c - 0.0344 * c * c) - Math.min(900, 420 * (bpRp - c));
+}
+
+// --- Size ----------------------------------------------------------------------
+
+/** From here on, the brightness of a dwarf says more about its size than its colour. */
+const RED_DWARF = { kelvin: 4300, absoluteMagnitude: 8.16 };
 
 /**
  * A star's radius in metres, from its brightness and temperature: a hot surface
- * shines more per square metre, so for the same light it must be smaller. Dust
- * between us and the star is not allowed for.
+ * shines more per square metre, so for the same light it must be smaller.
  */
 export function starRadius(absoluteMagnitude: number, kelvin: number): number {
   // Little of a red dwarf's light is visible, so a small error in temperature would matter a lot. Its brightness alone says more.
-  if (kelvin < 4300 && absoluteMagnitude > RED_DWARFS[0]![0]) {
-    const next = RED_DWARFS.findIndex(([magnitude]) => magnitude > absoluteMagnitude);
-    if (next < 0) return SUN_RADIUS * RED_DWARFS.at(-1)![1];
-    const [[bright, large], [faint, small]] = [RED_DWARFS[next - 1]!, RED_DWARFS[next]!];
-    return SUN_RADIUS * (large + ((absoluteMagnitude - bright) / (faint - bright)) * (small - large));
-  }
+  if (kelvin < RED_DWARF.kelvin && absoluteMagnitude > RED_DWARF.absoluteMagnitude) return SUN_RADIUS * dwarfAt('absoluteMagnitude', absoluteMagnitude, 'radius');
   const bolometric = absoluteMagnitude + invisibleLight(kelvin);
-  return SUN_RADIUS * 10 ** (-0.2 * (bolometric - SUN_BOLOMETRIC)) * (SUN_TEMPERATURE / kelvin) ** 2;
+  return SUN_RADIUS * 10 ** (-0.2 * (bolometric - SUN_BOLOMETRIC)) * (SUN_KELVIN / kelvin) ** 2;
 }
 
 /** Correction for light the eye does not see, in magnitudes. Flower 1996, with the coefficients corrected by Torres 2010. */

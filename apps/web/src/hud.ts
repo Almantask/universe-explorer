@@ -90,6 +90,8 @@ const DAYLIGHT_BELOW = 50_000;
 /** At most this many stars are named at once, and only ones at least this bright. */
 const STAR_NAMES = 16;
 const STAR_NAME_MAGNITUDE = 1.7;
+/** A constellation is looked at if its middle is this near to that of the view, as a share of the view's shorter side. */
+const FIGURE_LOOKED_AT = 0.4;
 /** How far away to put the names of constellations, in parsecs. */
 const FIGURE_DISTANCE = 1000;
 /** The longest that the scale bar gets, in pixels. */
@@ -482,6 +484,24 @@ export class Hud {
       this.figures = Object.keys(stars.names.figures).map((name) => ({ name, middle: stars.directionOf(name)!.multiplyScalar(FIGURE_DISTANCE) }));
     }
     for (const { name, middle } of this.figures) show(name, 'figure', middle.clone().add(figures.position), figures.material.opacity * 3);
+
+    // The constellation that one looks at has the names of its stars too.
+    const { width, height } = view;
+    let central: { name: string; away: number } | null = null;
+    for (const { name, middle } of this.figures) {
+      const on = projectToScreen(tree, pose, view, galaxy, middle.clone().add(figures.position));
+      const away = on ? Math.hypot(on.x - width / 2, on.y - height / 2) : Infinity;
+      if (away < Math.min(width, height) * FIGURE_LOOKED_AT && away < (central?.away ?? Infinity)) central = { name, away };
+    }
+    if (!central) return;
+    for (const { name, position } of stars.namedIn(central.name)) {
+      const on = seen.has(name) ? null : projectToScreen(tree, pose, view, galaxy, position);
+      if (!on) continue;
+      const box = boxOf(name, 'star', on);
+      if (this.overlaps(box)) continue;
+      this.taken.push(box);
+      show(name, 'star', position, Math.min(0.75, figures.material.opacity * 3));
+    }
   }
 
   /** The best known galaxies that look large from here, and the clusters around. */

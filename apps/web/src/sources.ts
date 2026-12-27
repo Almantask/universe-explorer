@@ -174,6 +174,9 @@ const brightest = () => (smallOnes ??= smallStars(starFile, 'r'));
 export const STAR_SOURCE: StarSource = {
   index: async () => (PACKED ? (await brightest()).index : (await read('stars/index.json')).json()),
   names: async () => (await read('stars/names.json')).json(),
+  // Stars wait for these two, so that they do not change their looks.
+  dust: () => starFile('dust.bin', { priority: 'high' }),
+  bright: async () => (await read('stars/bright.json', { priority: 'high' })).json(),
   tile: async (key, signal) => (PACKED ? (await brightest()).tile(key, signal) : starFile(`${key}.bin`, { signal })),
   ids: async (key) => (PACKED ? (await brightest()).ids(key) : starFile(`ids/${key}.bin`, { priority: 'high' })),
   deep: async () => (ALL_STARS && (await packedStars(ALL_STARS).catch(() => null))) || smallStars(filesIn('stars-more')),

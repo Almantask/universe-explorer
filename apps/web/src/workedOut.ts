@@ -204,12 +204,11 @@ const voyage = (lightYears: number) =>
 
 function ofStar(world: PlaceholderWorld, star: StarRef, now: number): Texts {
   const { stars } = world;
-  const { absoluteMagnitude, kelvin, radiusMetres } = stars.facts(star);
+  const { absoluteMagnitude, seenFromSun: seen, kelvin, radiusMetres } = stars.facts(star);
   const parsecs = stars.fromSun(star).length();
   const suns = radiusMetres / SUN_RADIUS;
   const light = 10 ** ((SUN_MAGNITUDE - absoluteMagnitude) / 2.5);
   const heat = (kelvin / SUN_KELVIN) ** 4;
-  const seen = absoluteMagnitude + 5 * Math.log10(parsecs / 10);
   const sunThere = SUN_MAGNITUDE + 5 * Math.log10(parsecs / 10);
   const system = planetsOf(world, star);
   return [

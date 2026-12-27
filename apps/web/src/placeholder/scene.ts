@@ -1,6 +1,6 @@
 import { BufferAttribute, BufferGeometry, Color, LineBasicMaterial, LineLoop, Vector3 } from 'three';
 import { PARSEC, pixelsPerRadian, PointField, rebase, smoothstep, type CameraPose, type Frame, type LayeredRenderer } from '@universe/engine';
-import { AROUND_SUN, Aurora, Background, Globe, PLANETS, Rings, StarBall, type Ephemeris, type RequestQueue } from '@universe/layers';
+import { AROUND_SUN, Aurora, Background, Globe, PLANETS, Rings, spinOf, StarBall, type Ephemeris, type RequestQueue } from '@universe/layers';
 import { BACKGROUND_URL, PLANET_MAPS, SATURN_RINGS } from '../sources';
 import type { Subject } from '../subjects';
 import { randomDirection, seededRandom } from './clouds';
@@ -99,8 +99,8 @@ export function buildPlaceholderScene({ world, renderer, ephemeris, queue, point
   const stars = new Map<Frame, StarBall>();
   // Long enough for spots to have come up.
   let age = STARS_AGE;
-  const addStar = ({ frame, radiusMetres }: Body, kelvin: number, axis: Vector3, seed: number) => {
-    const star = new StarBall({ radiusMetres, metresPerUnit: frame.metresPerUnit, kelvin, seed, axis });
+  const addStar = ({ frame, radiusMetres }: Body, kelvin: number, axis: Vector3, seed: number, speed?: number) => {
+    const star = new StarBall({ radiusMetres, metresPerUnit: frame.metresPerUnit, kelvin, seed, axis, speed });
     stars.set(frame, star);
     renderer.rootOf(frame).add(star.group);
     renderer.onBeforeRender(frame, (view) => star.update(view, age, pointScale));
@@ -139,7 +139,12 @@ export function buildPlaceholderScene({ world, renderer, ephemeris, queue, point
     }
     if ('star' in item) {
       const random = seededRandom([...item.star.id].reduce((sum, letter) => (Math.imul(sum, 31) + letter.charCodeAt(0)) | 0, 7));
-      addStar(item.star, item.star.kelvin, randomDirection(random), Math.floor(1000 * random()));
+      const { star } = item;
+      const { kelvin, radiusMetres, kmPerSecond } = star;
+      const anyWay = () => randomDirection(random);
+      const sight = tree.transformPoint(tree.get('system'), star.frame, new Vector3()).normalize();
+      const spin = kmPerSecond ? spinOf(kelvin, radiusMetres, 1000 * kmPerSecond, sight, anyWay) : { axis: anyWay(), speed: undefined };
+      addStar(star, kelvin, spin.axis, Math.floor(1000 * random()), spin.speed);
       return;
     }
     const { frame, stars } = item.galaxy;

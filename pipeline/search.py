@@ -44,16 +44,11 @@ def towns():
 
 
 def star_places():
-    """Where each Hipparcos star is in the tiles, as tile number and place in the tile."""
+    """All stars in the tiles that are bright enough to be in Hipparcos: which way they are, how bright they
+    look, how many parsecs away, tile number and place in the tile, and Hipparcos numbers, or -1 for those from Gaia."""
     index = json.loads((STARS / "index.json").read_text(encoding="utf-8"))
     corner, size = np.array(index["corner"]), index["size"]
-    hipparcos = read_hipparcos()
-    names = ("ra", "dec", "pm_ra", "pm_de")
-    towards = directions(*(hipparcos[name] for name in names), EPOCH - 1991.25) @ TO_GALACTIC.T
-    magnitude = np.where(np.isfinite(hipparcos["vmag"]), hipparcos["vmag"], hipparcos["hp_mag"])
-
-    # All stars bright enough to be in Hipparcos, with where they are listed.
-    found, looks, listed, numbers = [], [], [], []
+    found, looks, distances, listed, numbers = [], [], [], [], []
     for number, (key, (count, _, brightest)) in enumerate(index["nodes"].items()):
         if not count:
             continue
@@ -71,17 +66,22 @@ def star_places():
         near = np.nonzero(apparent < FAINTEST)[0]
         found.append(at[near] / distance[near, None])
         looks.append(apparent[near])
+        distances.append(distance[near])
         listed.append(np.stack([np.full(len(near), number), near], 1))
         own = words[near, 2] >> 21 == 1
         numbers.append(np.where(own, np.fromfile(STARS / f"ids/{key}.bin", "<i8")[near], -1) if own.any() else np.full(len(near), -1))
-    return hipparcos["hip"].astype(int), towards, magnitude, *(np.concatenate(part) for part in (found, looks, listed, numbers))
+    return [np.concatenate(part) for part in (found, looks, distances, listed, numbers)]
 
 
 def hipparcos_places():
     """For each Hipparcos number, 1 + tile number * 32768 + place in the tile, or 0 if the star is not there."""
     from scipy.spatial import cKDTree
 
-    hips, towards, magnitude, found, looks, listed, numbers = star_places()
+    hipparcos = read_hipparcos()
+    towards = directions(*(hipparcos[name] for name in ("ra", "dec", "pm_ra", "pm_de")), EPOCH - 1991.25) @ TO_GALACTIC.T
+    magnitude = np.where(np.isfinite(hipparcos["vmag"]), hipparcos["vmag"], hipparcos["hp_mag"])
+    hips = hipparcos["hip"].astype(int)
+    found, looks, _, listed, numbers = star_places()
     table = np.zeros(hips.max() + 1, dtype="<u4")
     code = 1 + listed[:, 0] * 32768 + listed[:, 1]
     own = numbers > 0

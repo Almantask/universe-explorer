@@ -49,6 +49,8 @@ const buffer = (bytes: Buffer) => new Uint8Array(bytes).buffer;
 const realStars: StarSource = {
   index: async () => JSON.parse(readStars('index.json').toString()),
   names: async () => JSON.parse(readStars('names.json').toString()),
+  dust: async () => buffer(readStars('dust.bin')),
+  bright: async () => JSON.parse(readStars('bright.json').toString()),
   tile: async (key) => buffer(readStars(`${key}.bin`)),
   ids: async (key) => readIds(key),
 };

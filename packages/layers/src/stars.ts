@@ -3,11 +3,15 @@ import {
   Box3,
   BufferAttribute,
   BufferGeometry,
+  Color,
+  DataTexture,
+  FloatType,
   Group,
   LineBasicMaterial,
   LineSegments,
   Points,
   Ray,
+  RGBAFormat,
   ShaderMaterial,
   Vector3,
 } from 'three';
@@ -15,8 +19,9 @@ import { ICRS_TO_GALACTIC, pixelsFromLine, pixelsPerRadian, smoothstep, type Cam
 import { directionOfPixel } from './healpix';
 import { nearestPoint, STEPS } from './octree';
 import { RequestQueue } from './queue';
-import { COLOR_STOPS, glowColors, glowHeats, starRadius } from './starLooks';
-import { StarNode, type DeepStars, type StarNames, type StarRef, type StarSource } from './starTiles';
+import { DUST_COLORS, REDDENING, StarDust } from './starDust';
+import { BLUEST, COLOR_STEP, COLORS_KEPT, dwarfAt, kelvinOf, starColor, starRadius } from './starLooks';
+import { DUST_STEP, StarNode, type BrightRow, type DeepStars, type StarNames, type StarRef, type StarSource } from './starTiles';
 
 /** The faintest star drawn near the Sun, in magnitudes. The best eyes under a dark sky reach 6.5. */
 const FAINTEST = 8.6;
@@ -54,13 +59,30 @@ const APPEAR_SECONDS = 0.5;
 const SPREAD = 0.002;
 /** Lists of catalogue numbers to fetch at the same time. */
 const AT_ONCE = 6;
-/** Magnitudes above the faintest at which a star is a full bright dot. Brighter ones grow instead. */
-const FULL_DOT = 4;
+/** The pipeline numbers stars by tile, with room for this many in each. */
+const CODES_A_TILE = 32768;
+/**
+ * How bright a star's dot is, for how many magnitudes it lies above the faintest drawn. Each magnitude makes
+ * it 2.3 times brighter. In truth that is 2.5, but then a screen could not show the faintest and the brightest together.
+ */
+const FAINTEST_LIGHT = 0.036;
+const DOUBLINGS_A_MAGNITUDE = 1.19;
+/** Light spreads in the eye and in every lens: this share of it, over so many pixels, as wide as anything of it still shows. */
+const SPREAD_SHARE = 0.11;
+const SPREAD_PIXELS = 1.5;
+const SPREAD_SHOWS = 0.012;
+const WIDEST_DOT = 72;
+/** Light that spreads exactly as wide as that. More would only fill the dot, until it looked like a disc. */
+const MOST_LIGHT = (SPREAD_SHOWS / SPREAD_SHARE) * (1 + (WIDEST_DOT / 2 / SPREAD_PIXELS) ** 2) ** 1.5;
+/** Half the width of a faint star, in pixels. */
+const DOT = 1.6;
 
 interface Drawn {
   node: StarNode;
   /** Stars closer than the nearest part of the cube cannot exist, in parsecs. */
   distance: number;
+  /** How much brighter they may be than from the Sun, because less dust is in between, in magnitudes. */
+  clearer: number;
 }
 
 interface Tile {
@@ -82,10 +104,17 @@ export interface StarNumber {
 
 /** What is known about a star. */
 export interface StarFacts {
-  /** Brightness from 10 parsecs away. */
+  /** Brightness from 10 parsecs away, if there is no dust in between. */
   absoluteMagnitude: number;
+  /** Brightness as seen from the Sun. */
+  seenFromSun: number;
+  /** By how many magnitudes the dust in between dims it for the Sun. */
+  dust: number;
   kelvin: number;
   radiusMetres: number;
+  /** The kind of light it sends, such as "A1 V", and how fast its edge turns towards or away from the Sun in km/s, if known. */
+  spectrum: string | null;
+  kmPerSecond: number | null;
 }
 
 /**
@@ -116,6 +145,7 @@ export class Stars {
   private byKey = new Map<string, StarNode>();
   /** Tiles in the order the pipeline numbered them. */
   private keys: string[] = [];
+  private readonly numbers = new Map<string, number>();
   private readonly special = new Map<string, string>();
   private drawn: Drawn[] = [];
   private limit = FAINTEST;
@@ -123,6 +153,11 @@ export class Stars {
   private readonly loaded = new Map<StarNode, number>();
   private clock = 0;
   private readonly known = new Map<string, Uint32Array>();
+  /** What spectra tell about the brightest stars, by their code and by the number of their tile. */
+  private readonly bright = new Map<number, BrightRow>();
+  private readonly brightIn = new Map<number, BrightRow[]>();
+  private dust: StarDust | null = null;
+  private readonly dustiest = new WeakMap<StarNode, number>();
   /** The fainter stars, once somebody has come near enough to want them. */
   private deep: DeepStars | null = null;
   private deepening: Promise<void> | null = null;
@@ -149,10 +184,23 @@ export class Stars {
   /** Learn what there is, without loading any stars yet. */
   async load(): Promise<void> {
     try {
-      const [index, names] = await Promise.all([this.source.index(), this.source.names()]);
+      // Without the last two the stars are only less exact.
+      const [index, names, dust, bright] = await Promise.all([
+        this.source.index(),
+        this.source.names(),
+        this.source.dust?.().then(StarDust.read).catch((error: unknown) => console.warn('No dust', error)),
+        this.source.bright?.().catch((error: unknown) => console.warn('No spectra', error)),
+      ]);
+      this.dust = dust ?? null;
+      for (const row of bright ?? []) {
+        const tile = Math.floor((row[0] - 1) / CODES_A_TILE);
+        this.bright.set(row[0], row);
+        this.brightIn.set(tile, [...(this.brightIn.get(tile) ?? []), row]);
+      }
       const { root, byKey } = StarNode.tree(index);
       this.byKey = byKey;
       this.keys = Object.keys(index.nodes);
+      this.keys.forEach((key, number) => this.numbers.set(key, number));
       this.root = root;
       this.names = names;
       for (const [key, place, , , , , name] of names.stars) if (name) this.special.set(idOf({ key, index: place }), name);
@@ -251,16 +299,16 @@ export class Stars {
     const corner = Math.atan(Math.hypot(viewport.width, viewport.height) / 2 / scale);
     for (const tile of this.tiles.values()) tile.points.visible = false;
     let appearing = !this.sorted || (this.limit === bound && bound < wanted);
-    for (const { node, distance } of this.drawn) {
+    for (const { node, distance, clearer } of this.drawn) {
       if (node.words) this.loaded.set(node, this.clock);
       // Nothing in it is bright enough to be drawn.
-      if (node.brightest > absoluteFrom(this.limit, distance)) continue;
+      if (node.brightest - clearer > absoluteFrom(this.limit, distance)) continue;
       if (!node.words) {
-        this.queue.request(`stars ${node.key}`, node.brightest + 5 * Math.log10(Math.max(distance, 0.01)), (signal) => this.fetch(node, signal));
+        this.queue.request(`stars ${node.key}`, node.brightest - clearer + 5 * Math.log10(Math.max(distance, 0.01)), (signal) => this.fetch(node, signal));
         continue;
       }
       const tile = this.tileOf(node, now);
-      const count = this.countIn(node, distance, this.limit);
+      const count = this.countIn({ node, distance, clearer }, this.limit);
       if (count === 0 || !node.inView(eye, ahead, corner)) continue;
       const age = (now - tile.arrived) / 1000 / APPEAR_SECONDS;
       if (age < 1) appearing = true;
@@ -276,6 +324,7 @@ export class Stars {
         uniforms.eyeWhole!.value.copy(whole);
         uniforms.eyePart!.value.copy(steps).sub(whole);
         uniforms.stepSize!.value = step;
+        uniforms.corner!.value.copy(node.corner);
         uniforms.shown!.value = strength * Math.min(1, age);
         uniforms.limit!.value = this.limit;
         this.material.uniformsNeedUpdate = true;
@@ -295,11 +344,30 @@ export class Stars {
     this.queue.flush();
   }
 
+  /** By how many magnitudes stars in a cube may be brighter from here than they would be behind all the dust that lies between them and the Sun. */
+  private clearer(node: StarNode, eye: Vector3): number {
+    if (!this.dust) return 0;
+    let most = this.dustiest.get(node);
+    if (most === undefined) {
+      const { corner, size } = node;
+      most = 0;
+      // The middle and the corners stand for the whole cube.
+      for (let i = 0; i < 9; i++) {
+        const [x, y, z] = i === 8 ? [0.5, 0.5, 0.5] : [i & 1, (i >> 1) & 1, i >> 2];
+        most = Math.max(most, this.dust.before(corner.x + x * size, corner.y + y * size, corner.z + z * size));
+      }
+      this.dustiest.set(node, most);
+    }
+    // No star is closer to the eye than it is to the Sun by more than the eye is away from the Sun.
+    return most * Math.min(1, eye.length() / Math.max(1e-9, node.distanceTo(SUN)));
+  }
+
   /** All cubes that could hold a star bright enough to see from here. */
   private collect(node: StarNode, eye: Vector3, limit: number): void {
     const distance = node.distanceTo(eye);
-    if (node.brightest > absoluteFrom(limit, distance)) return;
-    if (node.count > 0) this.drawn.push({ node, distance });
+    const clearer = this.clearer(node, eye);
+    if (node.brightest - clearer > absoluteFrom(limit, distance)) return;
+    if (node.count > 0) this.drawn.push({ node, distance, clearer });
     for (const child of node.children) this.collect(child, eye, limit);
   }
 
@@ -322,19 +390,19 @@ export class Stars {
   }
 
   /** How many stars of a tile have to be drawn for none brighter than the limit to be missed. */
-  private countIn(node: StarNode, distance: number, limit: number): number {
+  private countIn({ node, distance, clearer }: Drawn, limit: number): number {
     const tile = this.tiles.get(node);
-    return tile?.at ? inSight(tile, limit) : node.brighterThan(absoluteFrom(limit, distance));
+    return tile?.at ? inSight(tile, limit) : node.brighterThan(absoluteFrom(limit, distance) + clearer);
   }
 
   /** The faintest limit that does not draw too many. It changes smoothly as the camera moves. */
   private affordable(wanted: number, most: number): number {
     const tooMany = (limit: number) => {
       let [stars, tiles] = [0, 0];
-      for (const { node, distance } of this.drawn) {
-        if (node.brightest > absoluteFrom(limit, distance)) continue;
+      for (const drawn of this.drawn) {
+        if (drawn.node.brightest - drawn.clearer > absoluteFrom(limit, drawn.distance)) continue;
         tiles++;
-        stars += this.countIn(node, distance, limit);
+        stars += this.countIn(drawn, limit);
       }
       return stars > most || tiles > MOST_IN_VIEW;
     };
@@ -391,12 +459,19 @@ export class Stars {
     try {
       const words = new Uint32Array(await this.sourceOf(node.key).tile(node.key, signal));
       if (words.length !== node.count * 3) throw new Error(`${words.length / 3} stars instead of ${node.count}`);
-      node.words = words;
+      this.take(node, words);
       this.loaded.set(node, this.clock);
       this.cache = null;
     } catch (error) {
       console.warn(`No stars for ${node.key}`, error);
     }
+  }
+
+  /** Puts the stars of a tile in place, with the dust in front of each. */
+  private take(node: StarNode, words: Uint32Array): void {
+    node.take(words, this.dust);
+    // Where the colour of a star itself tells about the dust, that is surer than the map.
+    for (const [code, , , dust] of this.brightIn.get(this.numbers.get(node.key) ?? -1) ?? []) node.setDust((code - 1) % CODES_A_TILE, dust / 100);
   }
 
   private updateFigures(fromSun: number): void {
@@ -450,8 +525,20 @@ export class Stars {
 
   facts(star: StarRef): StarFacts {
     const { node, index } = this.recall(star);
-    const [absoluteMagnitude, kelvin] = [node.magnitude(index), node.kelvin(index)];
-    return { absoluteMagnitude, kelvin, radiusMetres: starRadius(absoluteMagnitude, kelvin) };
+    const dust = node.dust(index);
+    const seen = node.magnitude(index);
+    const absoluteMagnitude = seen - dust;
+    const [, spectrum = null, measured, , speed] = this.bright.get(1 + CODES_A_TILE * (this.numbers.get(star.key) ?? -1) + star.index) ?? [];
+    const kelvin = measured ?? kelvinOf(node.color(index) - REDDENING * dust, absoluteMagnitude);
+    return {
+      absoluteMagnitude,
+      seenFromSun: seen + 5 * Math.log10(this.fromSun(star).length() / 10),
+      dust,
+      kelvin,
+      radiusMetres: starRadius(absoluteMagnitude, kelvin),
+      spectrum,
+      kmPerSecond: speed || null,
+    };
   }
 
   /** Whether it is only here because it has planets, and would otherwise be too faint. */
@@ -472,10 +559,10 @@ export class Stars {
     return Boolean(node?.words);
   }
 
-  /** A star from the pipeline's shorthand: 1 + 32768 times the number of its tile + its place there. 0 means none. */
+  /** A star from the pipeline's shorthand: 1 + CODES_A_TILE times the number of its tile + its place there. 0 means none. */
   fromCode(code: number): StarRef | null {
-    const key = code > 0 ? this.keys[Math.floor((code - 1) / 32768)] : undefined;
-    return key === undefined ? null : { key, index: (code - 1) % 32768 };
+    const key = code > 0 ? this.keys[Math.floor((code - 1) / CODES_A_TILE)] : undefined;
+    return key === undefined ? null : { key, index: (code - 1) % CODES_A_TILE };
   }
 
   /**
@@ -558,7 +645,7 @@ export class Stars {
   /** The catalogue it came from. */
   catalogueOf(star: StarRef): StarNumber['catalogue'] {
     const { node, index } = this.recall(star);
-    return node.words![index * 3 + 2]! >>> 21 ? 'Hipparcos' : 'Gaia';
+    return node.fromHipparcos(index) ? 'Hipparcos' : 'Gaia';
   }
 
   async numberOf(star: StarRef): Promise<StarNumber> {
@@ -596,16 +683,17 @@ export class Stars {
     const at = new Vector3();
     let best = Infinity;
     let star: StarRef | null = null;
-    for (const { node, distance } of this.drawn) {
-      const count = node.brighterThan(absoluteFrom(this.limit, distance));
+    for (const { node, distance, clearer } of this.drawn) {
+      const count = node.brighterThan(absoluteFrom(this.limit, distance) + clearer);
       for (let i = 0; i < count; i++) {
         node.position(i, at).sub(eye);
         const parsecs = at.length();
+        const clear = clearAway(parsecs, Math.hypot(at.x + eye.x, at.y + eye.y, at.z + eye.z));
         at.applyQuaternion(toView);
         if (at.z >= 0) continue;
         const gap = Math.hypot(viewport.width / 2 - (at.x / at.z) * scale - x, viewport.height / 2 + (at.y / at.z) * scale - y);
         if (gap > reach) continue;
-        const magnitude = node.magnitude(i) + 5 * Math.log10(Math.max(parsecs, 1e-9) / 10);
+        const magnitude = node.magnitude(i) - clear * node.dust(i) + 5 * Math.log10(Math.max(parsecs, 1e-9) / 10);
         const score = magnitude + 0.4 * gap;
         if (magnitude > this.limit || score >= best) continue;
         best = score;
@@ -613,6 +701,16 @@ export class Stars {
       }
     }
     return star;
+  }
+
+  /** The stars with a name that the lines of a constellation join, brightest as seen from the Sun first. */
+  namedIn(figure: string): { name: string; position: Vector3 }[] {
+    const corners = [...new Set((this.names.figures[figure] ?? []).flat())].map((star) => this.names.stars[star]!);
+    return corners
+      .filter((star) => star[6])
+      .map(([, , x, y, z, absolute, name]) => ({ name, position: new Vector3(x, y, z), magnitude: absolute + 5 * Math.log10(Math.hypot(x, y, z)) }))
+      .sort((a, b) => a.magnitude - b.magnitude)
+      .map(({ name, position }) => ({ name, position: position.add(this.sun) }));
   }
 
   /** Named stars that shine brightest from a place, brightest first. */
@@ -638,6 +736,14 @@ const isDeep = (key: string) => key.startsWith('d');
 function absoluteFrom(apparent: number, parsecs: number): number {
   return apparent - 5 * Math.log10(Math.max(parsecs, 1e-6) / 10);
 }
+
+/**
+ * Which share of the dust between the Sun and a star is not in the way for somebody else, from how far
+ * the star is from both. The dust is taken to lie evenly along the way: that is exact at the Sun, and
+ * right up to the star too.
+ */
+export const clearAway = (fromEye: number, fromSun: number): number => 1 - Math.min(1, fromEye / fromSun);
+const SUN = new Vector3();
 
 /** Where the sorting puts its numbers in the meantime. The second shows the bits of the first. */
 const far = new Float32Array(2 ** 16);
@@ -668,6 +774,7 @@ function sortBySight(node: StarNode, tile: Tile, eye: Vector3): void {
     const dz = (words[at + 2]! & (STEPS - 1)) - z;
     far[i] = Math.sqrt(dx * dx + dy * dy + dz * dz) * step;
   }
+  const [sunX, sunY, sunZ] = [corner.x / step + 0.5, corner.y / step + 0.5, corner.z / step + 0.5];
   // The order holds until the camera has moved by a good part of the way to the nearer stars here.
   const sample = Float32Array.from({ length: Math.min(count, 64) }, (_, i) => far[Math.floor((i * count) / Math.min(count, 64))]!).sort();
   tile.reach = Math.max(1e-6, REACH * sample[sample.length >> 3]!);
@@ -678,7 +785,15 @@ function sortBySight(node: StarNode, tile: Tile, eye: Vector3): void {
     far[i] = Math.max(far[i]! - tile.reach, 1e-9);
     const parts = farBits[i]!;
     const doublings = (parts >>> 23) + LOGS[(parts >>> (23 - LOG_BITS)) & (2 ** LOG_BITS - 1)]!;
-    const seen = ((words[at]! >>> 21) / 64) * BINS_A_MAGNITUDE + FIRST_BIN + BINS_A_DOUBLING * doublings;
+    let seen = ((words[at]! >>> 21) / 64) * BINS_A_MAGNITUDE + FIRST_BIN + BINS_A_DOUBLING * doublings;
+    const dust = words[at + 2]! >>> 22;
+    if (dust > 0) {
+      const px = (words[at]! & (STEPS - 1)) + sunX;
+      const py = (words[at + 1]! & (STEPS - 1)) + sunY;
+      const pz = (words[at + 2]! & (STEPS - 1)) + sunZ;
+      const share = far[i]! / (Math.sqrt(px * px + py * py + pz * pz) * step);
+      if (share < 1) seen -= dust * (1 - share) * DUST_STEP * BINS_A_MAGNITUDE;
+    }
     const bin = Math.min(BINS - 1, Math.max(0, Math.floor(seen)));
     bins[i] = bin;
     before[bin + 1]!++;
@@ -692,6 +807,16 @@ function sortBySight(node: StarNode, tile: Tile, eye: Vector3): void {
 /** How many stars of a tile, which come first in its order, may be brighter than a limit. */
 const inSight = ({ before }: Tile, limit: number): number => before[Math.min(BINS, Math.max(0, Math.floor((limit - DARKEST) * BINS_A_MAGNITUDE) + 1))]!;
 
+/** What each colour that a star can have looks like, as amounts of light. */
+function colorTexture(): DataTexture {
+  const values = Float32Array.from({ length: COLORS_KEPT * 4 }, () => 1);
+  const color = new Color();
+  for (let i = 0; i < COLORS_KEPT; i++) starColor(dwarfAt('bpRp', BLUEST + i * COLOR_STEP, 'kelvin'), color).toArray(values, i * 4);
+  const texture = new DataTexture(values, COLORS_KEPT, 1, RGBAFormat, FloatType);
+  texture.needsUpdate = true;
+  return texture;
+}
+
 /**
  * Draws stars straight from the 12-byte form. The camera's place is given in the
  * tile's own whole steps plus a remainder. Whole numbers of this size subtract
@@ -703,36 +828,33 @@ function starMaterial(): ShaderMaterial {
       eyeWhole: { value: new Vector3() },
       eyePart: { value: new Vector3() },
       stepSize: { value: 1 },
+      corner: { value: new Vector3() },
       limit: { value: FAINTEST },
       shown: { value: 1 },
       pointScale: { value: 1 },
-      colors: { value: glowColors },
-      heats: { value: glowHeats },
+      colors: { value: colorTexture() },
     },
     vertexShader: /* glsl */ `
       attribute uvec3 star;
       uniform vec3 eyeWhole;
       uniform vec3 eyePart;
       uniform float stepSize;
+      uniform vec3 corner;
       uniform float limit;
       uniform float shown;
       uniform float pointScale;
-      uniform vec3 colors[${COLOR_STOPS}];
-      uniform float heats[${COLOR_STOPS}];
+      uniform highp sampler2D colors;
       varying vec3 vLight;
-
-      vec3 colorAt(float heat) {
-        vec3 color = colors[0];
-        for (int i = 1; i < ${COLOR_STOPS}; i++) {
-          color = mix(color, colors[i], clamp((heat - heats[i - 1]) / (heats[i] - heats[i - 1]), 0.0, 1.0));
-        }
-        return color;
-      }
+      varying float vReach;
 
       void main() {
-        vec3 away = ((vec3(star & uvec3(${STEPS - 1}u)) - eyeWhole) + (0.5 - eyePart)) * stepSize;
+        vec3 place = vec3(star & uvec3(${STEPS - 1}u));
+        vec3 away = ((place - eyeWhole) + (0.5 - eyePart)) * stepSize;
         float parsecs = max(length(away), 1e-9);
-        float magnitude = float(star.x >> 21) / 64.0 - 12.0 + 5.0 * (log2(parsecs / 10.0) * 0.30103);
+        // The dust between the Sun and the star, and which share of it is in the way here.
+        float dust = float(star.z >> 22) * ${DUST_STEP.toFixed(3)};
+        float inTheWay = min(1.0, parsecs / length(corner + (place + 0.5) * stepSize));
+        float magnitude = float(star.x >> 21) / 64.0 - 12.0 - dust * (1.0 - inTheWay) + 5.0 * (log2(parsecs / 10.0) * 0.30103);
         float over = limit - magnitude;
         if (over <= 0.0) {
           // Too faint: put it outside the picture.
@@ -741,19 +863,27 @@ function starMaterial(): ShaderMaterial {
           return;
         }
         gl_Position = projectionMatrix * vec4(mat3(modelViewMatrix) * away, 1.0);
-        float strength = min(1.0, (exp2(0.6644 * over) - 1.0) / (exp2(0.6644 * ${FULL_DOT.toFixed(1)}) - 1.0));
-        float growth = max(0.0, over - ${FULL_DOT.toFixed(1)});
-        gl_PointSize = pointScale * min(30.0, 3.2 * exp2(0.27 * growth));
-        float heat = ${Math.log2(1500).toFixed(5)} + float(star.y >> 21) / 2047.0 * ${Math.log2(50000 / 1500).toFixed(5)};
-        // The middle of a bright star is too bright to show its colour; its edge is not.
-        vLight = colorAt(heat) * strength * shown * (1.15 + 0.5 * growth);
+        float light = min(${MOST_LIGHT.toFixed(1)}, ${FAINTEST_LIGHT.toFixed(3)} * (exp2(${DOUBLINGS_A_MAGNITUDE.toFixed(3)} * over) - 1.0));
+        float spread = ${SPREAD_PIXELS.toFixed(1)} * sqrt(max(0.0, pow(light * ${(SPREAD_SHARE / SPREAD_SHOWS).toFixed(3)}, 0.6667) - 1.0));
+        vReach = min(${(WIDEST_DOT / 2).toFixed(1)}, max(${DOT.toFixed(1)}, spread));
+        gl_PointSize = pointScale * 2.0 * vReach;
+        // Its own colour, and then what the dust leaves of that.
+        int color = max(0, int(star.y >> 21) - int(dust * ${(REDDENING / COLOR_STEP).toFixed(3)} + 0.5));
+        vec3 left = exp2(dust * inTheWay * vec3(${DUST_COLORS.map((share) => ((1 - share) * 0.4 * Math.log2(10)).toFixed(4)).join(', ')}));
+        vLight = texelFetch(colors, ivec2(color, 0), 0).rgb * left * light * shown;
       }`,
+    // What is too bright for the screen turns white, so that a bright star shows its colour around its middle.
     fragmentShader: /* glsl */ `
       varying vec3 vLight;
+      varying float vReach;
+      float spread(float r) {
+        float x = 1.0 + r * r * ${(1 / SPREAD_PIXELS ** 2).toFixed(4)};
+        return ${SPREAD_SHARE.toFixed(3)} / (x * sqrt(x));
+      }
       void main() {
-        vec2 place = gl_PointCoord * 2.0 - 1.0;
-        float glow = max(0.0, exp(-4.5 * dot(place, place)) - 0.0111);
-        gl_FragColor = vec4(vLight * glow, 1.0);
+        float r = length(gl_PointCoord * 2.0 - 1.0) * vReach;
+        float glow = max(0.0, exp(-r * r * ${(4.5 / DOT ** 2).toFixed(4)}) - 0.0111) + max(0.0, spread(r) - spread(vReach));
+        gl_FragColor = vec4(1.0 - exp(-1.6 * vLight * glow), 1.0);
       }`,
     transparent: true,
     blending: AdditiveBlending,

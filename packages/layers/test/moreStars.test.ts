@@ -38,8 +38,8 @@ describe('the fifty million stars after the brightest', () => {
       expect(node.magnitude(0), node.key).toBeGreaterThanOrEqual(node.brightest - 0.02);
       for (const i of [0, node.count >> 1, node.count - 1]) {
         expect(node.distanceTo(node.position(i)), node.key).toBe(0);
-        expect(node.kelvin(i)).toBeGreaterThan(1499);
-        expect(node.kelvin(i)).toBeLessThan(50_001);
+        expect(node.words![i * 3 + 1]! >>> 21).toBeLessThan(2048);
+        expect(node.words![i * 3 + 2]! >>> 21, 'nothing where the app keeps the dust').toBeLessThan(2);
       }
     }
   });

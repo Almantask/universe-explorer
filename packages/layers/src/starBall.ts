@@ -1,9 +1,10 @@
-import { AdditiveBlending, Group, Mesh, PlaneGeometry, Quaternion, ShaderMaterial, SphereGeometry, Vector3, Vector4 } from 'three';
+import { AdditiveBlending, Color, Group, Mesh, PlaneGeometry, Quaternion, ShaderMaterial, SphereGeometry, Vector3, Vector4 } from 'three';
 import type { ViewState } from '@universe/engine';
-import { starColor, SUN_RADIUS } from './starLooks';
+import { dwarfAt, starColor, SUN_KELVIN, SUN_RADIUS } from './starLooks';
 
 const DAY = 86_400;
-const SUN_KELVIN = 5772;
+/** The pull of the Sun's mass, in m³/s². */
+const SUN_PULL = 1.32712e20;
 /** A cell of the Sun's boiling face: metres across, and seconds until others have taken its place. */
 const GRANULE = 1e6;
 const GRANULE_LASTS = 600;
@@ -18,29 +19,91 @@ export interface StarFace {
   /** Metres across the cells that boil up, and seconds that they last. */
   cell: number;
   lasts: number;
-  /** How much cells differ in brightness, compared with the Sun. */
+  /** How much hotter their middles are than their edges, as a share. */
   contrast: number;
-  /** How large spots are, compared with the Sun. */
+  /** How much patterns much larger than the cells show. From 1 on, the cells themselves show less. */
+  wide: number;
+  /** How large spots are, compared with the Sun, and how much cooler than what is around them, as a share. */
   spots: number;
+  spotsCooler: number;
   /** Days for one turn. */
   turn: number;
+  /** How far the poles are from the middle, compared with the equator. A star that turns fast bulges. */
+  flat: number;
+  /** How warm the equator is, compared with the poles: what bulges is pulled on less, and cooler. */
+  equator: number;
 }
 
-export function faceOf(kelvin: number, radiusMetres: number): StarFace {
+/** How hot stars turn that nobody has measured, in metres a second at the equator, and at most as a share of what would tear them apart. */
+const HOT_SPEED = 150e3;
+const FASTEST = 0.9;
+/** How much cooler a surface is that is pulled on less, as a power. Interferometers measured 0.19 to 0.23 on fast stars. */
+const GRAVITY_DARKENING = 0.21;
+
+/** How many Suns a cool star has to shine like to be a supergiant. */
+const SUPERGIANT = 2e4;
+
+/** The kind of a star, and roughly how many Suns it weighs. */
+function kindOf(kelvin: number, suns: number): { kind: StarFace['kind']; mass: number } {
+  if (suns < 0.05) return { kind: 'remnant', mass: 0.6 };
+  if (kelvin > 7300) return { kind: 'hot', mass: dwarfAt('kelvin', kelvin, 'mass') * Math.max(1, suns / 8) ** 0.5 };
+  // Giants weigh little more than the Sun, unless they shine as only the heaviest can.
+  if (suns > 3) return { kind: 'giant', mass: suns ** 2 * (kelvin / SUN_KELVIN) ** 4 > SUPERGIANT ? 14 : 1.2 };
+  return { kind: kelvin < 4000 ? 'dwarf' : 'sunlike', mass: suns ** 1.25 };
+}
+
+/** How fast something would go round a star just above its equator, in metres a second. A star that turns as fast flies apart. */
+const orbiting = (mass: number, radiusMetres: number): number => Math.sqrt((SUN_PULL * mass) / radiusMetres);
+
+/**
+ * Where the axis of a star may point, if its edge is seen to turn towards or away from us at some speed,
+ * and how fast its equator turns then: the more it is seen from above a pole, the faster. `tries` are
+ * directions to choose from, and `sight` is the way to us.
+ */
+export function spinOf(kelvin: number, radiusMetres: number, seen: number, sight: Vector3, tries: () => Vector3): { axis: Vector3; speed: number } {
+  const most = FASTEST * orbiting(kindOf(kelvin, radiusMetres / SUN_RADIUS).mass, radiusMetres);
+  for (let i = 0; i < 30; i++) {
+    const axis = tries();
+    const speed = seen / axis.clone().cross(sight).length();
+    if (speed < most) return { axis, speed };
+  }
+  // So fast that it can only be seen from the side.
+  return { axis: tries().cross(sight).normalize(), speed: Math.min(seen, most) };
+}
+
+/** `speed` is how fast the equator turns, in metres a second, if that was measured. */
+export function faceOf(kelvin: number, radiusMetres: number, speed?: number): StarFace {
   const suns = radiusMetres / SUN_RADIUS;
-  const kind = suns < 0.05 ? 'remnant' : kelvin > 7300 ? 'hot' : suns > 3 ? 'giant' : kelvin < 4000 ? 'dwarf' : 'sunlike';
-  // Cells are as large as the gas is deep: more in hot gas, less where the star pulls hard. Giants weigh about as much as the Sun.
-  const mass = kind === 'giant' ? 1.2 : suns ** 1.25;
+  const { kind, mass } = kindOf(kelvin, suns);
+  // Cells are as large as the gas is deep: more in hot gas, less where the star pulls hard.
   const cell = Math.min(0.45 * radiusMetres, (GRANULE * kelvin * suns ** 2) / (SUN_KELVIN * mass));
+  const turn = { sunlike: 25.4, giant: 400 * Math.sqrt(suns / 40), dwarf: 40, hot: 0, remnant: 1 }[kind];
+  const apart = orbiting(mass, radiusMetres);
+  const fast = Math.min(FASTEST * apart, speed ?? (turn ? (2 * Math.PI * radiusMetres) / (turn * DAY) : Math.min(HOT_SPEED, 0.45 * apart)));
+  const share = kind === 'remnant' ? 0 : (fast / apart) ** 2;
+  const flat = 1 / (1 + share / 2);
   return {
     kind,
     cell,
     lasts: GRANULE_LASTS * (cell / GRANULE) ** GIANT_LASTS,
-    contrast: { sunlike: 1, giant: 1.5, dwarf: 0.6, hot: 0, remnant: 0 }[kind],
+    contrast: { sunlike: 0.2, giant: 0.1 + 0.08 * between(suns, 60, 300), dwarf: 0.07, hot: 0, remnant: 0 }[kind],
+    // The heaviest have a few huge ones too, which telescopes together have seen on Betelgeuse.
+    wide: { sunlike: 0.12, giant: mass > 10 ? 3.2 : 0.5, dwarf: 0.12, hot: 0, remnant: 0 }[kind],
     spots: { sunlike: 1, giant: 0, dwarf: 2.4, hot: 0, remnant: 0 }[kind],
-    turn: { sunlike: 25.4, giant: 400 * Math.sqrt(suns / 40), dwarf: 40, hot: 1.2, remnant: 1 }[kind],
+    // From 1,900 K on stars like the Sun to 350 K on the coolest dwarfs: Berdyugina 2005.
+    spotsCooler: Math.max(300, 350 + 0.62 * (kelvin - 3300)) / kelvin,
+    turn: (2 * Math.PI * radiusMetres) / fast / DAY,
+    flat,
+    equator: ((1 - share) * flat * flat) ** GRAVITY_DARKENING,
   };
 }
+
+/**
+ * A square metre of a star twice as hot as the Sun shines ten times as bright. So the light of hot stars is
+ * made to be a bit too much for the screen: it turns white where it is brightest. From and up to these temperatures.
+ */
+const BLINDING = 1.9;
+const BLINDS = [6000, 9000] as const;
 
 /** Seconds that a pattern of a size stays on a star. */
 export const lastsFor = ({ cell, lasts }: StarFace, size: number): number => lasts * (size / cell) ** (size > cell ? LARGER_LASTS : 1);
@@ -57,7 +120,7 @@ const PATTERNS: readonly [cells: number, strength: number][] = [
   [243, 0.25],
 ];
 /** Larger ones than this many cells are only seen as brighter and darker regions, without edges. */
-const EDGES_TO = 30;
+const EDGES_TO = 5;
 /** At most so many of them at once, and each only from so many pixels across. */
 const SHOWN = 5;
 const PIXELS = 1.2;
@@ -81,6 +144,8 @@ export interface StarBallOptions {
   seed: number;
   /** Points along its axis, in its frame. */
   axis: Vector3;
+  /** How fast its equator turns, in metres a second, if that was measured. */
+  speed?: number;
 }
 
 /** The Sun or another star from nearby: a face that boils and turns, with spots, and the light around it. */
@@ -93,19 +158,33 @@ export class StarBall {
   private readonly tilt: Quaternion;
 
   constructor(options: StarBallOptions) {
-    const { radiusMetres, metresPerUnit, kelvin, axis } = options;
+    const { radiusMetres, metresPerUnit, kelvin, axis, speed } = options;
     this.options = options;
-    this.face = faceOf(kelvin, radiusMetres);
+    this.face = faceOf(kelvin, radiusMetres, speed);
     this.tilt = new Quaternion().setFromUnitVectors(new Vector3(0, 0, 1), axis);
     const color = { value: starColor(kelvin) };
-    const { kind } = this.face;
+    const { flat, equator, contrast, spotsCooler } = this.face;
+    // How hot the poles and the equator are, compared with the whole star.
+    const [poles, belt] = [1, equator].map((heat) => (3 * heat) / (2 * equator + 1)) as [number, number];
+    // So that the poles of a star that turns fast are not too bright for the screen.
+    const dimmed = 0.93 / Math.max(1, ...glowAt(kelvin, poles).toArray());
+    const blinding = BLINDING * between(kelvin, ...BLINDS);
+    const edge = color.value.clone().multiply(glowAt(kelvin, EDGE_HEAT * belt)).multiplyScalar(dimmed);
+    const shown = (light: number) => (blinding ? Math.expm1(-blinding * light) / Math.expm1(-blinding) : light);
+    edge.setRGB(shown(edge.r), shown(edge.g), shown(edge.b));
     this.ball = new Mesh(
       new SphereGeometry(1, 128, 96),
       new ShaderMaterial({
         uniforms: {
           color,
           camera: { value: new Vector3() },
-          limb: { value: kind === 'hot' ? 0.35 : kind === 'giant' ? 0.75 : 0.6 },
+          kelvin: { value: kelvin },
+          flatness: { value: flat },
+          equator: { value: equator },
+          contrast: { value: contrast },
+          dimmed: { value: dimmed },
+          blinding: { value: blinding },
+          spotsCooler: { value: spotsCooler },
           patterns: { value: Array.from({ length: SHOWN }, () => new Vector4()) },
           changes: { value: Array.from({ length: SHOWN }, () => new Vector4()) },
           spots: { value: Array.from({ length: 2 * PAIRS }, () => new Vector4(0, 0, 1, 0)) },
@@ -118,7 +197,7 @@ export class StarBall {
     this.glow = new Mesh(
       new PlaneGeometry(2 * GLOW_REACH, 2 * GLOW_REACH),
       new ShaderMaterial({
-        uniforms: { color, away: { value: 10 }, change: { value: new Vector4() }, arches: { value: 0 }, turned: { value: 0 } },
+        uniforms: { color, edge: { value: edge }, axis: { value: new Vector3(0, 1, 0) }, stretch: { value: 1 / flat - 1 }, away: { value: 10 }, change: { value: new Vector4() }, arches: { value: 0 }, turned: { value: 0 } },
         defines: { REACH: GLOW_REACH.toFixed(1) },
         vertexShader: GLOW_VERTEX,
         fragmentShader: GLOW_FRAGMENT,
@@ -136,6 +215,7 @@ export class StarBall {
     const { radiusMetres, metresPerUnit, seed } = this.options;
     const { face, ball, glow } = this;
     const camera = local.position.clone().multiplyScalar(metresPerUnit / radiusMetres);
+    const towards = camera.clone().normalize();
     const away = camera.length();
     const turned = ((age / DAY / face.turn) % 1) * 2 * Math.PI;
     ball.quaternion.copy(this.tilt).multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), turned));
@@ -145,7 +225,7 @@ export class StarBall {
     const metresPerPixel = (Math.max(away - 1, 0.01) * radiusMetres) / (pixelsPerRadian * pixels);
     const visible = PATTERNS.map(([cells, strength]) => {
       const size = cells * face.cell;
-      return { size, soft: cells > EDGES_TO ? 1 : 0, strength: size < 0.9 * radiusMetres ? strength * face.contrast * between(size / metresPerPixel, PIXELS, CLEAR_PIXELS) : 0 };
+      return { size, soft: cells > EDGES_TO ? 1 : 0, strength: size < 0.9 * radiusMetres && face.contrast ? strength * (cells > 3 ? face.wide : 1 / Math.max(1, face.wide) ** 1.6) * between(size / metresPerPixel, PIXELS, CLEAR_PIXELS) : 0 };
     }).filter(({ strength }) => strength > 0);
     for (let i = 0; i < SHOWN; i++) {
       const { size, strength, soft } = visible[i] ?? { size: 1, strength: 0, soft: 0 };
@@ -155,9 +235,10 @@ export class StarBall {
     this.placeSpots(age / DAY);
 
     // Facing the camera itself, so that the edge of the star is a circle in it.
-    glow.quaternion.setFromUnitVectors(new Vector3(0, 0, 1), camera.clone().normalize());
+    glow.quaternion.setFromUnitVectors(new Vector3(0, 0, 1), towards);
     const light = glow.material.uniforms;
     light.away!.value = away;
+    light.axis!.value.copy(this.options.axis).applyQuaternion(glow.quaternion.clone().conjugate());
     light.turned!.value = turned;
     light.arches!.value = face.spots * between(radiusMetres / metresPerPixel, 60, 160);
     turnOver((age / ARCHES_LAST) % 1e4, seed, light.change!.value);
@@ -199,6 +280,25 @@ function between(value: number, from: number, to: number): number {
   return t * t * (3 - 2 * t);
 }
 
+/** Wavelengths that stand for red, green and blue, in metres, and what makes a hot body glow there. */
+const WAVELENGTHS = [610e-9, 550e-9, 465e-9] as const;
+const PLANCK = 0.01438777;
+/**
+ * Towards the edge one sees less deep into a star, to where it is cooler: from 1.057 times its
+ * temperature in the middle of its face to 0.841 times at the edge, if it is as grey as Eddington's.
+ */
+const MIDDLE_HEAT = (0.75 * (1 + 2 / 3)) ** 0.25;
+const EDGE_HEAT = 0.5 ** 0.25 / MIDDLE_HEAT;
+
+/** How bright red, green and blue are where it is so many times as hot as in the middle of the star's face. */
+export function glowAt(kelvin: number, heat: number): Color {
+  const shares = WAVELENGTHS.map((metres) => {
+    const x = PLANCK / metres / (kelvin * MIDDLE_HEAT);
+    return Math.expm1(x) / Math.expm1(x / heat);
+  });
+  return new Color(...(shares as [number, number, number]));
+}
+
 /** Always the same number from 0 to 1 for the same one. */
 function noise(n: number): number {
   const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
@@ -237,19 +337,26 @@ export const NOISE = /* glsl */ `
   }`;
 
 const BALL_VERTEX = /* glsl */ `
+  uniform float flatness;
   varying vec3 vAt;
   #include <common>
   #include <logdepthbuf_pars_vertex>
   void main() {
     vAt = position;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position.xy, position.z * flatness, 1.0);
     #include <logdepthbuf_vertex>
   }`;
 
 const BALL_FRAGMENT = /* glsl */ `
   uniform vec3 color;
   uniform vec3 camera;
-  uniform float limb;
+  uniform float kelvin;
+  uniform float flatness;
+  uniform float equator;
+  uniform float contrast;
+  uniform float dimmed;
+  uniform float blinding;
+  uniform float spotsCooler;
   uniform vec4 patterns[SHOWN];
   uniform vec4 changes[SHOWN];
   uniform vec4 spots[SPOTS];
@@ -258,7 +365,8 @@ const BALL_FRAGMENT = /* glsl */ `
   #include <logdepthbuf_pars_fragment>
   ${NOISE}
   /** Bright cells, each a little different, with dark and narrow lanes in between, around zero. */
-  float cells(vec3 p) {
+  float cells(vec3 p, vec3 bend) {
+    p += bend;
     vec3 i = floor(p - 0.5);
     float near = 9.0;
     float next = 9.0;
@@ -273,12 +381,12 @@ const BALL_FRAGMENT = /* glsl */ `
       else if (away < next) next = away;
     }
     float lane = sqrt(next) - sqrt(near);
-    return smoothstep(0.0, 0.34, lane) * (0.92 + 0.3 * tone - 0.35 * near) - 0.55;
+    return smoothstep(0.0, 0.42, lane) * (0.92 + 0.2 * tone - 0.45 * near) - 0.55;
   }
   void main() {
     #include <logdepthbuf_fragment>
     vec3 at = normalize(vAt);
-    float facing = clamp(dot(at, normalize(camera - at)), 0.0, 1.0);
+    float facing = clamp(dot(normalize(vec3(at.xy, at.z / flatness)), normalize(camera - vec3(at.xy, at.z * flatness))), 0.0, 1.0);
     float boil = 0.0;
     float rough = 0.0;
     for (int i = 0; i < SHOWN; i++) {
@@ -286,12 +394,21 @@ const BALL_FRAGMENT = /* glsl */ `
       if (pattern.y <= 0.0) continue;
       vec4 change = changes[i];
       vec3 p = at * pattern.x;
-      float one = pattern.z > 0.5 ? noise(p + change.x) * change.z + noise(p.yzx + change.y) * change.w : cells(p + change.x) * change.z + cells(p.yzx + change.y) * change.w;
+      float one;
+      if (pattern.z > 0.5) one = noise(p + change.x) * change.z + noise(p.yzx + change.y) * change.w;
+      else {
+        // Bent, because gas has no straight edges.
+        vec3 bend = 0.55 * vec3(noise(p * 1.9), noise(p.yzx * 1.9 + 5.0), noise(p.zxy * 1.9 + 9.0));
+        one = cells(p + change.x, bend) * change.z + cells(p.yzx + change.y, bend) * change.w;
+      }
       // Towards the edge cells are seen from the side, too narrow for the screen.
       boil += one * pattern.y * smoothstep(0.02, 0.45, facing);
       if (pattern.z < 0.5) rough = one;
     }
-    float light = (1.0 - limb * (1.0 - facing)) * (1.0 + 0.62 * boil);
+    // How hot it is here, compared with the middle of the face. Everything else follows from that.
+    float heat = sqrt(sqrt(0.75 * (facing + 0.66667))) / ${MIDDLE_HEAT.toFixed(5)};
+    heat *= 3.0 * mix(equator, 1.0, at.z * at.z) / (2.0 * equator + 1.0);
+    heat *= 1.0 + contrast * boil;
     for (int i = 0; i < SPOTS; i++) {
       vec4 spot = spots[i];
       if (spot.w <= 0.0) continue;
@@ -299,12 +416,17 @@ const BALL_FRAGMENT = /* glsl */ `
       if (away > 5.0) continue;
       // Ragged, with smaller ones that have come off.
       away *= 1.0 + 0.9 * noise(at * 1.3 / spot.w + 7.0) + 0.5 * noise(at * 3.7 / spot.w);
-      light *= mix(0.2, 1.0, 0.62 * smoothstep(0.38, 0.5, away) + 0.38 * smoothstep(0.85, 1.05, away));
-      // Around spots the gas is a little brighter, which shows best near the edge.
-      light += 0.3 * (1.0 - facing) * (1.0 - smoothstep(1.2, 5.0, away)) * smoothstep(0.9, 1.3, away) * (0.6 + rough);
+      // The rim of a spot is only a fifth as much cooler as its middle.
+      heat *= 1.0 - spotsCooler * (0.8 * (1.0 - smoothstep(0.38, 0.5, away)) + 0.2 * (1.0 - smoothstep(0.85, 1.05, away)));
+      // Around spots the gas is a little hotter, which shows best near the edge.
+      heat *= 1.0 + 0.05 * (1.0 - facing) * (1.0 - smoothstep(1.2, 5.0, away)) * smoothstep(0.9, 1.3, away) * (0.6 + rough);
     }
-    // What is darker is cooler, and so redder.
-    gl_FragColor = vec4(color * pow(vec3(0.95 * max(light, 0.0)), vec3(0.75, 1.7, 3.4)), 1.0);
+    // How much red, green and blue something this hot gives off: Planck's law.
+    vec3 x = vec3(${WAVELENGTHS.map((metres) => (PLANCK / metres / MIDDLE_HEAT).toFixed(1)).join(', ')}) / kelvin;
+    vec3 light = (exp(x) - 1.0) / (exp(x / max(heat, 0.2)) - 1.0);
+    light *= color * dimmed;
+    if (blinding > 0.0) light = (1.0 - exp(-blinding * light)) / (1.0 - exp(-blinding));
+    gl_FragColor = vec4(light, 1.0);
   }`;
 
 const GLOW_VERTEX = /* glsl */ `
@@ -319,6 +441,9 @@ const GLOW_VERTEX = /* glsl */ `
 
 const GLOW_FRAGMENT = /* glsl */ `
   uniform vec3 color;
+  uniform vec3 edge;
+  uniform vec3 axis;
+  uniform float stretch;
   uniform float away;
   uniform vec4 change;
   uniform float arches;
@@ -329,16 +454,19 @@ const GLOW_FRAGMENT = /* glsl */ `
   ${NOISE}
   void main() {
     #include <logdepthbuf_fragment>
-    float out_ = length(vAt);
+    // Everything is stretched along the axis until the star is round. Straight lines stay straight.
+    vec3 at = vec3(vAt, 0.0) + axis * dot(vAt, axis.xy) * stretch;
+    vec3 eye = vec3(0.0, 0.0, away) + axis * away * axis.z * stretch;
+    vec3 sight = at - eye;
     // How near the line of sight comes to the middle of the star, in its radii.
-    float height = out_ * away / sqrt(away * away + out_ * out_) - 1.0;
+    float height = length(cross(at, eye)) / length(sight) - 1.0;
     if (height < -0.02) discard;
     height = max(height, 0.0);
-    vec2 side = vAt / out_;
-    float edge = (1.0 - smoothstep(0.5 * REACH, REACH, out_));
+    vec2 side = normalize((at - sight * dot(at, sight) / dot(sight, sight)).xy);
+    float fading = 1.0 - smoothstep(0.5 * REACH, REACH, length(vAt));
     float rays = 0.8 + 0.7 * noise(vec3(side * 2.3, turned)) + 0.35 * noise(vec3(side * 7.0, 4.0 + turned));
     // Close to the star the glow has the colour of its edge, and farther out it is pale.
-    vec3 light = edge * (0.42 * color * vec3(1.0, 0.62, 0.3) * exp(-16.0 * height) + 0.07 * color * rays / pow(1.0 + 1.9 * height, 4.0));
+    vec3 light = fading * (0.8 * edge * exp(-16.0 * height) + 0.07 * color * rays / pow(1.0 + 1.9 * height, 4.0));
     if (arches > 0.0 && height < 0.25) {
       float busy = smoothstep(0.12, 0.4, noise(vec3(side * 3.1, change.x)) * change.z + noise(vec3(side * 3.1, change.y)) * change.w);
       vec3 p = vec3(side * 17.0, height * 34.0);

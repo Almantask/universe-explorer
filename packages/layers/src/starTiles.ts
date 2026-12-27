@@ -1,6 +1,8 @@
 import type { Vector3 } from 'three';
-import { growTree, TileNode, type PointRef, type TreeIndex } from './octree';
+import { growTree, STEPS, TileNode, type PointRef, type TreeIndex } from './octree';
 import { unpackNumbers } from './starNumbers';
+import type { StarDust } from './starDust';
+import { BLUEST, COLOR_BEHIND, COLOR_STEP } from './starLooks';
 import { unpackAside } from './unpacker';
 
 /** What the pipeline wrote about each tile: stars in it, stars in it and everything below, and the brightest of those. */
@@ -16,6 +18,9 @@ export interface StarNames {
   figures: Record<string, number[][]>;
 }
 
+/** What the light of a star that one can see with the naked eye tells: see pipeline/bright_stars.py. */
+export type BrightRow = [code: number, spectrum: string, kelvin: number, dust: number, kmPerSecond: number];
+
 export interface StarSource {
   index(): Promise<StarIndex>;
   names(): Promise<StarNames>;
@@ -23,6 +28,9 @@ export interface StarSource {
   tile(key: string, signal: AbortSignal): Promise<ArrayBuffer>;
   /** Their catalogue numbers, 8 bytes each. */
   ids(key: string): Promise<ArrayBuffer>;
+  /** The dust between them, as pipeline/dust.py wrote it. */
+  dust?(): Promise<ArrayBuffer>;
+  bright?(): Promise<BrightRow[]>;
   /** Many more, if they are to be had. */
   deep?(): Promise<DeepStars | null>;
 }
@@ -76,6 +84,9 @@ export async function smallStars(file: (name: string, options?: RequestInit) => 
   };
 }
 
+/** Magnitudes of dust are kept in steps of this. */
+export const DUST_STEP = 0.01;
+
 /** Which star: its tile, and its place in it. */
 export type StarRef = PointRef;
 
@@ -93,12 +104,47 @@ export class StarNode extends TileNode {
     return growTree(index, (key, corner, size) => new StarNode(key, corner, size, index), outermost);
   }
 
+  /**
+   * Turns a tile as the pipeline wrote it into what is needed to draw it: colours take the place of
+   * temperatures, and 10 bits that were empty get the dust between the Sun and each star.
+   */
+  take(words: Uint32Array, dust: StarDust | null): void {
+    const step = this.size / STEPS;
+    const { x, y, z } = this.corner;
+    for (let i = 0; i < words.length; i += 3) {
+      const [a, b, c] = [words[i]!, words[i + 1]!, words[i + 2]!];
+      const origin = (c >>> 21) & 1;
+      const color = COLOR_BEHIND[origin as 0 | 1][b >>> 21]!;
+      words[i + 1] = ((b & (STEPS - 1)) | (color << 21)) >>> 0;
+      if (!dust) continue;
+      const hidden = dust.before(x + ((a & (STEPS - 1)) + 0.5) * step, y + ((b & (STEPS - 1)) + 0.5) * step, z + ((c & (STEPS - 1)) + 0.5) * step);
+      words[i + 2] = ((c & (2 * STEPS - 1)) | (Math.min(1023, Math.round(hidden / DUST_STEP)) << 22)) >>> 0;
+    }
+    this.words = words;
+  }
+
+  /** Absolute magnitude, as it seems from the Sun through all the dust. */
   magnitude(index: number): number {
     return (this.words![index * 3]! >>> 21) / 64 - 12;
   }
 
-  kelvin(index: number): number {
-    return 1500 * (50000 / 1500) ** ((this.words![index * 3 + 1]! >>> 21) / 2047);
+  /** By how many magnitudes the dust between the Sun and the star dims it. */
+  dust(index: number): number {
+    return (this.words![index * 3 + 2]! >>> 22) * DUST_STEP;
+  }
+
+  setDust(index: number, magnitudes: number): void {
+    const at = index * 3 + 2;
+    this.words![at] = ((this.words![at]! & (2 * STEPS - 1)) | (Math.min(1023, Math.round(magnitudes / DUST_STEP)) << 22)) >>> 0;
+  }
+
+  /** Its colour as it seems from the Sun: BP-RP in Gaia's filters. */
+  color(index: number): number {
+    return BLUEST + COLOR_STEP * (this.words![index * 3 + 1]! >>> 21);
+  }
+
+  fromHipparcos(index: number): boolean {
+    return ((this.words![index * 3 + 2]! >>> 21) & 1) === 1;
   }
 
   /** How many stars here are at least this bright. They come first. */

@@ -3,7 +3,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { pixelsPerRadian, SUN_IN_GALAXY, type CameraPose, type Frame, type ViewState } from '@universe/engine';
 import { VIEWPORT } from '../../engine/test/gpu';
 import { seededRandom } from '../../../apps/web/src/placeholder/clouds';
-import { packedStars, STEPS, Stars, SUN_RADIUS, type StarNode, type StarRef, type StarSource } from '../src';
+import { clearAway, packedStars, REDDENING, STEPS, Stars, SUN_RADIUS, type StarNode, type StarRef, type StarSource } from '../src';
 import { readIds, readSearch, testStars } from './support';
 
 let stars: Stars;
@@ -63,8 +63,15 @@ describe('the star catalogue', () => {
   });
 
   it('works out sizes and temperatures close to measured ones', () => {
-    // Suns, then kelvin. Cool giants are the least certain.
+    // Suns, then kelvin: all from telescopes that together saw how wide they are. The seven of the Big Dipper come first.
     const known = {
+      Dubhe: [26.9, 4650],
+      Merak: [2.81, 9377],
+      Phecda: [3.04, 9355],
+      Megrez: [2.51, 8630],
+      Alioth: [4.14, 9020],
+      Alkaid: [2.89, 16_800],
+      Alcor: [1.85, 8030],
       Sirius: [1.71, 9940],
       Vega: [2.6, 9600],
       Altair: [1.8, 7700],
@@ -72,15 +79,51 @@ describe('the star catalogue', () => {
       Pollux: [9.06, 4810],
       Arcturus: [25.4, 4290],
       Aldebaran: [45.1, 3900],
+      Antares: [680, 3660],
+      Betelgeuse: [764, 3600],
+      Rigel: [78.9, 12_100],
+      Spica: [7.47, 25_300],
       "Barnard's Star": [0.187, 3195],
       'Proxima Centauri': [0.154, 2990],
     };
     for (const [name, [suns, kelvin]] of Object.entries(known)) {
       const facts = stars.facts(stars.named(name)!);
       const ratio = facts.radiusMetres / SUN_RADIUS / suns!;
-      expect(Math.abs(Math.log(ratio)), `size of ${name}, ${ratio.toFixed(2)} times the measured one`).toBeLessThan(Math.log(1.4));
-      expect(Math.abs(facts.kelvin / kelvin! - 1), `temperature of ${name}`).toBeLessThan(0.13);
+      expect(Math.abs(Math.log(ratio)), `size of ${name}, ${ratio.toFixed(2)} times the measured one`).toBeLessThan(Math.log(1.27));
+      expect(Math.abs(facts.kelvin / kelvin! - 1), `temperature of ${name}, ${facts.kelvin.toFixed(0)}`).toBeLessThan(0.08);
     }
+  });
+
+  it('sees through the dust: red clump giants, which are all alike, get the same colour near and far', () => {
+    const middle = (from: number, to: number, hidden: number) => {
+      const colors: number[] = [];
+      const at = new Vector3();
+      for (const node of nodes().values()) {
+        for (let i = 0; i < node.count; i += 3) {
+          const dust = node.dust(i);
+          const [absolute, color] = [node.magnitude(i) - dust, node.color(i) - REDDENING * dust];
+          if (dust < hidden || Math.abs(absolute - 0.6) > 0.35 || Math.abs(color - 1.17) > 0.35) continue;
+          const parsecs = node.position(i, at).length();
+          if (parsecs > from && parsecs < to) colors.push(color);
+        }
+      }
+      return { count: colors.length, color: colors.sort((a, b) => a - b)[colors.length >> 1]! };
+    };
+    const [near, far, dusty] = [middle(0, 150, 0), middle(500, 1200, 0), middle(500, 1200, 1.5)];
+    console.info(`Red clump giants: ${[near, far, dusty].map(({ count, color }) => `${color.toFixed(2)} for ${count}`).join(', ')}`);
+    expect(dusty.count).toBeGreaterThan(1000);
+    expect(far.color).toBeCloseTo(near.color, 1);
+    expect(dusty.color).toBeCloseTo(near.color, 1);
+  });
+
+  it('leaves every star as it is seen from the Earth', () => {
+    const { dust, absoluteMagnitude, seenFromSun } = stars.facts(stars.named('Antares')!);
+    expect(dust).toBeGreaterThan(0.3);
+    expect(seenFromSun).toBeCloseTo(1.06, 1);
+    expect(absoluteMagnitude).toBeLessThan(-5.2);
+    // All of the dust is in the way at the Sun, none right at the star.
+    expect(clearAway(170, 170)).toBe(0);
+    expect(clearAway(1e-6, 170)).toBeCloseTo(1, 6);
   });
 
   it('names a star by its proper name or else its catalogue number', async () => {
@@ -142,14 +185,22 @@ describe('finding stars', () => {
     stars.showFigures = true;
   });
 
+  /** How bright a star looks from a place, with the dust that is in the way there. */
+  const seenFrom = (node: StarNode, i: number, eye: Vector3, at = new Vector3()) => {
+    const fromSun = node.position(i, at).length();
+    const parsecs = at.distanceTo(eye);
+    return node.magnitude(i) - clearAway(parsecs, fromSun) * node.dust(i) + 5 * Math.log10(parsecs / 10);
+  };
+
   it('sends only visible stars to be drawn near the Sun, and misses none', () => {
     const visible = (eye: Vector3) => {
       const at = new Vector3();
       let count = 0;
       for (const node of nodes().values()) {
         for (let i = 0; i < node.count; i++) {
-          if (node.magnitude(i) > 8.6 - 5 * Math.log10(node.distanceTo(eye) / 10 || 1e-9)) break;
-          if (node.magnitude(i) + 5 * Math.log10(node.position(i, at).distanceTo(eye) / 10) < 8.6) count++;
+          // Nowhere near here does dust dim a star by more than two magnitudes.
+          if (node.magnitude(i) - (eye.length() ? 2 : 0) > 8.6 - 5 * Math.log10(node.distanceTo(eye) / 10 || 1e-9)) break;
+          if (seenFrom(node, i, eye, at) < 8.6) count++;
         }
       }
       return count;
@@ -169,7 +220,7 @@ describe('finding stars', () => {
           const { index, drawRange } = points.geometry;
           for (let n = 0; n < (index?.count ?? drawRange.count); n++) {
             const i = index?.getX(n) ?? n;
-            if (node.magnitude(i) + 5 * Math.log10(node.position(i).distanceTo(eye) / 10) < 8.6) shown.add(`${node.key}-${i}`);
+            if (seenFrom(node, i, eye) < 8.6) shown.add(`${node.key}-${i}`);
           }
         }
       }
@@ -211,7 +262,7 @@ describe('finding a star by number', () => {
       // Every tile is as likely as any other, so the farthest and the emptiest are tried too.
       const node = every[Math.floor(random() * every.length)]!;
       const index = Math.floor(random() * node.count);
-      if (node.words![index * 3 + 2]! >>> 21) continue;
+      if (node.fromHipparcos(index)) continue;
       const number = new DataView(await source.ids(node.key)).getBigInt64(index * 8, true);
       let bytes = 0;
       const read = vi.spyOn(source, 'ids').mockImplementation(async (key) => {
@@ -340,7 +391,8 @@ describe('the fainter stars', () => {
     expect(star).toEqual({ key: 'd07', index: 12 });
     expect(await more.ready(star)).toBe(true);
     expect(await more.nameOf(star)).toBe(`Gaia DR4 ${ids[52]}`);
-    expect(more.facts(star).absoluteMagnitude).toBeCloseTo(9.6, 1);
+    const { absoluteMagnitude, dust } = more.facts(star);
+    expect(absoluteMagnitude + dust).toBeCloseTo(9.6, 1);
   });
 
   it('make room for each other, and a star stays known after its tile is gone', async () => {

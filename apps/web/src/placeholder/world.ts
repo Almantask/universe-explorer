@@ -77,7 +77,7 @@ export interface Body {
 }
 
 /** A star close to the camera, drawn as a ball. */
-export type NearBody = Body & { id: string; place: Place; kelvin: number };
+export type NearBody = Body & { id: string; place: Place; kelvin: number; kmPerSecond: number | null };
 
 /** A galaxy close to the camera. Its place, size and colour are real; its stars are imagined. */
 export interface OtherGalaxy {
@@ -946,7 +946,7 @@ export class PlaceholderWorld implements World {
     };
     const frame = this.tree.add(spec);
     const place: Place = real ? { kind: 'star', star: real } : { kind: 'imagined star', galaxy: this.otherGalaxy!.galaxy, index };
-    const star = { id: found.id, name, title: name, frame, radiusMetres: radius, color: color.getHex(), kelvin: facts?.kelvin ?? 5000, eyeHeight: null, around: null, place };
+    const star = { id: found.id, name, title: name, frame, radiusMetres: radius, color: color.getHex(), kelvin: facts?.kelvin ?? 5000, kmPerSecond: facts?.kmPerSecond ?? null, eyeHeight: null, around: null, place };
     if (real) void nameLater(this.stars.nameOf(real), (full) => (star.name = star.title = spec.name = this.stars.properName(real) ?? full));
     this.star = star;
     this.onAdd({ star });
