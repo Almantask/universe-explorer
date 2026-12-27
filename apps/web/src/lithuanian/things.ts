@@ -35,6 +35,8 @@ const ATOMS: Record<string, string> = {
     'Vienas iš devynių dvigubų žmogaus kvėpavimo takų blakstienėlės vamzdelių. Jis perpjautas išilgai, kad matytųsi vidus. Kiekvienas atomas yra ten, kur jį rado elektroninis mikroskopas.',
   'The ends of threads of collagen, which the mat is woven from, by the human plan. Every atom is where X-rays found it, in a crystal. In the mat they lie less neatly.':
     'Kolageno siūlų, iš kurių išaustas kilimėlis, galai pagal žmogaus planą. Kiekvienas atomas yra ten, kur jį rado rentgeno spinduliai kristale. Kilimėlyje jie guli ne taip tvarkingai.',
+  'The enzyme that starts to turn alcohol into vinegar. It sits on the inner skin of a relative of these bacteria. Every atom is where an electron microscope found it. Hydrogen and all that is around it are left out.':
+    'Fermentas, nuo kurio alkoholis pradeda virsti actu. Jis įsitvirtinęs šių bakterijų giminaitės vidinėje membranoje. Kiekvienas atomas yra ten, kur jį rado elektroninis mikroskopas. Vandenilis ir viskas aplink praleista.',
 };
 
 /** What the steps on the way in are called, and what is written there. */
@@ -307,6 +309,32 @@ const STEPS: Record<string, string> = {
   'The same scan. On the right is the inside of the vessel, and on the left are the feet of a cell. The even grey band between them is a mat of protein, which holds back whatever is large. The colours are added.':
     'Tas pats skenavimas. Dešinėje – kraujagyslės vidus, kairėje – ląstelės kojytės. Lygi pilka juosta tarp jų – baltymų kilimėlis, sulaikantis viską, kas didelis. Spalvos pridėtos.',
   'In the mat of a filter': 'Filtro kilimėlyje',
+
+  'On the cut through a rotten apple': 'Supuvusio obuolio pjūvyje',
+  'Inside the rotten apple': 'Supuvusio obuolio viduje',
+  'Inside the enzyme that makes vinegar': 'Actą gaminančio fermento viduje',
+  'In the bruise of an apple': 'Sumuštoje obuolio vietoje',
+  'Between the cells of an apple': 'Tarp obuolio ląstelių',
+  'In an empty cell': 'Tuščioje ląstelėje',
+  'Among threads of mould': 'Tarp pelėsio siūlų',
+  'Among bacteria that make vinegar': 'Tarp actą gaminančių bakterijų',
+  'At the skin of a bacterium': 'Prie bakterijos paviršiaus',
+  'The homestead and the compost are made up. The apple on it is not: it was scanned as a whole. Keep zooming in, all the way to the atoms.':
+    'Sodyba ir kompostas išgalvoti. O obuolys ant jo – ne: jis nuskenuotas visas. Artinkite toliau, iki pat atomų.',
+  'A real X-ray scan of a whole apple that went bad in a store. The rot is brown here. It seems to have come in where the flower once was, and has eaten caves into the flesh. Above them are a seed and the stem. It was cut only on the computer, and the colours follow photographs of the same apple.':
+    'Tikras viso sandėlyje sugedusio obuolio skenavimas rentgeno spinduliais. Puvinys čia rudas. Atrodo, jis pateko ten, kur kadaise buvo žiedas, ir išgraužė minkštime ertmes. Virš jų – sėkla ir kotelis. Perpjauta tik kompiuteriu, o spalvos parinktos pagal to paties obuolio nuotraukas.',
+  'A real picture of a bruise in another apple, taken through a microscope. A blow broke the cells in the dark band, and they died. Rot finds its way in most easily where an apple is hurt. The dead cells were dyed to show them, and here they are brown.':
+    'Tikra kito obuolio sumuštos vietos nuotrauka pro mikroskopą. Nuo smūgio tamsios juostos ląstelės suiro ir žuvo. Puvinys lengviausiai patenka ten, kur obuolys pažeistas. Kad žuvusios ląstelės būtų matomos, jos nudažytos, o čia pavaizduotos rudai.',
+  'A real picture of a thin slice of another, healthy apple, taken through a microscope. Each round room is a cell that was full of juice, two or three times as wide as a hair. The gaps between them hold air, and so apples float. The colours are added.':
+    'Tikra kito, sveiko obuolio plono pjūvio nuotrauka pro mikroskopą. Kiekvienas apvalus kambarėlis – ląstelė, kuri buvo pilna sulčių ir dukart ar triskart platesnė už plauką. Tarpuose tarp jų yra oro, todėl obuoliai plūduriuoja. Spalvos pridėtos.',
+  'A real scan with an electron microscope, of one cell in the flesh of another ripe apple. It was dried and broken open, so only its thin wall is left. The colours are added.':
+    'Tikras vienos kito prinokusio obuolio minkštimo ląstelės skenavimas elektroniniu mikroskopu. Ji išdžiovinta ir perlaužta, todėl liko tik plona sienelė. Spalvos pridėtos.',
+  'A real scan with an electron microscope, of a wound in an apple, a day after spores of blue mould got in. The long threads are the mould, and the ball is a spore. The foam seems to come from the mould too, and to help it into the apple. The colours are added.':
+    'Tikras obuolio žaizdos skenavimas elektroniniu mikroskopu, praėjus parai, kai į ją pateko mėlynojo pelėsio sporų. Ilgi siūlai – pelėsis, o rutulys – spora. Putas, atrodo, irgi išskiria pelėsis, ir jos padeda jam skverbtis į obuolį. Spalvos pridėtos.',
+  'A real scan with an electron microscope, of bacteria that live on rotting fruit and turn alcohol into vinegar. These grew in a laboratory and were frozen. The smooth ones are alive, and the two dark, crumbled ones on the left are dead. The threads between them are cellulose, which they spin. The colours are added.':
+    'Tikras bakterijų, kurios gyvena ant pūvančių vaisių ir alkoholį verčia actu, skenavimas elektroniniu mikroskopu. Šios išaugintos laboratorijoje ir užšaldytos. Lygiosios gyvos, o dvi tamsios, suirusios kairėje – žuvusios. Siūlai tarp jų – celiuliozė, kurią jos verpia. Spalvos pridėtos.',
+  'The same slice of ice, scanned twice as sharp. Two thin skins wrap the bacterium, one inside the other. On the outer one lies a ribbon of cellulose that it has just spun. The colours are added.':
+    'Ta pati ledo plokštelė, nuskenuota dvigubai ryškiau. Bakteriją gaubia dvi plonos membranos, viena kitos viduje. Prie išorinės – ką tik suverpta celiuliozės juostelė. Spalvos pridėtos.',
 };
 
 /** Names, and what the cards say. */
@@ -602,6 +630,32 @@ const CARDS: Record<string, string> = {
     'Jis priklauso kolageno siūlo galui, kuriuo šis jungiasi su kitu. Žmonės, kurių kūne jis sudarytas netaisyklingai, gali netekti inkstų.',
   'It is part of a glycol from the liquid that the crystal grew in. There is none in a kidney.':
     'Jis priklauso glikoliui iš skysčio, kuriame augo kristalas. Inkste jo nėra.',
+  'Rotten apple': 'Supuvęs obuolys',
+  'the rotten apple': 'supuvęs obuolys',
+  'Half a rotten apple on the compost. The compost is made up, and the apple is real: it is one of 120 that were scanned with X-rays after eight months in a store, and got the worst mark of all for rot. Further in are pictures of other apples, of the mould that spoils them, and of bacteria that make vinegar. Zooming in leads to the enzyme that they do it with.':
+    'Pusė supuvusio obuolio ant komposto. Kompostas išgalvotas, o obuolys tikras: tai vienas iš 120, kurie po aštuonių mėnesių sandėlyje nuskenuoti rentgeno spinduliais, ir už puvinį gavo blogiausią įvertinimą. Giliau – kitų obuolių, juos gadinančio pelėsio ir actą gaminančių bakterijų vaizdai. Artindami pasieksite fermentą, kuriuo jos tai daro.',
+  'Air in a healthy apple': 'Oras sveikame obuolyje',
+  'about a quarter of it': 'apie ketvirtis tūrio',
+  'Time in the store': 'Laikytas sandėlyje',
+  'eight months, at 4 °C': 'aštuonis mėnesius, 4 °C temperatūroje',
+  'Atoms in one of the enzymes': 'Atomai viename fermente',
+  '9,943, without hydrogen': '9943, be vandenilio',
+  'Calcium to oxygen': 'Nuo kalcio iki deguonies',
+  'Its place was measured with an electron microscope, in the enzyme of a relative of these bacteria.': 'Jo vieta išmatuota elektroniniu mikroskopu šių bakterijų giminaitės fermente.',
+  'It is the calcium in the middle of the engine. It holds the alcohol in place, and makes it easier to pull hydrogen off it.':
+    'Tai kalcis pačiame variklio viduryje. Jis laiko alkoholį vietoje ir padeda atplėšti nuo jo vandenilį.',
+  'It is part of PQQ, the engine of this enzyme. It takes two electrons from each molecule of alcohol.':
+    'Jis priklauso PQQ, šio fermento varikliui. Iš kiekvienos alkoholio molekulės šis paima po du elektronus.',
+  'It is part of one of four haems, flat rings that hold an iron. The electrons jump from one iron to the next.':
+    'Jis priklauso vienam iš keturių hemų – plokščių žiedų, laikančių geležį. Elektronai šokinėja nuo vienos geležies prie kitos.',
+  'It is part of ubiquinone, a molecule in the skin of the bacterium. It picks up the electrons at the end of the wire.':
+    'Jis priklauso ubichinonui, bakterijos membranoje esančiai molekulei. Ji laido gale paima elektronus.',
+  'It is part of the largest of three proteins that make up the enzyme. The alcohol goes in here.':
+    'Jis priklauso didžiausiam iš trijų fermento baltymų. Čia patenka alkoholis.',
+  'It is part of the protein that holds three of the four irons. Through them electrons run like through a wire.':
+    'Jis priklauso baltymui, laikančiam tris iš keturių geležies atomų. Jais elektronai bėga kaip laidu.',
+  'It is part of the smallest of three proteins that make up the enzyme. It lies against the largest one.':
+    'Jis priklauso mažiausiam iš trijų fermento baltymų. Jis prigludęs prie didžiausiojo.',
 };
 
 /** Other words that find them in the search box. */
@@ -748,6 +802,22 @@ const ALSO: Record<string, string> = {
   'beta tubulin': 'beta tubulinas',
   'protein inside the tube': 'baltymas vamzdelio viduje',
   glycol: 'glikolis',
+  apple: 'obuolys',
+  rot: 'puvinys',
+  rotten: 'supuvęs',
+  mould: 'pelėsis',
+  mold: 'pelėsiai',
+  'blue mould': 'mėlynasis pelėsis',
+  penicillium: 'pelėjūnas',
+  fungus: 'grybas',
+  spore: 'spora',
+  fruit: 'vaisius',
+  bruise: 'sumušimas',
+  vinegar: 'actas',
+  engine: 'variklis',
+  'large part': 'didžioji dalis',
+  'part with the wire': 'dalis su laidu',
+  'small part': 'mažoji dalis',
 };
 
 export const THINGS: Record<string, string> = {

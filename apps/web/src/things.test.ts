@@ -10,8 +10,8 @@ const file = (name: string) => new URL(name, FILES);
 const NAMES = THINGS.map((thing) => [thing.name, thing] as const);
 
 describe('the things to zoom into', () => {
-  it('are twenty, each with a name of its own', () => {
-    expect(THINGS.map(({ name }) => name).sort()).toEqual(['barrel', 'blood', 'brain', 'concrete', 'fence', 'glass', 'grass', 'hair', 'heap', 'heart', 'iron', 'kidney', 'leaf', 'lung', 'panel', 'petal', 'rock', 'salt', 'sand', 'white']);
+  it('are twenty-one, each with a name of its own', () => {
+    expect(THINGS.map(({ name }) => name).sort()).toEqual(['apple', 'barrel', 'blood', 'brain', 'concrete', 'fence', 'glass', 'grass', 'hair', 'heap', 'heart', 'iron', 'kidney', 'leaf', 'lung', 'panel', 'petal', 'rock', 'salt', 'sand', 'white']);
     expect(new Set(THINGS.map(({ label }) => label)).size).toBe(THINGS.length);
     for (const { stand } of THINGS) expect(STANDS).toContain(stand);
   });

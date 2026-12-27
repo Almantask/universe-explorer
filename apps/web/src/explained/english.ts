@@ -347,6 +347,10 @@ export const EXPLANATIONS: Explanations = {
     'The kidneys keep the blood as it should be. In about a million tiny filters, the pressure of the blood squeezes out water with everything small that is dissolved in it. Blood cells and proteins stay behind. Then the fluid runs through long, thin tubes that take back what the body still needs: nearly all of the water, sugar and salt. What is left is urine. If both kidneys fail, a machine has to clean the blood, or the kidney of somebody else.',
     'Kidney',
   ],
+  'thing apple': [
+    'Rot is somebody else eating. A picked apple is still alive: its cells breathe, use up their sugar and slowly grow old. Its skin keeps most guests out. But through a bruise, a hole or the open end of the core, spores of mould get in. The mould takes the walls of the cells apart with enzymes and drinks what flows out. Yeasts follow and turn sugar into alcohol, and bacteria turn that into vinegar. Worms and insects take the rest, and what was an apple becomes food for the next tree.',
+    'Decomposition',
+  ],
   'thing barrel': [
     'Water is odder than it looks. Its molecules are slightly negative at the oxygen and slightly positive at the hydrogen, so they cling to each other. That is why it forms drops, climbs up inside plants, and takes so much heat to boil. Ice is lighter than water, so lakes freeze from the top, and fish live on below. Rain water in a barrel does not stay empty for long: wind and dust soon bring algae and bacteria.',
     'Properties of water',

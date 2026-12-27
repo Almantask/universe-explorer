@@ -20,6 +20,7 @@ const WAYS = [
   { name: 'heart', typed: 'human heart', focus: 'the heart', place: 'The motor of a muscle', truth: 'Stand-in', atom: 'Magnesium', from: /8EFH/ },
   { name: 'lung', typed: 'human lung', focus: 'the lung', place: 'A tube in a cilium', truth: 'Stand-in', atom: 'Magnesium', from: /7UNG/ },
   { name: 'kidney', typed: 'human kidney', focus: 'the kidney', place: 'In the mat of a filter', truth: 'Stand-in', atom: 'Chlorine', from: /6WKU/ },
+  { name: 'apple', typed: 'rotten apple', focus: 'the rotten apple', place: 'Among bacteria that make vinegar', truth: 'Stand-in', atom: 'Calcium', from: /8GY2/ },
 ];
 
 for (const { name, typed, focus, place, truth, atom, from } of WAYS) {

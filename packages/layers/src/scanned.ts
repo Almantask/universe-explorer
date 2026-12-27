@@ -163,7 +163,8 @@ function material(face: boolean, wide: number): ShaderMaterial {
           if (hole > 0.5 && away < 0.5 && vPlace.z > -1.5) discard;
           // What shows through a gap in the cut lies deep inside, where little light gets.
           float inside = gl_FrontFacing ? smoothstep(-0.5, -0.1, vHigh) * smoothstep(0.5, 0.8, vNormalInside.z) : 1.0;
-          vec3 seen = pow(vColor, vec3(2.2)) * mix(1.0, 0.16, inside);
+          // And its skin has the same colour from behind as all else in there.
+          vec3 seen = gl_FrontFacing ? pow(vColor, vec3(2.2)) * mix(1.0, 0.16, inside) : vec3(0.042, 0.0085, 0.0045);
           vec3 normal = normalize(vNormal) * (gl_FrontFacing ? 1.0 : -1.0);
           shine = 0.03 * (1.0 - inside);
           polish = 45.0;

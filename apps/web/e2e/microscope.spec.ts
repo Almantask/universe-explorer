@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { open, settled } from './helpers';
+import { open, settled, THINGS } from './helpers';
 
 const labels = (page: Page) => page.locator('.label.thing:visible');
 const focusName = (page: Page) => page.locator('#focus-name');
@@ -31,7 +31,7 @@ test('things to zoom into are only at the homestead, and Microscope beside the c
   await expect(focusName(page)).toHaveText('the homestead');
   await expect.poll(() => page.evaluate(() => window.universe!.navigator.logDistance), { timeout: 25_000 }).toBeLessThan(1.6);
   await settled(page);
-  await expect(labels(page)).toHaveCount(16);
+  await expect(labels(page)).toHaveCount(THINGS.length);
   await expect(page.locator('#truth')).toHaveText('Illustration');
   expect(new URL(page.url()).hash).toBe('#microscope');
   await page.screenshot({ path: 'test-results/stations/homestead.png' });

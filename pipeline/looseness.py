@@ -18,7 +18,7 @@ from common import ROOT
 from molecules import INDEX, OUT, SLOPE, places, structure
 
 # Those made of proteins, DNA, RNA and cellulose.
-SOFT = ["blood", "fence", "hair", "heap", "leaf", "white", "brain", "heart", "lung", "kidney"]
+SOFT = ["blood", "fence", "hair", "heap", "leaf", "white", "brain", "heart", "lung", "kidney", "apple"]
 REACH = 0.735
 # From the tightest step to the loosest one: the same as in crystal.ts.
 LOW, HIGH = 0.76, 1.6

@@ -158,8 +158,8 @@ export class Garden {
       const turn = new Quaternion().setFromRotationMatrix(new Matrix4().makeRotationX(lean));
       const common = { farMetres: 1e11, touchesParent: true };
       const { at } = this.stands.find((one) => one.name === stand)!;
-      // On the table and on the bench things are close together. On the way to one of them, the camera must not end up at another.
-      const near = stand === 'table' ? 0.19 : stand === 'bench' ? 0.24 : 0.4;
+      // On some stands things are close together. On the way to one of them, the camera must not end up at another.
+      const near = stand === 'table' ? 0.19 : stand === 'bench' || stand === 'bin' ? 0.24 : 0.4;
       const object = beside ? tree.get(beside) : tree.add({ ...common, id: name, name: places[0], parent: 'garden', metresPerUnit: 1e-3, originInParent: at.clone().add(facts.spot), orientationInParent: turn, contentRadiusMetres: 0.13, enterMetres: near, exitMetres: 1.5 * near, nearMetres: 2e-4 });
       // Other grains lie on both sides of its border and can hide each other, so they share a layer.
       const grain = tree.add({ ...common, sharesParentLayer: true, id: `${name}-grain`, name: places[1], parent: object.id, metresPerUnit: 1e-6, contentRadiusMetres: 3e-3 * close, enterMetres: 3.5e-3 * close, exitMetres: 5e-3 * close, nearMetres: 1e-7 });

@@ -1,4 +1,28 @@
 {
+ "apple": {
+  "shape": "apple-shape.bin",
+  "cut": {
+   "file": "apple-cut.webp",
+   "from": [
+    -19.76,
+    50.18
+   ],
+   "to": [
+    -35.45,
+    38.65
+   ]
+  },
+  "low": [
+   -19.26,
+   -34.95,
+   -34.62
+  ],
+  "high": [
+   49.69,
+   38.15,
+   0.05
+  ]
+ },
  "brain": {
   "shape": "brain-shape.bin",
   "cut": {

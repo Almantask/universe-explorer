@@ -1,4 +1,33 @@
 {
+ "apple": {
+  "depth": 450.0,
+  "pictures": [
+   {
+    "file": "apple-1.webp",
+    "width": 3057.6
+   },
+   {
+    "file": "apple-2.webp",
+    "width": 1000.0
+   },
+   {
+    "file": "apple-3.webp",
+    "width": 145.2381
+   },
+   {
+    "file": "apple-4.webp",
+    "width": 41.80791
+   },
+   {
+    "file": "apple-5.webp",
+    "width": 4.4
+   },
+   {
+    "file": "apple-6.webp",
+    "width": 1.4
+   }
+  ]
+ },
  "barrel": {
   "depth": 10.0,
   "pictures": [

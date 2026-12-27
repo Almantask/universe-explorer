@@ -1262,6 +1262,37 @@ export const FACTS: Facts = {
   'step kidney 7': [
     'Beveik trečdalis visų jūsų kūno baltymų yra kolagenas. Dažniausiai jis sudaro virves, kaip sausgyslėse, bet šis – kilimėlius.',
   ],
+  'thing apple': [
+    'Vienas supuvęs obuolys išties gadina kitus. Jis skleidžia etileną – dujas, nuo kurių kaimynai greičiau sunoksta ir suminkštėja.',
+    'Sandėlyje obuolys tebėra gyvas. Šaltyje, kur mažai deguonies, jis kvėpuoja lėtai ir išlieka šviežias beveik metus.',
+    'Visos vienos veislės obelys – to paties medžio ūgliai. Iš sėklos visada išauga nauja veislė.',
+  ],
+  'step apple 1': [
+    'Rentgeno spinduliais puvinys matomas ir neperpjovus. Iš žuvusių ląstelių išteka sultys ir užpildo mažytes poras, kuriose buvo oro.',
+  ],
+  'step apple 2': [
+    'Nuo oro ir fermento suirusių ląstelių sultys paruduoja per kelias minutes. Citrinos sultys tai sulėtina.',
+  ],
+  'step apple 3': [
+    'Traškus obuolys garsus todėl, kad jo ląstelės sprogsta tarp dantų. Miltingo obuolio ląstelės tik išsiskiria, o sultys lieka viduje.',
+  ],
+  'step apple 4': [
+    'Obuolio ląsteles suklijuoja pektinas. Nuo to paties pektino sustingsta uogienė.',
+  ],
+  'step apple 5': [
+    'Mėlynasis pelėsis gamina nuodą patuliną, kurio lieka net užvirintose sultyse. Todėl supuvusių obuolių spausti negalima.',
+    'Artimas šio pelėsio giminaitis davė mums peniciliną.',
+  ],
+  'step apple 6': [
+    'Tokios bakterijos keliauja su vaisinėmis muselėmis, kurias vilioja acto ir pūvančių vaisių kvapas.',
+    'Filipinų desertų „nata de coco“ kramtomi kubeliai – celiuliozė, kurią tokios bakterijos suverpia kokosų vandenyje.',
+  ],
+  'step apple 7': [
+    'Gleivėta plėvė, kartais užauganti ant acto, vadinama acto motina. Tai tokių siūlų kilimėlis su bakterijomis.',
+  ],
+  'step apple 8': [
+    'Alkoholiui net nereikia patekti į bakterijos vidų. Fermentas stovi išorinėje vidinės membranos pusėje.',
+  ],
   'thing barrel': [
     'Vandens lašo gyvybę XVII a. aštuntajame dešimtmetyje pirmas pamatė Antonis van Levenhukas, audinių pirklys iš Delfto, turėjęs savadarbių lęšių.',
     'Šios statinės vanduo senas kaip Žemė. Jis daug kartų buvo debesis, ledas, jūra ir dinozauras.',

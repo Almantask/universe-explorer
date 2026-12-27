@@ -1,8 +1,9 @@
-import { BufferAttribute, BufferGeometry, CircleGeometry, CylinderGeometry, ExtrudeGeometry, Group, IcosahedronGeometry, LatheGeometry, Matrix4, Mesh, PlaneGeometry, Quaternion, RingGeometry, Shape, ShapeGeometry, SphereGeometry, Vector2, Vector3 } from 'three';
+import { BufferAttribute, BufferGeometry, CircleGeometry, CylinderGeometry, ExtrudeGeometry, Group, IcosahedronGeometry, LatheGeometry, MathUtils, Matrix4, Mesh, PlaneGeometry, Quaternion, RingGeometry, Shape, ShapeGeometry, SphereGeometry, Vector2, Vector3 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { skinMaterial } from '@universe/layers';
 import { SLANT } from '../../garden';
+import { ON_COMPOST } from '../../things';
 import { seededRandom } from '../clouds';
 import { box, grains, many, paint, place, rod, TWO_SIDED, type Build, type StandModel } from './helpers';
 
@@ -284,7 +285,10 @@ const OWN_GROUND = 0.12;
 const heapAt = (x: number, y: number) => {
   const away = Math.min(1, Math.max(0, Math.hypot(x - CRUMB.x, y - CRUMB.y) - 0.05) / 0.2) ** 2;
   const bumps = 0.05 * Math.sin(7 * x + 1) * Math.sin(6 * y + 2) + 0.028 * Math.sin(17 * x + 3 * y) + 0.02 * Math.sin(13 * y - 9 * x + 1) + 0.008 * Math.sin(41 * x + 2) * Math.sin(37 * y);
-  return CRUMB.z - CRUMB_HIGH / 1000 + away * bumps - 0.1 * away * (x * x + y * y);
+  const high = CRUMB.z - CRUMB_HIGH / 1000 + away * bumps - 0.1 * away * (x * x + y * y);
+  // The apple has sunk in a little.
+  const dent = MathUtils.smoothstep(Math.hypot(x - ON_COMPOST.x, y - ON_COMPOST.y), 0.045, 0.14);
+  return high * dent + (ON_COMPOST.floor + 0.008) * (1 - dent);
 };
 
 /** A box of slats with compost in it. */
@@ -313,7 +317,7 @@ export function bin(): StandModel {
   model.add(place(top, earth), inside);
 
   const spots = (count: number, clear: number) =>
-    Array.from({ length: count }, () => [(random() - 0.5) * 0.92, (random() - 0.5) * 0.92] as const).filter(([x, y]) => Math.hypot(x - CRUMB.x, y - CRUMB.y) > clear).map(([x, y]) => new Vector3(x, y, heapAt(x, y)));
+    Array.from({ length: count }, () => [(random() - 0.5) * 0.92, (random() - 0.5) * 0.92] as const).filter(([x, y]) => Math.hypot(x - CRUMB.x, y - CRUMB.y) > clear && Math.hypot(x - ON_COMPOST.x, y - ON_COMPOST.y) > clear - 0.09).map(([x, y]) => new Vector3(x, y, heapAt(x, y)));
   const any = () => new Quaternion(random() - 0.5, random() - 0.5, random() - 0.5, random() - 0.5).normalize();
   const flat = (most: number) => new Quaternion().setFromAxisAngle(SKY_UP, random() * 6.3).multiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), (random() - 0.5) * most));
   model.add(many(clod(1), [0x2e2016, 0x3a291c, 0x493423, 0x251a12], spots(1500, OWN_GROUND + 0.02).map((spot) => ({ at: spot, turn: any(), size: 0.004 + 0.016 * random() ** 3 })), 113));

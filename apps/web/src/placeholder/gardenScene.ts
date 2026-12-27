@@ -37,7 +37,7 @@ const SCAN_FROM = 25;
 const RETRY_AFTER = 15_000;
 
 const STANDS: Record<StandName, () => StandModel> = { table, sandpit, gate, path, frame, tree, bed, tub, posts, bin, rack, bench };
-const THINGS: Record<ThingName, (thing: Thing) => Build> = { salt, sand, iron, rock, glass, concrete, leaf, grass, petal, hair, blood, white, barrel, fence, heap, panel, brain: organ(0xb98a80), heart: organ(0x9c3a30), lung: organ(0xc97a80), kidney: organ(0xa85a3c) };
+const THINGS: Record<ThingName, (thing: Thing) => Build> = { salt, sand, iron, rock, glass, concrete, leaf, grass, petal, hair, blood, white, barrel, fence, heap, panel, brain: organ(0xb98a80), heart: organ(0x9c3a30), lung: organ(0xc97a80), kidney: organ(0xa85a3c), apple: organ(0x7a4526) };
 
 /** Only the green molecules take up energy in a leaf. */
 const LIT = {

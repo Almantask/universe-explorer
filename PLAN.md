@@ -129,6 +129,9 @@ A is built, in Phase 1. B is an optional switch since Phase 5, for people with a
 | Nerve cells | [H01](https://h01-release.storage.googleapis.com/data.html), a cubic millimetre of human cortex | 1.4 PB, of which 0.2 GB are used ✅ | CC BY 4.0 ✅ |
 | Heart, airway and kidney cells | OpenOrganelle `jrc_mus-heart-1`, `jrc_hum-airway-14953vc`, `jrc_mus-kidney-3` and `jrc_mus-kidney-glomerulus-2` | Only blocks of them ✅ | CC BY 4.0 ✅ |
 | Synapse, and the tail of a sperm cell | [CryoET Data Portal](https://cryoetdataportal.czscience.com), datasets 10534 and 10005 | Some slices ✅ | CC0 ✅ |
+| Rotten apple | [X-ray scans of 120 apples](https://doi.org/10.5281/zenodo.8167285) after eight months in a store, with photos of the same apples cut to slices | 103 GB, of which the slices of one apple are used ✅ | CC BY 4.0 ✅ |
+| Bruise, flesh, a cell and mould of apples | Pictures in four articles: [bruise](https://doi.org/10.3390/foods13040602), [flesh](https://doi.org/10.3390/foods13142182), [cell](https://doi.org/10.3390/foods11213518) and [mould](https://doi.org/10.3390/foods12030479) | No open scan of the flesh of an apple at this size was found, so these are printed pictures ✅ | CC BY 4.0 ✅ |
+| Bacteria that make vinegar | [CryoET Data Portal](https://cryoetdataportal.czscience.com/datasets/10024), dataset 10024 | Some slices of two scans ✅ | CC0 ✅ |
 | Surface of a solar cell | No open picture found, so its pyramids are drawn at the angle that the crystal gives them | | |
 
 [Mol*](https://molstar.org) 5.14 (MIT ✅) is the standard web viewer for molecules, but it brings its own renderer and camera. We use it to read the files at most, and draw the atoms ourselves so that the zoom stays unbroken.
@@ -718,16 +721,43 @@ Measured without any graphics card, on four cores and at 800 × 450. The first t
 | Pictures kept unpacked beside those | About 200 MB | None |
 
 Checks:
-- [x] 22 views in seven things look the same as before: with the movement stopped at the same moment, no more than 0.2% of the pixels differ visibly, all at the edges of balls. Of the threads between water molecules there are too many to draw, and now it is the furthest that are left out
+- [x] 30 views in seven things look the same as before: with the movement stopped at the same moment, no more than 0.2% of the pixels differ visibly, all at the edges of balls. Only two things differ on purpose. Light in a leaf hops at random, and so never the same way twice. Of the threads between water molecules there are too many to draw, and now it is the furthest that are left out
 - [x] A test draws the town once and then leaves it alone, and another makes sure that a turn of the head brings it back
 - [x] The pictures of a thing leave the memory when somebody leaves, and are there again later
 - [ ] On a computer with a graphics card it has not been measured yet
+
+### Phase 16: A rotten apple (small) — done 2026-12-27
+Half an apple lies on the compost. Like the organs, it is no model: it is number 117 of 120 'Kanzi' apples that were scanned with X-rays after eight months in a store, and the one with the worst mark for rot. The rest of the way in tells who eats an apple.
+
+| From | What | Kind |
+|---|---|---|
+| 7 cm | The apple, cut through its stem, a seed and the caves in the rot | Real, X-rays, 0.13 mm |
+| 3 mm | A bruise, with the dead cells dyed | Stand-in, light microscope, another kind of apple |
+| 1 mm | The cells of the flesh | Stand-in, light microscope, another kind |
+| 0.15 mm | One empty cell | Stand-in, electron microscope, another kind |
+| 42 µm | Blue mould in a wound, a day after its spores got in | Stand-in, electron microscope |
+| 4.4 µm and 1.4 µm | Bacteria that make vinegar, and the cellulose they spin | Stand-in, frozen, electron microscope |
+| 16 nm | The enzyme that starts to turn alcohol into vinegar | Stand-in, from a relative of these bacteria |
+
+How it works:
+- Where flesh rots, juice fills the pores between its cells. So rot is a tenth denser than healthy flesh, and that is how it is told apart. The photographs of the same apple in slices agree: a healthy crescent on one side, and a lobe of rot that reaches up beside the core.
+- Near the stem healthy flesh is just as dense. There the rot is cut off by hand, at the height where the photographs show none any more.
+- The colours follow those photographs. Which side of the skin is red and which is yellow is made up.
+- The closest scan of the bacteria is a part of the wider one. Where it lies in there was found by comparing the two.
+
+Known limits:
+- The five specimens after the apple are not from it, and the bacteria come from a laboratory. The card says so at each step.
+- The scale of the bruise follows from how deep its dead cells lie under the skin, because its picture has no scale.
+
+Checks:
+- [x] Every picture lies within the one before it, and every step has a source and a note in both languages
+- [x] It takes less than 2 MB, and is only loaded once somebody comes near
 
 ## 7. Targets and tests
 
 - **Performance:** 60 fps on a mid-range laptop GPU, and a steady 30 inside the small things on much less than that. Under 20 MB before the first view, under 1.5 GB GPU memory, at most 5M points drawn.
 - **Maths:** unit tests that convert positions through every frame and back; random roaming routes that check for jumps and for passing through the ground; reference positions generated with astropy.
-- **Visuals:** Playwright screenshots at about 12 fixed camera positions, from 10²⁷ m to 10 m, plus 9 more from 1 m to 10⁻¹⁰ m in each of the twenty things at the homestead, and 11 from there to a quark in two of their atoms.
+- **Visuals:** Playwright screenshots at about 12 fixed camera positions, from 10²⁷ m to 10 m, plus 9 more from 1 m to 10⁻¹⁰ m in each of the twenty-one things at the homestead, and 11 from there to a quark in two of their atoms.
 - **Data:** each pipeline run checks row counts and a list of well-known objects before it publishes tiles.
 
 ## 8. Risks
@@ -743,7 +773,7 @@ Checks:
 | Stars shift slightly when approached, because tiles store rounded positions | Solved: a star's own frame is placed at its rounded position too, so nothing moves. Seen from the Sun, rounding moves no star by more than 0.083 arcminutes |
 | Joins between microscope scans look fake, since each comes from a different specimen | Fade the edges, match sizes to published figures, and label them as stand-ins |
 | Colour means nothing below about 0.5 µm, the size of a light wave | Keep the microscope's greys, add tints only to tell parts apart, and say so in the UI |
-| Cell scans run to hundreds of GB | Only what an opening shows is kept, as flat pictures. All twenty things together take 13 MB, and none more than 2 MB |
+| Cell scans run to hundreds of GB | Only what an opening shows is kept, as flat pictures. All twenty-one things together take 14 MB, and none more than 2 MB |
 | Many public human cell scans are HeLa cells, taken from Henrietta Lacks without her consent | Use other cells by default |
 | Third-party tile servers change or throttle | Provider interface, plus our own copy where the licence allows |
 

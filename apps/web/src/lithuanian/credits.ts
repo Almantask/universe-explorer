@@ -83,6 +83,12 @@ export const CREDITS: Record<string, string> = {
   'The tubes inside a tail that is built like a cilium': 'Kaip blakstienėlė sudarytos uodegėlės vamzdeliai',
   'A hair in its root': 'Plaukas šaknyje',
   'The filters of a kidney': 'Inksto filtrai',
+  'The rotten apple as a whole, and its colours': 'Visas supuvęs obuolys ir jo spalvos',
+  'The bruise in an apple': 'Sumušta obuolio vieta',
+  'The flesh of an apple': 'Obuolio minkštimas',
+  'A cell of an apple': 'Obuolio ląstelė',
+  'The mould in an apple': 'Pelėsis obuolyje',
+  'The bacteria that make vinegar': 'Actą gaminančios bakterijos',
   'Towns in the search box': 'Miestai paieškos laukelyje',
 
   'CC BY-NC 3.0 IGO, no commercial use': 'CC BY-NC 3.0 IGO, komerciškai naudoti negalima',

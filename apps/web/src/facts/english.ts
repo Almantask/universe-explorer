@@ -1265,6 +1265,37 @@ export const FACTS: Facts = {
   'step kidney 7': [
     'Nearly a third of all the protein in your body is collagen. Most of it forms ropes, as in tendons, but this kind forms mats.',
   ],
+  'thing apple': [
+    'One rotten apple really does spoil the others. It gives off ethylene, a gas that makes its neighbours ripen and soften sooner.',
+    'An apple is still alive in the store. With little oxygen and in the cold it breathes slowly, and stays fresh for most of a year.',
+    'All trees of one kind of apple are cuttings of a single tree. From a seed there always grows a new kind.',
+  ],
+  'step apple 1': [
+    'Rot shows in X-rays without any cutting. Dead cells leak, and their juice fills the tiny pores that used to hold air.',
+  ],
+  'step apple 2': [
+    'Air and an enzyme turn the juice of broken cells brown within minutes. Lemon juice slows that down.',
+  ],
+  'step apple 3': [
+    'A crisp apple is loud because its cells burst under your teeth. In a mealy one they only come apart, and keep their juice.',
+  ],
+  'step apple 4': [
+    'The cells of an apple are glued together with pectin. The same pectin makes jam set.',
+  ],
+  'step apple 5': [
+    'Blue mould makes a poison, patulin, that even boiled juice still holds. So rotten apples must not go into the press.',
+    'A close relative of this mould gave us penicillin.',
+  ],
+  'step apple 6': [
+    'Such bacteria travel with fruit flies, which are drawn to the smell of vinegar and rotting fruit.',
+    'Nata de coco, chewy cubes in desserts from the Philippines, is cellulose that such bacteria spin in coconut water.',
+  ],
+  'step apple 7': [
+    'The slimy skin that can grow on vinegar is called its mother. It is a mat of such threads, with the bacteria in it.',
+  ],
+  'step apple 8': [
+    'The alcohol does not even have to enter the bacterium for this. The enzyme stands on the outer side of the inner skin.',
+  ],
   'thing barrel': [
     'Pond life was first seen in the 1670s by Antonie van Leeuwenhoek, a cloth merchant from Delft with home-made lenses. Nobody had known of it.',
     'The water in this barrel is as old as the Earth. It has been clouds, ice, sea and dinosaur many times.',

@@ -108,6 +108,12 @@ const list = {
   tailScan: { name: 'CryoET Data Portal, tail of a sperm cell', use: 'The tubes inside a tail that is built like a cilium', url: 'https://cryoetdataportal.czscience.com/datasets/10005', credit: 'Chen et al. 2023, dataset 10005 on the CryoET Data Portal', licence: 'CC0' },
   hairScan: { name: 'OpenOrganelle, mouse hair', use: 'A hair in its root', url: 'https://openorganelle.janelia.org/datasets/jrc_mus-guard-hair-follicle', credit: 'CellMap Project Team, HHMI Janelia, jrc_mus-guard-hair-follicle, on OpenOrganelle', licence: CC_BY },
   filterScan: { name: 'OpenOrganelle, filters of mouse kidneys', use: 'The filters of a kidney', url: 'https://openorganelle.janelia.org/datasets/jrc_mus-kidney-glomerulus-2', credit: 'CellMap Project Team, HHMI Janelia, jrc_mus-kidney-3 and jrc_mus-kidney-glomerulus-2, on OpenOrganelle', licence: CC_BY },
+  appleScan: { name: 'Schut et al. 2023', use: 'The rotten apple as a whole, and its colours', url: 'https://doi.org/10.5281/zenodo.8167285', credit: 'Schut, Trull and Couvée 2023', licence: CC_BY },
+  bruisePicture: { name: 'Xu et al. 2024', use: 'The bruise in an apple', url: 'https://doi.org/10.3390/foods13040602', credit: 'Xu et al. 2024', licence: CC_BY },
+  fleshPicture: { name: 'Rinaldi et al. 2024', use: 'The flesh of an apple', url: 'https://doi.org/10.3390/foods13142182', credit: 'Rinaldi et al. 2024', licence: CC_BY },
+  appleCellScan: { name: 'Su et al. 2022', use: 'A cell of an apple', url: 'https://doi.org/10.3390/foods11213518', credit: 'Su et al. 2022', licence: CC_BY },
+  mouldScan: { name: 'Zhou et al. 2023', use: 'The mould in an apple', url: 'https://doi.org/10.3390/foods12030479', credit: 'Zhou et al. 2023', licence: CC_BY },
+  vinegarScan: { name: 'CryoET Data Portal, bacteria in cellulose', use: 'The bacteria that make vinegar', url: 'https://cryoetdataportal.czscience.com/datasets/10024', credit: 'Nicolas et al. 2021, dataset 10024 on the CryoET Data Portal', licence: 'CC0' },
   geonames: { name: 'GeoNames', use: 'Towns in the search box', url: 'https://www.geonames.org/', credit: 'GeoNames', licence: CC_BY },
 } satisfies Record<string, Source>;
 

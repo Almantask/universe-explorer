@@ -16,7 +16,7 @@ import VIBRATIONS from './vibrations.json';
  */
 export type ThingName =
   | 'salt' | 'sand' | 'iron' | 'rock' | 'glass' | 'concrete' | 'leaf' | 'grass' | 'petal' | 'hair'
-  | 'blood' | 'white' | 'barrel' | 'fence' | 'heap' | 'panel' | 'brain' | 'heart' | 'lung' | 'kidney';
+  | 'blood' | 'white' | 'barrel' | 'fence' | 'heap' | 'panel' | 'brain' | 'heart' | 'lung' | 'kidney' | 'apple';
 
 /** What stands on one spot of the ground. Some carry more than one thing. */
 export type StandName = 'table' | 'sandpit' | 'gate' | 'path' | 'frame' | 'tree' | 'bed' | 'tub' | 'posts' | 'bin' | 'rack' | 'bench';
@@ -188,6 +188,7 @@ const CARBON: Record<string, number> = {
   haem: 0xb0503c, DNA: 0x6f63b8, 'DNA between': 0xa58fd8, cellulose: 0xa88b5e, 'RNA of the ribosome': 0xa08a55, 'RNA with the plan': 0x3f9f9a, 'new protein': 0xd4617c, 'protein of the ribosome': 0x6b8cab,
   'half for glutamate': 0x6b8cab, 'half for glycine': 0xc98a5a, sugar: 0xb9b27a, myosin: 0xb0503c, actin: 0x8b919b, tropomyosin: 0x5fa39a, 'spent fuel': 0xe3a53a,
   'alpha tubulin': 0x5f9f8a, 'beta tubulin': 0x7f93c4, fuel: 0xe3a53a, 'protein inside the tube': 0xc67f8c, collagen: 0xb59a6a, glycol: 0xa89cb8,
+  engine: 0xe3a53a, 'large part': 0x8b919b, 'part with the wire': 0x6b8cab, 'small part': 0x5fa39a,
 };
 
 /**
@@ -224,20 +225,27 @@ const MADE_UP = 'The homestead and everything in it are made up. Keep zooming in
 const ORGANS_ARE_REAL = 'The homestead and the bench are made up. The organs on it are not: each was scanned as a whole. Keep zooming in, all the way to the atoms.';
 const BY_COMPUTER = 'It was cut only on the computer, and the colours are added.';
 
+/** Where the apple lies on the compost, in metres from the middle of the box, and how high its lowest point is. */
+export const ON_COMPOST = { x: -0.27, y: 0.19, floor: 0.684 };
 /** The four trays on the bench, in metres from its middle. */
 export const TRAYS = [-0.93, -0.31, 0.31, 0.93].map((x) => ({ x, y: 0.04 }));
 /** The cloth in them, above the ground. */
 const TRAY_FLOOR = 0.8065;
-/** An organ in one of the trays: in the middle of it, and resting on its lowest point. */
-const organ = (name: keyof typeof ORGANS, tray: number) => {
+/** What was scanned as a whole: in the middle over a place, and resting on its lowest point. */
+const whole = (name: keyof typeof ORGANS, { x, y }: { x: number; y: number }, floor: number) => {
   const scan = ORGANS[name] as unknown as ScannedData;
   const { depth, pictures: walls } = pictures(name);
-  const { x, y } = TRAYS[tray]!;
   const { low, high } = scan;
-  const spot = new Vector3(x - (low[0] + high[0]) / 2000, y - (low[1] + high[1]) / 2000, TRAY_FLOOR - low[2] / 1000 - depth * 1e-6);
+  const spot = new Vector3(x - (low[0] + high[0]) / 2000, y - (low[1] + high[1]) / 2000, floor - low[2] / 1000 - depth * 1e-6);
+  return { outward: 'up', scan, spot, depth, pictures: walls, crystal: molecule(name), wet: true, beyondLight: true } satisfies Partial<ThingFacts>;
+};
+/** An organ in one of the trays. */
+const organ = (name: keyof typeof ORGANS, tray: number) => {
+  const { x, y } = TRAYS[tray]!;
+  const all = whole(name, TRAYS[tray]!, TRAY_FLOOR);
   return {
-    stand: 'bench', outward: 'up', scan, spot, depth, pictures: walls, laid: walls.map((_, i) => ({ relief: i === 0 ? 0 : i === 1 ? 0.35 : 0.6 })), wet: true, beyondLight: true, height: 1.12,
-    crystal: molecule(name),
+    ...all,
+    stand: 'bench', laid: all.pictures.map((_, i) => ({ relief: i === 0 ? 0 : i === 1 ? 0.35 : 0.6 })), height: 1.12,
     box: { half: new Vector3(1.25, 0.35, 0.41), middle: new Vector3(0, 0, 0.41) },
     grab: { half: new Vector3(0.16, 0.17, 0.05), middle: new Vector3(x, y, 0.84) },
   } satisfies Partial<ThingFacts>;
@@ -761,6 +769,7 @@ export const THINGS: readonly ThingFacts[] = [
     filling: { size: 0.0105, within: 0.55, behind: 0.4, colors: [0x8d9a62, 0x9a8a5e, 0x23240f] },
     beyondLight: true,
     box: { half: new Vector3(0.52, 0.52, 0.44), middle: new Vector3(0, 0, 0.44) },
+    grab: { half: new Vector3(0.255, 0.52, 0.44), middle: new Vector3(0.265, 0, 0.44) },
     height: 1.2,
     about: 'A wooden box of compost, where bacteria and fungi turn what is left of plants into soil. It is made up. In one of its crumbs are real scans: of soil, of bacteria on a piece of a plant, and of a bacterium from inside. Zooming in leads to a protein while it is being built.',
     facts: [['Bacteria in a gram of compost', 'up to about 1,000,000,000'], ['Ribosomes in one bacterium', 'thousands to tens of thousands']],
@@ -930,5 +939,44 @@ export const THINGS: readonly ThingFacts[] = [
       glycol: 'It is part of a glycol from the liquid that the crystal grew in. There is none in a kidney.',
     },
     also: ['organ', 'organs', 'human kidney', 'glomerulus', 'filter', 'collagen', 'urine', 'nephron', 'anatomy', 'bench'],
+  },
+  {
+    name: 'apple',
+    label: 'Rotten apple',
+    title: 'the rotten apple',
+    stand: 'bin',
+    height: 1.2,
+    ...whole('apple', ON_COMPOST, ON_COMPOST.floor),
+    laid: [{ relief: 0.3 }, { relief: 0.25 }, { relief: 0 }, { relief: 0 }, { relief: 0.5 }, { relief: 0.6 }],
+    box: { half: new Vector3(0.52, 0.52, 0.44), middle: new Vector3(0, 0, 0.44) },
+    grab: { half: new Vector3(0.265, 0.52, 0.44), middle: new Vector3(-0.255, 0, 0.44) },
+    places: ['On the cut through a rotten apple', 'Inside the rotten apple', 'Inside the enzyme that makes vinegar'],
+    steps: [
+      { from: Infinity, truth: 'illustration', note: 'The homestead and the compost are made up. The apple on it is not: it was scanned as a whole. Keep zooming in, all the way to the atoms.', sources: [] },
+      { from: -0.35, truth: 'real', note: 'A real X-ray scan of a whole apple that went bad in a store. The rot is brown here. It seems to have come in where the flower once was, and has eaten caves into the flesh. Above them are a seed and the stem. It was cut only on the computer, and the colours follow photographs of the same apple.', sources: ['appleScan'] },
+      { from: -2.15, place: 'In the bruise of an apple', truth: 'stand-in', note: 'A real picture of a bruise in another apple, taken through a microscope. A blow broke the cells in the dark band, and they died. Rot finds its way in most easily where an apple is hurt. The dead cells were dyed to show them, and here they are brown.', sources: ['bruisePicture'] },
+      { from: -2.75, place: 'Between the cells of an apple', truth: 'stand-in', note: 'A real picture of a thin slice of another, healthy apple, taken through a microscope. Each round room is a cell that was full of juice, two or three times as wide as a hair. The gaps between them hold air, and so apples float. The colours are added.', sources: ['fleshPicture'] },
+      { from: -3.4, place: 'In an empty cell', truth: 'stand-in', note: 'A real scan with an electron microscope, of one cell in the flesh of another ripe apple. It was dried and broken open, so only its thin wall is left. The colours are added.', sources: ['appleCellScan'] },
+      { from: -4, place: 'Among threads of mould', truth: 'stand-in', note: 'A real scan with an electron microscope, of a wound in an apple, a day after spores of blue mould got in. The long threads are the mould, and the ball is a spore. The foam seems to come from the mould too, and to help it into the apple. The colours are added.', sources: ['mouldScan'] },
+      { from: -4.9, place: 'Among bacteria that make vinegar', truth: 'stand-in', note: 'A real scan with an electron microscope, of bacteria that live on rotting fruit and turn alcohol into vinegar. These grew in a laboratory and were frozen. The smooth ones are alive, and the two dark, crumbled ones on the left are dead. The threads between them are cellulose, which they spin. The colours are added.', sources: ['vinegarScan'] },
+      { from: -5.5, place: 'At the skin of a bacterium', truth: 'stand-in', note: 'The same slice of ice, scanned twice as sharp. Two thin skins wrap the bacterium, one inside the other. On the outer one lies a ribbon of cellulose that it has just spun. The colours are added.', sources: ['vinegarScan'] },
+      { from: -7.2, truth: 'stand-in', note: `The enzyme that starts to turn alcohol into vinegar. It sits on the inner skin of a relative of these bacteria. Every atom is where an electron microscope found it. Hydrogen and all that is around it are left out. ${BALLS}`, sources: ['proteinBank', 'packing'], motion: BENDS },
+    ],
+    about: 'Half a rotten apple on the compost. The compost is made up, and the apple is real: it is one of 120 that were scanned with X-rays after eight months in a store, and got the worst mark of all for rot. Further in are pictures of other apples, of the mould that spoils them, and of bacteria that make vinegar. Zooming in leads to the enzyme that they do it with.',
+    facts: [['Air in a healthy apple', 'about a quarter of it'], ['Time in the store', 'eight months, at 4 °C'], ['Atoms in one of the enzymes', '9,943, without hydrogen']],
+    pair: ['Calcium to oxygen', 0.216],
+    known: 'Its place was measured with an electron microscope, in the enzyme of a relative of these bacteria.',
+    truth: 'stand-in',
+    measured: protein('8GY2', 'Adachi et al. 2023'),
+    roles: {
+      'Ca engine': 'It is the calcium in the middle of the engine. It holds the alcohol in place, and makes it easier to pull hydrogen off it.',
+      engine: 'It is part of PQQ, the engine of this enzyme. It takes two electrons from each molecule of alcohol.',
+      haem: 'It is part of one of four haems, flat rings that hold an iron. The electrons jump from one iron to the next.',
+      'carrier of electrons': 'It is part of ubiquinone, a molecule in the skin of the bacterium. It picks up the electrons at the end of the wire.',
+      'large part': 'It is part of the largest of three proteins that make up the enzyme. The alcohol goes in here.',
+      'part with the wire': 'It is part of the protein that holds three of the four irons. Through them electrons run like through a wire.',
+      'small part': 'It is part of the smallest of three proteins that make up the enzyme. It lies against the largest one.',
+    },
+    also: ['apple', 'rot', 'rotten', 'mould', 'mold', 'blue mould', 'penicillium', 'fungus', 'spore', 'fruit', 'bruise', 'vinegar', 'cellulose', 'bacteria', 'bacterium'],
   },
 ];

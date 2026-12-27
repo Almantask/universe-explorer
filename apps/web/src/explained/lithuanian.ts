@@ -325,6 +325,10 @@ export const EXPLANATIONS: Explanations = {
     'Inkstai rūpinasi, kad kraujas būtų toks, koks turi būti. Maždaug milijone mažyčių filtrų kraujo spaudimas išstumia vandenį su viskuo, kas smulkaus jame ištirpę. Kraujo ląstelės ir baltymai lieka. Tada skystis teka ilgais plonais kanalėliais, kurie susigrąžina tai, ko kūnui dar reikia: beveik visą vandenį, cukrų ir druską. Kas lieka, yra šlapimas. Jei neveikia abu inkstai, kraują turi valyti aparatas arba kito žmogaus inkstas.',
     'Inkstas',
   ],
+  'thing apple': [
+    'Puvimas – tai kažkieno kito puota. Nuskintas obuolys tebėra gyvas: jo ląstelės kvėpuoja, naudoja cukrų ir pamažu sensta. Daugumos svečių neįleidžia odelė. Bet pro sumušimą, skylutę ar atvirą sėklalizdžio galą patenka pelėsio sporų. Pelėsis fermentais ardo ląstelių sieneles ir geria, kas išteka. Paskui atsiranda mielės, kurios cukrų verčia alkoholiu, ir bakterijos, kurios alkoholį verčia actu. Likusį suėda sliekai ir vabzdžiai, ir tai, kas buvo obuolys, tampa maistu kitam medžiui.',
+    'Pelėsis',
+  ],
   'thing barrel': [
     'Vanduo keistesnis, nei atrodo. Jo molekulės prie deguonies šiek tiek neigiamos, o prie vandenilio šiek tiek teigiamos, todėl kimba viena prie kitos. Dėl to vanduo susitraukia į lašus, kyla augalais aukštyn ir užverda tik gavęs daug šilumos. Ledas už vandenį lengvesnis, todėl ežerai užšąla nuo viršaus, o žuvys po ledu gyvena toliau. Lietaus vanduo statinėje ilgai nebūna tuščias: vėjas ir dulkės netrukus atneša dumblių ir bakterijų.',
     'Vanduo',

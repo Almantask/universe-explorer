@@ -82,11 +82,11 @@ Small things move too, only slower than in truth, by as much as it says: atoms t
 
 ### Facts
 
-*Facts* shows one short fact after the other about wherever you are, also in the ship. There are 728 of them, about the Sun, the planets, moons and small worlds and their ground, stars, galaxies, constellations, cities, monuments, and every step on the way into the things under the microscope. Others are worked out for the very place and moment, such as how long light takes to get to you from there.
+*Facts* shows one short fact after the other about wherever you are, also in the ship. There are 741 of them, about the Sun, the planets, moons and small worlds and their ground, stars, galaxies, constellations, cities, monuments, and every step on the way into the things under the microscope. Others are worked out for the very place and moment, such as how long light takes to get to you from there.
 
 ### Down to an atom, and into it
 
-*Microscope*, beside the names of the cities, leads to a homestead on a meadow 3 km north of Birštonas, with twenty things that open up. The meadow is real, and the homestead is made up. Four of the things are real as a whole: a human brain, heart, lung and kidney, each scanned with X-rays and cut open on the computer. It is only there once somebody asks for it: through *Microscope*, by searching for one of its things, or with a link to one.
+*Microscope*, beside the names of the cities, leads to a homestead on a meadow 3 km north of Birštonas, with twenty-one things that open up. The meadow is real, and the homestead is made up. Five of the things are real as a whole: a human brain, heart, lung and kidney, and a rotten apple, each scanned with X-rays and cut open on the computer. It is only there once somebody asks for it: through *Microscope*, by searching for one of its things, or with a link to one.
 
 Each thing has its name above it. Double-click one, or search for it, and keep zooming in, all the way to its atoms:
 
@@ -107,6 +107,7 @@ Each thing has its name above it. Double-click one, or search for it, and keep z
 | `Rain barrel` | A drop on a leaf that floats in it | Oxygen | A real scan of an alga |
 | `Wood` | The top of a fence post | Carbon | Real scans of pine cells and of a cell wall of poplar |
 | `Compost` | A crumb of soil in the box | Nitrogen | Real scans of soil, bacteria and the inside of one, and a ribosome |
+| `Rotten apple` | The same box | Calcium | A real apple that rotted in a store, then real pictures of a bruise, the cells and an empty cell of others, of blue mould, and of bacteria that make vinegar, and the enzyme they do it with |
 | `Solar panel` | On its stand | Silicon | Tiny pyramids, drawn in |
 | `Brain` | The bench | Nitrogen | A real human brain, twice sharper at one spot, then real scans of nerve cells of another person and of a synapse of a mouse, and a receptor |
 | `Heart` | The bench | Magnesium | A real human heart, sharper at one spot, then the muscle cells of a mouse, and the motor in them |
@@ -132,7 +133,7 @@ Type the name of a planet, star, constellation, galaxy or town, or coordinates s
 
 ### Explanations
 
-The card about anything you click has a part called *Explained*: what it is, how it works or came to be, and why that matters. There are 154 of them, about the planets, moons and small worlds, kinds of stars and galaxies, the twenty things to zoom into, atoms and what is inside them, and the history of each landmark. Each is a few sentences long and links to a page of Wikipedia that says more.
+The card about anything you click has a part called *Explained*: what it is, how it works or came to be, and why that matters. There are 155 of them, about the planets, moons and small worlds, kinds of stars and galaxies, the twenty-one things to zoom into, atoms and what is inside them, and the history of each landmark. Each is a few sentences long and links to a page of Wikipedia that says more.
 
 ### English and Lithuanian
 
@@ -192,20 +193,21 @@ Then run `amsterdam.py`, `lithuania.py`, `terrain.py` and `index.py` from `pipel
 
 ## Rebuild what is inside the things
 
-The files are already in `apps/web/public/things/` (6 MB). Nothing of them loads before somebody comes near. To rebuild them, use the same Python and run these from the main folder, in this order:
+The files are already in `apps/web/public/things/` (14 MB). Nothing of them loads before somebody comes near. To rebuild them, use the same Python and run these from the main folder, in this order:
 
 | Script | Does | Takes |
 |---|---|---|
 | `pipeline/crystals.py` | Works out where the atoms are in salt, sand, iron, feldspar, calcium hydroxide, cellulose and silicon, and checks their distances and weight | Seconds |
 | `pipeline/simulate.py glass`, and again with `sap` and `water` | Melts and cools a tiny block of glass, lets a molecule of pigment float in water, and stirs plain water | 10 to 15 minutes each |
 | `pipeline/arrange.py haemoglobin`, and again with `chromatin`, `cellulose` and `ribosomes` | Downloads molecules and lays them side by side the way they lie in a cell | Seconds to 15 minutes each |
-| `pipeline/molecules.py` | Packs all of these, and downloads and packs the proteins of leaf, hair and the four organs | Seconds |
+| `pipeline/molecules.py` | Packs all of these, and downloads and packs the proteins of leaf, hair, the four organs and the apple | Seconds |
 | `pipeline/motion.py barrel`, and again with `petal` | Lets the water in the rain and in the sap of a petal move on, for the film of it | Minutes each |
 | `pipeline/vibrations.py` | Works out the waves that run through crystals and glass when they are warm. Writes `apps/web/src/vibrations.json` | Minutes |
 | `pipeline/looseness.py` | Works out how loosely each atom of a large molecule is held, after `pipeline/molecules.py` | Seconds |
 | `pipeline/electrons.py` | Works out the waves of the electrons in each kind of atom, and checks them against reference data. Writes `apps/web/src/electrons.json` | Seconds |
 | `pipeline/things.py cement`, and again with `leaf`, `grass`, `petal`, `hair`, `blood`, `white`, `barrel`, `fence`, `heap` and `panel` | Cuts the openings out of the scans, and draws what has none | Seconds to 5 minutes each |
 | `pipeline/organs.py`, or with the name of one organ | Fetches the parts it needs of the scans of whole organs and of cells, makes the shape of each organ, and cuts the openings. Keeps about 15 GB in `data/` | Up to 10 minutes each. Needs up to 6 GB of memory |
+| `pipeline/apple.py`, or with `shape` or `walls` | Fetches the slices of one rotten apple out of a file with 120 of them, makes its shape, and cuts the openings from pictures in articles and scans of bacteria. Keeps about 0.2 GB in `data/` | About 15 minutes |
 | `pipeline/swimmers.py`, once, right after `pipeline/things.py barrel` | Takes the other algae out of the picture of the rain water, so that others can swim there | Seconds |
 | `pipeline/bodies.py` | Measures the shapes of haemoglobin, of a bead of DNA, of a ribosome and of photosystem II, for the crowds of them. Writes `apps/web/src/bodies.json` | Seconds |
 

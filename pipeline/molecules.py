@@ -1,6 +1,6 @@
 """Packs what has thousands of atoms for the page: glass, sap, water, and the large molecules of living things.
 
-Usage: python pipeline/molecules.py [glass|leaf|petal|hair|blood|white|barrel|fence|heap|brain|heart|lung|kidney ...]
+Usage: python pipeline/molecules.py [glass|leaf|petal|hair|blood|white|barrel|fence|heap|brain|heart|lung|kidney|apple ...]
 
 Run simulate.py and arrange.py first. Each file has three whole numbers for each atom, its place in thousandths of a
 nanometre, and then one byte for each that says which kind it is. The first atom is the one the zoom ends at.
@@ -305,7 +305,20 @@ def kidney():
     return pack("kidney", np.array([atom["type_symbol"].capitalize() for atom in names]), parts, at, first, sides, 2.2)
 
 
-JOBS = {"glass": glass, "petal": petal, "leaf": leaf, "hair": hair, "blood": blood, "white": white, "barrel": barrel, "fence": fence, "heap": heap, "brain": brain, "heart": heart, "lung": lung, "kidney": kidney}
+def apple():
+    """
+    The enzyme that turns alcohol into vinegar, from a bacterium that spoils fruit (Adachi et al. 2023). It stands on the inner
+    skin of the bacterium, and hands electrons down to it along four irons. Ends at the calcium in the middle of its engine.
+    """
+    atoms = structure("8GY2")
+    first = next(i for i, atom in enumerate(atoms) if atom["type_symbol"] == "CA")
+    special = {"PQQ": "engine", "HEC": "haem", "U10": "carrier of electrons", "CA": "engine"}
+    parts = [special.get(atom["auth_comp_id"]) or {"A": "large part", "B": "part with the wire", "C": "small part"}[atom["auth_asym_id"]] for atom in atoms]
+    # Its foot in the skin is where z is largest. In the picture around it the skin lies down and to the left.
+    return at_opening("apple", atoms, parts, lying((0, 0, 1), (0, -1, 0), -142.6), first, 3, 30, 45)
+
+
+JOBS = {"glass": glass, "petal": petal, "leaf": leaf, "hair": hair, "blood": blood, "white": white, "barrel": barrel, "fence": fence, "heap": heap, "brain": brain, "heart": heart, "lung": lung, "kidney": kidney, "apple": apple}
 
 
 def main():
