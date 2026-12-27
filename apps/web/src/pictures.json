@@ -98,11 +98,11 @@
   ]
  },
  "hair": {
-  "depth": 12.0,
+  "depth": 10.0,
   "pictures": [
    {
     "file": "hair-1.webp",
-    "width": 84.0
+    "width": 66.0
    },
    {
     "file": "hair-2.webp",

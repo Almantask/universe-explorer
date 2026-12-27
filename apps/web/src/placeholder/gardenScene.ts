@@ -9,7 +9,8 @@ import { buildCrowds } from './micro';
 import { gate, iron, salt, sand, sandpit, table } from './models/crystals';
 import { joined, type Build, type StandModel } from './models/helpers';
 import { bench, organ } from './models/organs';
-import { bed, grass, hair, leaf, petal, tree } from './models/plants';
+import { bed, grass, leaf, petal, tree } from './models/plants';
+import { hair } from './models/slide';
 import { concrete, frame, glass, path, rock } from './models/stones';
 import { barrel, bin, blood, fence, heap, panel, posts, rack, tub, white } from './models/yard';
 
@@ -34,7 +35,7 @@ const SCAN_FROM = 25;
 const RETRY_AFTER = 15_000;
 
 const STANDS: Record<StandName, () => StandModel> = { table, sandpit, gate, path, frame, tree, bed, tub, posts, bin, rack, bench };
-const THINGS: Record<ThingName, () => Build> = { salt, sand, iron, rock, glass, concrete, leaf, grass, petal, hair, blood, white, barrel, fence, heap, panel, brain: organ(0xb98a80), heart: organ(0x9c3a30), lung: organ(0xc97a80), kidney: organ(0xa85a3c) };
+const THINGS: Record<ThingName, (thing: Thing) => Build> = { salt, sand, iron, rock, glass, concrete, leaf, grass, petal, hair, blood, white, barrel, fence, heap, panel, brain: organ(0xb98a80), heart: organ(0x9c3a30), lung: organ(0xc97a80), kidney: organ(0xa85a3c) };
 
 /** The solar panel stands between two others just like it, this many metres apart. */
 const PANELS_APART = 1.24;
@@ -74,6 +75,7 @@ interface Look {
   scanned: Scanned | null;
   /** What lies right beside it. */
   close: Mesh[];
+  arrived?: Build['arrived'];
   atoms: Atoms;
   gathered: Vector3;
   /** Whether its atoms are known to move, and not only where they are. */
@@ -108,7 +110,7 @@ export function buildGardenScene(garden: Garden, renderer: LayeredRenderer, isDa
     return { at, model, skins };
   });
   const looks = garden.things.map((thing): Look => {
-    const build = THINGS[thing.name]();
+    const build = THINGS[thing.name](thing);
     const object = joined(build.object);
     const { crystal, depth, skin, pictures, stirs, laid, wet, ripples, filling, cut, beyondLight } = thing;
     const grain = new Grain({ ...build.grain(thing), crystal, depth, skin, pictures: pictures.map(({ width }) => width), stirs, laid, wet, ripples, filling, cut, beyondLight });
@@ -118,7 +120,7 @@ export function buildGardenScene(garden: Garden, renderer: LayeredRenderer, isDa
     renderer.rootOf(thing.object).add(object);
     renderer.rootOf(thing.grain).add(grain.mesh, ...build.close);
     renderer.rootOf(thing.lattice).add(atoms.mesh);
-    return { thing, object, skins: [...(build.skins ?? []), ...(scanned?.skins ?? [])], grain, scanned, close: build.close, atoms, gathered: new Vector3(Infinity, 0, 0), moves: !thing.film };
+    return { thing, object, skins: [...(build.skins ?? []), ...(scanned?.skins ?? [])], grain, scanned, close: build.close, arrived: build.arrived, atoms, gathered: new Vector3(Infinity, 0, 0), moves: !thing.film };
   });
 
   const crowds = buildCrowds((name) => garden.get(name)!.depth);
@@ -161,13 +163,15 @@ export function buildGardenScene(garden: Garden, renderer: LayeredRenderer, isDa
   };
   /** Fetches what is needed to go into something, once. */
   const fetchFor = (look: Look) => {
-    const { thing, grain, scanned, gathered } = look;
+    const { thing, grain, scanned, arrived, gathered } = look;
     if (wanted.has(thing.name)) return;
     wanted.add(thing.name);
     const arrive = async (index: number) => {
       const picture = await load(thing.pictures[index]!.file);
       grain.setPicture(index, picture);
-      if (index === 0) scanned?.setPicture(picture);
+      if (index > 0) return;
+      scanned?.setPicture(picture);
+      arrived?.(picture);
     };
     const complete = garden.complete(thing).then(() => gathered.set(Infinity, 0, 0));
     const parts: Promise<unknown>[] = [...thing.pictures.map((_, index) => arrive(index)), complete];
@@ -271,7 +275,7 @@ export function buildGardenScene(garden: Garden, renderer: LayeredRenderer, isDa
         const open = smoothstep((Math.log10(30 * size) - Math.log10(metres)) / Math.log10(5));
         // The widest picture is there by the time that it fills half of the view.
         const widest = (thing.pictures[0]?.width ?? 0) * 1e-6;
-        const pictured = scanned ? 1 : widest > 0 ? Math.max(open, smoothstep((Math.log10(6 * widest) - Math.log10(metres)) / Math.log10(3))) : 0;
+        const pictured = scanned || thing.vivid ? 1 : widest > 0 ? Math.max(open, smoothstep((Math.log10(6 * widest) - Math.log10(metres)) / Math.log10(3))) : 0;
         const convention = smoothstep((Math.log10(COLOUR_ENDS) - Math.log10(metres)) / Math.log10(COLOUR_ENDS / CONVENTION_FROM));
         let shown = 0;
         if (metres < LATTICE_FROM) {

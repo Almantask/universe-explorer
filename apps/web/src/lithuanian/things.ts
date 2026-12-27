@@ -121,16 +121,19 @@ const STEPS: Record<string, string> = {
   'Inside a cell of a petal': 'Žiedlapio ląstelės viduje',
   'Most of a cell is a bubble of clear sap, with the pigment in it. In many petals some of it gathers in tiny droplets. The scan shows no more from here on, so they are drawn in, smaller than most.':
     'Didžiąją ląstelės dalį užima skaidrių sulčių pūslelė, kurioje yra pigmentas. Daugelyje žiedlapių dalis jo susitelkia į mažyčius lašelius. Toliau skenavimas nieko nerodo, todėl jie nupiešti, mažesni nei dauguma tikrų.',
-  'On the hairbrush': 'Ant plaukų šepečio',
-  'The end of a hair': 'Plauko galas',
+  'On the glass slide': 'Ant objektinio stiklelio',
+  'Around the root of a hair': 'Aplink plauko šaknį',
+  'A thin slice of the skin of a mouse on a slide of glass, as they are made for microscopes. The small rings are roots of hairs, cut across. One of them was scanned, and the others are copies of it. The rest is drawn.':
+    'Plonas pelės odos pjūvis ant objektinio stiklelio, kokie ruošiami mikroskopams. Maži žiedai – skersai perpjautos plaukų šaknys. Viena jų nuskenuota, kitos – jos kopijos. Visa kita nupiešta.',
+  'A real scan with an electron microscope, of a hair of a mouse in its root. The golden middle is the hair, 0.015 mm thick. A dark sheath holds on to it, and around that is living skin. The colours are added.':
+    'Tikras pelės plauko šaknyje skenavimas elektroniniu mikroskopu. Auksinis vidurys – 0,015 mm storio plaukas. Jį laiko tamsi makštis, o aplink ją – gyva oda. Spalvos pridėtos.',
+  'Inside a hair': 'Plauko viduje',
+  'The same scan. A hair is made of long cells that have died. They are packed with keratin, and hardly anything else can be told apart in them. The colours are added.':
+    'Tas pats skenavimas. Plauką sudaro ilgos negyvos ląstelės. Jos prigrūstos keratino, ir beveik nieko kito jose neįžiūrėsi. Spalvos pridėtos.',
+  'Among threads of keratin': 'Tarp keratino siūlų',
+  'Threads of keratin, about 7 nm thick, cut across. They are too thin for the scan, so they are drawn, in the usual sizes.':
+    'Skersai perpjauti keratino siūlai, apie 7 nm storio. Skenavimui jie per ploni, todėl nupiešti, įprastų dydžių.',
   'Inside keratin': 'Keratino viduje',
-  'A hairbrush with a hair in it that stands up, 0.07 mm thick. All of it is made up.': 'Plaukų šepetys su stačiu 0,07 mm storio plauku. Visa tai išgalvota.',
-  'The cut end of the hair: a shell of overlapping scales, and long cells inside. It is drawn, in the usual sizes, because no scan of it was found that may be used.':
-    'Nukirptas plauko galas: viena kitą dengiančių žvynelių apvalkalas, o viduje – ilgos ląstelės. Jis nupieštas, įprastų dydžių, nes nerasta skenavimo, kurį būtų galima naudoti.',
-  'Inside a cell of the hair': 'Plauko ląstelės viduje',
-  'Bundles of threads, cut across. The black grains are melanin, which gives hair its colour. All of it is drawn, in the usual sizes.': 'Skersai perpjauti siūlų pluoštai. Juodi grūdeliai – melaninas, suteikiantis plaukams spalvą. Viskas nupiešta, įprastų dydžių.',
-  'Inside a bundle': 'Pluošto viduje',
-  'Threads of keratin, about 7 nm thick, cut across. They are drawn, in the usual sizes.': 'Skersai perpjauti keratino siūlai, apie 7 nm storio. Jie nupiešti, įprastų dydžių.',
   'On the plaster': 'Ant pleistro',
   'Among red blood cells': 'Tarp raudonųjų kraujo ląstelių',
   'Inside haemoglobin': 'Hemoglobino viduje',
@@ -327,7 +330,9 @@ const CARDS: Record<string, string> = {
   'Flower petal': 'Žiedlapis',
   'the petal of the flower': 'gėlės žiedlapis',
   Hair: 'Plaukas',
-  'the hair in the brush': 'plaukas šepetyje',
+  'the hair on the glass slide': 'plaukas ant objektinio stiklelio',
+  'A slice of the skin of a mouse on a glass slide, on the garden table. The glass and most of the slice are made up. In the middle is a real scan of a hair in its root. The threads inside the hair are drawn, in sizes that were measured by others, and its atoms are real again.':
+    'Pelės odos pjūvis ant objektinio stiklelio, ant sodo stalo. Stiklelis ir didžioji pjūvio dalis išgalvoti. Viduryje – tikras plauko šaknyje skenavimas. Plauko viduje esantys siūlai nupiešti pagal kitų išmatuotus dydžius, o jo atomai vėl tikri.',
   'Red blood cell': 'Raudonoji kraujo ląstelė',
   'the red cells in the drop of blood': 'raudonosios ląstelės kraujo laše',
   'White blood cell': 'Baltoji kraujo ląstelė',
@@ -359,8 +364,6 @@ const CARDS: Record<string, string> = {
     'Aukšta žolė gėlyne su vienu palinkusiu lapu. Gėlynas ir lapas išgalvoti. Viduje – tikri skenavimai: iš pradžių nendrinės žolės, o giliau – tabako ir jo giminaičio.',
   'Violet flowers in a flower bed. They are made up. The cells of the petal are a real scan of another flower, and zooming in leads into the sap of one of them. The pigment is cyanidin, which colours many red and purple flowers.':
     'Violetinės gėlės gėlyne. Jos išgalvotos. Žiedlapio ląstelės – tikras kitos gėlės skenavimas, o artindami pateksite į vienos iš jų sultis. Pigmentas – cianidinas, nudažantis daugybę raudonų ir purpurinių gėlių.',
-  'A hairbrush on the garden table, with one hair that stands up. Everything down to the threads inside the hair is drawn, in sizes that were measured by others. Only the atoms are real.':
-    'Plaukų šepetys ant sodo stalo su vienu stačiu plauku. Viskas iki pat siūlų plauko viduje nupiešta pagal kitų išmatuotus dydžius. Tikri tik atomai.',
   'A drop of blood on a plaster, on the garden table. The plaster and the drop are made up. The red cells in it have the shape that was measured in human blood. Inside one of them is a real scan of a cell of a mouse, and in that human haemoglobin, the protein that carries oxygen and makes blood red.':
     'Kraujo lašas ant pleistro, ant sodo stalo. Pleistras ir lašas išgalvoti. Raudonųjų ląstelių jame forma tokia, kokia išmatuota žmogaus kraujyje. Vienos iš jų viduje – tikras pelės ląstelės skenavimas, o jame žmogaus hemoglobinas – baltymas, kuris neša deguonį ir nudažo kraują raudonai.',
   'The same drop of blood on the plaster, at one of its white cells. The plaster and the drop are made up. The cell is a real scan of a human T cell, and zooming in leads into its nucleus, to the DNA.':
@@ -396,9 +399,9 @@ const CARDS: Record<string, string> = {
   'about 3 nm thick in a real plant': 'tikrame augale apie 3 nm storio',
   'about 3 nm thick': 'apie 3 nm storio',
   '2,201, in a block that repeats': '2 201, pasikartojančiame bloke',
-  '0.07 mm': '0,07 mm',
   'Threads of keratin': 'Keratino siūlai',
   'about 7 nm thick': 'apie 7 nm storio',
+  '0.015 mm, about a fifth of one of ours': '0,015 mm, maždaug penktadalis mūsiškio',
   'Red cells in a cubic millimetre': 'Raudonųjų ląstelių kubiniame milimetre',
   'about 5 million': 'apie 5 mln.',
   'Haemoglobin in one red cell': 'Hemoglobinas vienoje raudonojoje ląstelėje',
@@ -643,9 +646,11 @@ const ALSO: Record<string, string> = {
   gilia: 'gilija',
   cyanidin: 'cianidinas',
   anthocyanin: 'antocianinas',
-  hairbrush: 'plaukų šepetys',
-  brush: 'šepetys',
-  melanin: 'melaninas',
+  mouse: 'pelė',
+  skin: 'oda',
+  'hair root': 'plauko šaknis',
+  follicle: 'folikulas',
+  'glass slide': 'objektinis stiklelis',
   blood: 'kraujas',
   'drop of blood': 'kraujo lašas',
   plaster: 'pleistras',

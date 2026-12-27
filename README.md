@@ -101,7 +101,7 @@ Each thing has its name above it. Double-click one, or search for it, and keep z
 | `Leaf` | A young maple | Magnesium | Real scans of a leaf, its cells and a chloroplast |
 | `Grass` | The flower bed | Carbon | Real scans of a blade, and of the cells and a cell wall of another plant |
 | `Flower petal` | The flower bed | Oxygen | A real scan of the cells of a petal |
-| `Hair` | A brush on the table | Sulphur | Its cells and threads, drawn in |
+| `Hair` | A slice of skin on a glass slide, on the table | Sulphur | A real scan of a hair of a mouse in its root, and its threads, drawn in |
 | `Red blood cell` | A drop of blood on a plaster, on the table | Iron | Red cells in their measured shape, a real one of a mouse from inside, and human haemoglobin |
 | `White blood cell` | The same drop | Carbon | A real scan of a human T cell and its nucleus, and DNA |
 | `Rain barrel` | A drop on a leaf that floats in it | Oxygen | A real scan of an alga |

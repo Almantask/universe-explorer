@@ -5,7 +5,7 @@ import { Color, DoubleSide, FrontSide, ShaderMaterial, Vector3 } from 'three';
  * of it is drawn in: only the sizes, and how much there is of each kind, follow what is known.
  */
 export type Skin =
-  | 'metal' | 'granite' | 'concrete' | 'leaf' | 'grass' | 'petal' | 'hair' | 'frost'
+  | 'metal' | 'granite' | 'concrete' | 'leaf' | 'grass' | 'petal' | 'frost'
   | 'blood' | 'gauze' | 'fabric' | 'wood' | 'zinc' | 'water' | 'bead' | 'pad' | 'soil' | 'cells' | 'aluminium';
 /** These go through all of the material, rather than lying on each of its sides. */
 const SOLID: readonly Skin[] = ['wood', 'soil'];
@@ -162,25 +162,6 @@ export const skinCode = /* glsl */ `
     vec4 cell = patches(at, 0.7);
     // Each cell bulges.
     return plain * (1.0 + room(at) * (0.35 * (0.45 - cell.w) - 0.25 * (1.0 - smoothstep(0.02, 0.1, cell.z))));
-  }
-
-  // The outside of a hair is covered in scales that overlap like tiles. Its end is cut straight, and shows the long cells inside.
-  vec3 hair(vec3 plain, vec3 place) {
-    float far = length(place.xy);
-    float fine = 1.0 - smoothstep(0.1, 0.5, fwidth(far));
-    vec2 across = place.xy / 5.0;
-    float space = room(across);
-    float turn = atan(place.y, place.x);
-    float along = (place.z + 2.6 * sin(turn * 3.0) + 1.4 * sin(turn * 7.0 + 1.0)) / 7.5;
-    float show = 1.0 - smoothstep(0.1, 0.4, fwidth(along));
-    vec4 cell = patches(across, 0.8);
-    float shell = smoothstep(31.0, 31.6, far);
-    vec3 inner = plain * (1.0 + space * (0.25 * (scatter(cell.xy).x - 0.5) - 0.4 * (1.0 - smoothstep(0.02, 0.1, cell.z))));
-    float layer = abs(fract(far / 0.55) - 0.5);
-    vec3 end = mix(inner, plain * (1.25 - 0.5 * (1.0 - smoothstep(0.05, 0.15, layer)) * fine), shell);
-    float tile = fract(along);
-    vec3 side = plain * (1.0 + show * (0.3 * (tile - 0.5) - 0.5 * (1.0 - smoothstep(0.0, 0.08, tile))));
-    return vNormalInside.z > 0.5 ? end : side;
   }
 
   // A chip in glass: shell-shaped steps, and white where it is rough.

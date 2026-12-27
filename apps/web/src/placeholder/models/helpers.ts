@@ -1,4 +1,4 @@
-import { BoxGeometry, Color, CylinderGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshLambertMaterial, type BufferGeometry, type Material, type Quaternion, type ShaderMaterial, Vector3 } from 'three';
+import { BoxGeometry, Color, CylinderGeometry, Group, InstancedMesh, Matrix4, Mesh, MeshLambertMaterial, type BufferGeometry, type Material, type Quaternion, type ShaderMaterial, type Texture, Vector3 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Grain } from '@universe/layers';
 import type { Thing } from '../../garden';
@@ -12,6 +12,8 @@ export interface Build {
   close: Mesh[];
   /** Materials with a skin of their own have to be told about the light. */
   skins?: ShaderMaterial[];
+  /** Gets the widest picture too, if it shows that around the opening. */
+  arrived?: (picture: Texture) => void;
   grain: (thing: Thing) => Omit<ConstructorParameters<typeof Grain>[0], 'crystal' | 'depth' | 'skin' | 'pictures' | 'stirs' | 'laid' | 'wet' | 'filling' | 'cut' | 'ripples' | 'beyondLight'>;
 }
 

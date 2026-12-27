@@ -116,7 +116,7 @@ A is built, in Phase 1. B is an optional switch since Phase 5, for people with a
 | Petal | [Skin of a *Gilia stellata* petal](https://doi.org/10.6084/m9.figshare.5258662), by light microscope | 2.3 GB ✅ | CC BY 4.0 ✅ |
 | Cement | X-ray scans of hardened cement: [wide](https://zenodo.org/records/7275149) and [close up](https://zenodo.org/records/2533863) | 15.1 and 13.5 GB. Only 4.2 GB of the close one is used ✅. The wide one only comes as a whole, so pebbles and sand are drawn in | CC BY 4.0 ✅ |
 | Crystals in rock, concrete and grass | Crystallography Open Database: feldspar 9000189, calcium hydroxide 1001768 and cellulose 4114994 ✅ | A few kB each ✅ | CC0 ✅ |
-| Hair: scales and cells | No open scan found, so they are drawn in the usual sizes | | |
+| Hair | OpenOrganelle `jrc_mus-guard-hair-follicle`, a hair of a mouse in its root. No open scan of a human one was found | Only blocks of it ✅ | CC BY 4.0 ✅ |
 | Red cells | OpenOrganelle [`jrc_mus-kidney-3`](https://doi.org/10.25378/janelia.24020799), a vessel in the kidney of a mouse | Only blocks of it ✅. No open scan of human ones was found | CC BY 4.0 ✅ |
 | White cell | OpenOrganelle [`jrc_jurkat-1`](https://doi.org/10.25378/janelia.13114259), human T cells grown in a laboratory | Only blocks of it ✅ | CC BY 4.0 ✅ |
 | Alga | [EMPIAR 11275](https://www.ebi.ac.uk/empiar/EMPIAR-11275/), *Chlamydomonas* frozen in water | 112 slices around one cell ✅ | CC0 ✅ |
@@ -530,7 +530,7 @@ The homestead is a small farm in a real meadow 3 km north of Birštonas: a woode
 
 | Part of the homestead | Things |
 |---|---|
-| Garden table on the terrace, laid for breakfast, with a first-aid box | Salt, hairbrush, plaster with the drop of blood |
+| Garden table on the terrace, laid for breakfast, with a first-aid box | Salt, glass slide with a hair beside a hairbrush, plaster with the drop of blood |
 | Under the gutter of the house | Rain barrel |
 | Path from the gate to the door | Concrete, and the granite boulder beside it |
 | Flower bed along the terrace | Grass, flower petal |
@@ -665,6 +665,8 @@ Whatever has been scanned, by a spacecraft or a microscope, should come from the
 | Heart | 2.26 µm | Heart of a mouse at 8 nm | Human cardiac myosin on actin |
 | Lung | 2.5 µm | Lining of a human airway, the frozen tail of a sperm cell of a mouse | A double tube of a human cilium |
 | Kidney | 6.5 µm and 1.4 µm | Two filters of mice | Human collagen IV |
+
+**Hair.** It was drawn, for want of a scan. Now a thin slice of the skin of a mouse lies on a glass slide on the table, with a scanned hair in its root. Only the threads of keratin in it are still drawn, because they are too thin for the scan.
 
 How it works:
 - The shape of an organ is a surface around everything denser than the liquid it was scanned in, thinned out to triangles, with colours by density. The cut is a picture with holes where there is no tissue, and comes with the shape: neither is shown without the other.

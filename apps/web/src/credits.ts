@@ -103,6 +103,7 @@ const list = {
   heartScan: { name: 'OpenOrganelle, mouse heart', use: 'The muscle cells of a heart', url: 'https://doi.org/10.25378/janelia.24020919', credit: 'CellMap Project Team, HHMI Janelia, jrc_mus-heart-1, on OpenOrganelle', licence: CC_BY },
   airwayScan: { name: 'OpenOrganelle, human airway', use: 'The lining of an airway', url: 'https://openorganelle.janelia.org/datasets/jrc_hum-airway-14953vc', credit: 'CellMap Project Team, HHMI Janelia, jrc_hum-airway-14953vc, on OpenOrganelle', licence: CC_BY },
   tailScan: { name: 'CryoET Data Portal, tail of a sperm cell', use: 'The tubes inside a tail that is built like a cilium', url: 'https://cryoetdataportal.czscience.com/datasets/10005', credit: 'Chen et al. 2023, dataset 10005 on the CryoET Data Portal', licence: 'CC0' },
+  hairScan: { name: 'OpenOrganelle, mouse hair', use: 'A hair in its root', url: 'https://openorganelle.janelia.org/datasets/jrc_mus-guard-hair-follicle', credit: 'CellMap Project Team, HHMI Janelia, jrc_mus-guard-hair-follicle, on OpenOrganelle', licence: CC_BY },
   filterScan: { name: 'OpenOrganelle, filters of mouse kidneys', use: 'The filters of a kidney', url: 'https://openorganelle.janelia.org/datasets/jrc_mus-kidney-glomerulus-2', credit: 'CellMap Project Team, HHMI Janelia, jrc_mus-kidney-3 and jrc_mus-kidney-glomerulus-2, on OpenOrganelle', licence: CC_BY },
   geonames: { name: 'GeoNames', use: 'Towns in the search box', url: 'https://www.geonames.org/', credit: 'GeoNames', licence: CC_BY },
 } satisfies Record<string, Source>;

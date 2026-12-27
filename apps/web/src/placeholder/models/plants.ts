@@ -185,37 +185,3 @@ export function petal(): Build {
   }
   return { object, close: [], grain: () => ({ color: PETAL, outline: () => 2900, sides: [] }) };
 }
-
-/** A hairbrush on the table, with a hair in it that stands up. Its cut end is where the opening is. */
-export function hair(): Build {
-  const object = new Group();
-  // The table is this many millimetres below the end of the hair.
-  const floor = -46;
-  const wood = paint(0x9b5f3c);
-  const head = place(new SphereGeometry(1, 40, 20), wood, [14, 10, floor + 9]);
-  head.scale.set(56, 32, 9);
-  const handle = place(new CylinderGeometry(6.5, 9, 105, 20).rotateZ(Math.PI / 2), wood, [-88, 10, floor + 8]);
-  const cushion = place(new SphereGeometry(1, 40, 20), paint(0x4d3b46), [14, 10, floor + 13]);
-  cushion.scale.set(49, 26, 8);
-  object.add(head, handle, cushion);
-  const bristles: { at: Vector3; turn: Quaternion; size: number }[] = [];
-  for (let x = -5; x <= 5; x++) {
-    for (let y = -3; y <= 3; y++) {
-      const at = new Vector3(14 + x * 8.4 + (y % 2) * 4.2, 10 + y * 7, floor + 26);
-      if (((at.x - 14) / 47) ** 2 + ((at.y - 10) / 24) ** 2 < 1) bristles.push({ at, turn: new Quaternion(), size: 1 });
-    }
-  }
-  object.add(many(new CylinderGeometry(0.45, 0.6, 15, 8).rotateX(Math.PI / 2), [0xd9c7a2], bristles, 73));
-  object.add(many(new SphereGeometry(0.95, 10, 8), [0xe6d6b4], bristles.map((one) => ({ ...one, at: one.at.clone().setZ(floor + 33.6) })), 79));
-  const brown = 0x7a5238;
-  // From the brush up to where the hair belongs to its own frame.
-  object.add(rod(new Vector3(0, 0, floor + 16), new Vector3(0, 0, -2.4), 0.035, brown));
-  // Others that lie across the bristles.
-  const random = seededRandom(83);
-  for (let n = 0; n < 9; n++) {
-    const [y, bend, lift] = [10 + (random() - 0.5) * 40, (random() - 0.5) * 30, 27 + 5 * random()];
-    const points = Array.from({ length: 13 }, (_, i) => new Vector3(-42 + i * 9.4, y + bend * Math.sin((i / 12) * 3 + n), floor + lift + 2.5 * Math.sin(i * 0.9 + n)));
-    for (let i = 1; i < points.length; i++) object.add(rod(points[i - 1]!, points[i]!, 0.04, brown));
-  }
-  return { object, close: [], grain: ({ depth }) => ({ color: brown, outline: () => 35, sides: [{ scale: 1, z: depth - 2500 }] }) };
-}

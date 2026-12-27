@@ -23,6 +23,7 @@ from scipy.spatial import cKDTree
 
 import zvi
 from common import DATA, ROOT
+from volumes import organelle
 
 SCANS = DATA / "phase8"
 OUT = ROOT / "apps/web/public/things"
@@ -283,59 +284,52 @@ def scattered(spacing, reach, uneven, seed):
 
 
 def hair():
-    """The cut end of a hair. Nobody has published a scan of it that may be used, so this is drawn, in sizes that were measured."""
-    depth = 12.0
-    # In micrometres: the hair and its shell of overlapping scales, the long cells inside, the bundles in those, and the threads of keratin in these.
-    radius, shell, scale = 35.0, 3.5, 0.5
-    cells, bundles, threads = 4.6, 0.32, 0.0098
+    """
+    The root of a hair in the skin of a mouse, cut across, from OpenOrganelle. The hair is along the axis z of the scan, and the
+    way out of the skin is towards 0. Its threads of keratin are too thin to see there, so those are drawn, in the usual sizes.
+    """
+    name, voxel, depth = "jrc_mus-guard-hair-follicle", 0.006, 10.0
+    # The bottom of the pit, in voxels as z, y and x.
+    middle = np.array([9296.0, 7558.0, 9454.0])
     pictures = []
-    for number, (width, pixels) in enumerate([(84.0, 1200), (7.0, 1000), (0.6, 1000)], 1):
-        pixel = width / pixels
-        steps = (np.arange(pixels) + 0.5) / pixels * width - width / 2
-        x, y = np.meshgrid(steps, -steps)
-        # Borders are not straight.
-        bend = [x + 0.22 * np.sin(y * 2.1 + 1) + 0.1 * np.sin(y * 5.3), y + 0.22 * np.sin(x * 1.9 + 2) + 0.1 * np.sin(x * 4.7 + 1)]
-        middle = [0.22 * np.sin(1) , 0.22 * np.sin(2) + 0.1 * np.sin(1)]
-        at = np.stack([bend[0] - middle[0], bend[1] - middle[1]], -1)
-        far = np.hypot(x, y)
-
-        def sorted_out(points, places):
-            """Which one a place belongs to, and how far the border to the next is."""
-            distance, which = cKDTree(points).query(places, k=2)
-            return which[..., 0], (distance[..., 1] - distance[..., 0]) / 2
-
-        def soft(distance, wide):
-            """From 1 at a border to 0 beside it, never thinner than a pixel can show, but fainter then."""
-            broad = max(wide, 1.2 * pixel)
-            return np.clip(1.5 - distance / broad, 0, 1) * min(1, wide / broad + 0.25)
-
-        luck = np.random.default_rng(5).uniform(-1, 1, 400_000)
-        which, edge = sorted_out(scattered(cells, radius, 0.75, 1), at)
-        color = np.ones(x.shape) * 0.5 + 0.07 * luck[which]
-        # Bundles, as far as they can be told apart.
-        show = np.clip((bundles / pixel - 2.5) / 4, 0.25, 1)
-        bundle, seam = sorted_out(scattered(bundles, width * 0.75, 0.7, 2), at)
-        color += show * (0.07 * luck[bundle + 1000] - 0.13 * soft(seam, 0.012))
-        if threads / pixel > 3:
-            _, gap = sorted_out(scattered(threads, width * 0.75, 0.3, 3), np.stack([x, y], -1))
-            # Between the threads is a protein with much more sulphur. It is darker in pictures from electron microscopes.
-            thread = np.clip((gap - 0.0011) / 0.0012, 0, 1)
-            color = color * (0.62 + 0.55 * thread)
-        # Between the cells is a thin layer that glues them together.
-        color -= 0.3 * soft(edge, 0.03 if pixel < 0.02 else 0.09)
-        # Grains of melanin give a hair its colour.
-        spots = scattered(1.3, radius, 0.95, 4)
-        kept = spots[(luck[: len(spots)] > 0.35) & (np.hypot(*spots.T) > 0.9)]
-        distance, _ = cKDTree(kept).query(at)
-        color -= 0.34 * np.clip((0.2 - distance) / max(0.05, pixel) + 0.5, 0, 1)
-        # The shell: scales on top of each other.
-        layer = (radius - far + 0.12 * np.sin(np.arctan2(y, x) * 9)) / scale
-        around = np.clip((far - (radius - shell)) / max(0.1, pixel) + 0.5, 0, 1)
-        color = color * (1 - around) + (0.72 - 0.3 * soft(np.abs(layer - np.round(layer)) * scale, 0.05)) * around
-        # What the way in passes last is plain.
-        colors = tint(color, [(0, (18, 11, 8)), (0.3, (74, 46, 31)), (0.55, (139, 95, 64)), (0.8, (190, 146, 106)), (1, (226, 194, 158))])
-        pictures.append(save(f"hair-{number}", colors, far < radius - 0.05, width))
+    for number, (width, pixels, level) in enumerate([(66.0, 1200, 3), (7.0, 1000, 0)], 1):
+        size = voxel * 2**level
+        at = (middle + 0.5) / 2**level - 0.5
+        half = width / 2 / size + 4
+        low = np.maximum(0, np.floor(at - [min(depth, SLOPE * width * 0.71) / size + 4, half, half])).astype(int)
+        volume = organelle(name, level, low, np.ceil(at + [4, half, half]).astype(int)).astype(np.float32)
+        # Where the scan has nothing it is black.
+        grey, inside = wall(ndimage.gaussian_filter(volume, 0.8 if level == 0 else 0.5), [size] * 3, at - low, (2, ~1, ~0), width, pixels, depth)
+        inside &= wall((volume > 0).astype(np.float32), [size] * 3, at - low, (2, ~1, ~0), width, pixels, depth)[0] > 0.99
+        skin = tint(grey / 255, [(0.2, (46, 20, 34)), (0.42, (138, 74, 92)), (0.56, (206, 146, 148)), (0.7, (242, 214, 206)), (0.85, (255, 244, 238))])
+        gold = tint(grey / 255, [(0.3, (70, 40, 20)), (0.5, (146, 96, 50)), (0.62, (204, 156, 96)), (0.75, (240, 210, 160)), (0.9, (255, 246, 226))])
+        if number == 1:
+            # The hair is the bright body around the middle, and a dark sheath parts it from the skin.
+            pixel = width / pixels
+            bright = ndimage.gaussian_filter(grey, 0.35 / pixel) > 122
+            labels, _ = ndimage.label(ndimage.binary_opening(bright, iterations=round(0.5 / pixel)))
+            one = ndimage.binary_fill_holes(labels == labels[pixels // 2, pixels // 2])
+            own = ndimage.gaussian_filter(one.astype(np.float32), 0.15 / pixel)[..., None]
+            print(f"the hair is {2 * np.sqrt(one.sum() / np.pi) * pixel:.1f} micrometres thick")
+        else:
+            own = 1
+        pictures.append(save(f"hair-{number}", skin * (1 - own) + gold * own, inside, width))
+    pictures.append(threads(0.6, 1000, np.median(gold[pixels // 2 - 70 : pixels // 2 + 70, pixels // 2 - 70 : pixels // 2 + 70], (0, 1))))
     return {"hair": {"depth": depth, "pictures": pictures}}
+
+
+def threads(width, pixels, color):
+    """Threads of keratin, cut across, in the sizes that were measured by others. All of it together is of this colour."""
+    pixel, apart = width / pixels, 0.0098
+    steps = (np.arange(pixels) + 0.5) / pixels * width - width / 2
+    x, y = np.meshgrid(steps, -steps)
+    distance, _ = cKDTree(scattered(apart, width * 0.75, 0.3, 3)).query(np.stack([x, y], -1), k=2)
+    gap = (distance[..., 1] - distance[..., 0]) / 2
+    # Between them is a protein with much more sulphur. It is darker in pictures from electron microscopes.
+    shade = 0.62 + 0.55 * np.clip((gap - 0.0011) / 0.0012, 0, 1)
+    # A little uneven, as everything is.
+    shade *= 1 + 0.06 * np.sin(x * 21 + 1) * np.sin(y * 17 + 2)
+    return save("hair-3", (shade / shade.mean())[..., None] * color, np.hypot(x, y) < width, width)
 
 
 JOBS = {"cement": cement, "leaf": leaf, "grass": grass, "petal": petal, "hair": hair}

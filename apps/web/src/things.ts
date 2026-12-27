@@ -69,12 +69,14 @@ export interface ThingFacts {
   laid?: (Laid | null)[];
   /** What is inside is wet, and shines. */
   wet?: boolean;
-  /** Molecules that fill all of it. */
   /** How wide the meshes of light are that the waves on the water throw on it, in micrometres. */
   ripples?: number;
   /** How it breaks, which shows on the walls of the opening wherever there is no picture. */
   cut?: Cut;
+  /** Molecules that fill all of it. */
   filling?: Filling;
+  /** The widest picture is there from afar, because what is around it was drawn to look like it. */
+  vivid?: boolean;
   /** The pictures were made without light, and so they show more than one could see with it. */
   beyondLight?: boolean;
   /** Half the size of the box to walk around, in metres, and where its middle is. None if it can be stepped over. */
@@ -540,28 +542,28 @@ export const THINGS: readonly ThingFacts[] = [
   {
     name: 'hair',
     label: 'Hair',
-    title: 'the hair in the brush',
+    title: 'the hair on the glass slide',
     stand: 'table',
-    places: ['On the hairbrush', 'The end of a hair', 'Inside keratin'],
+    places: ['On the glass slide', 'Around the root of a hair', 'Inside keratin'],
     steps: [
       { from: Infinity, truth: 'illustration', note: MADE_UP, sources: [] },
-      { from: -0.6, truth: 'illustration', note: 'A hairbrush with a hair in it that stands up, 0.07 mm thick. All of it is made up.', sources: [] },
-      { from: -3.5, truth: 'illustration', note: 'The cut end of the hair: a shell of overlapping scales, and long cells inside. It is drawn, in the usual sizes, because no scan of it was found that may be used.', sources: [] },
-      { from: -5.1, place: 'Inside a cell of the hair', truth: 'illustration', note: 'Bundles of threads, cut across. The black grains are melanin, which gives hair its colour. All of it is drawn, in the usual sizes.', sources: [] },
-      { from: -6.1, place: 'Inside a bundle', truth: 'illustration', note: 'Threads of keratin, about 7 nm thick, cut across. They are drawn, in the usual sizes.', sources: [] },
+      { from: -0.6, truth: 'partly', note: 'A thin slice of the skin of a mouse on a slide of glass, as they are made for microscopes. The small rings are roots of hairs, cut across. One of them was scanned, and the others are copies of it. The rest is drawn.', sources: ['hairScan'] },
+      { from: -3.5, truth: 'stand-in', note: 'A real scan with an electron microscope, of a hair of a mouse in its root. The golden middle is the hair, 0.015 mm thick. A dark sheath holds on to it, and around that is living skin. The colours are added.', sources: ['hairScan'] },
+      { from: -4.6, place: 'Inside a hair', truth: 'stand-in', note: 'The same scan. A hair is made of long cells that have died. They are packed with keratin, and hardly anything else can be told apart in them. The colours are added.', sources: ['hairScan'] },
+      { from: -6.1, place: 'Among threads of keratin', truth: 'illustration', note: 'Threads of keratin, about 7 nm thick, cut across. They are too thin for the scan, so they are drawn, in the usual sizes.', sources: [] },
       { from: -7.3, truth: 'stand-in', note: `Keratin of skin, a close relative of that of hair. Every atom is where X-rays found it in a crystal, where the molecules are packed in another way than in a hair. ${BALLS}`, sources: ['proteinBank'], motion: BENDS },
     ],
     crystal: molecule('hair'),
-    spot: new Vector3(-0.27, -0.12, 0.806),
+    spot: new Vector3(-0.27, -0.16, 0.76101),
     outward: 'up',
-    skin: 'hair',
     ...pictures('hair'),
+    vivid: true,
     beyondLight: true,
     box: null,
-    grab: { half: new Vector3(0.275, 0.22, 0.43), middle: new Vector3(-0.325, -0.18, 0.43) },
-    height: 1.0,
-    about: 'A hairbrush on the garden table, with one hair that stands up. Everything down to the threads inside the hair is drawn, in sizes that were measured by others. Only the atoms are real.',
-    facts: [['Thickness', '0.07 mm'], ['Threads of keratin', 'about 7 nm thick']],
+    grab: { half: new Vector3(0.275, 0.22, 0.4), middle: new Vector3(-0.325, -0.18, 0.4) },
+    height: 0.95,
+    about: 'A slice of the skin of a mouse on a glass slide, on the garden table. The glass and most of the slice are made up. In the middle is a real scan of a hair in its root. The threads inside the hair are drawn, in sizes that were measured by others, and its atoms are real again.',
+    facts: [['Thickness', '0.015 mm, about a fifth of one of ours'], ['Threads of keratin', 'about 7 nm thick']],
     pair: ['Sulphur to sulphur', 0.204],
     known: 'Its place was measured with X-rays, in keratin of skin. Hair has kinds of its own.',
     truth: 'stand-in',
@@ -571,7 +573,7 @@ export const THINGS: readonly ThingFacts[] = [
       keratin: 'It is part of keratin, the protein that hair, nails and skin are made of.',
       water: 'It belongs to a molecule of water in the crystal. Its two hydrogen atoms were not seen.',
     },
-    also: ['hairbrush', 'brush', 'keratin', 'protein', 'sulphur', 'melanin'],
+    also: ['mouse', 'skin', 'hair root', 'follicle', 'glass slide', 'keratin', 'protein', 'sulphur'],
   },
   {
     name: 'blood',

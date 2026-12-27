@@ -78,6 +78,7 @@ export const CREDITS: Record<string, string> = {
   'The muscle cells of a heart': 'Širdies raumens ląstelės',
   'The lining of an airway': 'Kvėpavimo takų gleivinė',
   'The tubes inside a tail that is built like a cilium': 'Kaip blakstienėlė sudarytos uodegėlės vamzdeliai',
+  'A hair in its root': 'Plaukas šaknyje',
   'The filters of a kidney': 'Inksto filtrai',
   'Towns in the search box': 'Miestai paieškos laukelyje',
 

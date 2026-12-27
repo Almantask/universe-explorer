@@ -9,7 +9,7 @@ const WAYS = [
   { name: 'leaf', typed: 'leaf', focus: 'the leaf of the maple', place: 'Photosystem II', truth: 'Stand-in', atom: 'Magnesium', from: /5XNL/ },
   { name: 'grass', typed: 'grass', focus: 'the blade of grass', place: 'Inside cellulose', truth: 'Stand-in', atom: 'Carbon', from: /crystallography\.net/ },
   { name: 'petal', typed: 'petal', focus: 'the petal of the flower', place: 'In the sap of a petal', truth: 'Simulated', atom: 'Oxygen', from: /doi\.org/ },
-  { name: 'hair', typed: 'hair', focus: 'the hair in the brush', place: 'Inside keratin', truth: 'Stand-in', atom: 'Sulphur', from: /3TNU/ },
+  { name: 'hair', typed: 'hair', focus: 'the hair on the glass slide', place: 'Inside keratin', truth: 'Stand-in', atom: 'Sulphur', from: /3TNU/ },
   { name: 'blood', typed: 'drop of blood', focus: 'the red cells in the drop of blood', place: 'Inside haemoglobin', truth: 'Simulated', atom: 'Iron', from: /2DN1/ },
   { name: 'white', typed: 'white blood cell', focus: 'the white cell in the drop of blood', place: 'Inside DNA', truth: 'Simulated', atom: 'Carbon', from: /1KX5/ },
   { name: 'barrel', typed: 'rain barrel', focus: 'the drop of rain on the leaf', place: 'Inside water', truth: 'Simulated', atom: 'Oxygen', from: /doi\.org/ },
