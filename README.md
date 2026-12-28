@@ -235,7 +235,7 @@ What is real:
 - **When there was ice:** [Snowball Earth](https://doi.org/10.1126/sciadv.1600983) from 717 to 660 million years ago and once more after it, and the ice ages since. The ice is drawn up to a line of latitude, which is rough.
 - **How long a day was**, back to [2.46 billion years ago](https://www.uu.nl/en/news/distance-to-the-moon), and how far the Moon was.
 
-Made up are the clouds, the colours of land, and how far plants had spread. That the sea was [green](https://doi.org/10.1038/s41559-025-02637-3) is what one study suggests. The two studies of where land was differ by some 26 degrees where one takes over from the other, 580 to 540 million years ago, so land seems to rush there. The rock that ended the time of the dinosaurs took minutes to do what is drawn over some 400,000 years, and the dark after it lasted years. The light always comes from behind you, so there is no night.
+Made up are the clouds, the colours of land, and how far plants had spread. That the sea was [green](https://doi.org/10.1038/s41559-025-02637-3) is what one study suggests. The two studies of where land was differ by some 26 degrees where one takes over from the other, 580 to 540 million years ago, so land seems to rush there. The rock that ended the time of the dinosaurs took hours to do what is drawn over some 300,000 years, and the dark after it lasted years. The light always comes from behind you, so there is no night.
 
 `?ago=66e6&history=earth` in a link is 66 million years ago.
 

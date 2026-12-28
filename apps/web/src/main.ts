@@ -230,7 +230,12 @@ function start(canvas: HTMLCanvasElement): void {
       return;
     }
     historyPanel.failed = false;
-    if (name === 'earth') void scene.loadEarthPast().then((failed) => (historyPanel.failed = failed));
+    if (name === 'earth') {
+      void scene.loadEarthPast().then((failed) => {
+        // By the time it is known, another one may be open.
+        if (past.story.name === name) historyPanel.failed = failed;
+      });
+    }
     if (name === 'galaxy') navigator.travelTo(world.focusOnMilkyWay(), bestView, world.aboveMilkyWay());
     else if (name === 'earth') navigator.travelTo(world.focusOnBody(world.bodies.find((body) => body.name === 'Earth')!), bestView, world.aboveEarth(EarthPast.SIDE));
     else navigator.travelTo(world.focusOnBody(world.bodies.find((body) => body.name === 'Sun')!), bestView, world.aboveSolarSystem());
