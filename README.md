@@ -34,6 +34,7 @@ npm run dev        # http://localhost:5180
 | `F` or *Facts* | Show facts about wherever you are, one after the other, or stop that |
 | `M` or ❚❚ beside the pace | Where something moves, stop it or let it go on. The pace itself opens an explanation |
 | `B` or *History* | See how the universe, the Milky Way or the Solar System came to be, or leave that again |
+| `U` or ⌄ in *History* | Leave only the view and a small bar, or show everything again |
 | `T` or ▸ at the top | Let time run, or stop it. In *History*, that of what it shows |
 | The time of day at the top | Choose the hour and the day, how fast time runs and which way, and the light near the ground |
 
@@ -194,6 +195,8 @@ What is real:
 You cannot zoom in further than to 33 million light-years while it is open, because the recording is no finer. For what happened inside our galaxy, there are two histories of their own.
 
 A link holds the moment: `?age=3.5e9` is 3.5 billion years after the Big Bang, and `?age=3.5e9&space=growing` shows how space grew.
+
+The arrow in the corner of the panel, or `U`, folds everything away but the view and a small bar with the age. That works in every history. The arrow on the bar, `U` or `Esc` brings it all back.
 
 ### How the Milky Way formed
 

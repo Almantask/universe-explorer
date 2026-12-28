@@ -4,6 +4,11 @@ export const HISTORY: Record<string, string> = {
   'From the Big Bang to today, forwards and backwards (B)': 'Nuo Didžiojo sprogimo iki šiandien, pirmyn ir atgal (B)',
   'History of the universe': 'Visatos istorija',
   'Close (B)': 'Užverti (B)',
+  'Show only the view': 'Rodyti tik vaizdą',
+  'Show only the view (U)': 'Rodyti tik vaizdą (U)',
+  'Show everything again': 'Vėl rodyti viską',
+  'Show everything again (U)': 'Vėl rodyti viską (U)',
+  'Stop time': 'Sustabdyti laiką',
   'Time since the Big Bang': 'Laikas nuo Didžiojo sprogimo',
   'Previous chapter': 'Ankstesnis skyrius',
   'Next chapter': 'Kitas skyrius',
@@ -49,8 +54,8 @@ export const HISTORY: Record<string, string> = {
   'Where the Sun will be': 'Čia bus Saulė',
   'The history of the universe could not be loaded. Close it and open it again to try once more.': 'Visatos istorijos nepavyko įkelti. Užverkite ją ir vėl atverkite, kad pabandytumėte dar kartą.',
 
-  'Drag the slider to go through time, or let it run. Drag the view to turn it, scroll to zoom. T starts and stops, B closes this.':
-    'Vilkite slankiklį, kad keliautumėte laiku, arba paleiskite laiką. Vilkite vaizdą, kad jį pasuktumėte, sukite ratuką, kad keistumėte mastelį. T paleidžia ir sustabdo, B užveria.',
+  'Drag the slider to go through time, or let it run. Drag the view to turn it, scroll to zoom. T starts and stops, U leaves only the view, B closes this.':
+    'Vilkite slankiklį, kad keliautumėte laiku, arba paleiskite laiką. Vilkite vaizdą, kad jį pasuktumėte, sukite ratuką, kad keistumėte mastelį. T paleidžia ir sustabdo, U palieka tik vaizdą, B užveria.',
   'Drag the slider to go through time, or let it run.\nDrag the view to turn it.\nPinch, or hold + or −, to zoom.':
     'Vilkite slankiklį, kad keliautumėte laiku, arba paleiskite laiką.\nVilkite vaizdą, kad jį pasuktumėte.\nSuimkite dviem pirštais arba laikykite + ar −, kad keistumėte mastelį.',
 

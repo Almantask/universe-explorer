@@ -58,6 +58,7 @@ export class HistoryPanel {
   private broken = false;
   private told: StoryName | null = null;
   private wasOpen = false;
+  private folded = false;
 
   constructor(history: History) {
     this.history = history;
@@ -67,6 +68,9 @@ export class HistoryPanel {
     };
     get('history-open').addEventListener('click', () => (history.open ? this.onClose() : this.onOpen()));
     get('history-close').addEventListener('click', () => this.onClose());
+    get('history-fold').addEventListener('click', () => this.fold(true));
+    get('history-unfold').addEventListener('click', () => this.fold(false));
+    get('history-toggle').addEventListener('click', () => history.toggle());
     for (const name of STORY_NAMES) {
       get(`history-${name}`).addEventListener('click', () => {
         if (name !== history.story.name) this.onOpen(name);
@@ -93,6 +97,22 @@ export class HistoryPanel {
     this.write();
   }
 
+  /** Leaves only the view and a small bar, or shows everything again. Returns whether that changed anything. */
+  fold(folded: boolean): boolean {
+    if (folded === this.folded || (folded && !this.history.open)) return false;
+    // Whoever uses the keyboard goes on from the button that takes this back.
+    const { activeElement } = document;
+    const lost = activeElement !== null && activeElement !== document.body && activeElement.id !== 'view';
+    this.folded = folded;
+    document.body.classList.toggle('folded', folded);
+    get('history-small').hidden = !folded;
+    if (lost && this.history.open) get(folded ? 'history-unfold' : 'history-fold').focus();
+    this.show();
+    return true;
+  }
+
+  readonly toggleFold = (): void => void this.fold(!this.folded);
+
   /** To the chapter before or after. */
   step(way: 1 | -1): void {
     const { history } = this;
@@ -114,6 +134,7 @@ export class HistoryPanel {
 
   private showTrouble(): void {
     get('history-trouble').hidden = !this.broken;
+    if (this.broken) this.fold(false);
     put('history-trouble', this.broken ? say('The history of the universe could not be loaded. Close it and open it again to try once more.') : '');
   }
 
@@ -155,7 +176,7 @@ export class HistoryPanel {
       get('history').hidden = !open;
       get('history-open').setAttribute('aria-pressed', String(open));
     }
-    if (!open) return;
+    if (!open) return void this.fold(false);
     this.tell();
     const today = age >= story.last * 0.9999;
     const old = ageText(age);
@@ -173,6 +194,11 @@ export class HistoryPanel {
     }
     for (const [id, way] of [['history-back', -1], ['history-stop', 0], ['history-forward', 1]] as const) get(id).setAttribute('aria-pressed', String(direction === way));
     get('history-grow').setAttribute('aria-pressed', String(history.growing));
+    put('history-small-age', today ? say('today') : old);
+    const toggle = get('history-toggle');
+    toggle.classList.toggle('still', direction === 0);
+    toggle.setAttribute('aria-label', say(direction === 0 ? 'Let time run' : 'Stop time'));
+    toggle.title = say(direction === 0 ? 'Let time run (T)' : 'Stop (T)');
     get<HTMLSelectElement>('history-pace').value = String(history.length);
   }
 

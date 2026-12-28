@@ -314,12 +314,13 @@ function start(canvas: HTMLCanvasElement): void {
       follow();
     },
     home,
-    escape: () => card.hide(),
+    escape: () => card.hide() || historyPanel.fold(false),
     onMove: () => sharing.interrupt(),
     keys: {
       KeyI: askAboutFocus,
       KeyT: () => (past.open ? past.toggle() : clock.toggle()),
       KeyB: () => (past.open ? stopHistory() : startHistory()),
+      KeyU: historyPanel.toggleFold,
       KeyL: copy,
       KeyN: showNight,
       KeyC: showFigures,

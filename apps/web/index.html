@@ -98,6 +98,12 @@
         <p id="motion-text" hidden></p>
       </section>
       <section id="history" aria-label="History of the universe" hidden>
+        <div id="history-small" hidden>
+          <button type="button" id="history-toggle"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="stop" d="M6 4h4v16H6zm8 0h4v16h-4z" /><path class="start" d="M7 4v16l13-8z" /></svg></button>
+          <span id="history-small-age"></span>
+          <button type="button" id="history-unfold" aria-label="Show everything again" title="Show everything again (U)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7" /></svg></button>
+        </div>
+        <button type="button" id="history-fold" aria-label="Show only the view" title="Show only the view (U)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7" /></svg></button>
         <button type="button" id="history-close" aria-label="Close" title="Close (B)">×</button>
         <div id="history-stories" role="group" aria-label="Which history">
           <button type="button" id="history-universe" aria-pressed="true">Universe</button>

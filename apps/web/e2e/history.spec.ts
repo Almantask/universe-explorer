@@ -291,6 +291,51 @@ test('says so when the recording does not load, and tries again', async ({ page 
   expect((await state(page)).failed).toBe(false);
 });
 
+test('everything can be folded away to see only the view, and comes back', async ({ page }) => {
+  const errors = await openAt(page, 3.5e9);
+  const controls = () => page.locator('button:visible, input:visible, select:visible, a:visible').evaluateAll((all) => all.map(({ id }) => id));
+  const before = await controls();
+  await page.locator('#history-fold').click();
+  expect(await controls()).toEqual(['history-toggle', 'history-unfold']);
+  await expect(page.locator('#history-small-age')).toHaveText('3.5 billion years');
+  // Whoever uses the keyboard goes on from the button that brings everything back.
+  await expect(page.locator('#history-unfold')).toBeFocused();
+
+  // Time can still run, and the view can be turned.
+  const share = () => page.evaluate(() => window.universe!.history.share);
+  const from = await share();
+  await page.getByRole('button', { name: 'Let time run' }).click();
+  await expect.poll(share).toBeGreaterThan(from);
+  await page.getByRole('button', { name: 'Stop time' }).click();
+  const still = await share();
+  await page.waitForTimeout(300);
+  expect(await share()).toBe(still);
+  const turn = () => page.evaluate(() => window.universe!.navigator.pose.orientation.toArray().join());
+  const facing = await turn();
+  await page.mouse.move(640, 300);
+  await page.mouse.down();
+  await page.mouse.move(760, 330, { steps: 4 });
+  await page.mouse.up();
+  await expect.poll(turn).not.toBe(facing);
+
+  await page.locator('#history-unfold').click();
+  expect(await controls()).toEqual(before);
+  await expect(page.locator('#history-fold')).toBeFocused();
+  // The same with keys. Escape brings it back as well.
+  await page.keyboard.press('u');
+  await expect(page.locator('#top')).toBeHidden();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#top')).toBeVisible();
+  // Leaving the history leaves nothing folded away, and there is nothing to fold outside of it.
+  await page.keyboard.press('u');
+  await page.keyboard.press('b');
+  await expect(page.locator('#top')).toBeVisible();
+  await expect(page.locator('#hint')).toBeVisible();
+  await page.keyboard.press('u');
+  await expect(page.locator('#top')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 const { defaultBrowserType: _, ...phone } = devices['Pixel 7'];
 test.describe('on a phone', () => {
   test.use(phone);
@@ -320,6 +365,15 @@ test.describe('on a phone', () => {
           await page.getByRole('button', { name: other }).tap();
         }
       }
+      // With everything folded away, what is left fits too.
+      await page.locator('#history-fold').tap();
+      const bar = (await page.locator('#history-small').boundingBox())!;
+      expect(bar.x).toBeGreaterThan(0);
+      expect(bar.x + bar.width).toBeLessThan(viewport.width);
+      expect(bar.y + bar.height).toBeLessThan(viewport.height);
+      expect(bar.height).toBeLessThan(60);
+      await page.locator('#history-unfold').tap();
+      await expect(page.locator('#history-slider')).toBeVisible();
       expect(errors).toEqual([]);
     });
   }
