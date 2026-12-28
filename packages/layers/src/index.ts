@@ -22,6 +22,7 @@ export * from './landmarks';
 export * from './mercator';
 export * from './motion';
 export * from './octree';
+export { clearBlank, lies, PARTS, type Blank, type Ring } from './patching';
 export * from './queue';
 export * from './relief';
 export * from './scanned';

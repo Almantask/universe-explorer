@@ -41,8 +41,9 @@ interface Node {
   loaded: boolean;
   mesh: Mesh<BufferGeometry, MeshLambertMaterial> | null;
   picture: Tile;
-  /** Whose picture it is, once loaded. */
-  source: string;
+  /** There may be a better picture by now, and which one that is, once it has arrived. */
+  stale: boolean;
+  better: Tile | null;
   /** Roofs under this tile's photo, by block. Null where there is nothing to draw. */
   roofs: Map<number, Mesh | null>;
   used: number;
@@ -77,6 +78,8 @@ export class Terrain {
   private unfinished = false;
   private drawn = 0;
   private shown: Mesh[] = [];
+  /** Which pictures there were when it was last looked whether any tile could have a better one. */
+  private looked = 0;
   /** Whose pictures were drawn last time. */
   readonly pictures = new Set<string>();
 
@@ -115,9 +118,9 @@ export class Terrain {
     for (let z = FINEST_LEVEL; z >= ROOT_LEVEL; z--) {
       const tile = tileAt(site, z);
       const node = this.nodes.get(idOf(z, tile.x, tile.y));
-      if (node?.mesh?.visible) return node.source;
+      if (node?.mesh?.visible) return this.imagery.sourceAt(node.picture, toMap(site));
     }
-    return this.imagery.sourceOf(tileAt(site, BUILDING_LEVEL));
+    return this.imagery.sourceAt(tileAt(site, BUILDING_LEVEL), toMap(site));
   }
 
   /** Choose what to draw. Returns true if more is ready than could be built in one frame. */
@@ -128,6 +131,11 @@ export class Terrain {
     this.blockBudget = BLOCKS_PER_FRAME;
     this.unfinished = false;
     const started = this.buildings.time;
+    this.imagery.recheck();
+    if (this.looked !== this.imagery.version) {
+      this.looked = this.imagery.version;
+      for (const node of this.nodes.values()) if (node.mesh) node.stale = this.imagery.outdated(node.tile, node.picture, node.mesh.material.map!);
+    }
 
     const site = locate(local.position);
     const tanY = Math.tan(viewport.fovY / 2);
@@ -151,7 +159,7 @@ export class Terrain {
     const id = idOf(tile.z, tile.x, tile.y);
     let node = this.nodes.get(id);
     if (!node) {
-      node = { tile, id, centre: new Vector3(), radius: 0, measured: -1, metres: tileMetres(tile), loaded: false, mesh: null, picture: tile, source: '', roofs: new Map(), used: 0 };
+      node = { tile, id, centre: new Vector3(), radius: 0, measured: -1, metres: tileMetres(tile), loaded: false, mesh: null, picture: tile, stale: false, better: null, roofs: new Map(), used: 0 };
       this.nodes.set(id, node);
     }
     // Until it is built, a place high above the sea may turn out to be somewhere else than it seemed.
@@ -182,7 +190,7 @@ export class Terrain {
     const pixel = ((node.metres / 256) * eye.pixelsPerRadian) / distance;
     // Needed even where finer tiles will cover it: its parent waits for it before giving way.
     const ready = this.ready(node);
-    if (!ready && (seen || tile.z <= ROOT_LEVEL + 1)) this.request(node, distance / node.metres + (seen ? 0 : 1000));
+    if ((!ready || node.stale) && (seen || tile.z <= ROOT_LEVEL + 1)) this.request(node, distance / node.metres + (seen ? 0 : 1000));
 
     if (seen && pixel > MAX_PIXEL && tile.z < this.imagery.deepest(tile)) {
       const below = children(tile).map((child) => this.node(child));
@@ -210,15 +218,30 @@ export class Terrain {
       async (signal) => {
         const picture = this.imagery.pictureFor(tile);
         await Promise.all([this.imagery.fetch(picture, signal), ...Elevation.covering(tile).map((t) => this.elevation.fetch(t, signal))]);
-        node.loaded = this.imagery.texture(picture) !== null;
+        const texture = this.imagery.texture(picture);
+        if (node.mesh) {
+          // What is there stays until this one takes its place.
+          node.stale = false;
+          node.better = texture && texture !== node.mesh.material.map && picture.z >= node.picture.z ? picture : null;
+          return;
+        }
+        node.loaded = texture !== null;
         node.picture = picture;
-        node.source = this.imagery.sourceOf(picture);
       },
       keep,
     );
   }
 
   private ready(node: Node): boolean {
+    if (node.better && this.tileBudget === 0) this.unfinished = true;
+    else if (node.better && node.mesh) {
+      const { better } = node;
+      node.better = null;
+      if (this.imagery.texture(better)) {
+        this.strip(node);
+        [node.mesh, node.picture, node.loaded] = [null, better, true];
+      }
+    }
     if (node.mesh) return true;
     if (!node.loaded) return false;
     if (this.tileBudget === 0) {
@@ -240,7 +263,7 @@ export class Terrain {
     this.imagery.texture(node.picture);
     this.reveal(node.mesh!);
     this.drawn++;
-    this.pictures.add(node.source);
+    for (const source of this.imagery.sourcesOf(node.picture)) this.pictures.add(source);
     if (node.tile.z < BUILDING_LEVEL) return;
 
     const { tile } = node;
@@ -396,6 +419,14 @@ export class Terrain {
     (roof.material as MeshLambertMaterial).dispose();
   }
 
+  /** Takes a tile and its roofs out of the scene. */
+  private strip(node: Node): void {
+    for (const block of [...node.roofs.keys()]) this.dropRoof(node, block);
+    this.group.remove(node.mesh!);
+    node.mesh!.geometry.dispose();
+    node.mesh!.material.dispose();
+  }
+
   private evict(started: number): void {
     this.buildings.evict(started);
     const built = [...this.nodes.values()].filter((node) => node.mesh);
@@ -403,10 +434,7 @@ export class Terrain {
     if (built.length > limit) {
       const old = built.filter((node) => node.used !== this.frame && node.tile.z > ROOT_LEVEL).sort((a, b) => a.used - b.used);
       for (const node of old.slice(0, built.length - limit)) {
-        for (const block of [...node.roofs.keys()]) this.dropRoof(node, block);
-        this.group.remove(node.mesh!);
-        node.mesh!.geometry.dispose();
-        node.mesh!.material.dispose();
+        this.strip(node);
         this.nodes.delete(node.id);
       }
       const inUse = new Set([...this.nodes.values()].map((node) => node.mesh?.material.map));

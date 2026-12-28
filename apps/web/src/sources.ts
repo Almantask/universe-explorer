@@ -2,7 +2,6 @@ import type { Site } from '@universe/engine';
 import {
   ELEVATION_MAX_LEVEL,
   FILE_LEVEL,
-  Gaps,
   loadBuildingFile,
   MOONS,
   packedStars,
@@ -18,6 +17,7 @@ import {
   unzip,
   wholeMap,
   worldBuildings,
+  type Blank,
   type Earth,
   type EarthOptions,
   type GalaxySource,
@@ -43,7 +43,17 @@ export interface City {
 
 /** The main city first. */
 export const CITIES: Record<string, City> = data.cities;
-const REGIONS = { ...data.photoRegions, ...photoRegions } as unknown as Record<keyof typeof data.photoRegions | keyof typeof photoRegions, Ring[]>;
+/** The outlines are written as steps from corner to corner, in thousandths of a degree east and north: see pipeline/photo_regions.py. */
+const REGIONS = Object.fromEntries(
+  Object.entries(photoRegions).map(([key, rings]) => [
+    key,
+    rings.map((steps) => {
+      const ring: Ring = [];
+      for (let i = 0, x = 0, y = 0; i < steps.length; i += 2) ring.push([(x += steps[i]!) / 1000, (y += steps[i + 1]!) / 1000]);
+      return ring;
+    }),
+  ]),
+) as Record<keyof typeof photoRegions, Ring[]>;
 
 const files = `${import.meta.env.BASE_URL}cities`;
 const terrainOf = new Map(Object.entries(CITIES).flatMap(([key, city]) => city.terrain.map((name) => [name, key] as const)));
@@ -66,8 +76,8 @@ async function overtureBuildings(): Promise<string> {
 const elsewhere = worldBuildings(overtureBuildings);
 
 /** National photos on the usual map grid. A tile smaller than a couple of kilobytes is blank: beyond a border, or the open sea. */
-const national = (source: SourceKey, region: keyof typeof REGIONS, maxLevel: number, url: (tile: Tile) => string, minLevel = 12) =>
-  standardLayer({ source, minLevel, maxLevel, regions: REGIONS[region], smallest: 1800, url });
+const national = (source: SourceKey, region: keyof typeof REGIONS, maxLevel: number, url: (tile: Tile) => string, { minLevel = 12, blank }: { minLevel?: number; blank?: Blank } = {}) =>
+  standardLayer({ source, minLevel, maxLevel, regions: REGIONS[region], smallest: 1800, blank, url });
 
 /** Where everything on Earth comes from. See DATA_LICENSES.md for the terms. */
 export const EARTH_SOURCES: EarthOptions = {
@@ -83,7 +93,7 @@ export const EARTH_SOURCES: EarthOptions = {
       minLevel: 12,
       maxLevel: 21,
       regions: REGIONS.NL,
-      gaps: new Gaps(data.photoGaps.level, data.photoGaps.NL as [number, number, number][]),
+      blank: 'white',
       url: ({ z, x, y }: Tile) => `https://service.pdok.nl/hwh/luchtfotorgb/wmts/v1_0/Actueel_orthoHR/EPSG:3857/${z}/${x}/${y}.jpeg`,
     }),
     shiftedLayer({
@@ -97,15 +107,15 @@ export const EARTH_SOURCES: EarthOptions = {
     }),
     national('nationalMap', 'US', 16, ({ z, x, y }) => `https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/${z}/${y}/${x}`),
     national('ign', 'FR', 19, ({ z, x, y }) =>
-      `https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&TILEMATRIXSET=PM&FORMAT=image/jpeg&TILEMATRIX=${z}&TILECOL=${x}&TILEROW=${y}`),
+      `https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&TILEMATRIXSET=PM&FORMAT=image/jpeg&TILEMATRIX=${z}&TILECOL=${x}&TILEROW=${y}`, { blank: 'white' }),
     national('swisstopo', 'CH', 20, ({ z, x, y }) => `https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swissimage/default/current/3857/${z}/${x}/${y}.jpeg`),
     national('basemapAt', 'AT', 19, ({ z, x, y }) => `https://mapsneu.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/${z}/${y}/${x}.jpeg`),
     national('pnoa', 'ES', 19, ({ z, x, y }) =>
-      `https://www.ign.es/wmts/pnoa-ma?service=WMTS&request=GetTile&version=1.0.0&layer=OI.OrthoimageCoverage&style=default&tilematrixset=GoogleMapsCompatible&format=image/jpeg&tilematrix=${z}&tilecol=${x}&tilerow=${y}`),
+      `https://www.ign.es/wmts/pnoa-ma?service=WMTS&request=GetTile&version=1.0.0&layer=OI.OrthoimageCoverage&style=default&tilematrixset=GoogleMapsCompatible&format=image/jpeg&tilematrix=${z}&tilecol=${x}&tilerow=${y}`, { blank: 'black' }),
     national('cuzk', 'CZ', 20, ({ z, x, y }) => `https://ags.cuzk.gov.cz/arcgis1/rest/services/ORTOFOTO_WM/MapServer/tile/${z}/${y}/${x}`),
     national('bavaria', 'BY', 19, ({ z, x, y }) => `https://wmtsod1.bayernwolke.de/wmts/by_dop/smerc/${z}/${x}/${y}`),
     // Coarser tiles are pictures from a satellite, no better than those for the whole Earth.
-    national('gsi', 'JP', 18, ({ z, x, y }) => `https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/${z}/${x}/${y}.jpg`, 14),
+    national('gsi', 'JP', 18, ({ z, x, y }) => `https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/${z}/${x}/${y}.jpg`, { minLevel: 14, blank: 'black' }),
     standardLayer({
       source: 'eox',
       minLevel: 0,

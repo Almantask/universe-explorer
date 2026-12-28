@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 import { ICRS_TO_GALACTIC, SUN_IN_GALAXY } from '@universe/engine';
-import { Earth, ELEVATION_SIZE, fromMap, Galaxies, smallStars, Stars, type Building, type BuildingLoader, type DeepStars, type GalaxySource, type StarSource } from '../src';
+import { Earth, ELEVATION_SIZE, fromMap, Galaxies, smallStars, Stars, type Building, type BuildingLoader, type DeepStars, type GalaxySource, type ImageLayer, type StarSource } from '../src';
 
 const cities = fileURLToPath(new URL('../../../apps/web/public/cities', import.meta.url));
 
@@ -15,7 +15,7 @@ export const realBuildings: BuildingLoader = async ({ x, y }) => {
 };
 
 /** The real buildings, on ground with a shape that is easy to work out, and no pictures. */
-export function testEarth(groundAt: (latitude: number, longitude: number) => number = () => 0, sharpest = 14): Earth {
+export function testEarth(groundAt: (latitude: number, longitude: number) => number = () => 0, sharpest = 14, better: ImageLayer[] = []): Earth {
   return new Earth({
     heights: async ({ z, x, y }) => {
       const cells = 2 ** z * ELEVATION_SIZE;
@@ -24,7 +24,7 @@ export function testEarth(groundAt: (latitude: number, longitude: number) => num
         return groundAt(site.latitude, site.longitude);
       });
     },
-    images: [{ source: 'eox', minLevel: 0, maxLevel: sharpest, regions: null, load: async () => ({ width: 1, height: 1, close() {} }) as ImageBitmap }],
+    images: [...better, { source: 'eox', minLevel: 0, maxLevel: sharpest, regions: null, load: async () => ({ bitmap: { width: 1, height: 1, close() {} } as ImageBitmap, whole: true }) }],
     buildings: realBuildings,
   });
 }

@@ -186,7 +186,7 @@ Real terrain and imagery for the whole Earth, and real buildings in two cities, 
 | Buildings | [3DBAG](https://3dbag.nl): 78,381, with measured walls and roof shapes. CC BY 4.0 ✅ | Overture: 31,331, with flat roofs. 60% have a measured height, and the rest are estimated from floors or neighbours. ODbL ✅ | Overture, since Phase 5. ODbL ✅ |
 | Starts at | The Rembrandt House | The House of Signatories | Any `#latitude,longitude,metres` |
 
-Two faults in the sources are corrected: 673 map tiles over the IJsselmeer lakes have no Dutch photos and show the satellite picture instead, and false needles in the worldwide heights, up to 4,000 m tall along some coasts, are removed.
+Two faults in the sources are corrected: where the Dutch photos are blank, as over the IJsselmeer lakes, the satellite picture shows instead, and false needles in the worldwide heights, up to 4,000 m tall along some coasts, are removed.
 
 All credits are in [DATA_LICENSES.md](DATA_LICENSES.md). Not used: Vilnius's own 3D building model, because no licence is stated ✅.
 
@@ -282,7 +282,7 @@ All eight parts are built.
 | Moon and Mars terrain | Measured heights every 1.3 km on the Moon and 2.6 km on Mars, and eight times finer around twelve places, such as Tycho, Hadley, Olympus Mons and Gale crater. You can land, and walk there |
 | Exoplanet systems | 6,127 planets around 4,534 stars. They go round their star at the measured distance and speed. Search finds them all by name |
 | Time controls | A date and time, a play button and speeds either way, from 1700 to 2200. The Sun, Moon, planets, exoplanets and night sky all follow. Near the ground on Earth it stays day until you press `N`, as before |
-| Sharper photos | The national photos of the United States, France, Switzerland, Austria, Spain, Czechia, Bavaria and Japan, besides those of the Netherlands and Lithuania |
+| Sharper photos | The national photos of the United States, France, Switzerland, Austria, Spain, Czechia, Bavaria and Japan, besides those of the Netherlands and Lithuania. Since 2026-12-28 they reach all the way to coasts and borders, see below |
 | Google 3D Tiles | A switch at the top right, for people with a key of their own. The key stays in their browser |
 | Mobile | One row and a menu on small screens, + and − to zoom, a stick and arrows that only show while flying, double-tap, large buttons, room for notches, and fewer stars and pixels to draw. It starts with the view alone: hints, explanations and credits wait behind *Help*, apart from Google's name, which has to stay beside its pictures |
 | Spaceship | A cockpit to switch to from the first person, on every screen: stick, speed lever, a radar and a mark in the window that show where to go, and *Lightspeed* to get there in seconds. Searching sets the course. The controls are ordinary parts of the page and the ship is drawn around them, so it still works if the picture does not load |
@@ -303,6 +303,13 @@ Known limits:
 - [x] Heights on Mars match the published ones: 21.2 km at the top of Olympus Mons and 8.2 km below zero at the bottom of Hellas
 - [x] Without a key nothing is asked of Google, and with a wrong one the page says why and shows its own ground
 - [x] On a phone, nothing overlaps or sticks out, and every button is at least 44 pixels in size
+
+**Photos up to the edge**, added 2026-12-28. Half of Palanga was a blur, because a country's own photos were only used a kilometre inside its border, and coasts counted as borders too. About 70 towns had the same fault, such as Klaipėda, Den Helder, Basel, El Paso and Melilla. Now:
+- The outlines hold all of the land and a little of the sea. None of the 6,934 towns in those ten places has land around it that is left out, within 1.5 km.
+- Where a photo ends inside a map tile, the picture of the neighbour or the satellite shows in the rest of it. Suppliers mark that part as see-through, white or black, and the app tells it from snow and white roofs. Putting such a tile together takes 1 to 5 ms, and only tiles at an edge need it.
+- A server that answers with an error is asked again after 15 seconds, and then less and less often. Before, two errors were enough to leave a blur for the whole visit. The sharp photo takes its place even if nobody moves. After six errors in a row, the whole server is left alone for that time, so that the satellite picture is there at once.
+
+Known limits: a step in colour shows where photos of the sea end. Off Spain, there may be large dark squares right behind that edge. The port of Klaipėda is blurred by geoportal.lt itself.
 
 ### Phase 6: Below one metre (medium) — done 2026-12-24
 This extends the engine from 1 m to a single atom. It came with the real crystals of Phase 7 at once, so the placeholder boxes and balls were not needed.

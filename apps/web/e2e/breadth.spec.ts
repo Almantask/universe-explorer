@@ -31,6 +31,32 @@ test('a city without files of its own has national photos and real buildings', a
   expect(errors).toEqual([]);
 });
 
+test('a town by the sea has sharp photos on both sides, even if their server has a bad moment', async ({ page }) => {
+  const errors = await open(page);
+  let works = false;
+  let refused = 0;
+  // These win over the answers all tests get.
+  await page.route('**/www.geoportal.lt/**', (route) => {
+    if (works) return route.fallback();
+    refused++;
+    return route.fulfill({ status: 520, headers: { 'access-control-allow-origin': '*' } });
+  });
+  await page.evaluate(() => (location.hash = '#55.918,21.058,900'));
+  await expect.poll(() => page.evaluate(() => window.universe!.navigator.pose && window.universe!.earth.terrain.visible)).toBe(true);
+  await settled(page);
+  // West of the centre, by the beach, and east of it.
+  const photos = () => page.evaluate(() => [21.049, 21.058, 21.066].map((longitude) => window.universe!.earth.terrain.pictureAt({ latitude: 55.918, longitude })));
+  expect(refused).toBeGreaterThan(0);
+  expect(await photos()).toEqual(['eox', 'eox', 'eox']);
+  works = true;
+  // Nobody moves, and yet they arrive.
+  await expect.poll(photos, { timeout: 40_000 }).toEqual(['geoportal', 'geoportal', 'geoportal']);
+  await settled(page);
+  await expect(credits(page)).toContainText('geoportal.lt');
+  await page.screenshot({ path: 'test-results/stations/palanga.png' });
+  expect(errors.filter((error) => !error.includes('520'))).toEqual([]);
+});
+
 test('the planets of another star go round it', async ({ page }) => {
   const errors = await open(page);
   const box = page.getByRole('combobox', { name: 'Search' });

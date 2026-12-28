@@ -19,6 +19,13 @@ export const keyOf = ({ z, x, y }: Tile): string => `${z}/${x}/${y}`;
 /** The same as one whole number, for fast lookups. Exact up to level 23. */
 export const idOf = (z: number, x: number, y: number): number => (y * 2 ** z + x) * 32 + z;
 
+/** The tile with such a number. */
+export function tileOf(id: number): Tile {
+  const z = id % 32;
+  const cell = Math.floor(id / 32);
+  return { z, x: cell % 2 ** z, y: Math.floor(cell / 2 ** z) };
+}
+
 /** Position on the map square, from 0 to 1, with v pointing south. */
 export function toMap({ latitude, longitude }: Site): { u: number; v: number } {
   const lat = Math.min(MAX_LATITUDE, Math.max(-MAX_LATITUDE, latitude)) * DEGREE;

@@ -1,7 +1,7 @@
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { locate, POLE_RADIUS, surfaceNormal, surfacePoint } from '@universe/engine';
-import { contains, decodeTerrarium, Elevation, ELEVATION_SIZE, fromMap, Gaps, removeSpikes, RequestQueue, shiftedPieces, tileAt, tileMetres, toMap, type Ring } from '../src';
+import { clearBlank, decodeTerrarium, Elevation, ELEVATION_SIZE, fromMap, lies, removeSpikes, RequestQueue, shiftedPieces, tileAt, tileMetres, toMap, type Ring } from '../src';
 
 const VILNIUS = { latitude: 54.6858, longitude: 25.2877 };
 
@@ -93,21 +93,48 @@ describe('photos', () => {
     }
   });
 
-  it('leaves out gaps, for finer and coarser tiles alike', () => {
-    const gaps = new Gaps(14, [[8400, 5400, 3]]);
-    for (const row of [5400, 5402]) expect(gaps.touches({ z: 14, x: 8400, y: row })).toBe(true);
-    for (const row of [5399, 5403]) expect(gaps.touches({ z: 14, x: 8400, y: row })).toBe(false);
-    expect(gaps.touches({ z: 16, x: 8400 * 4 + 3, y: 5402 * 4 + 1 })).toBe(true);
-    expect(gaps.touches({ z: 16, x: 8401 * 4, y: 5402 * 4 })).toBe(false);
-    expect(gaps.touches({ z: 12, x: 2100, y: 1350 })).toBe(true);
-    expect(gaps.touches({ z: 12, x: 2101, y: 1350 })).toBe(false);
+  it('knows whether a tile lies inside an outline, outside, or across it', () => {
+    const square: Ring = [[4, 52], [6, 52], [6, 53], [4, 53]];
+    const at = (longitude: number, z: number) => lies(square, tileAt({ latitude: 52.5, longitude }, z));
+    expect(at(5, 12)).toBe('inside');
+    expect(at(4.001, 12)).toBe('across');
+    expect(at(3.8, 12)).toBe('outside');
+    // The whole square fits into this one.
+    expect(at(5, 4)).toBe('across');
+    // Next to a slanted edge, but not on it.
+    const slanted: Ring = [[4, 52], [6, 54], [4, 54]];
+    expect(lies(slanted, tileAt({ latitude: 52.2, longitude: 5.5 }, 12))).toBe('outside');
+    expect(lies(slanted, tileAt({ latitude: 53.8, longitude: 4.5 }, 12))).toBe('inside');
   });
 
-  it('uses national photos only for tiles wholly inside the country', () => {
-    const square: Ring = [[4, 52], [6, 52], [6, 53], [4, 53]];
-    expect(contains(square, tileAt({ latitude: 52.5, longitude: 5 }, 12))).toBe(true);
-    expect(contains(square, tileAt({ latitude: 52.5, longitude: 4.001 }, 12))).toBe(false);
-    expect(contains(square, tileAt({ latitude: 52.5, longitude: 5 }, 4))).toBe(false);
+  it('takes out what a supplier left blank, but not a white roof or snow', () => {
+    const size = 64;
+    const paint = (colour: (x: number, y: number) => number) => {
+      const pixels = new Uint8ClampedArray(size * size * 4).fill(255);
+      for (let i = 0; i < size * size; i++) pixels.fill(colour(i % size, Math.floor(i / size)), i * 4, i * 4 + 3);
+      return pixels;
+    };
+    const cleared = (pixels: Uint8ClampedArray) => pixels.filter((value, i) => i % 4 === 3 && value === 0).length;
+
+    // The right half is blank, and so are the two smudged columns next to it.
+    const half = paint((x) => (x < 32 ? 90 : 255));
+    clearBlank(half, size, 'white');
+    expect(cleared(half)).toBe(34 * size);
+    // Not from the edge, too small, and not quite white.
+    for (const colour of [
+      (x: number, y: number) => (x > 10 && x < 50 && y > 10 && y < 50 ? 255 : 90),
+      (x: number, y: number) => (x < 15 && y < 15 ? 255 : 90),
+      (x: number, y: number) => (x < 32 ? 90 : 249 + ((x + y) % 7)),
+    ]) {
+      const pixels = paint(colour);
+      clearBlank(pixels, size, 'white');
+      expect(cleared(pixels)).toBe(0);
+    }
+    const night = paint((_, y) => (y < 32 ? 0 : 60));
+    clearBlank(night, size, 'white');
+    expect(cleared(night)).toBe(0);
+    clearBlank(night, size, 'black');
+    expect(cleared(night)).toBe(34 * size);
   });
 });
 

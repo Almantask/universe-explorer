@@ -96,7 +96,9 @@ export class Earth {
   constructor({ heights, images, buildings, surfaces }: EarthOptions) {
     this.elevation = new Elevation(heights);
     this.buildings = new BuildingStore(buildings, this.elevation, this.queue, surfaces);
-    this.terrain = new Terrain({ elevation: this.elevation, imagery: new Imagery(images), buildings: this.buildings, queue: this.queue });
+    const imagery = new Imagery(images);
+    imagery.onRetry = () => this.onChange();
+    this.terrain = new Terrain({ elevation: this.elevation, imagery, buildings: this.buildings, queue: this.queue });
     this.queue.onDone = () => this.onChange();
     this.buildings.onShape = () => this.onChange();
     this.ball = new Mesh(new SphereGeometry(1, 64, 48), new MeshLambertMaterial({ color: 0x24404f }));
