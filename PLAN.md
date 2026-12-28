@@ -782,7 +782,7 @@ Checks:
 - [x] A house has the same roof in every map tile that shows a part of it
 - [x] No view starts behind a roof: a camera near the ground stays above every ridge that is in the way
 - [x] Looked at in Vilnius, Amsterdam, Paris, London, New York, Phoenix, Tokyo, Delhi, Cairo and Lagos, by day, and by night in two of them
-- [x] It loads as fast as before: around the Louvre, all was there after 41 seconds with a graphics card imitated in software, where the older version was still busy after 44
+- [x] Loading takes longer than with plain blocks: around the Louvre 15 to 17 seconds in place of 9 to 10, once the photos have been fetched before, with a graphics card imitated in software. It was 30 until all photos were read off one canvas instead of a new one for each
 
 ### Phase 20: Day and night, and a clearer clock (medium) — done 2026-12-28
 Near the ground it used to be noon all the time, with a switch to night. Now the light is that of the moment shown.

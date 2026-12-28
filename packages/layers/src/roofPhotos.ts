@@ -174,13 +174,20 @@ export function readRoofs({ tile, size, plans }: Pick<BlockTask, 'tile' | 'size'
   return found;
 }
 
+/** All photos are read off the same canvas: with a new one each time, reading waits for whatever the graphics card is doing. */
+let canvas: OffscreenCanvasRenderingContext2D | null = null;
 /** Takes the pixels out of the photos, which are then done with. */
 export function pixelsOf(photos: readonly Snapshot[]): { tile: Tile; pixels: Pixels }[] {
+  if (typeof OffscreenCanvas === 'undefined') return [];
   return photos.flatMap(({ tile, bitmap }) => {
     const { width, height } = bitmap;
-    const context = typeof OffscreenCanvas === 'undefined' ? null : new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true });
-    context?.drawImage(bitmap, 0, 0);
+    if (canvas?.canvas.width !== width || canvas.canvas.height !== height) canvas = new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true });
+    if (canvas) {
+      // Nothing of the photo before shows through.
+      canvas.globalCompositeOperation = 'copy';
+      canvas.drawImage(bitmap, 0, 0);
+    }
     bitmap.close();
-    return context ? [{ tile, pixels: { data: context.getImageData(0, 0, width, height).data, size: width } }] : [];
+    return canvas ? [{ tile, pixels: { data: canvas.getImageData(0, 0, width, height).data, size: width } }] : [];
   });
 }
