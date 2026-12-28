@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { mapsAt, metresOf, readMaps, unpackMap, type EarthPastIndex } from './earthPastFiles';
+import { mapsAt, metresOf, readMaps, unpackMap, type EarthPastIndex } from '../src/earthPastFiles';
 
 const folder = new URL('../../../apps/web/public/earth-past/', import.meta.url);
 const index = JSON.parse(readFileSync(new URL('index.json', folder), 'utf8')) as EarthPastIndex;

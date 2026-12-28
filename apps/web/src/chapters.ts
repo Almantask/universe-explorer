@@ -112,6 +112,10 @@ const MELTED = {
   truth: 'illustration',
   note: 'This is an illustration. When it happened is measured from rocks of the Moon and from meteorites, to within some ten million years. What it looked like is worked out from how rock melts and cools.',
 } as const;
+const BLOW = {
+  truth: 'illustration',
+  note: 'This is an illustration. How the two ran into each other is from our own simulation of the likeliest blow, with 45,000 pieces of rock and iron. It took about a day, and is shown far too slow. The disc and all colours are made up.',
+} as const;
 const EARLY = {
   truth: 'illustration',
   note: 'This is an illustration. Only a few rocks are left from this time, so the shapes of land and where it was are made up. The dates are measured from the rocks. Clouds are made up in every chapter.',
@@ -122,14 +126,18 @@ const DRIFT = {
 } as const;
 const MAPPED = {
   truth: 'partly',
-  note: 'Land and sea are from maps that geologists made for every 5 million years (Scotese and Wright 2018). Between two maps, land is carried along with its plate. Colours, ice and clouds are roughly drawn. The light always comes from behind you.',
+  note: 'Land and sea are from maps that geologists made for every 5 million years (Scotese and Wright 2018). Between two maps, land is carried along with its plate. Only the colours of the last few million years are from satellites. Ice is roughly drawn, and clouds are made up. The light always comes from behind you.',
+} as const;
+const STRUCK = {
+  truth: 'partly',
+  note: 'Land and sea are from maps by geologists (Scotese and Wright 2018). The rest is an illustration of what layers of rock from all over the world tell. The splinters took hours to come down and the dust years: all of it is shown far too slow.',
 } as const;
 const ago = (years: number) => (EARTH_BEGAN - years) * MILLION;
 
 /** How the Earth came to look as it does. */
 export const EARTH_CHAPTERS: readonly Chapter[] = [
   { from: 0, title: 'A ball of molten rock', text: 'The Earth has nearly all of its size. Rocks from space keep crashing into it, and that heat melts it. There is no sea, no land and no air that one could breathe.', ...MELTED },
-  { from: ago(MOON_CAME + 1.4), title: 'The blow that made the Moon', text: 'A world as large as Mars, called Theia, hits the Earth. All of it melts. What is thrown up goes round it, and comes together as the Moon: at first more than ten times as near as today.', ...MELTED },
+  { from: ago(MOON_CAME + 1.4), title: 'The blow that made the Moon', text: 'A world as large as Mars, called Theia, hits the Earth. All of it melts. What is thrown up goes round it as a glowing disc, and comes together as the Moon: at first more than ten times as near as today.', ...BLOW },
   { from: ago(4478), title: 'Rain for ages', text: 'The rock cools and gets a crust. The air is thick with hot steam. Once it is cool enough, that comes down as rain, and fills the first sea. By 4.4 billion years ago, there was water.', ...MELTED },
   { from: ago(4300), title: 'A world of water', text: 'Sea covers nearly everything. The first small pieces of continents form below it. The oldest rock still to be found is 4 billion years old, and is in Canada.', ...EARLY },
   { from: ago(3480), title: 'Life in the sea', text: 'Tiny living things build mats of slime in shallow water, layer upon layer. These have turned to stone, and are among the oldest traces of life. For most of the time since, all life was this small.', ...EARLY },
@@ -147,7 +155,7 @@ export const EARTH_CHAPTERS: readonly Chapter[] = [
   { from: ago(252.3), title: 'The worst of all', text: 'Lava flows over much of Siberia, and gases from it heat the air and sour the sea. More than nine in ten kinds of animals in the sea die out. The first dinosaurs come some 20 million years later.', ...MAPPED },
   { from: ago(195), title: 'The Atlantic opens', text: 'Pangaea tears apart. North America leaves Africa first, and South America follows much later. It is warm, there is no ice at the poles, and dinosaurs live on every continent.', ...MAPPED },
   { from: ago(120), title: 'India on its way', text: 'India has broken away from Africa and Antarctica and heads north, at times faster than any continent today. The sea stands high and floods much of Europe and North America.', ...MAPPED },
-  { from: ago(DINOSAURS_ENDED), title: 'A rock from space', text: 'A rock some 10 kilometres wide hits what is now Mexico. Dust hides the Sun for years, and three in four kinds of living things die out. Of the dinosaurs, only birds are left. All this is drawn far too slow.', ...MAPPED },
+  { from: ago(DINOSAURS_ENDED), title: 'A rock from space', text: 'A rock some 10 kilometres wide hits what is now Mexico. Glowing splinters rain down everywhere, and dust hides the Sun for years. Three in four kinds of living things die out. Of the dinosaurs, only birds are left.', ...STRUCK },
   { from: ago(63), title: 'The Himalayas rise', text: 'India runs into Asia about 50 million years ago, and pushes up the highest mountains there are. Mammals take the place of the dinosaurs. It is so warm that palms grow far in the north.', ...MAPPED },
   { from: ago(34.3), title: 'Ice comes back', text: 'Antarctica is alone at the pole, with cold water all around it, and ice covers it. Grass spreads over dry land. Continents are now nearly where they are today.', ...MAPPED },
   { from: ago(2.7), title: 'Ice ages', text: 'Ice comes down from the north and goes again, lately about every 100,000 years. So much water is in it that the sea stands 120 metres lower. Only the last of these are shown one by one.', ...MAPPED },

@@ -2,6 +2,7 @@
  * The maps of the Earth's surface through time, as pipeline/earth_past.py makes them: how
  * high the ground was at some moments, and how far everything moves from each to the next.
  */
+import type { ImpactIndex } from './earthPastImpact';
 
 export interface EarthPastIndex {
   /** Millions of years ago, the oldest first. */
@@ -29,6 +30,10 @@ export interface EarthPastIndex {
 
 export interface EarthPastSource {
   index(): Promise<EarthPastIndex>;
+  /** What tells how to read the recording of the blow that made the Moon. */
+  impact(): Promise<ImpactIndex>;
+  /** A map of colours, with the north at the top. */
+  picture(name: string): Promise<ImageBitmap>;
   /** One of the files, unzipped. */
   file(name: string): Promise<ArrayBuffer>;
 }

@@ -1,13 +1,15 @@
 import { Color, PerspectiveCamera, Quaternion, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import type { ViewState } from '@universe/engine';
-import { DINOSAURS_ENDED, dayLength, EARTH_BEGAN, EARTH_ZERO, EarthPast, looksAt, MOON_CAME } from './earthPast';
-import { TODAY, YEAR } from './cosmology';
+import { DINOSAURS_ENDED, dayLength, EARTH_BEGAN, EARTH_ZERO, EarthPast, looksAt, MOON_CAME } from '../src/earthPast';
+import { TODAY, YEAR } from '../src/cosmology';
 
 describe('The look of the Earth through time', () => {
   it('is molten at first, then all sea, and has everything of today at the end', () => {
     expect(looksAt(EARTH_BEGAN)).toMatchObject({ filled: 0, plants: 0, iceNorth: 90 });
-    expect(looksAt(MOON_CAME - 0.4).molten).toBe(1);
+    // The rock sets a crust until a whole world hits. That melts all of it.
+    expect(looksAt(MOON_CAME + 0.1).molten).toBeLessThan(0.5);
+    expect(looksAt(MOON_CAME - 4).molten).toBe(1);
     expect(looksAt(4000)).toMatchObject({ molten: 0, filled: 1, rust: 0, plants: 0, iceNorth: 90, iceSouth: 90 });
     expect(looksAt(0)).toMatchObject({ molten: 0, filled: 1, haze: 0, greenSea: 0, rust: 1, plants: 1, tide: 0, rain: 0, lava: 0, iceNorth: 74, iceSouth: 66 });
   });
@@ -51,7 +53,7 @@ describe('EarthPast', () => {
     reach: [0.2, 0.2], face: [0, 10, 40], places: { Africa: [[0, -30], [0, 0], [0, 12]], Vilnius: [[0, 180], [0, 180], [0, 25]] },
   };
   const create = (index_: () => Promise<unknown>) =>
-    new EarthPast({ source: { index: index_ as never, file: () => Promise.reject(new Error('no file')) }, random: () => 0.5, sparing: true, pointScale: 1, shareOf: (ago) => 1 - ago / EARTH_BEGAN });
+    new EarthPast({ source: { index: index_ as never, file: () => Promise.reject(new Error('no file')), impact: () => Promise.reject(new Error('no blow')), picture: () => Promise.reject(new Error('no picture')) }, random: () => 0.5, sparing: true, pointScale: 1, shareOf: (ago) => 1 - ago / EARTH_BEGAN });
   /** From above the side with most land, 20,000 kilometres from the middle. */
   const view = () => {
     const position = new Vector3(2e7, 0, 0).applyAxisAngle(new Vector3(0, 0, 1), (EarthPast.SIDE.longitude * Math.PI) / 180);
@@ -89,8 +91,8 @@ describe('EarthPast', () => {
     await past.load();
     past.update(view(), 0, 1, moon);
     expect(past.group.quaternion.angleTo(new Quaternion())).toBeLessThan(1e-9);
-    expect(past.places().map(({ name }) => name)).toEqual(['Africa', 'Vilnius']);
-    const [africa] = past.places();
+    expect(past.places().map(({ name }) => name)).toEqual(['Vilnius', 'Africa']);
+    const africa = past.places().find(({ name }) => name === 'Africa');
     expect(africa!.position.length()).toBeCloseTo(past.group.scale.x, -2);
     // Vilnius was on the other side.
     past.update(view(), 300, 1, moon);

@@ -323,7 +323,7 @@ test('the Earth has one too, from molten rock to the land and sea of today', asy
   expect((await picture(page)).equals(pangaea)).toBe(true);
 
   // Before there was land, no place has a name. The world that hits the Earth has one, and so has the Moon after that.
-  await backTo(page, 4.499e9);
+  await backTo(page, 4.4979e9);
   await expect.poll(() => names(page)).toEqual(['Theia']);
   await backTo(page, 4.488e9);
   await expect(page.locator('#history-title')).toHaveText('The blow that made the Moon');

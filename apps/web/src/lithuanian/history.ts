@@ -217,19 +217,23 @@ export const HISTORY: Record<string, string> = {
 
   'This is an illustration. When it happened is measured from rocks of the Moon and from meteorites, to within some ten million years. What it looked like is worked out from how rock melts and cools.':
     'Tai iliustracija. Kada tai vyko, nustatyta pagal Mėnulio uolienas ir meteoritus, maždaug dešimties milijonų metų tikslumu. Kaip atrodė, spėjama iš to, kaip uolienos lydosi ir vėsta.',
+  'This is an illustration. How the two ran into each other is from our own simulation of the likeliest blow, with 45,000 pieces of rock and iron. It took about a day, and is shown far too slow. The disc and all colours are made up.':
+    'Tai iliustracija. Kaip jie susidūrė, apskaičiuota mūsų pačių modeliu: tai labiausiai tikėtinas smūgis, sudarytas iš 45 000 uolienų ir geležies gabalėlių. Viskas truko maždaug parą, o čia parodyta daug per lėtai. Diskas ir visos spalvos išgalvoti.',
   'This is an illustration. Only a few rocks are left from this time, so the shapes of land and where it was are made up. The dates are measured from the rocks. Clouds are made up in every chapter.':
     'Tai iliustracija. Iš to laiko liko nedaug uolienų, todėl sausumos pavidalas ir vieta išgalvoti. Datos nustatytos pagal uolienas. Debesys išgalvoti visuose skyriuose.',
   'Where the continents were is worked out from the magnetism in old rocks (Cao et al. 2024). Their coasts and hills are made up, and nobody knows how far east or west they were. The clouds are made up as well.':
     'Kur buvo žemynai, nustatyta pagal senų uolienų įmagnetėjimą (Cao et al. 2024). Jų krantai ir kalnai išgalvoti, o kaip toli rytuose ar vakaruose jie buvo, niekas nežino. Debesys taip pat išgalvoti.',
-  'Land and sea are from maps that geologists made for every 5 million years (Scotese and Wright 2018). Between two maps, land is carried along with its plate. Colours, ice and clouds are roughly drawn. The light always comes from behind you.':
-    'Sausuma ir jūra – iš geologų žemėlapių, sudarytų kas 5 mln. metų (Scotese ir Wright 2018). Tarp dviejų žemėlapių sausuma juda kartu su savo plokšte. Spalvos, ledas ir debesys nupiešti apytiksliai. Šviečiama visada iš už jūsų nugaros.',
+  'Land and sea are from maps that geologists made for every 5 million years (Scotese and Wright 2018). Between two maps, land is carried along with its plate. Only the colours of the last few million years are from satellites. Ice is roughly drawn, and clouds are made up. The light always comes from behind you.':
+    'Sausuma ir jūra – iš geologų žemėlapių, sudarytų kas 5 mln. metų (Scotese ir Wright 2018). Tarp dviejų žemėlapių sausuma juda kartu su savo plokšte. Tik pastarųjų kelių milijonų metų spalvos yra iš palydovų. Ledas nupieštas apytiksliai, o debesys išgalvoti. Šviečiama visada iš už jūsų nugaros.',
+  'Land and sea are from maps by geologists (Scotese and Wright 2018). The rest is an illustration of what layers of rock from all over the world tell. The splinters took hours to come down and the dust years: all of it is shown far too slow.':
+    'Sausuma ir jūra – iš geologų žemėlapių (Scotese ir Wright 2018). Visa kita – iliustracija pagal tai, ką pasakoja viso pasaulio uolienų sluoksniai. Skeveldros krito kelias valandas, o dulkės – metų metus: viskas čia parodyta daug per lėtai.',
 
   'A ball of molten rock': 'Išsilydžiusių uolienų kamuolys',
   'The Earth has nearly all of its size. Rocks from space keep crashing into it, and that heat melts it. There is no sea, no land and no air that one could breathe.':
     'Žemė jau beveik tokio dydžio kaip dabar. Į ją vis trenkiasi uolos iš kosmoso, ir nuo to karščio ji lydosi. Nėra nei jūros, nei sausumos, nei oro, kuriuo būtų galima kvėpuoti.',
   'The blow that made the Moon': 'Smūgis, sukūręs Mėnulį',
-  'A world as large as Mars, called Theia, hits the Earth. All of it melts. What is thrown up goes round it, and comes together as the Moon: at first more than ten times as near as today.':
-    'Į Žemę trenkiasi Marso dydžio pasaulis, vadinamas Tėja. Visa Žemė išsilydo. Kas išsviedžiama, skrieja aplink ją ir susitelkia į Mėnulį: iš pradžių daugiau kaip dešimt kartų arčiau nei dabar.',
+  'A world as large as Mars, called Theia, hits the Earth. All of it melts. What is thrown up goes round it as a glowing disc, and comes together as the Moon: at first more than ten times as near as today.':
+    'Į Žemę trenkiasi Marso dydžio pasaulis, vadinamas Tėja. Visa Žemė išsilydo. Kas išsviedžiama, skrieja aplink ją švytinčiu disku ir susitelkia į Mėnulį: iš pradžių daugiau kaip dešimt kartų arčiau nei dabar.',
   'Rain for ages': 'Ilgas lietus',
   'The rock cools and gets a crust. The air is thick with hot steam. Once it is cool enough, that comes down as rain, and fills the first sea. By 4.4 billion years ago, there was water.':
     'Uolienos vėsta, ir susidaro pluta. Ore pilna karštų garų. Pakankamai atvėsę, jie iškrinta lietumi ir pripildo pirmąją jūrą. Prieš 4,4 mlrd. metų vandens jau buvo.',
@@ -282,8 +286,8 @@ export const HISTORY: Record<string, string> = {
   'India has broken away from Africa and Antarctica and heads north, at times faster than any continent today. The sea stands high and floods much of Europe and North America.':
     'Indija atitrūko nuo Afrikos bei Antarktidos ir slenka į šiaurę, kartais greičiau nei bet kuris žemynas šiandien. Jūra pakilusi ir užlieja didelę Europos ir Šiaurės Amerikos dalį.',
   'A rock from space': 'Uola iš kosmoso',
-  'A rock some 10 kilometres wide hits what is now Mexico. Dust hides the Sun for years, and three in four kinds of living things die out. Of the dinosaurs, only birds are left. All this is drawn far too slow.':
-    'Į dabartinę Meksiką trenkiasi maždaug 10 km pločio uola. Dulkės metų metus slepia Saulę, ir išmiršta trys iš keturių rūšių. Iš dinozaurų lieka tik paukščiai. Čia visa tai parodyta daug per lėtai.',
+  'A rock some 10 kilometres wide hits what is now Mexico. Glowing splinters rain down everywhere, and dust hides the Sun for years. Three in four kinds of living things die out. Of the dinosaurs, only birds are left.':
+    'Į dabartinę Meksiką trenkiasi maždaug 10 km pločio uola. Visoje Žemėje krinta švytinčios skeveldros, o dulkės metų metus slepia Saulę. Išmiršta trys iš keturių rūšių. Iš dinozaurų lieka tik paukščiai.',
   'The Himalayas rise': 'Kyla Himalajai',
   'India runs into Asia about 50 million years ago, and pushes up the highest mountains there are. Mammals take the place of the dinosaurs. It is so warm that palms grow far in the north.':
     'Maždaug prieš 50 mln. metų Indija atsitrenkia į Aziją ir iškelia aukščiausius kalnus. Dinozaurų vietą užima žinduoliai. Taip šilta, kad palmės auga toli šiaurėje.',
@@ -299,5 +303,7 @@ export const HISTORY: Record<string, string> = {
   'Land and sea of the last 540 million years': 'Pastarųjų 540 mln. metų sausuma ir jūra',
   'How continents moved in the last 540 million years': 'Kaip žemynai judėjo pastaruosius 540 mln. metų',
   'Where continents were from 1.8 billion until 540 million years ago': 'Kur žemynai buvo prieš 1,8 mlrd.–540 mln. metų',
+  'Colours of the Earth in the last few million years of its history': 'Pastarųjų kelių milijonų metų Žemės spalvos',
+  'Which blow made the Moon, and how rock and iron give way': 'Koks smūgis sukūrė Mėnulį ir kaip deformuojasi uolienos ir geležis',
   'When the Earth got its air, its ice and its days': 'Kada Žemė gavo dabartinį orą, ledą ir paros trukmę',
 };
