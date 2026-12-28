@@ -1,9 +1,10 @@
-import { Mesh, Vector3, type BufferGeometry, type MeshLambertMaterial } from 'three';
+import { Mesh, Quaternion, Vector3, type BufferGeometry, type MeshLambertMaterial } from 'three';
 import { levelAxes, surfaceNormal, surfacePoint, type Site } from '@universe/engine';
 import { BLOCK_LEVEL, emptyBlock, type Block } from '../buildings';
 import { metresPerMap, tileAt, toMap, type Tile } from '../mercator';
 import { buildHomestead, HOMESTEAD } from './homestead';
-import { Model } from './model';
+import type { HomesteadMaterial } from './material';
+import { Model, type Point3 } from './model';
 
 /** Walls reach this far below the ground at the middle, so that slopes leave no gap. */
 export const FOUNDATION = 3;
@@ -19,7 +20,7 @@ export interface PlacedHomestead {
   /** Where it stands, in the planet frame. */
   spot: Vector3;
   /** All its details and the shade on it, while someone is close enough to see them. */
-  near: { geometry: BufferGeometry; material: MeshLambertMaterial } | 'pending' | null;
+  near: { geometry: BufferGeometry; material: HomesteadMaterial; towards: Point3; shading: boolean } | 'pending' | null;
 }
 
 type GroundAt = (u: number, v: number) => number;
@@ -94,6 +95,9 @@ export function placeHomestead(tile: Tile, groundAt: GroundAt): PlacedHomestead 
   block.roofs = { place: new Float32Array(place), rise: new Float32Array(rise), index: Uint16Array.from(rise, (_, i) => i) };
   return { base, block, mesh: null, spot: surfacePoint(HOMESTEAD.site, base), near: null };
 }
+
+/** A direction in the planet frame as east, north and up of it. */
+export const seenFromHomestead = (direction: Vector3): Point3 => direction.clone().applyQuaternion(new Quaternion().copy(levelAxes(surfaceNormal(HOMESTEAD.site))).conjugate()).toArray();
 
 /** Draws it as part of something whose middle is `centre`, in the planet frame. */
 export function homesteadMesh(placed: PlacedHomestead, centre: Vector3, geometry: BufferGeometry, material: MeshLambertMaterial): Mesh {

@@ -210,7 +210,7 @@ Planets, Moon and the first 10 million stars, with the tile pipeline.
 | Planets and Moon | Real positions, tilts and rotation, for the moment the page is opened or `?time=` in the address |
 | Surfaces | NASA maps of Mercury, the Moon and Mars; Venus by radar; pictures of the giant planets, and Saturn's rings |
 
-`N` switches between day and night near the ground, and `C` shows or hides the constellations.
+`N` switches between day and night near the ground (since Phase 20, between the light of the moment and always day or night), and `C` shows or hides the constellations.
 
 Known limits:
 - About 3% of the stars down to magnitude 13.5 are missing, mostly hot ones fainter than magnitude 8, because Gaia's smaller bulk files leave them out.
@@ -281,7 +281,7 @@ All eight parts are built.
 | Buildings worldwide | Overture's newest monthly release, read straight from its own store as you look around, with walls, flat roofs and collisions, as in Vilnius |
 | Moon and Mars terrain | Measured heights every 1.3 km on the Moon and 2.6 km on Mars, and eight times finer around twelve places, such as Tycho, Hadley, Olympus Mons and Gale crater. You can land, and walk there |
 | Exoplanet systems | 6,127 planets around 4,534 stars. They go round their star at the measured distance and speed. Search finds them all by name |
-| Time controls | A date and time, a play button and speeds either way, from 1700 to 2200. The Sun, Moon, planets, exoplanets and night sky all follow. Near the ground on Earth it stays day until you press `N`, as before |
+| Time controls | A date and time, a play button and speeds either way, from 1700 to 2200. The Sun, Moon, planets, exoplanets and night sky all follow. Near the ground on Earth it stayed day until you pressed `N`. Since Phase 20 day and night follow too |
 | Sharper photos | The national photos of the United States, France, Switzerland, Austria, Spain, Czechia, Bavaria and Japan, besides those of the Netherlands and Lithuania. Since 2026-12-28 they reach all the way to coasts and borders, see below |
 | Google 3D Tiles | A switch at the top right, for people with a key of their own. The key stays in their browser |
 | Mobile | One row and a menu on small screens, + and − to zoom, a stick and arrows that only show while flying, double-tap, large buttons, room for notches, and fewer stars and pixels to draw. It starts with the view alone: hints, explanations and credits wait behind *Help*, apart from Google's name, which has to stay beside its pictures |
@@ -783,6 +783,40 @@ Checks:
 - [x] No view starts behind a roof: a camera near the ground stays above every ridge that is in the way
 - [x] Looked at in Vilnius, Amsterdam, Paris, London, New York, Phoenix, Tokyo, Delhi, Cairo and Lagos, by day, and by night in two of them
 - [x] It loads as fast as before: around the Louvre, all was there after 41 seconds with a graphics card imitated in software, where the older version was still busy after 44
+
+### Phase 20: Day and night, and a clearer clock (medium) — done 2026-12-28
+Near the ground it used to be noon all the time, with a switch to night. Now the light is that of the moment shown.
+
+| What | How it comes about |
+|---|---|
+| Colours of the sky | Worked out from how molecules, dust and ozone scatter and swallow the light of the Sun, for red, green and blue, along 2,400 lines of sight in each view. Light that is scattered many times comes from a small table ([Hillaire 2020](https://doi.org/10.1111/cgf.14050)), made once in about 0.2 seconds |
+| How bright it looks | A table that follows the eye, which gets used to the dark. In truth a clear night without a Moon is a hundred million times darker than noon |
+| Light on the ground and on houses | From the Sun, with the colour that is left after its way through the air, and from the whole sky. At noon both together show the photos of the ground just as they are |
+| The Sun on the horizon | Bent up by half a degree, as air does it, and it falls below with height: from an airliner the Sun sets later |
+| Moonlight | By how much of the Moon is lit, and how high it is |
+| Eclipses of the Sun | By how much of the Sun the Moon covers. At Málaga on 2 August 2027 totality is right to within a few seconds |
+| Lit windows | They light up one after the other from sunset on. Most go dark from about half past ten, by the Sun |
+
+The clock:
+- The time of day is always there at the top, with a sun, a sunset or a moon beside it. On phones too, where the clock used to be hidden in the menu. All about time opens from there: a slider over the day in the colours that the sky has at that place and date, the times of sunrise and sunset to jump to, the date, whether time runs and which way, how fast, and the light near the ground.
+- It goes by the clocks of the place in view, with summer time where there is one. The map of time zones (73 kB) is only loaded near the Earth.
+- Three buttons say what they do, *Backwards*, *Stopped* and *Forwards*, and a list has the speeds. Before, two arrows changed both at once.
+- `N` makes it always night or always day, and goes back to the light as it is. A link remembers that.
+- Under the search only the link to the microscope is left. The four towns are still found by searching, and their old addresses work.
+
+Known limits:
+- There are no clouds, and the air is always as clear as on a good day.
+- Shadows of the Sun do not fall from one house onto another, except at the homestead. Aerial photos have the shadows of the hour at which they were taken.
+- Which windows are lit is made up, and there are no street lamps.
+- The map of time zones is a simplified one, and can be wrong close to a border.
+
+Checks:
+- [x] The sky is blue at noon and red around the setting Sun, and its top stays blue at dusk, because of ozone
+- [x] Sunrise and sunset in Vilnius are right to the minute, and in Tromsø the Sun does not set in June nor rise in December
+- [x] Totality at Málaga starts and ends when `astronomy-engine` says it does
+- [x] Looked at from 2 m to 1,500 km up, by day, in all three stages of twilight, under a full Moon and without one
+- [x] All of it fits on the smallest phones, upright and on their side, in both languages, with every button large enough for a finger
+- [ ] On a computer with a graphics card it has not been measured yet
 
 ## 7. Targets and tests
 

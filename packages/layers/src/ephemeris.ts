@@ -79,6 +79,11 @@ const MOON_PATHS: Record<string, MoonPath> = orbits.moons;
 const SUN_PATHS: Record<string, SunPath> = orbits.small;
 const DEGREE = Math.PI / 180;
 const CENTURY = 36_525;
+/**
+ * How far the Sun seems to stay behind, seen from Earth, because its light takes eight minutes: 20.5 arcseconds.
+ * The Moon is put that much ahead, about 40 km, so that eclipses happen when and where they really do.
+ */
+const LATE = (20.5 / 3600) * DEGREE;
 
 /**
  * Where the planets are and which way they are turned at one moment, from the
@@ -135,9 +140,10 @@ export class Ephemeris {
 
   /** The Moon in Earth's own turning frame, in metres. */
   moon(): Placement {
-    const toEarth = this.earth().axes.conjugate().multiply(this.toEcliptic);
+    const fromSystem = this.earth().axes.conjugate();
+    const toEarth = fromSystem.clone().multiply(this.toEcliptic);
     return {
-      origin: vector(GeoMoon(this.time)).multiplyScalar(AU).applyQuaternion(toEarth),
+      origin: vector(GeoMoon(this.time)).multiplyScalar(AU).applyQuaternion(this.toEcliptic).applyAxisAngle(new Vector3(0, 0, 1), LATE).applyQuaternion(fromSystem),
       axes: toEarth.clone().multiply(this.axes(Body.Moon)),
     };
   }

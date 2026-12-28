@@ -355,17 +355,22 @@ nav {
 }
 
 #clock {
+  grid-column: 1 / -1;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 2px 4px;
+  gap: 2px 6px;
+  margin-inline-start: -6px;
   color: var(--muted);
 }
 
 #clock button {
-  min-inline-size: 28px;
-  min-block-size: 28px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-inline-size: 32px;
+  min-block-size: 32px;
   padding: 0 6px;
+  border-radius: 6px;
   color: var(--ink);
 }
 
@@ -373,15 +378,266 @@ nav {
   background: #26394a;
 }
 
-#time {
-  min-block-size: 26px;
-  padding: 0 4px;
+#clock svg {
+  flex: none;
+  inline-size: 20px;
+  block-size: 20px;
+  fill: currentColor;
+}
+
+#time-play svg {
+  fill: #f2c14e;
+}
+
+#clock.running .start,
+#clock:not(.running) .stop {
+  display: none;
+}
+
+/* The button that opens the rest looks like one. */
+#time-open {
+  border: 1px solid #4a5866;
+}
+
+#time-open[aria-expanded='true'] {
+  border-color: var(--accent);
+}
+
+/* What it is like outside: the Sun, half of it on the horizon, or the Moon. */
+#time-open svg {
+  color: #f2c14e;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+#time-open .full,
+#time-open circle {
+  fill: currentColor;
+  stroke-width: 1;
+}
+
+#time-open:not([data-sky='day']) .day,
+#time-open:not([data-sky='dusk']) .dusk,
+#time-open:not([data-sky='night']) .night {
+  display: none;
+}
+
+#time-open[data-sky='dusk'] svg {
+  color: #f0925a;
+}
+
+#time-open[data-sky='night'] svg {
+  color: #b9c8f5;
+}
+
+#time-open[data-sky='none'] svg {
+  display: none;
+}
+
+#time-short {
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+#time-date {
+  white-space: nowrap;
+}
+
+#time-speed {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#time-panel {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 8px;
+  margin-block: 8px 6px;
+  padding-block-start: 8px;
+  border-block-start: 1px solid #2c3845;
+}
+
+#time-panel :is(p, h2) {
+  margin: 0;
+}
+
+#time-panel h2 {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+#time-where::first-letter {
+  text-transform: uppercase;
+}
+
+#time-sun {
+  color: var(--muted);
+  min-block-size: 2lh;
+}
+
+#time-panel button {
+  min-block-size: 32px;
+  padding: 2px 10px;
+  border: 1px solid #4a5866;
+  border-radius: 6px;
+}
+
+#time-panel button:hover:enabled {
+  background: #26394a;
+}
+
+#time-panel button:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
+#time-panel button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: #34506a;
+  font-weight: 600;
+}
+
+/* The day from midnight to midnight, in the colours that the sky has. */
+#time-hour {
+  --thumb: 22px;
+  appearance: none;
+  display: block;
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: 32px;
+  margin: 0;
   border: 0;
-  border-radius: 4px;
-  background: none;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+}
+
+#time-hour:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+#time-hour::-webkit-slider-runnable-track {
+  box-sizing: border-box;
+  block-size: 16px;
+  border: 1px solid #8796a5;
+  border-radius: 999px;
+  background: var(--track, #4a5866);
+}
+
+#time-hour::-moz-range-track {
+  box-sizing: border-box;
+  block-size: 16px;
+  border: 1px solid #8796a5;
+  border-radius: 999px;
+  background: var(--track, #4a5866);
+}
+
+#time-hour::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  box-sizing: border-box;
+  inline-size: var(--thumb);
+  block-size: var(--thumb);
+  /* From the middle of the track, without its border. */
+  margin-block-start: calc((14px - var(--thumb)) / 2);
+  border: 3px solid #0a0e14;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 1.5px #fff;
+}
+
+#time-hour::-moz-range-thumb {
+  box-sizing: border-box;
+  inline-size: var(--thumb);
+  block-size: var(--thumb);
+  border: 3px solid #0a0e14;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 1.5px #fff;
+}
+
+#time-marks {
+  display: flex;
+  justify-content: space-between;
+  /* Under the middle of the thumb. */
+  padding-inline: 8px 4px;
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+#time-marks span {
+  inline-size: 0;
+  display: flex;
+  justify-content: center;
+}
+
+#time-jumps,
+#time-run,
+#time-light {
+  display: flex;
+  gap: 6px;
+}
+
+#time-jumps button,
+#time-run button,
+#time-light button {
+  flex: 1 1 auto;
+}
+
+#time-run .sign {
+  display: none;
+}
+
+#time-jumps b {
+  font-variant-numeric: tabular-nums;
+}
+
+#time-moment {
+  display: flex;
+  gap: 6px;
+}
+
+#time {
+  flex: 1;
+  min-inline-size: 0;
+  box-sizing: border-box;
+  min-block-size: 32px;
+  padding: 0 8px;
+  border: 1px solid #4a5866;
+  border-radius: 6px;
+  background: rgb(0 0 0 / 0.4);
   color: inherit;
   font: inherit;
   font-variant-numeric: tabular-nums;
+}
+
+#time-pace-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+#time-pace {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 32px;
+  padding: 0 8px;
+  border: 1px solid #4a5866;
+  border-radius: 6px;
+  background: #141b24;
+  color: inherit;
+  font: inherit;
+}
+
+#time-ground {
+  display: grid;
+  gap: 6px;
 }
 
 search {
@@ -400,6 +656,10 @@ search {
   color: inherit;
   /* Smaller text makes phones zoom in on the box. */
   font: 16px/1.4 system-ui, sans-serif;
+}
+
+#search-box:placeholder-shown {
+  text-overflow: ellipsis;
 }
 
 #search-box::placeholder {
@@ -1082,7 +1342,7 @@ body.leaping #leap .start {
 /* On a small screen one row stays at the top, out of the way of the keyboard. The rest waits behind the button. */
 @media (width < 760px), (height < 500px) {
   #top {
-    grid-template-columns: 1fr auto auto;
+    grid-template-columns: 1fr auto auto auto;
     padding-block-end: 6px;
     z-index: 2;
   }
@@ -1100,8 +1360,69 @@ body.leaping #leap .start {
     display: none;
   }
 
+  /* The time of day stays in the row at the top. All else about it is behind it. */
+  #clock {
+    grid-area: 1 / 2;
+    margin: 0;
+  }
+
+  #time-play,
+  #time-date,
+  #time-speed {
+    display: none !important;
+  }
+
+  #clock #time-open {
+    background: var(--panel);
+  }
+
+  #clock.running #time-open {
+    border-color: #f2c14e;
+  }
+
+  /* As much as possible stays in view of what it changes. */
+  #time-panel {
+    grid-template-columns: auto minmax(0, 1fr);
+    min-inline-size: 0;
+    gap: 6px 12px;
+    margin-block: 6px 2px;
+  }
+
+  #time-panel > * {
+    grid-column: 1 / -1;
+  }
+
+  #time-panel h2,
+  #time-pace-label span,
+  #time-run .word {
+    display: none;
+  }
+
+  #time-run .sign {
+    display: inline;
+  }
+
+  #time-run {
+    grid-column: 1;
+  }
+
+  #time-panel #time-pace-label {
+    grid-column: 2;
+  }
+
+  #time-panel :is(#time-jumps, #time-light) button {
+    padding-inline: 6px;
+  }
+
+  #time-where,
+  #time-sun {
+    font-size: 12px;
+    line-height: 1.35;
+  }
+
   /* Nothing shines through, and on its side a phone may have to scroll. */
-  #top.open {
+  #top.open,
+  #top:has(#time-panel:not([hidden])) {
     max-block-size: 100dvh;
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -1154,8 +1475,19 @@ body.leaping #leap .start {
   #search-results li,
   nav a,
   #google-key,
-  #time {
+  #time,
+  #time-hour,
+  #time-pace,
+  #time-panel button {
     min-block-size: 44px;
+  }
+
+  #time-panel button {
+    min-inline-size: 44px;
+  }
+
+  #time-hour {
+    --thumb: 28px;
   }
 
   nav a {
@@ -2048,6 +2380,17 @@ body.leaping #leap .start {
     inline-size: 88px;
   }
 
+  /* Both have to fit in the window. */
+  .ship :is(#about, #hint) {
+    font-size: 11px;
+    line-height: 1.3;
+  }
+
+  .ship #hint {
+    padding-block: 4px;
+    inset-block-end: calc(100% + 18px);
+  }
+
   #route {
     gap: 3px;
     margin-block: 0;
@@ -2079,5 +2422,36 @@ body.leaping #leap .start {
   .ship #leap {
     min-inline-size: 92px;
     font-size: 14px;
+  }
+}
+
+/* The smallest phones show the time of day only as a sun or a moon. */
+@media (width < 360px) {
+  #time-open[data-sky]:not([data-sky='none']) #time-short {
+    display: none;
+  }
+}
+
+/* On its side, a phone has just enough room for all of it, and half of the view stays free. */
+@media (height < 500px) {
+  #top:has(#time-panel:not([hidden])) {
+    inline-size: min(100%, 460px);
+  }
+
+  #time-panel {
+    gap: 4px 10px;
+    margin-block: 4px 0;
+    padding-block-start: 4px;
+  }
+
+  #time-panel :is(#time-where, #time-sun) {
+    overflow: hidden;
+    min-block-size: 0;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  #time-marks {
+    margin-block-start: -9px;
   }
 }

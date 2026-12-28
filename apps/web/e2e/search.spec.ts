@@ -79,9 +79,9 @@ test('search takes star numbers, and says when it finds nothing', async ({ page 
   expect(errors).toEqual([]);
 });
 
-test('Birštonas and Plungė can be reached by link and by name', async ({ page }) => {
+test('Birštonas and Plungė can be reached by address and by name', async ({ page }) => {
   const errors = await open(page);
-  await page.getByRole('link', { name: 'Birštonas' }).click();
+  await page.evaluate(() => (location.hash = '#birstonas'));
   await expect(page.locator('#focus-name')).toHaveText("St Anthony's Church");
   await page.getByRole('combobox', { name: 'Search' }).fill('plunge');
   await expect(page.getByRole('option')).toHaveText(['Plungė City']);

@@ -9,7 +9,7 @@ import {
   type Frame,
 } from '@universe/engine';
 import { Earth, Ephemeris, Exoplanets, Galaxies, Relief, RequestQueue, Stars } from '@universe/layers';
-import { attachTimeControls, Clock } from './clock';
+import { Clock } from './clock';
 import { attachCredits } from './creditsWindow';
 import { FactPanel } from './factPanel';
 import { attachGoogle } from './google';
@@ -28,6 +28,7 @@ import { PlaceholderWorld } from './placeholder/world';
 import { readPlace, readTime, type Place } from './place';
 import { Catalogue } from './search';
 import { attachSearch } from './searchBox';
+import { TimePanel } from './timePanel';
 import { Sharing } from './sharing';
 import { SpaceMotion } from './spaceMotion';
 import { attachShip, type Ship } from './ship';
@@ -83,7 +84,7 @@ function start(canvas: HTMLCanvasElement): void {
   };
   const garden = (world.garden = new Garden(tree, earth));
   if (place.microscope) garden.open();
-  const gardenScene = buildGardenScene(garden, renderer, () => earth.daylight);
+  const gardenScene = buildGardenScene(garden, renderer, earth.lighting);
   const navigator = new Navigator({ tree, world, home: { focus: homeFocus(), logDistance: OPENING_LOG, yaw: 0.45, pitch: 0.42 } });
   garden.shift = (move) => navigator.stayIn(tree.get('planet'), move);
   if (place.metres !== null) navigator.jumpTo(Math.log10(place.metres));
@@ -157,7 +158,7 @@ function start(canvas: HTMLCanvasElement): void {
   earth.keepsOwn = (position) => garden.covers(position);
   const google = attachGoogle(earth);
   const hud = new Hud({ navigator, renderer, world, rings: [...scene.rings, ...gardenScene.rings], makers: () => google.credits });
-  const timeControls = attachTimeControls(clock);
+  const time = new TimePanel(clock, earth);
   const card = new InfoCard({
     world,
     go: (somewhere) => {
@@ -194,7 +195,8 @@ function start(canvas: HTMLCanvasElement): void {
     stars.showFigures = !stars.showFigures;
     arrived = true;
   };
-  const showNight = () => (earth.daylight = !earth.daylight);
+  /** The other of day and night than there is now, or if somebody has chosen that before, what there really is again. */
+  const showNight = () => (earth.light = earth.light !== 'sun' ? 'sun' : world.lightAt(navigator.pose).veil > 0.5 ? 'night' : 'day');
   /** An open card keeps up with where the view goes. */
   const follow = () => {
     if (card.subject) card.show(world.placeOf(navigator.focus));
@@ -226,7 +228,6 @@ function start(canvas: HTMLCanvasElement): void {
     },
     switches: {
       home,
-      night: showNight,
       lines: showFigures,
       link: copy,
     },
@@ -334,7 +335,6 @@ function start(canvas: HTMLCanvasElement): void {
       ephemeris.date = clock.date;
       world.setTime(ephemeris);
       scene.setTime();
-      timeControls.update();
       arrived = true;
     }
     updateTouch(seconds);
@@ -356,6 +356,7 @@ function start(canvas: HTMLCanvasElement): void {
       if (other || drifting || standing !== lit) {
         lit = standing;
         hud.update(pose);
+        time.look(world.siteOf(navigator.focus, pose, navigator.mode === 'orbit'));
         small = gardenScene.moves ? hud.motion : null;
       }
       if (!prepared) {

@@ -1,16 +1,18 @@
-import type { BufferGeometry, MeshLambertMaterial, Vector3 } from 'three';
+import type { BufferGeometry, IUniform, MeshLambertMaterial, Vector3 } from 'three';
 import { BLOCK_LEVEL, BuildingIndex, emptyBlock, FILE_LEVEL, placeBlock, type Block, type PackedBlock } from './buildings';
 import { assembleShape, createWallMaterial, disposeShape, type BlockShape } from './buildingMeshes';
 import { settle } from './buildingShapes';
 import { Elevation } from './elevation';
 import { homesteadGeometry } from './homestead/draw';
 import { createHomesteadLook, createHomesteadMaterial } from './homestead/material';
-import { crownAt, homesteadMesh, placeHomestead, standsIn, type PlacedHomestead } from './homestead/place';
+import type { Point3 } from './homestead/model';
+import { crownAt, homesteadMesh, placeHomestead, seenFromHomestead, standsIn, type PlacedHomestead } from './homestead/place';
 import type { Imagery } from './imagery';
 import { ancestor, idOf, keyOf, type Tile } from './mercator';
 import type { RequestQueue } from './queue';
 import { homeOf, type Snapshot } from './roofPhotos';
 import { createShaper, type Shaper } from './shaper';
+import type { Daylight } from './sky';
 import { loadSurfaces } from './surfaces';
 
 /** Fetches the buildings of a map tile, or null where there are none. */
@@ -21,6 +23,8 @@ const FILE_LIMIT = 36;
 /** The homestead is drawn with all its details within this many metres, and loses them again a bit further off. */
 const CLOSE = 220;
 const NO_LONGER_CLOSE = 320;
+/** The shade is worked out again once the sun has moved by this many radians. */
+const SHADE_LASTS = 0.03;
 /** Milliseconds that buildings wait for a photo of their roofs, before they are drawn without. */
 const PATIENCE = 6000;
 
@@ -61,7 +65,9 @@ export class BuildingStore {
   private readonly blocks = new Map<number, Entry>();
   private readonly shaper: Shaper = createShaper();
   private readonly look = createHomesteadLook();
-  readonly walls: MeshLambertMaterial = createWallMaterial(this.look.night);
+  /** The share of the lights of the evening that are on. */
+  private readonly evening: IUniform<number> = { value: 0 };
+  readonly walls: MeshLambertMaterial = createWallMaterial(this.evening);
   readonly homesteadMaterial: MeshLambertMaterial = createHomesteadMaterial(this.look);
   /** What the homestead looks like from afar. */
   private afar: Promise<BufferGeometry> | null = null;
@@ -69,6 +75,8 @@ export class BuildingStore {
   private surfaces: string | undefined;
   /** The homestead, if the block that it stands in is there. */
   private homestead: PlacedHomestead | null = null;
+  /** Where the sun is, seen from it: east, north and up. */
+  private towards: Point3 = [0.45, -0.5, 0.75];
   /** Whether the homestead, which is made up, is there too. */
   private all = false;
   private shaping = 0;
@@ -236,7 +244,7 @@ export class BuildingStore {
   }
 
   private fromAfar(): Promise<BufferGeometry> {
-    return (this.afar ??= this.shaper.homestead('far').then(homesteadGeometry));
+    return (this.afar ??= this.shaper.homestead('far', this.towards).then(homesteadGeometry));
   }
 
   /** The photos of brick, plaster and so on are only needed near the homestead, so they are not loaded before. */
@@ -255,9 +263,11 @@ export class BuildingStore {
     }
   }
 
-  /** By night, there is light in some windows. */
-  set night(on: boolean) {
-    this.look.night.value = on ? 1 : 0;
+  /** In the evening people switch on their lights, and go to bed later on. The shade moves along with the sun. */
+  light({ sun, altitude, lamps, awake }: Daylight): void {
+    this.look.night.value = lamps;
+    this.evening.value = lamps * awake;
+    if (altitude > -1 && this.homestead) this.towards = seenFromHomestead(sun);
   }
 
   /** Gives the homestead all its details while the eye is close, and takes them away again. */
@@ -267,6 +277,7 @@ export class BuildingStore {
     const metres = eye.distanceTo(placed.spot);
     if (placed.mesh && metres < (placed.near ? NO_LONGER_CLOSE : CLOSE)) void this.detail(placed);
     else this.simplify(placed);
+    void this.shade(placed);
   }
 
   private simplify(placed: PlacedHomestead): void {
@@ -282,13 +293,28 @@ export class BuildingStore {
     if (placed.near) return;
     placed.near = 'pending';
     this.shaping++;
-    const arrays = await this.shaper.homestead('near');
+    const { towards } = this;
+    const arrays = await this.shaper.homestead('near', towards);
     this.shaping--;
     placed.near = null;
     // It may have been thrown away in the meantime.
     if (!placed.mesh || this.homestead !== placed) return;
-    placed.near = { geometry: homesteadGeometry(arrays), material: createHomesteadMaterial(this.look, arrays.shade) };
-    Object.assign(placed.mesh, placed.near);
+    placed.near = { geometry: homesteadGeometry(arrays), material: createHomesteadMaterial(this.look, arrays.shade), towards, shading: false };
+    Object.assign(placed.mesh, { geometry: placed.near.geometry, material: placed.near.material });
+    this.onShape();
+  }
+
+  /** Works out the shade again once the sun has moved on. */
+  private async shade({ near }: PlacedHomestead): Promise<void> {
+    const { towards } = this;
+    if (!near || near === 'pending' || near.shading) return;
+    if (towards.reduce((sum, value, i) => sum + (value - near.towards[i]!) ** 2, 0) < SHADE_LASTS ** 2) return;
+    near.shading = true;
+    const map = await this.shaper.shade(towards);
+    near.shading = false;
+    near.towards = towards;
+    if (this.homestead?.near !== near) return;
+    near.material.setSun(map);
     this.onShape();
   }
 

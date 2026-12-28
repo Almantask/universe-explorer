@@ -1,6 +1,6 @@
 import { Quaternion, Vector3 } from 'three';
 import { MAX_LOG, type Angle, type Focus, type Navigator, type SavedView } from '@universe/engine';
-import { AROUND_SUN, MOONS, straightUp, type PlacedSpot, type StarNumber } from '@universe/layers';
+import { AROUND_SUN, MOONS, straightUp, type LightChoice, type PlacedSpot, type StarNumber } from '@universe/layers';
 import { decoded } from './place';
 import type { PlaceholderWorld } from './placeholder/world';
 import { NEAREST_LOG, THINGS, type ThingName } from './garden';
@@ -31,8 +31,8 @@ export interface Link {
   view: SavedView;
   /** What the camera is measured from while it roams. */
   near: Reference | null;
-  /** The real sky near the ground, instead of daylight. */
-  night: boolean;
+  /** Whether near the ground there is the light of the moment shown, or always that of day or night. */
+  light: LightChoice;
   /** Lines between the stars. */
   figures: boolean;
   /** With the homestead, which is made up and only there if somebody asks for it. */
@@ -41,13 +41,14 @@ export interface Link {
 
 const BODIES = ['sun', 'earth', ...[...AROUND_SUN, ...MOONS].map(({ name }) => name.toLowerCase())];
 const CATALOGUES: Record<string, StarNumber['catalogue']> = { gaia: 'Gaia', hip: 'Hipparcos' };
+const LIGHTS: readonly LightChoice[] = ['day', 'night'];
 /** The longest name taken from a link. */
 const LONGEST_TITLE = 60;
 
 // --- Writing ------------------------------------------------------------------
 
 /** The part of the address after the #. */
-export function writeLink({ focus, view, near, night, figures, homestead }: Link): string {
+export function writeLink({ focus, view, near, light, figures, homestead }: Link): string {
   const parts = [`at=${write(focus)}`];
   if (view.mode === 'orbit') {
     parts.push(`look=${numbers([view.yaw, view.pitch], 6)},${brief(10 ** view.logDistance, 9)}`);
@@ -55,7 +56,7 @@ export function writeLink({ focus, view, near, night, figures, homestead }: Link
     parts.push(`near=${write(near!)}`, `from=${numbers(view.offset.toArray(), 12)}`, `face=${numbers(view.orientation.toArray(), 7)}`);
     if (view.mode === 'walk') parts.push('walk=1');
   }
-  if (night) parts.push('night=1');
+  if (light !== 'sun') parts.push(`${light}=1`);
   if (!figures) parts.push('lines=0');
   if (homestead) parts.push('homestead=1');
   return parts.join('&');
@@ -106,7 +107,7 @@ export function readLink(hash: string): Link | null {
   if (!holdsView(hash)) return null;
   const parts = new Map(hash.replace(/^#/, '').split('&').map((part) => [part.slice(0, part.indexOf('=')), decoded(part.slice(part.indexOf('=') + 1))]));
   const focus = readReference(parts.get('at'));
-  const common = { night: parts.get('night') === '1', figures: parts.get('lines') !== '0', homestead: parts.get('homestead') === '1' };
+  const common = { light: LIGHTS.find((light) => parts.get(light) === '1') ?? 'sun', figures: parts.get('lines') !== '0', homestead: parts.get('homestead') === '1' };
   if (!focus) return null;
   const look = readNumbers(parts.get('look'), 3);
   if (look) {
@@ -197,7 +198,7 @@ export async function linkTo({ world, navigator }: { world: PlaceholderWorld; na
   const view = navigator.save((near ?? navigator.focus).anchor);
   const place = world.placeOf(navigator.focus);
   const beside = near && world.placeOf(near);
-  const settings = { night: !world.earth.daylight, figures: world.stars.showFigures, homestead: place.kind !== 'thing' && world.garden?.wanted === true && world.inGarden(navigator.pose) };
+  const settings = { light: world.earth.light, figures: world.stars.showFigures, homestead: place.kind !== 'thing' && world.garden?.wanted === true && world.inGarden(navigator.pose) };
   return { focus: await refer(world, place), view, near: beside && (await refer(world, beside)), ...settings };
 }
 
@@ -246,10 +247,10 @@ export interface LinkTools {
  * moves if somebody has taken the controls in the meantime. Fails if
  * something in the link does not exist here.
  */
-export async function openLink({ world, navigator, ready }: LinkTools, { focus, view, near, night, figures, homestead }: Link): Promise<(fly: boolean) => void> {
+export async function openLink({ world, navigator, ready }: LinkTools, { focus, view, near, light, figures, homestead }: Link): Promise<(fly: boolean) => void> {
   const [getFocus, getNear] = await Promise.all([find(world, ready, focus, view.mode === 'orbit' ? view : null), near && find(world, ready, near, null)]);
   return (fly) => {
-    world.earth.daylight = !night;
+    world.earth.light = light;
     world.stars.showFigures = figures;
     if (homestead) world.garden?.open();
     // The nearer thing first: it can bring a frame into being that the other one needs.

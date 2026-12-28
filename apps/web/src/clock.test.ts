@@ -9,28 +9,35 @@ describe('the clock', () => {
     const clock = new Clock(start);
     expect(clock.advance(10)).toBe(false);
     expect(clock.date).toEqual(start);
+    expect(clock.direction).toBe(0);
     clock.toggle();
+    expect(clock.description).toBe('10 minutes a second');
     expect(clock.advance(0.5)).toBe(true);
-    expect(clock.date.getTime() - start.getTime()).toBe(30_000);
+    expect(clock.date.getTime() - start.getTime()).toBe(300_000);
   });
 
-  it('gets faster, slower and then runs backwards', () => {
+  it('runs either way at each of the speeds, and keeps both when it stops', () => {
     const clock = new Clock(start);
-    clock.shift(1);
-    expect(clock.description).toBe('1 minute a second');
-    for (let i = 0; i < 20; i++) clock.shift(1);
-    expect(clock.description).toBe(SPEEDS.at(-1)![0]);
-    for (let i = 0; i < SPEEDS.length; i++) clock.shift(-1);
-    expect(clock.description).toBe('Real time, backwards');
-    clock.shift(-1);
+    clock.run(-1);
+    clock.speed = 1;
+    expect(clock.description).toBe('1 minute a second, backwards');
     clock.advance(1);
     expect(clock.date.getTime() - start.getTime()).toBe(-60_000);
+    clock.toggle();
+    expect(clock.description).toBe('Paused');
+    expect(clock.advance(1)).toBe(false);
+    clock.toggle();
+    expect([clock.direction, clock.speed]).toEqual([-1, 1]);
+    clock.run(1);
+    clock.speed = 100;
+    expect(clock.description).toBe(SPEEDS.at(-1)![0]);
+    expect(clock.pace).toBe(SPEEDS.at(-1)![1]);
   });
 
   it('is only shown again once a second has gone by, without losing any time', () => {
     const clock = new Clock(start);
-    clock.shift(1);
-    clock.shift(-1);
+    clock.speed = 0;
+    clock.run(1);
     expect(clock.description).toBe('Real time');
     let shown = 0;
     for (let i = 0; i < 600; i++) if (clock.advance(1 / 60)) shown++;
@@ -41,7 +48,7 @@ describe('the clock', () => {
 
   it('stops at the ends of what is known about the planets', () => {
     const clock = new Clock(new Date(LAST_MOMENT - 1000));
-    clock.shift(1);
+    clock.run(1);
     clock.advance(1);
     expect(clock.date.getTime()).toBe(LAST_MOMENT);
     expect(clock.running).toBe(false);

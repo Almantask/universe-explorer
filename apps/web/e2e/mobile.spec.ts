@@ -121,9 +121,24 @@ for (const [name, viewport] of Object.entries(SIZES)) {
     }
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 
+    // The time of day opens over other things, and leaves some of the view that it changes.
+    const time = page.getByRole('button', { name: 'Time, day and night' });
+    for (const other of ['lietuviškai', 'in English']) {
+      await time.or(page.getByRole('button', { name: 'Laikas, diena ir naktis' })).tap();
+      await expect(page.locator('#time-panel')).toBeVisible();
+      await page.screenshot({ path: `test-results/stations/phone-${name}-${other === 'lietuviškai' ? 'en' : 'lt'}-time.png` });
+      expect((await layout()).fits).toMatchObject({ outside: [], small: [], scrolls: false });
+      const panel = await page.locator('#top').evaluate((top) => ({ wide: top.scrollWidth <= top.clientWidth, high: top.scrollHeight <= top.clientHeight, share: top.clientHeight / innerHeight }));
+      expect(panel).toMatchObject({ wide: true, high: true });
+      if (name !== 'sideways') expect(panel.share).toBeLessThan(name === 'small' ? 0.8 : 0.55);
+      await time.or(page.getByRole('button', { name: 'Laikas, diena ir naktis' })).tap();
+      await expect(page.locator('#time-panel')).toBeHidden();
+      await page.getByRole('button', { name: other }).tap();
+    }
+
     // The menu may cover other things, but has to be reachable to its end.
     await expect(page.getByRole('button', { name: 'Constellations' })).toBeHidden();
-    await page.getByRole('button', { name: 'Places, time and switches' }).tap();
+    await page.getByRole('button', { name: 'Places and switches' }).tap();
     await page.getByRole('button', { name: 'Constellations' }).tap();
     await page.screenshot({ path: `test-results/stations/phone-${name}-menu.png` });
     expect((await layout()).fits.small).toEqual([]);

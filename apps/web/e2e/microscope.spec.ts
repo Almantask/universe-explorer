@@ -12,13 +12,13 @@ async function find(page: Page, text: string): Promise<void> {
   await box.press('Enter');
 }
 
-test('things to zoom into are only at the homestead, and Microscope beside the cities leads there', async ({ page }) => {
+test('things to zoom into are only at the homestead, and Microscope under the search leads there', async ({ page }) => {
   const fetched: string[] = [];
   page.on('request', (request) => request.url().includes('/things/') && fetched.push(request.url()));
   const errors = await open(page);
   // Not at any of the cities.
-  for (const [city, home] of [['Amsterdam', 'the Rembrandt House'], ['Vilnius', 'the House of Signatories'], ['Birštonas', "St Anthony's Church"], ['Plungė', 'the Oginski Palace']] as const) {
-    await page.getByRole('navigation', { name: 'Places' }).getByRole('link', { name: city }).click();
+  for (const [city, home] of [['amsterdam', 'the Rembrandt House'], ['vilnius', 'the House of Signatories'], ['birstonas', "St Anthony's Church"], ['plunge', 'the Oginski Palace']] as const) {
+    await page.evaluate((name) => (location.hash = `#${name}`), city);
     await expect(focusName(page)).toHaveText(home);
     await zoom(page, 1.6);
     await settled(page);
@@ -27,6 +27,8 @@ test('things to zoom into are only at the homestead, and Microscope beside the c
   }
   expect(fetched).toEqual([]);
 
+  // The only place that has a link of its own.
+  await expect(page.getByRole('navigation', { name: 'Places' }).getByRole('link')).toHaveText(['Microscope']);
   await page.getByRole('navigation', { name: 'Places' }).getByRole('link', { name: 'Microscope' }).click();
   await expect(focusName(page)).toHaveText('the homestead');
   await expect.poll(() => page.evaluate(() => window.universe!.navigator.logDistance), { timeout: 25_000 }).toBeLessThan(1.6);
@@ -100,7 +102,7 @@ test('protons, neutrons and electrons can be asked about and gone to', async ({ 
   await expect(page.locator('#distance')).toHaveText(/ am$/);
 
   // And back to a city, where none of it is left.
-  await page.getByRole('navigation', { name: 'Places' }).getByRole('link', { name: 'Plungė' }).click();
+  await page.evaluate(() => (location.hash = '#plunge'));
   await expect(focusName(page)).toHaveText('the Oginski Palace');
   await expect.poll(() => page.evaluate(() => Math.abs(window.universe!.navigator.logDistance - 1.8)), { timeout: 30_000 }).toBeLessThan(0.4);
   await settled(page);

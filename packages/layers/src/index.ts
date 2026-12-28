@@ -30,6 +30,8 @@ export * from './scanned';
 export * from './seaLevel';
 export * from './skin';
 export { lookout } from './skyline';
+export { Sky, bentBy, type Daylight, type LightChoice, type Lighting } from './sky';
+export { moonOver, sunOver, sunTimes } from './sunTimes';
 export { lastsFor, StarBall, type StarBallOptions } from './starBall';
 export { faceOf, natureOf, randomDirection, spinOf, sunNature, type StarFace, type StarKnown, type StarNature, type StarPair, type StarTraits } from './starNature';
 export * from './starDust';

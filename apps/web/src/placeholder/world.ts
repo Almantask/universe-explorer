@@ -23,6 +23,8 @@ import {
   type Placement,
   type Viewport,
   type World,
+  locate,
+  type Site,
 } from '@universe/engine';
 import {
   AROUND_SUN,
@@ -35,6 +37,7 @@ import {
   starColor,
   SUN_RADIUS,
   type Atom,
+  type Daylight,
   type Earth,
   type Ephemeris,
   type Exoplanet,
@@ -159,6 +162,8 @@ const LIT_ANGLE = 0.6;
 const ABOVE_ANGLE = 0.14;
 /** Buildings can stand in front of the stars from below this many metres. */
 const AMONG_BUILDINGS = 500;
+/** From further away than this many metres, a view is of more than a place on Earth. */
+const WHOLE_EARTH = 2e7;
 
 /** Everything there is to fly to. All of it is real except the stars inside other galaxies, which are imagined. */
 export class PlaceholderWorld implements World {
@@ -228,6 +233,7 @@ export class PlaceholderWorld implements World {
       { name: 'Earth', title: 'Earth', frame: this.earthFrame, radiusMetres: EARTH_RADIUS, color: 0x31626d, eyeHeight: EYE_HEIGHT, around: this.system },
     );
     for (const planet of [...AROUND_SUN, ...MOONS]) this.addPlanet(planet, ephemeris.placed(planet));
+    this.lightEarth();
   }
 
   /** Puts Earth, the planets, the moons and the small worlds where they are at the moment the ephemeris is set to. */
@@ -240,6 +246,12 @@ export class PlaceholderWorld implements World {
       const { origin, axes } = planet ? ephemeris.placed(planet) : ephemeris.earth();
       frame.place(origin, axes);
     }
+    this.lightEarth();
+  }
+
+  private lightEarth(): void {
+    const from = (frame: Frame) => this.tree.transformPoint(frame, this.earthFrame, new Vector3());
+    this.earth.setSky(from(this.system), from(this.tree.get('moon')));
   }
 
   /** All frames that move by themselves: planets and moons, and galaxies as a whole. */
@@ -435,9 +447,9 @@ export class PlaceholderWorld implements World {
         if (metres < (hit?.metres ?? Infinity)) hit = { metres, focus: this.focusOnThing(garden.aimedAt(thing, pose, direction)) };
       }
     }
-    const day = this.earth.hidesStars(this.heightOverEarth(pose));
+    const day = this.isDay(pose);
     for (const body of this.bodiesNear(pose.frame)) {
-      if (day && body.frame !== this.earthFrame) continue;
+      if (day && body.frame !== this.earthFrame && !this.showsByDay(body.name)) continue;
       const camera = rebase(this.tree, pose, body.frame);
       const unit = body.frame.metresPerUnit;
       const radius = body.radiusMetres / unit;
@@ -494,7 +506,7 @@ export class PlaceholderWorld implements World {
 
   /** What lies behind everything that `pick` finds, or null in empty space. */
   backdrop(pose: CameraPose, viewport: Viewport, x: number, y: number): Subject | null {
-    if (this.earth.hidesStars(this.heightOverEarth(pose))) return { kind: 'daytime sky' };
+    if (this.isDay(pose)) return { kind: 'daytime sky' };
     const camera = rebase(this.tree, pose, this.milkyWay);
     const inside = this.galaxyAround(pose.frame) === this.milkyWay;
     const figure = inside ? this.stars.pickFigure(camera, viewport, x, y, LINE_PIXELS) : null;
@@ -760,6 +772,28 @@ export class PlaceholderWorld implements World {
       marks.push({ name: frame.name, frame, radiusMetres: (galaxy.diameter / 2) * PARSEC, around: null, galaxy: true });
     }
     return marks;
+  }
+
+  /** Whether the sky over Earth outshines the stars where the camera is. */
+  isDay(pose: CameraPose): boolean {
+    return this.earth.hidesStars(this.onEarth(pose));
+  }
+
+  /** Whether something in space can be seen in the sky by day. If it is always day, the Sun is not in its real place. */
+  showsByDay(name: string): boolean {
+    return this.earth.light === 'sun' && (name === 'Sun' || name === 'Moon');
+  }
+
+  /** The place on Earth that a view is of: what it turns around, if it does, or else what is below the camera. Null in space. */
+  siteOf(focus: Focus, pose: CameraPose, orbiting: boolean): Site | null {
+    if (this.ringsFrom(pose) > WHOLE_EARTH) return null;
+    const place = this.placeOf(focus);
+    return locate(orbiting && place.kind === 'spot' ? place.spot.position : this.onEarth(pose));
+  }
+
+  /** What light there is near the ground where the camera is. */
+  lightAt(pose: CameraPose): Daylight {
+    return this.earth.lightAt(this.onEarth(pose));
   }
 
   /** Whether the camera is low over the night side of a planet or the Moon, but not Earth. */

@@ -68,6 +68,7 @@ const list = {
   seaLevel: { name: 'EGM96', use: 'Height of sea level, to place the tiles of Google', url: 'https://geographiclib.sourceforge.io/C++/doc/geoid.html', credit: 'NASA and NGA', licence: null },
   terrainTiles: { name: 'Terrain Tiles', use: 'Heights of the ground', url: 'https://github.com/tilezen/joerd/blob/master/docs/attribution.md', credit: 'Terrain Tiles', licence: 'Several, all needing credit' },
   overture: { name: 'Overture Maps', use: 'Outlines of buildings, and what is known of their heights, roofs and walls', url: 'https://docs.overturemaps.org/attribution/', credit: '© OpenStreetMap contributors, Microsoft, Google, Overture Maps', licence: ODBL },
+  zones: { name: 'timezone-boundary-builder', use: 'Time zones of places on Earth', url: 'https://github.com/evansiroky/timezone-boundary-builder', credit: '© OpenStreetMap contributors', licence: ODBL },
   ambientcg: { name: 'ambientCG', use: 'Brick, plaster, wood and stone of the homestead up close', url: 'https://ambientcg.com/', credit: 'ambientCG', licence: 'CC0' },
   crystallography: { name: 'Crystallography Open Database', use: 'Places of the atoms in crystals', url: 'https://www.crystallography.net/cod/', credit: 'Crystallography Open Database', licence: 'CC0' },
   isotopes: { name: 'NIST isotopic compositions', use: 'How many neutrons the most common kind of each atom has', url: 'https://www.nist.gov/pml/atomic-weights-and-isotopic-compositions-relative-atomic-masses', credit: 'NIST', licence: FACTS },

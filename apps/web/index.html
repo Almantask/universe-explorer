@@ -23,24 +23,58 @@
         <p id="search-note" role="status" hidden></p>
       </search>
       <button type="button" id="language" lang="lt" aria-label="LT, lietuviškai" title="Lietuviškai"><span class="chosen">EN</span> <span>LT</span></button>
-      <button type="button" id="menu" aria-label="Places, time and switches" aria-expanded="false" aria-controls="more">☰</button>
+      <button type="button" id="menu" aria-label="Places and switches" aria-expanded="false" aria-controls="more">☰</button>
       <div id="more">
-      <nav aria-label="Places"><a href="#amsterdam">Amsterdam</a> <a href="#vilnius">Vilnius</a> <a href="#birstonas">Birštonas</a> <a href="#plunge">Plungė</a> <a id="microscope" href="#microscope" title="Sixteen things to zoom into, down to their atoms and what those are made of">Microscope</a></nav>
-      <div id="clock" role="group" aria-label="Time">
-        <button type="button" id="time-back" aria-label="Slower, then backwards" title="Slower, then backwards">◂◂</button>
-        <button type="button" id="time-play" aria-label="Let time run" title="Let time run (T)">▸</button>
-        <button type="button" id="time-forward" aria-label="Faster" title="Faster">▸▸</button>
-        <input id="time" type="datetime-local" aria-label="Moment shown" min="1700-01-02T00:00" max="2200-12-31T00:00" />
-        <button type="button" id="time-now">Now</button>
-        <span id="time-speed" role="status"></span>
-      </div>
+      <nav aria-label="Places"><a id="microscope" href="#microscope" title="Sixteen things to zoom into, down to their atoms and what those are made of">Microscope</a></nav>
       <div id="switches" role="group" aria-label="Switches">
         <button type="button" id="switch-home">Back to the start</button>
-        <button type="button" id="switch-night">Day or night</button>
         <button type="button" id="switch-lines">Constellations</button>
         <button type="button" id="switch-link">Copy link</button>
       </div>
       </div>
+      <div id="clock" role="group" aria-label="Time">
+        <button type="button" id="time-play" aria-label="Let time run" title="Let time run (T)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path class="stop" d="M6 4h4v16H6zm8 0h4v16h-4z" /><path class="start" d="M7 4v16l13-8z" /></svg>
+        </button>
+        <button type="button" id="time-open" aria-expanded="false" aria-controls="time-panel" title="Time, day and night">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><g class="day"><circle cx="12" cy="12" r="4.6" /><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1" /></g><g class="dusk"><path class="full" d="M6 16a6 6 0 0 1 12 0z" /><path d="M2 19.5h20M12 4v3M4.2 8.2l2 2M19.8 8.2l-2 2" /></g><path class="night full" d="M19.5 14.6A8.2 8.2 0 1 1 9.4 4.5a6.6 6.6 0 0 0 10.1 10.1z" /></svg>
+          <b id="time-short"></b> <span id="time-date"></span>
+        </button>
+        <span id="time-speed" role="status"></span>
+      </div>
+      <section id="time-panel" aria-label="Time, day and night" hidden>
+        <p id="time-where"></p>
+        <p id="time-sun"></p>
+        <div id="time-day">
+          <input id="time-hour" type="range" min="0" max="1439" step="1" aria-label="Time of day" />
+          <div id="time-marks" aria-hidden="true"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>
+        </div>
+        <div id="time-jumps">
+          <button type="button" id="time-rise"><span>Sunrise</span> <b></b></button>
+          <button type="button" id="time-set"><span>Sunset</span> <b></b></button>
+          <button type="button" id="time-now">Now</button>
+        </div>
+        <div id="time-moment">
+          <button type="button" id="time-yesterday" aria-label="A day earlier" title="A day earlier">‹</button>
+          <input id="time" type="datetime-local" aria-label="Moment shown" min="1700-01-02T00:00" max="2200-12-31T00:00" />
+          <button type="button" id="time-tomorrow" aria-label="A day later" title="A day later">›</button>
+        </div>
+        <h2 id="time-run-title">Let time run</h2>
+        <div id="time-run" role="group" aria-labelledby="time-run-title">
+          <button type="button" id="time-back" aria-label="Backwards"><span aria-hidden="true">◂</span> <span class="word">Backwards</span></button>
+          <button type="button" id="time-stop" aria-label="Stopped"><span class="sign" aria-hidden="true">❚❚</span><span class="word">Stopped</span></button>
+          <button type="button" id="time-forward" aria-label="Forwards"><span class="word">Forwards</span> <span aria-hidden="true">▸</span></button>
+        </div>
+        <label id="time-pace-label"><span>How fast</span> <select id="time-pace"></select></label>
+        <div id="time-ground">
+          <h2 id="time-light-title">Light near the ground</h2>
+          <div id="time-light" role="group" aria-labelledby="time-light-title">
+            <button type="button" data-light="sun">By the Sun</button>
+            <button type="button" data-light="day">Always day</button>
+            <button type="button" data-light="night">Always night</button>
+          </div>
+        </div>
+      </section>
     </div>
     <main id="panel">
       <div id="touch">

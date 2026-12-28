@@ -26,7 +26,7 @@ export interface TouchOptions {
   /** Stops flying, and turns around something instead. */
   land: () => void;
   /** What the switches in the menu do, by the end of their id. */
-  switches: Record<'home' | 'night' | 'lines' | 'link', () => void>;
+  switches: Record<'home' | 'lines' | 'link', () => void>;
 }
 
 /** The switches after which there is something to see that the menu would hide. */

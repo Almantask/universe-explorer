@@ -2,7 +2,7 @@
 
 Zoom from the whole observable universe down to a front door, and on into a grain of salt, a leaf or a hair until a single atom fills the screen, and into that down to its quarks, in the browser, without a cut.
 
-**Status: Phase 18.** It speaks English and Lithuanian, explains what you click, tells facts about wherever you are, and shows how things move. You can also explore it in a spaceship. Everything along the way is real: eleven million galaxies and quasars, sixty million stars (or 257 million, see [below](#rebuild-the-star-and-planet-data)) and 6,127 planets that go round them, our own planets, 15 of their moons, Pluto, Ceres and two asteroids, each where it has been measured to be, and Earth with its terrain, imagery and buildings. All of them have maps put together from what spacecraft saw, and ten worlds besides Earth have their measured mountains and craters. Buildings stand on their real outlines everywhere, as high as the map says, with a roof read from the photo of it. Their windows, doors and balconies are made up, in the way that is usual in that part of the world. Some things are illustrations, and say so: the Milky Way beyond the stars around us, the stars inside other galaxies, what planets of other stars look like, the faces of stars, auroras, the homestead with the things to zoom into, and the inside of atoms. Inside those things are real scans, and atoms that lie where they were measured in something else of the same kind. See [PLAN.md](PLAN.md).
+**Status: Phase 20.** It speaks English and Lithuanian, explains what you click, tells facts about wherever you are, and shows how things move. You can also explore it in a spaceship. Everything along the way is real: eleven million galaxies and quasars, sixty million stars (or 257 million, see [below](#rebuild-the-star-and-planet-data)) and 6,127 planets that go round them, our own planets, 15 of their moons, Pluto, Ceres and two asteroids, each where it has been measured to be, and Earth with its terrain, imagery and buildings. All of them have maps put together from what spacecraft saw, and ten worlds besides Earth have their measured mountains and craters. Buildings stand on their real outlines everywhere, as high as the map says, with a roof read from the photo of it. Their windows, doors and balconies are made up, in the way that is usual in that part of the world. Some things are illustrations, and say so: the Milky Way beyond the stars around us, the stars inside other galaxies, what planets of other stars look like, the faces of stars, auroras, the homestead with the things to zoom into, and the inside of atoms. Inside those things are real scans, and atoms that lie where they were measured in something else of the same kind. See [PLAN.md](PLAN.md).
 
 ## Run it
 
@@ -29,11 +29,12 @@ npm run dev        # http://localhost:5180
 | `L` or *Copy link* | Copy a link to exactly this view |
 | `Esc` | Close the card about something, or else let go of the focus |
 | `H` | Return to the starting view |
-| `N` | Near the ground, switch between day and night. Night shows the real sky |
+| `N` | Near the ground, make it always night, or always day, whatever the time. Press it again for the light as it is then |
 | `C` | Show or hide the constellations |
 | `F` or *Facts* | Show facts about wherever you are, one after the other, or stop that |
 | `M` or ❚❚ beside the pace | Where something moves, stop it or let it go on. The pace itself opens an explanation |
-| `T` or ▸ at the top | Let time run, or stop it. ◂◂ and ▸▸ change the speed, also backwards |
+| `T` or ▸ at the top | Let time run, or stop it |
+| The time of day at the top | Choose the hour and the day, how fast time runs and which way, and the light near the ground |
 
 With the view focused, `+` and `-` also zoom and the arrow keys turn.
 
@@ -76,7 +77,7 @@ In space, everything goes on as it really does, only faster. How fast is written
 
 Press the pace to read why it moves like that, and what is left out or made up. Everything holds still while you drag or zoom. Go down to the ground, and it is the same moment again as before.
 
-A moment that you choose stands still: pick a date, press *Now*, or open a link that somebody sent you. ▶ beside the pace lets it run on from there. Nothing moves by itself if your device asks for less motion.
+A moment that you choose stands still: pick an hour or a date, press *Now*, or open a link that somebody sent you. ▶ beside the pace lets it run on from there. Nothing moves by itself if your device asks for less motion.
 
 Small things move too, only slower than in truth, by as much as it says: atoms tremble as far as was measured, water flows as a simulation worked it out, red blood cells drift past each other, algae and a hunter covered with hairs swim, green bodies stream around in a leaf, and large molecules jostle in their crowds. The graphics card draws all of one kind at once, so that hundreds of them cost little. Solid things show how they break: salt along flat steps, glass in shells, iron in small bowls, and wood into threads of cellulose.
 
@@ -86,7 +87,7 @@ Small things move too, only slower than in truth, by as much as it says: atoms t
 
 ### Down to an atom, and into it
 
-*Microscope*, beside the names of the cities, leads to a homestead on a meadow 3 km north of Birštonas, with twenty-one things that open up. The meadow is real, and the homestead is made up. Five of the things are real as a whole: a human brain, heart, lung and kidney, and a rotten apple, each scanned with X-rays and cut open on the computer. It is only there once somebody asks for it: through *Microscope*, by searching for one of its things, or with a link to one.
+*Microscope*, the link under the search box, leads to a homestead on a meadow 3 km north of Birštonas, with twenty-one things that open up. The meadow is real, and the homestead is made up. Five of the things are real as a whole: a human brain, heart, lung and kidney, and a rotten apple, each scanned with X-rays and cut open on the computer. It is only there once somebody asks for it: through *Microscope*, by searching for one of its things, or with a link to one.
 
 Each thing has its name above it. Double-click one, or search for it, and keep zooming in, all the way to its atoms:
 
@@ -166,7 +167,9 @@ Wherever there are houses, they stand there: more than two billion are on the ma
 
 ### Pick a moment
 
-The Sun, moons, planets and small worlds stand where they are when you open the page. Moons other than ours are off by up to a degree or so, as seen from their planet. Choose another date and time at the top, or let time run. Seen from space it already does, until you choose a moment. A link can hold a moment too: put it before the place. `?time=2027-08-02T08:50Z#36.72,-4.42,30` is Málaga during the total solar eclipse of 2027: press `N` and look east. Any time from 1700 to 2200 works, though nobody knows where Bennu will be after its close pass by Earth in 2135. The stars are shown as they are in 2027 and always stay put.
+The Sun, moons, planets and small worlds stand where they are when you open the page. Moons other than ours are off by up to a degree or so, as seen from their planet. Press the time of day at the top for everything about it: a slider over the day, in the colours that the sky has then, buttons for sunrise and sunset, the date, and how fast time runs and which way. All of it goes by the clocks of the place you look at. In space, it goes by your own. Seen from space time already runs, until you choose a moment. A link can hold a moment too: put it before the place. `?time=2027-08-02T08:49Z#36.72,-4.42,30` is Málaga in the middle of the total solar eclipse of 2027: look east. Any time from 1700 to 2200 works, though nobody knows where Bennu will be after its close pass by Earth in 2135. The stars are shown as they are in 2027 and always stay put.
+
+Near the ground there is day and night too. The colours of the sky are worked out from how air scatters the light of the Sun where it stands at that moment: blue by day, yellow and red where it sets, and a last glow while the stars come out. In the evening windows light up one after the other, and most go dark again during the night. A full Moon makes a blue night a little brighter, and an eclipse of the Sun darkens the day. If you would rather have it light all the time, choose *Always day*.
 
 ### Use Google's 3D tiles
 

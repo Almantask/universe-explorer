@@ -1,4 +1,4 @@
-import { Group, Mesh, MeshLambertMaterial, Quaternion, SphereGeometry, Vector3, type Object3D, type Scene } from 'three';
+import { Group, Mesh, MeshLambertMaterial, Quaternion, SphereGeometry, Vector3, type Color, type Object3D, type Scene } from 'three';
 import {
   EQUATOR_RADIUS,
   facingAxes,
@@ -19,7 +19,7 @@ import { homesteadBase, isOnPlot } from './homestead/place';
 import { Imagery, type ImageLayer } from './imagery';
 import { fromMap, tileAt, toMap, type Tile } from './mercator';
 import { RequestQueue } from './queue';
-import { Sky } from './sky';
+import { Sky, type Daylight, type LightChoice, type Lighting } from './sky';
 import { skyline } from './skyline';
 import { Terrain } from './terrain';
 
@@ -70,7 +70,8 @@ export interface StandIn {
   readonly busy: boolean;
   onChange: () => void;
   /** Whether it has enough to show here. If not, our own are drawn. */
-  update(view: ViewState, site: Site & { height: number }, daylight: boolean): boolean;
+  /** `light` is the colour of white ground there. */
+  update(view: ViewState, site: Site & { height: number }, light: Color): boolean;
 }
 
 /** The real Earth: terrain, photos and buildings, and answers about where they are. */
@@ -101,17 +102,33 @@ export class Earth {
     this.ball = new Mesh(new SphereGeometry(1, 64, 48), new MeshLambertMaterial({ color: 0x24404f }));
     // Just inside the ground, so it never shows through.
     this.ball.scale.set(EQUATOR_RADIUS, EQUATOR_RADIUS, POLE_RADIUS).multiplyScalar(0.995);
-    this.group.add(this.ball, this.terrain.group, this.sky.mesh, this.sky.glow, ...sampleMeshes(this.buildings.walls, this.buildings.homesteadMaterial));
+    this.group.add(this.ball, this.terrain.group, this.sky.mesh, ...sampleMeshes(this.buildings.walls, this.buildings.homesteadMaterial));
   }
 
-  /** Always day near the ground, or a clear night with the stars out. */
-  get daylight(): boolean {
-    return this.sky.daylight;
+  /** Whether near the ground there is the light of the moment shown, or always that of day or night. */
+  get light(): LightChoice {
+    return this.sky.choice;
   }
 
-  set daylight(on: boolean) {
-    this.sky.daylight = on;
+  set light(choice: LightChoice) {
+    this.sky.choice = choice;
     this.onChange();
+  }
+
+  /** Where the Sun and the Moon are in Earth's own axes and metres. */
+  setSky(sun: Vector3, moon: Vector3): void {
+    this.sky.sun.copy(sun);
+    this.sky.moon.copy(moon);
+  }
+
+  /** What light there is near the ground at a place in Earth's own frame. */
+  lightAt(position: Vector3): Daylight {
+    return this.sky.at(position, surfaceNormal(locate(position)));
+  }
+
+  /** The light where the camera last was. */
+  get lighting(): Lighting {
+    return this.sky.light;
   }
 
   /** Something to draw the ground and buildings in place of our own, or null. */
@@ -129,9 +146,9 @@ export class Earth {
     this.onChange();
   }
 
-  /** Whether nothing beyond the air can be seen from this many metres up. */
-  hidesStars(height: number): boolean {
-    return this.sky.hidesStars(height);
+  /** Whether nothing beyond the air can be seen from a place in Earth's own frame. */
+  hidesStars(position: Vector3): boolean {
+    return this.sky.hidesStars(this.lightAt(position), locate(position).height);
   }
 
   get busy(): boolean {
@@ -140,6 +157,7 @@ export class Earth {
 
   /** Set a scene up the way it is when seen from the ground. */
   prepare(scene: Scene): void {
+    this.sky.prepare();
     scene.fog = this.sky.fog;
   }
 
@@ -164,22 +182,24 @@ export class Earth {
   update(view: ViewState): void {
     const { position } = view.local;
     const small = (EQUATOR_RADIUS / position.length()) * view.pixelsPerRadian < BALL_PIXELS;
+    const site = locate(position);
+    const up = surfaceNormal(site);
+    const light = this.sky.at(position, up);
     let unfinished = false;
     if (small) {
       this.terrain.hide();
     } else {
       const waiting = this.surround(position);
       unfinished = this.terrain.update(view) || waiting;
-      this.buildings.night = !this.daylight;
+      this.buildings.light(light);
       this.buildings.refine(position);
     }
     this.ball.visible = small || !this.terrain.visible;
-    const site = locate(position);
-    const loaded = !small && this.stand?.update(view, site, this.daylight) === true;
+    this.sky.update(view, light, up, site.height);
+    const loaded = !small && this.stand?.update(view, site, this.sky.light.onGround) === true;
     this.replaced = loaded && !this.keepsOwn(position);
     if (this.stand) this.stand.group.visible = this.replaced;
     this.terrain.group.visible = !this.replaced;
-    this.sky.update(view, surfaceNormal(site), site.height);
     this.queue.flush();
     if (unfinished) this.onChange();
   }

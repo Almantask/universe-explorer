@@ -80,7 +80,7 @@ export function buildPlaceholderScene({ world, renderer, ephemeris, queue, point
   renderer.onBeforeRender(tree.get('galaxy'), (view) => {
     world.spiral.follow(view.local.position);
     const height = world.heightOverEarth(view.pose);
-    const hidden = world.earth.hidesStars(height);
+    const hidden = world.isDay(view.pose);
     // From the street by day there is no hurry to load them.
     if (hidden && height < STARS_FROM) world.stars.hide();
     else world.stars.update(view, hidden);

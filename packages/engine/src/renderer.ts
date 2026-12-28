@@ -34,6 +34,8 @@ export interface ViewState {
   scene: Scene;
   /** Points from the sun, in camera axes. */
   sun: DirectionalLight;
+  /** Light that comes from all sides. */
+  around: AmbientLight;
 }
 
 /** The picture of all that is far away is used until the camera has moved by this share of how far away the nearest of it is. That is less than half a pixel. */
@@ -50,6 +52,7 @@ interface FrameScene {
   /** Add objects here, positioned in the frame's own units and axes. */
   root: Group;
   sun: DirectionalLight;
+  around: AmbientLight;
   onBeforeRender: ((view: ViewState) => void)[];
 }
 
@@ -298,6 +301,7 @@ export class LayeredRenderer {
       pixelsPerRadian: pixelsPerRadian(this.viewport),
       scene: entry.scene,
       sun: entry.sun,
+      around: entry.around,
     };
     for (const callback of entry.onBeforeRender) callback(view);
     this.draw(entry.scene, this.camera);
@@ -315,8 +319,9 @@ export class LayeredRenderer {
       const root = new Group();
       root.matrixAutoUpdate = false;
       const sun = new DirectionalLight(0xffffff, 3);
-      scene.add(root, sun, sun.target, new AmbientLight(0xffffff, 0.35));
-      entry = { frame, scene, root, sun, onBeforeRender: [] };
+      const around = new AmbientLight(0xffffff, 0.35);
+      scene.add(root, sun, sun.target, around);
+      entry = { frame, scene, root, sun, around, onBeforeRender: [] };
       this.scenes.set(frame, entry);
     }
     return entry;

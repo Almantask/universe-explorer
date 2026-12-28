@@ -54,7 +54,7 @@ beforeEach(async () => {
   // The app asks for its own files by their address.
   vi.stubGlobal('fetch', async (path: string) => new Response(readFileSync(new URL(`../public${path}`, import.meta.url))));
   app = openApp(earth);
-  earth.daylight = true;
+  earth.light = 'sun';
   stars.showFigures = true;
   farPlanet = (await exoplanetByName(app.world, 'TRAPPIST-1 e'))!;
 });
@@ -241,21 +241,23 @@ describe('links', () => {
     expect(shift(app, other)).toBeLessThan(0.5);
   });
 
-  it('remember whether it is night and whether constellations show', async () => {
-    earth.daylight = false;
+  it('remember whether it is always day or night and whether constellations show', async () => {
+    earth.light = 'night';
     stars.showFigures = false;
     const link = await linkTo(app);
     expect(writeLink(link)).toMatch(/&night=1&lines=0$/);
-    earth.daylight = stars.showFigures = true;
+    earth.light = 'day';
+    stars.showFigures = true;
+    expect(writeLink(await linkTo(app))).toMatch(/&day=1$/);
     (await openLink(app, readLink(writeLink(link))!))(false);
-    expect([earth.daylight, stars.showFigures]).toEqual([false, false]);
+    expect([earth.light, stars.showFigures]).toEqual(['night', false]);
     (await openLink(app, readLink('#at=mars&look=0,0,1e8')!))(false);
-    expect([earth.daylight, stars.showFigures]).toEqual([true, true]);
+    expect([earth.light, stars.showFigures]).toEqual(['sun', true]);
   });
 
   it('that are damaged are refused instead of showing something odd', () => {
     const good = '#at=mars&look=0.1,0.2,1e8';
-    expect(readLink(good)).toMatchObject({ focus: { kind: 'body', name: 'mars' }, view: { mode: 'orbit', yaw: 0.1, pitch: 0.2, logDistance: 8 }, night: false, figures: true });
+    expect(readLink(good)).toMatchObject({ focus: { kind: 'body', name: 'mars' }, view: { mode: 'orbit', yaw: 0.1, pitch: 0.2, logDistance: 8 }, light: 'sun', figures: true });
     for (const bad of [
       '#at=', '#at=mars', '#at=mars&look=1,2', '#at=mars&look=0,0,', '#at=mars&look=0,0,NaN', '#at=mars&look=0,0,1e99', '#at=mars&look=0,9,1e8', '#at=mars&look=0,0,-5',
       '#at=vulcan&look=0,0,1e8', '#at=constructor&look=0,0,1e8', '#at=toString:1&look=0,0,1e8', '#at=gaia:12x&look=0,0,1e12', '#at=gaia:&look=0,0,1e12', '#at=gaia:99999999999999999999&look=0,0,1e12',

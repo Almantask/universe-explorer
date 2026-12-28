@@ -1,4 +1,4 @@
-import { PerspectiveCamera, type Color, type Material, type Mesh, type Object3D } from 'three';
+import { Color, PerspectiveCamera, type Material, type Mesh, type Object3D } from 'three';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { TilesRenderer } from '3d-tiles-renderer/three';
 import { GLTFExtensionsPlugin } from '3d-tiles-renderer/three/plugins';
@@ -14,8 +14,6 @@ const LOADED_BELOW = 60_000;
 const ERROR_PIXELS = 20;
 /** They take the place of our own ground once this much of the view has loaded. */
 const LOADED_ENOUGH = 0.85;
-/** By night they are a dim outline, like our own ground. */
-const NIGHT = 0.06;
 
 export interface GoogleTilesOptions {
   key: string;
@@ -35,7 +33,7 @@ export class GoogleTiles implements StandIn {
   private readonly seaLevel: SeaLevel;
   /** Sees what the real camera sees, which never moves from the origin. */
   private readonly eye = new PerspectiveCamera();
-  private light = 1;
+  private readonly light = new Color(1, 1, 1);
   private readonly makers = new Map<string, number>();
   private loading = false;
   private ready = false;
@@ -79,7 +77,7 @@ export class GoogleTiles implements StandIn {
     return [...this.makers].sort(([a, m], [b, n]) => n - m || a.localeCompare(b)).map(([name]) => name).join('; ');
   }
 
-  update({ viewport }: ViewState, site: Site & { height: number }, daylight: boolean): boolean {
+  update({ viewport }: ViewState, site: Site & { height: number }, light: Color): boolean {
     const { tiles, eye, group } = this;
     if (this.refused || site.height > LOADED_BELOW) {
       this.ready = false;
@@ -94,9 +92,9 @@ export class GoogleTiles implements StandIn {
     eye.updateProjectionMatrix();
     tiles.setResolution(eye, viewport.width, viewport.height);
     tiles.update();
-    const light = daylight ? 1 : NIGHT;
-    if (light !== this.light) {
-      this.light = light;
+    // Not for every step that nobody would see.
+    if (Math.max(...light.toArray().map((value, i) => Math.abs(value - this.light.toArray()[i]!))) > 0.004) {
+      this.light.copy(light);
       tiles.forEachLoadedModel((scene) => this.dim(scene));
     }
     if (tiles.visibleTiles.size > 0 && (!this.loading || tiles.loadProgress > LOADED_ENOUGH)) this.ready = true;
@@ -109,11 +107,11 @@ export class GoogleTiles implements StandIn {
     this.draco.dispose();
   }
 
-  /** The photos already have their light in them, so all that is left is to dim them at night. */
+  /** The photos already have their light in them, so all that is left is to dim and colour them in the evening. */
   private dim(scene: Object3D): void {
     scene.traverse((object) => {
       for (const material of [(object as Mesh).material ?? []].flat() as (Material & { color?: Color })[]) {
-        if (material.color) material.color.copy((material.userData.byDay ??= material.color.clone()) as Color).multiplyScalar(this.light);
+        if (material.color) material.color.copy((material.userData.byDay ??= material.color.clone()) as Color).multiply(this.light);
       }
     });
   }

@@ -1,18 +1,19 @@
-import { onLanguage, say } from './language';
+import { say } from './language';
 import { FIRST_MOMENT, LAST_MOMENT } from './place';
 
 /** How fast time can run: a name, and how many seconds go by in one. */
 export const SPEEDS: readonly [name: string, seconds: number][] = [
   ['Real time', 1],
   ['1 minute a second', 60],
+  ['10 minutes a second', 600],
   ['1 hour a second', 3600],
   ['1 day a second', 86_400],
   ['1 week a second', 604_800],
   ['1 month a second', 2_629_800],
   ['1 year a second', 31_557_600],
 ];
-/** The first press on "faster" or "slower" starts with this: the sky visibly turns. */
-const START = 1;
+/** Time starts to run at this one: a day and a night go by in two and a half minutes. */
+const START = 2;
 /** The picture is only drawn again once this many milliseconds of its own time have gone by. */
 const STEP = 1000;
 
@@ -22,9 +23,9 @@ export class Clock {
   /** Time that has gone by but has not been shown yet. */
   private waiting = 0;
   private moved = false;
-  /** Which of the speeds is used, and which way time runs. */
-  private speed = START;
-  private direction: 1 | -1 = 1;
+  private chosenSpeed = START;
+  /** Which way time runs, or ran last. */
+  private forwards = true;
   running = false;
   /** Whether somebody has chosen this very moment. Otherwise it may run on by itself, to show how things move. */
   chosen: boolean;
@@ -57,7 +58,22 @@ export class Clock {
 
   /** How many seconds go by in one, less than none if time runs backwards. */
   get pace(): number {
-    return this.running ? SPEEDS[this.speed]![1] * this.direction : 0;
+    return SPEEDS[this.chosenSpeed]![1] * this.direction;
+  }
+
+  /** 1 if time runs forwards, -1 if backwards, and 0 if it stands still. */
+  get direction(): 1 | 0 | -1 {
+    return !this.running ? 0 : this.forwards ? 1 : -1;
+  }
+
+  /** Which of the speeds is used, or will be. */
+  get speed(): number {
+    return this.chosenSpeed;
+  }
+
+  set speed(index: number) {
+    this.chosenSpeed = Math.min(SPEEDS.length - 1, Math.max(0, index));
+    this.onChange();
   }
 
   /** The last moment that can be shown. */
@@ -65,35 +81,27 @@ export class Clock {
 
   get description(): string {
     if (!this.running) return say('Paused');
-    const speed = say(SPEEDS[this.speed]![0]);
-    return this.direction < 0 ? say('{0}, backwards', speed) : speed;
+    const speed = say(SPEEDS[this.chosenSpeed]![0]);
+    return this.forwards ? speed : say('{0}, backwards', speed);
   }
 
-  toggle(): void {
-    this.running = !this.running;
+  /** Lets time run forwards (1) or backwards (-1), or stops it (0). */
+  run(direction: 1 | 0 | -1): void {
+    this.running = direction !== 0;
+    if (direction !== 0) this.forwards = direction > 0;
     this.chosen = true;
     this.onChange();
   }
 
-  /** One step faster (1) or slower (-1). Slower than the slowest is backwards. */
-  shift(by: 1 | -1): void {
-    if (!this.running) {
-      this.running = true;
-      this.chosen = true;
-      this.speed = START;
-      this.direction = by;
-    } else {
-      const along = by * this.direction;
-      if (along < 0 && this.speed === 0) this.direction = by;
-      else this.speed = Math.min(SPEEDS.length - 1, Math.max(0, this.speed + along));
-    }
-    this.onChange();
+  /** Stops time, or lets it run the same way as before. */
+  toggle(): void {
+    this.run(this.running ? 0 : this.forwards ? 1 : -1);
   }
 
   /** Lets some seconds go by. Returns whether another moment is to be shown. */
   advance(seconds: number): boolean {
     if (this.running) {
-      this.waiting += seconds * 1000 * SPEEDS[this.speed]![1] * this.direction;
+      this.waiting += seconds * 1000 * this.pace;
       if (Math.abs(this.waiting) >= STEP) {
         const next = this.time + this.waiting;
         this.time = Math.min(LAST_MOMENT, Math.max(FIRST_MOMENT, next));
@@ -107,36 +115,4 @@ export class Clock {
     this.moved = false;
     return moved;
   }
-}
-
-/** The buttons and the date at the top. */
-export function attachTimeControls(clock: Clock): { update: () => void } {
-  const get = <T extends HTMLElement>(id: string) => document.querySelector<T>(`#${id}`)!;
-  const [play, date, speed] = [get('time-play'), get<HTMLInputElement>('time'), get('time-speed')];
-  const update = () => {
-    const at = clock.date;
-    // What people type stays until they are done.
-    if (document.activeElement !== date || clock.running) date.value = new Date(at.getTime() - at.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
-  };
-  clock.onChange = () => {
-    update();
-    play.textContent = clock.running ? '❚❚' : '▸';
-    play.setAttribute('aria-label', say(clock.running ? 'Stop time' : 'Let time run'));
-    play.title = say(clock.running ? 'Stop time (T)' : 'Let time run (T)');
-    speed.textContent = clock.description;
-  };
-  get('time-back').addEventListener('click', () => clock.shift(-1));
-  get('time-forward').addEventListener('click', () => clock.shift(1));
-  play.addEventListener('click', () => clock.toggle());
-  get('time-now').addEventListener('click', () => (clock.date = new Date()));
-  date.addEventListener('focus', () => {
-    if (clock.running) clock.toggle();
-  });
-  date.addEventListener('change', () => {
-    const chosen = new Date(date.value);
-    if (!Number.isNaN(chosen.getTime())) clock.date = chosen;
-  });
-  clock.onChange();
-  onLanguage(() => clock.onChange());
-  return { update };
 }

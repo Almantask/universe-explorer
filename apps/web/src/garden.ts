@@ -124,7 +124,7 @@ export class Garden {
   held: { thing: Thing; atom: Atom } | null = null;
   private readonly tree: FrameTree;
   private readonly earth: Earth;
-  private readonly planet: Frame;
+  readonly planet: Frame;
   /** Called when something that takes a moment to load has arrived. */
   onChange: () => void = () => {};
   private readonly middles = new Map<Crystal, { atom: Atom; complete: boolean }>();
@@ -519,7 +519,7 @@ export class Garden {
     return near <= far ? near : Infinity;
   }
 
-  /** Where the light comes from by day, in the garden's axes: the same direction as for the buildings. */
+  /** Where the light comes from that goes along for what is small, in the garden's axes. */
   get light(): Vector3 {
     return new Vector3(0.45, -0.5, 0.75).normalize();
   }

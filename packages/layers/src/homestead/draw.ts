@@ -3,7 +3,7 @@ import { buildHomestead } from './homestead';
 import type { Shade } from './material';
 import { Model, type Point3 } from './model';
 import { FOUNDATION } from './place';
-import { castShade } from './shade';
+import { castShade, type ShadeMap } from './shade';
 
 /** What it looks like, in metres east, north and up from its middle, ready to be sent from one thread to another. */
 export interface HomesteadArrays {
@@ -16,9 +16,7 @@ export interface HomesteadArrays {
   shade: Shade | null;
 }
 
-/** Near the ground it is always about noon, with the sun here: east, north and up. The same as in sky.ts. */
-const SUN: Point3 = [0.45, -0.5, 0.75];
-/** The side that the sun does not reach is lit by the sky across from it. */
+/** The side of it that is lit least is lit by the sky across from the sun at noon: east, north and up. */
 const SKY: Point3 = [-0.5, 0.5, 0.75];
 /** Metres between the spots that are known to be in the sun or not, and the most spots each way. */
 const FINEST_SUN = 0.045;
@@ -26,19 +24,31 @@ const FINEST_SKY = 0.16;
 const MOST_SUN = 2048;
 const MOST_SKY = 768;
 
-/** Works out what it looks like. Takes a while, so it runs in a worker where possible. */
-export function drawHomestead(detail: 'far' | 'near'): HomesteadArrays {
+/** What keeps light away, for as long as it may be asked for again. */
+let solid: Float32Array | null = null;
+
+/** Where the light reaches it from a direction: east, north and up. Only after it was drawn with all its details. */
+export const shadeHomestead = (towards: Point3): ShadeMap => castShade(solid ?? solidOf(new Model(FOUNDATION, 'near')), towards, FINEST_SUN, MOST_SUN);
+
+function solidOf(model: Model): Float32Array {
+  if (model.position.length === 0) {
+    buildHomestead(model);
+    model.finish();
+  }
+  return (solid = new Float32Array([...model.position, ...model.unseen]));
+}
+
+/** Works out what it looks like, with the light coming from a direction. Takes a while, so it runs in a worker where possible. */
+export function drawHomestead(detail: 'far' | 'near', towards: Point3): HomesteadArrays {
   const model = new Model(FOUNDATION, detail);
   buildHomestead(model);
   model.finish();
-  const position = new Float32Array(model.position);
-  const solid = model.unseen.length ? new Float32Array([...model.position, ...model.unseen]) : position;
   return {
-    position,
+    position: new Float32Array(model.position),
     normal: Int8Array.from(model.normal, (value) => Math.round(value * 127)),
     colour: new Float32Array(model.colour),
     pattern: new Float32Array(model.pattern),
-    shade: detail === 'near' ? { sun: castShade(solid, SUN, FINEST_SUN, MOST_SUN), sky: castShade(solid, SKY, FINEST_SKY, MOST_SKY) } : null,
+    shade: detail === 'near' ? { sky: castShade(solidOf(model), SKY, FINEST_SKY, MOST_SKY), sun: shadeHomestead(towards) } : null,
   };
 }
 

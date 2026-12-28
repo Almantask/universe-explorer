@@ -94,6 +94,8 @@ The code and the data have separate terms. Anyone who copies the app must keep t
 | Movement in space | How fast planets turn, stars boil and the Milky Way goes round, and where auroras glow | None needed for facts | [arXiv 1401.0551](https://arxiv.org/abs/1401.0551) for the Sun, [ESO](https://eso.org/public/news/eso2412/) for giant stars, [NOAA](https://sos.noaa.gov/datasets/aurora) for auroras | A few numbers, in `apps/web/src/spaceMotion.ts`, `packages/layers/src/starBall.ts` and `aurora.ts` |
 | Spiral arms of the Milky Way | The picture of our galaxy from outside | Facts, not covered by a licence | [Reid et al. 2019, ApJ 885, 131](https://doi.org/10.3847/1538-4357/ab4a11), table 2 | The shapes of six arms, in `apps/web/src/placeholder/clouds.ts` |
 
+Time zones come from [@photostructure/tz-lookup](https://github.com/photostructure/tz-lookup) (CC0 1.0), a simplified form of the map of [timezone-boundary-builder](https://github.com/evansiroky/timezone-boundary-builder) (ODbL 1.0, © OpenStreetMap contributors).
+
 Positions of the planets, the Moon and Pluto are worked out by [astronomy-engine](https://github.com/cosinekitty/astronomy) (MIT, © 2019-2023 Don Cross). Those of 14 other moons, Ceres, Vesta and Bennu follow formulas that `pipeline/orbits.py` fitted to [JPL's orbits](https://ssd.jpl.nasa.gov/) and the IAU's tables of how they turn: facts too. Their sizes are from the [IAU report on coordinates, 2015](https://doi.org/10.1007/s10569-017-9805-5) by Archinal et al. 2018: facts, not covered by a licence.
 
 Buildings and the homestead are drawn by programs made for this app. No 3D model or drawing by anybody else is copied here.

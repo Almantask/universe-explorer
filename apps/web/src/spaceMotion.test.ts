@@ -164,8 +164,8 @@ describe('the Earth from afar', () => {
     const before = app.clock.date.getTime();
     app.run(5);
     expect(app.space.movement).toBeNull();
-    // A minute a second.
-    expect(Math.abs((app.clock.date.getTime() - before) / 1000 - 300)).toBeLessThan(5);
+    // Ten minutes a second.
+    expect(Math.abs((app.clock.date.getTime() - before) / 1000 - 3000)).toBeLessThan(50);
   });
 });
 

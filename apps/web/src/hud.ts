@@ -49,10 +49,10 @@ export const TOUCH_HINTS: typeof HINTS = {
 
 /** What is real in the current view, and what is not. */
 export const NOTES = {
-  street: ['partly', 'Photos, and where buildings stand, are real. Many heights and roofs are guessed. Windows, colours of walls and daylight are drawn in.'],
+  street: ['partly', 'Photos, and where buildings stand, are real. Many heights and roofs are guessed. Windows and the colours of walls are drawn in.'],
   google: ['real', 'Photos by Google, draped over a 3D scan of the ground, buildings and trees. Up close they look melted. Clicks and walls go by our own map.'],
   homestead: ['illustration', 'This homestead is made up, but the meadow is real. Everything with a name opens up, and what is inside was measured, down to the atoms. Double-click one and keep zooming in.'],
-  day: ['partly', 'Photos and heights are real. The daylight is drawn in.'],
+  day: ['partly', 'Photos and heights are real. The colours of the sky are worked out from where the Sun is.'],
   night: ['real', 'The real sky, without the light bending in the air near the horizon.'],
   nightStreet: ['partly', 'The sky is real, without the light bending in the air near the horizon. So is where buildings stand. Many heights and roofs are guessed, and windows and their light are drawn in.'],
   near: ['real', 'Planets and stars are real. Auroras and the faces of stars are drawn in.'],
@@ -183,10 +183,11 @@ export class Hud {
     const away = this.world.ringsFrom(pose);
     for (const { ring, label } of this.rings) this.placeRingLabel(ring, label, pose, ring.radiusMetres < 1 ? 10 ** log : away);
     const low = height < DAYLIGHT_BELOW;
-    const day = low && this.world.earth.daylight;
+    const light = low ? this.world.lightAt(pose) : null;
+    const day = light !== null && light.veil > 0.6;
     this.placeNames(pose, day);
     const { figures, group } = this.world.stars;
-    const keys = [low && say(`N for ${day ? 'night' : 'day'}.`), !day && group.visible && figures.material.opacity > 0.05 && say('C for constellations.')];
+    const keys = [low && say(this.world.earth.light !== 'sun' ? 'N for the light as it is then.' : `N for ${day ? 'night' : 'day'}.`), !day && group.visible && figures.material.opacity > 0.05 && say('C for constellations.')];
     const touch = usesFingers();
     setText(this.hint, [say((touch ? TOUCH_HINTS : HINTS)[navigator.piloting ? 'ship' : inAtom ? 'atom' : inside ? 'inside' : navigator.mode]), ...(inside || touch || navigator.piloting ? [] : keys)].filter(Boolean).join(' '));
     const site = height < HEIGHTS_BELOW && !renderer.outermost ? locate(this.world.tree.transformPoint(pose.frame, this.world.tree.get('planet'), pose.position)) : null;
@@ -194,7 +195,8 @@ export class Hud {
     const [truth, note] = step ? [step.truth, step.note] : NOTES[this.world.inGarden(pose) ? 'homestead' : low && this.world.earth.replaced ? 'google' : day ? (buildings ? 'street' : 'day') : low ? (buildings ? 'nightStreet' : 'night') : this.surroundings(pose)];
     setText(this.truth, say(TRUTHS[truth]));
     this.truth.dataset.truth = truth;
-    const more = this.world.nightBelow(pose) ? 'It is night here now. Move the clock on to see it by day.' : '';
+    const always = { sun: '', day: 'You have chosen that it is always day here.', night: 'You have chosen that it is always night here.' }[this.world.earth.light];
+    const more = low ? always : this.world.nightBelow(pose) ? 'It is night here now. Move the clock on to see it by day.' : '';
     const aboard = navigator.piloting ? 'Obstacles and aliens are made up.' : '';
     setText(this.note, [note, more, aboard].filter(Boolean).map((text) => say(text)).join(' '));
     this.placeScale(pose);
@@ -328,7 +330,8 @@ export class Hud {
     const seen = new Set<string>();
     this.taken = [];
 
-    for (const mark of daylight ? [] : this.world.landmarks()) {
+    for (const mark of this.world.landmarks()) {
+      if (daylight && !this.world.showsByDay(mark.name)) continue;
       const at = projectToScreen(tree, pose, view, mark.frame, centre);
       if (!at || !this.worthNaming(mark, pose, at.distanceMetres, scale)) continue;
       const box = boxOf(mark.name, 'object', at);

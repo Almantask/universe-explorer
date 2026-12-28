@@ -147,7 +147,7 @@ function tell(world: PlaceholderWorld, subject: Subject, found: Findings): Detai
       return {
         title: say('Daytime sky'),
         truth: 'illustration',
-        about: say('The blue sky and the light are drawn in, so that it is always day near the ground. Press N for the real sky of this moment, with its stars and planets.'),
+        about: say('The colours are worked out from how the air scatters the light of the Sun where it stands now: blue travels the least far, so the sky is blue, and red is left when the Sun is low. The brightness follows how eyes get used to it.'),
         facts: [],
         sources: [],
       };

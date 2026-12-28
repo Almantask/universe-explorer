@@ -86,7 +86,7 @@ export function fix(mesh: Mesh, centre: Vector3): void {
   mesh.matrixAutoUpdate = false;
 }
 
-export const createWallMaterial = (night: IUniform<number>): MeshLambertMaterial => createFrontMaterial(night);
+export const createWallMaterial = (evening: IUniform<number>): MeshLambertMaterial => createFrontMaterial(evening);
 
 /** A square within a block, as its corner and size in block widths. */
 function windowIn(block: Tile, tile: Tile): Vector3 {

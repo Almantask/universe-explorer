@@ -14,6 +14,7 @@ export const CREDITS: Record<string, string> = {
   'Colours of stars': 'Žvaigždžių spalvos',
   'Dust between the stars': 'Dulkės tarp žvaigždžių',
   'Temperatures of stars from their colours, and sizes of red dwarfs': 'Žvaigždžių temperatūros pagal spalvas ir raudonųjų nykštukių dydžiai',
+  'Time zones of places on Earth': 'Žemės vietų laiko juostos',
   'Positions and paths of the Sun, Moon and planets': 'Saulės, Mėnulio ir planetų vietos ir orbitos',
   'Sizes of planets, moons and small worlds': 'Planetų, palydovų ir mažų pasaulių dydžiai',
   'Paths and turning of moons and asteroids': 'Palydovų ir asteroidų orbitos bei sukimasis',

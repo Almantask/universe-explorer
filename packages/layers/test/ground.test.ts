@@ -1,4 +1,4 @@
-import { DirectionalLight, Quaternion, Raycaster, Scene, Vector3 } from 'three';
+import { AmbientLight, DirectionalLight, Quaternion, Raycaster, Scene, Vector3 } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { levelAxes, pixelsPerRadian, surfaceNormal, surfacePoint, type ViewState } from '@universe/engine';
 import { Imagery, NoPicture, tileAt, type ImageLayer, type Picture, type Tile } from '../src';
@@ -16,7 +16,7 @@ describe('the ground', () => {
     const viewport = { width: 1280, height: 720, fovY: Math.PI / 3 };
     const from = (height: number) => {
       const local = { frame: null!, position: surfacePoint(MADRID, height), orientation };
-      return { pose: local, local, viewport, scene: new Scene(), sun: new DirectionalLight(), pixelsPerRadian: pixelsPerRadian(viewport) } as unknown as ViewState;
+      return { pose: local, local, viewport, scene: new Scene(), sun: new DirectionalLight(), around: new AmbientLight(), pixelsPerRadian: pixelsPerRadian(viewport) } as unknown as ViewState;
     };
     // The app starts like this too: before any height is known, the city seems to lie at sea level.
     earth.update(from(150));
@@ -173,7 +173,7 @@ describe('photos from several countries', () => {
     const orientation = levelAxes(surfaceNormal(site));
     const viewport = { width: 640, height: 360, fovY: Math.PI / 3 };
     const local = { frame: null!, position: surfacePoint(site, 800), orientation };
-    const view = { pose: local, local, viewport, scene: new Scene(), sun: new DirectionalLight(), pixelsPerRadian: pixelsPerRadian(viewport) } as unknown as ViewState;
+    const view = { pose: local, local, viewport, scene: new Scene(), sun: new DirectionalLight(), around: new AmbientLight(), pixelsPerRadian: pixelsPerRadian(viewport) } as unknown as ViewState;
     let changed = false;
     earth.onChange = () => (changed = true);
     // Like the app, it only draws again if something has changed.

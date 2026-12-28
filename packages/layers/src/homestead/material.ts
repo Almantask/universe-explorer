@@ -34,7 +34,7 @@ function shadeTexture(heights: Uint16Array, width: number, height: number): Data
   return Object.assign(texture, { compareFunction: GreaterEqualCompare });
 }
 
-/** The photos of its surfaces, and whether it is night. */
+/** The photos of its surfaces, and how much of the lights of the evening are on, from 0 to 1. */
 export interface HomesteadLook {
   photos: IUniform<DataArrayTexture>;
   night: IUniform<number>;
@@ -49,20 +49,33 @@ export interface Shade {
   sky: ShadeMap;
 }
 
+export interface HomesteadMaterial extends MeshLambertMaterial {
+  /** The sun has moved on. */
+  setSun(map: ShadeMap): void;
+}
+
 /** Plain colours with photos of brick, plaster and so on over them, and patterns that are drawn in. */
-export function createHomesteadMaterial(look: HomesteadLook, shade: Shade | null = null): MeshLambertMaterial {
-  const material = new MeshLambertMaterial({ vertexColors: true, side: DoubleSide });
+export function createHomesteadMaterial(look: HomesteadLook, shade: Shade | null = null): HomesteadMaterial {
   const uniforms: Record<string, IUniform> = { photos: look.photos, night: look.night, shaded: { value: shade ? 1 : 0 } };
   for (const name of ['sun', 'sky'] as const) {
-    const map = shade?.[name];
-    let texture = look.none;
-    if (map) {
-      texture = shadeTexture(map.heights, map.width, map.height);
-      material.addEventListener('dispose', () => texture.dispose());
-    }
-    uniforms[`${name}Map`] = { value: texture };
-    uniforms[`${name}Matrix`] = { value: new Matrix4().fromArray(map?.matrix ?? new Matrix4().toArray()) };
-    uniforms[`${name}Spacing`] = { value: map?.spacing ?? 1 };
+    uniforms[`${name}Map`] = { value: look.none };
+    uniforms[`${name}Matrix`] = { value: new Matrix4() };
+    uniforms[`${name}Spacing`] = { value: 1 };
+  }
+  const put = (name: 'sun' | 'sky', { heights, width, height, matrix, spacing }: ShadeMap) => {
+    const map = uniforms[`${name}Map`]!;
+    if (map.value !== look.none) (map.value as DataTexture).dispose();
+    map.value = shadeTexture(heights, width, height);
+    (uniforms[`${name}Matrix`]!.value as Matrix4).fromArray(matrix);
+    uniforms[`${name}Spacing`]!.value = spacing;
+  };
+  const material = Object.assign(new MeshLambertMaterial({ vertexColors: true, side: DoubleSide }), { setSun: (map: ShadeMap) => put('sun', map) });
+  if (shade) {
+    put('sun', shade.sun);
+    put('sky', shade.sky);
+    material.addEventListener('dispose', () => {
+      for (const name of ['sunMap', 'skyMap']) (uniforms[name]!.value as DataTexture).dispose();
+    });
   }
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);

@@ -1,6 +1,6 @@
-import { AmbientLight, Vector3, type Group, type Mesh, type ShaderMaterial } from 'three';
+import { Color, Vector3, type Group, type Mesh, type ShaderMaterial } from 'three';
 import { smoothstep, type CameraPose, type Frame, type LayeredRenderer, type ViewState } from '@universe/engine';
-import { Atoms, Grain, Scanned } from '@universe/layers';
+import { Atoms, Grain, Scanned, type Lighting } from '@universe/layers';
 import { ATOMS_FROM, loadFile, surfaceAhead, type Garden, type Thing } from '../garden';
 import { freeing, hopping, type Energy } from '../energy';
 import type { StandName, ThingName } from '../things';
@@ -16,6 +16,9 @@ import { concrete, frame, glass, path, rock } from './models/stones';
 import { barrel, bin, blood, fence, heap, panel, posts, rack, tub, white } from './models/yard';
 import { Pictures, type Wanted } from './pictures';
 
+/** The lamp for what is small is like daylight, from one side and from all around. */
+const LAMP = new Color(2, 2, 2);
+const AROUND = new Color(1.64, 1.64, 1.64);
 /** The colours of the elements take over between these distances, in metres: light is too coarse to show anything smaller. */
 const COLOUR_ENDS = 1e-6;
 const CONVENTION_FROM = 1.5e-7;
@@ -103,7 +106,7 @@ function bordersOf(renderer: LayeredRenderer, pose: CameraPose, frame: Frame): V
 }
 
 /** Draws the table, the sandpit and everything else that opens up, and what is inside. Their shapes are made up, their atoms are not. */
-export function buildGardenScene(garden: Garden, renderer: LayeredRenderer, isDay: () => boolean): GardenScene {
+export function buildGardenScene(garden: Garden, renderer: LayeredRenderer, sky: Lighting): GardenScene {
   const root = renderer.rootOf(garden.frame);
   const stands = garden.stands.map(({ name, at }) => {
     const { model: parts, skins = [] } = STANDS[name]();
@@ -200,15 +203,13 @@ export function buildGardenScene(garden: Garden, renderer: LayeredRenderer, isDa
     }
   };
 
-  /** The same daylight as on the buildings. At night a lamp comes along for what is small. */
+  /** The same light as on the buildings. A lamp that never changes comes along for what is small. */
   const lighting = (frame: Frame) => {
-    const glow = new AmbientLight(0xffffff, 0);
-    renderer.rootOf(frame).add(glow);
-    renderer.onBeforeRender(frame, ({ pose, sun }: ViewState) => {
+    renderer.onBeforeRender(frame, ({ pose, sun, around }: ViewState) => {
       sun.position.copy(lightFor(pose));
-      const day = isDay() ? 1 : lamp;
-      sun.intensity = 2 * day;
-      glow.intensity = 1.29 * day;
+      sun.intensity = around.intensity = 1;
+      sun.color.copy(sky.direct).lerp(LAMP, lamp);
+      around.color.copy(sky.around).lerp(AROUND, lamp);
     });
   };
   const flow: Flow = { playing: true, time: 0 };
@@ -227,7 +228,11 @@ export function buildGardenScene(garden: Garden, renderer: LayeredRenderer, isDa
     for (const frame of new Set(garden.things.flatMap(({ object, grain, lattice }) => [object, grain, lattice]))) await renderer.precompile(frame);
   };
   const seenFrom = (pose: CameraPose, way: Vector3) => way.applyQuaternion(renderer.treeRotation(garden.frame, pose.frame)).applyQuaternion(pose.orientation.clone().conjugate()).normalize();
-  const lightFor = (pose: CameraPose) => seenFrom(pose, garden.light);
+  const lightFor = (pose: CameraPose) => {
+    const { towards } = sky;
+    const from = towards.clone().applyQuaternion(renderer.treeRotation(garden.planet, garden.frame));
+    return seenFrom(pose, from.lerp(garden.light, Math.max(lamp, 1 - smoothstep(from.z / 0.15))).normalize());
+  };
   for (const frame of new Set([garden.frame, ...garden.things.flatMap(({ object, grain }) => [object, grain])])) lighting(frame);
 
   return {
@@ -262,7 +267,8 @@ export function buildGardenScene(garden: Garden, renderer: LayeredRenderer, isDa
       const up = seenFrom(pose, new Vector3(0, 0, 1));
       const nearest = Math.min(...garden.things.map(({ at: place, spot }) => at.distanceTo(place.clone().add(spot))));
       lamp = 0.08 + 0.92 * smoothstep((0.8 - nearest) / 0.6);
-      const brightness = isDay() ? 1 : lamp;
+      const { r, g, b } = sky.onGround;
+      const brightness = lamp + (1 - lamp) * (0.2126 * r + 0.7152 * g + 0.0722 * b);
       const lightUp = (skins: ShaderMaterial[]) => {
         for (const { uniforms } of skins) {
           uniforms.light!.value.copy(light);

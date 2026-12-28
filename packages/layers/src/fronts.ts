@@ -11,11 +11,12 @@ const made = (material: Material) => `material == ${MATERIALS.indexOf(material)}
  * The fronts of buildings. Windows, doors and joints are worked out for each pixel from where it is on
  * the wall, so they are sharp from any distance and take no memory. How wide the windows are, how
  * they are divided and so on differs from building to building. All of this is an illustration, not data.
+ * `evening` is the share of the lights that people switch on in the evening which are on now.
  */
-export function createFrontMaterial(night: IUniform<number>): MeshLambertMaterial {
+export function createFrontMaterial(evening: IUniform<number>): MeshLambertMaterial {
   const material = new MeshLambertMaterial({ vertexColors: true });
   material.onBeforeCompile = (shader) => {
-    shader.uniforms.night = night;
+    shader.uniforms.evening = evening;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec4 wall;\nattribute vec4 style;\nvarying vec3 vWall;\nflat varying vec4 vStyle;\nflat varying float vSeed;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvWall = wall.xyz / ${WALL_STEPS.toFixed(1)};\nvStyle = style;\nvSeed = color.a;`);
@@ -26,7 +27,7 @@ export function createFrontMaterial(night: IUniform<number>): MeshLambertMateria
         varying vec3 vWall;
         flat varying vec4 vStyle;
         flat varying float vSeed;
-        uniform float night;
+        uniform float evening;
         float hashOf(vec2 p) {
           vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
           q += dot(q, q.yzx + 33.33);
@@ -46,7 +47,7 @@ export function createFrontMaterial(night: IUniform<number>): MeshLambertMateria
         }`,
       )
       .replace('#include <color_fragment>', `#include <color_fragment>\nfloat lit = 0.0;\nvec3 lamp = vec3(0.0);\n${FRONTS}`)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += lamp * lit * night;');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += lamp * lit;');
   };
   material.customProgramCacheKey = () => 'fronts';
   return material;
@@ -336,8 +337,9 @@ const FRONTS = /* glsl */ `
   float stain = hashOf(floor(metre / vec2(0.7, 2.6) + vSeed * 50.0));
   paint *= 0.97 + 0.05 * stain * (1.0 - blur);
 
-  // At night there is light in some of the windows.
+  // In the evening there is light in some of the windows. They go on and off one by one.
   float awake = ${is('shed')} || ${is('church')} ? 0.12 : ${is('curtain')} || ${is('ribbon')} ? 0.2 : 0.36;
+  awake *= evening;
   // From far away, where single windows are too small, whole patches of a few pixels are lit or dark.
   float patch_ = exp2(ceil(log2(max(pixel * 2.0, 1.0))));
   float distant = step(hashOf(floor(metre / patch_) + vSeed * 53.0), awake);

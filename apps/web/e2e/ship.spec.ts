@@ -89,11 +89,11 @@ test('a search sets the course, and the radar and a mark show where that is', as
   await expect(page.locator('#card')).toBeHidden();
   expect((await look(page)).focus).toBe('Jupiter');
 
-  // So do the places at the top, under the names they have in the language of the page.
+  // So does the link at the top, under the name that the place has in the language of the page.
   await page.locator('#language').click();
-  await page.getByRole('link', { name: 'Vilnius' }).click();
-  await expect(page.locator('#course')).toHaveText('Kursas: Signatarų namai');
-  expect(await look(page)).toMatchObject({ aboard: true, focus: 'the House of Signatories' });
+  await page.getByRole('link', { name: 'Mikroskopas' }).click();
+  await expect(page.locator('#course')).toHaveText('Kursas: Sodyba');
+  expect(await look(page)).toMatchObject({ aboard: true, focus: 'the homestead' });
   expect(errors).toEqual([]);
 });
 

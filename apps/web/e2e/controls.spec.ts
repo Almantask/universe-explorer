@@ -100,7 +100,7 @@ test('fly off, land, walk, pick a new focus and go home', async ({ page }) => {
 
 test('the removed controls are gone and the slider announces a readable distance', async ({ page }) => {
   await open(page);
-  await expect(page.getByRole('button')).toHaveText(['EN LT', '◂◂', '▸', '▸▸', 'Now', 'Copy link', 'the Rembrandt House', 'Ship 1st person', 'All credits', 'Google 3D', 'Facts']);
+  await expect(page.getByRole('button')).toHaveText(['EN LT', '', /^\s*\d\d:\d\d .* 2027\s*$/, 'Copy link', 'the Rembrandt House', 'Ship 1st person', 'All credits', 'Google 3D', 'Facts']);
   await expect(page.locator('details')).toHaveCount(0);
   await expect(page.getByRole('slider', { name: 'Zoom' })).toHaveAttribute('aria-valuetext', /light-years from the Rembrandt House/);
 });
@@ -117,7 +117,7 @@ test('an address opens any place, and changing it moves there', async ({ page })
   expect(there.height).toBeLessThan(50);
   expect(there.clear).toBeGreaterThan(0.3);
 
-  await page.getByRole('link', { name: 'Vilnius' }).click();
+  await page.evaluate(() => (location.hash = '#vilnius'));
   await expect(page.locator('#focus-name')).toHaveText('the House of Signatories');
   await expect.poll(async () => 10 ** (await state(page)).log).toBeCloseTo(120, 0);
   await settled(page);
