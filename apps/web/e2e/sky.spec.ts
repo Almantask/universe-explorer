@@ -33,7 +33,7 @@ test('the stars are out at night, and nothing is wasted on them by day', async (
   // Off the ground nothing loads until the view asks for it, so wait for that first.
   await expect.poll(starMegabytes).toBeGreaterThan(1);
   await settled(page);
-  await expect(page.locator('#hint')).toContainText('N for day');
+  await expect(page.locator('#hint')).toContainText('N for the light as it is then');
   expect(await page.locator('.label.figure:visible').count()).toBeGreaterThan(3);
   expect(await page.evaluate(() => window.universe!.stars.drawnCount)).toBeGreaterThan(50_000);
   expect(starMegabytes()).toBeLessThan(15);
