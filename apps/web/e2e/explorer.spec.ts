@@ -62,8 +62,8 @@ test('the keyboard can ask about the focus and read the answer', async ({ page }
   const title = card(page).getByRole('heading', { level: 2 });
   await expect(title).toHaveText('The Rembrandt House');
   await expect(title).toBeFocused();
-  for (const source of ['3DBAG', 'Actueel_orthoHR aerial photos', 'AHN height model']) await expect(card(page).getByRole('link', { name: source })).toBeVisible();
-  await expect(card(page)).toContainText(/Height\d+(\.\d)? mBuilt1\d{3}/);
+  for (const source of ['Overture Maps', 'Actueel_orthoHR aerial photos', 'Terrain Tiles']) await expect(card(page).getByRole('link', { name: source })).toBeVisible();
+  await expect(card(page)).toContainText(/Height\d+(\.\d)? mRoof[a-z]/);
   await page.screenshot({ path: 'test-results/stations/card-house.png' });
   await page.keyboard.press('Escape');
   await expect(card(page)).toBeHidden();
@@ -169,7 +169,7 @@ test('the page credits what is in view, and lists all credits in a window', asyn
   await expect(page.locator('#scale-text')).toHaveText('200 million light-years at the Rembrandt House');
   await page.evaluate(() => window.universe!.navigator.jumpTo(1.5));
   await settled(page);
-  for (const credit of ['© Beeldmateriaal.nl', '© 3DBAG by tudelft3d and 3DGI', 'AHN']) await expect(credits.getByRole('link', { name: credit, exact: true })).toBeVisible();
+  for (const credit of ['© Beeldmateriaal.nl', '© OpenStreetMap contributors, Microsoft, Google, Overture Maps', 'Terrain Tiles']) await expect(credits.getByRole('link', { name: credit, exact: true })).toBeVisible();
   await expect(credits).not.toContainText('DESI Collaboration');
   await expect(page.locator('#truth')).toHaveText('Partly drawn in');
   await expect(page.locator('#scale-text')).toHaveText('5 m at the Rembrandt House');

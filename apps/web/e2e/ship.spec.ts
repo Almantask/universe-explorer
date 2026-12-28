@@ -92,7 +92,7 @@ test('a search sets the course, and the radar and a mark show where that is', as
   // So does the link at the top, under the name that the place has in the language of the page.
   await page.locator('#language').click();
   await page.getByRole('link', { name: 'Mikroskopas' }).click();
-  await expect(page.locator('#course')).toHaveText('Kursas: Sodyba');
+  await expect(page.locator('#course')).toHaveText('Kursas: sodyba');
   expect(await look(page)).toMatchObject({ aboard: true, focus: 'the homestead' });
   expect(errors).toEqual([]);
 });

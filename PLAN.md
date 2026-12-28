@@ -774,7 +774,7 @@ Known limits:
 - Only the ten regions with sharp photos can be read: the Netherlands, Lithuania, the United States, France, Switzerland, Austria, Spain, Czechia, Bavaria and Japan. Elsewhere the satellite sees no roofs, and what is usual there decides.
 - Fronts are made up. Famous buildings have their outline, their parts and their height, but not their face: Vilnius Cathedral has no columns, and nothing marks the statues and monuments that had models before.
 - Amsterdam used to have roofs measured by laser. Now they are read from the photo there too, which is less exact, and the ground there is as rough as elsewhere.
-- Buildings in Paris take about four times as much memory on the graphics card as the plain blocks did: about 110 MB in place of 33 MB, with everything around the Louvre loaded.
+- With everything around the Louvre loaded, the graphics card is sent about 75 MB of shapes, where it was 26 MB with plain blocks.
 
 Checks:
 - [x] All buildings around the starting points in Amsterdam, Vilnius, Birštonas and Plungė stand on the ground, and none floats. A building of which the map has only the towers or the dome as parts keeps the rest of its body too: before, one in four with parts did not, and the dome of the Opera in Paris hung in the air
