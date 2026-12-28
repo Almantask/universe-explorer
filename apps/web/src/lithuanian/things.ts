@@ -51,6 +51,43 @@ const STEPS: Record<string, string> = {
   'The shapes of these crystals and of the opening are made up. Iron stretches before it tears, and that leaves small bowls behind. Its atoms lie the way they were measured.':
     'Šių kristalų ir angos formos išgalvotos. Geležis prieš plyšdama išsitempia, todėl lieka maži dubenėliai. Jos atomai išsidėstę taip, kaip išmatuota.',
 
+  // Why nothing moves in some views.
+  'There is no wind here, so nothing moves from this far away.':
+    'Čia nėra vėjo, todėl iš taip toli niekas nejuda.',
+  'Nothing moves from this far away. Closer by it does what it did while it was alive.':
+    'Iš taip toli niekas nejuda. Iš arčiau matosi, kas vyko, kol buvo gyva.',
+  'Nothing moves from this far away. Closer by you see how the rot spreads.':
+    'Iš taip toli niekas nejuda. Iš arčiau matosi, kaip plinta puvinys.',
+  'Nothing moves here, because it is solid. Only its atoms tremble, far too little to see from here.':
+    'Čia niekas nejuda, nes tai kieta medžiaga. Tik jos atomai virpa, bet per mažai, kad iš čia matytųsi.',
+  'From here nothing seems to move. What does is too small to see.':
+    'Iš čia atrodo, kad niekas nejuda. Kas juda, per maža, kad matytųsi.',
+  'Nothing moves here, because this wood is dead and dry. Only its atoms tremble, far too little to see from here.':
+    'Čia niekas nejuda, nes ši mediena negyva ir sausa. Tik jos atomai virpa, bet per mažai, kad iš čia matytųsi.',
+  'Nothing moves here, because this wood is dead and dry. While the tree lived, water rose through these tubes, straight towards you.':
+    'Čia niekas nejuda, nes ši mediena negyva ir sausa. Kol medis buvo gyvas, šiais vamzdeliais kilo vanduo, tiesiai į jus.',
+  'Nothing moves here, because what lies on such a slide is no longer alive.':
+    'Čia niekas nejuda, nes tai, kas guli ant tokio stiklelio, nebegyva.',
+  'Nothing moves here, because it is no longer alive. While it was, the hair grew out of the skin along the way you look, and far too slowly to see.':
+    'Čia niekas nejuda, nes tai nebegyva. Kol buvo gyva, plaukas augo iš odos išilgai jūsų žvilgsnio ir per lėtai, kad tai matytųsi.',
+  'Nothing moves here. The cells of a hair die while it grows, and are packed too tightly for anything to get about.':
+    'Čia niekas nejuda. Plauko ląstelės žūva jam augant ir būna prikimštos taip tankiai, kad niekas negali judėti.',
+  'The cells keep still. Air and water vapour pass between them, and neither can be seen.':
+    'Ląstelės nejuda. Tarp jų juda oras ir vandens garai, bet nei vieno, nei kito nesimato.',
+  'Nothing moves here, because each thread is held fast by those around it. Only its atoms tremble, far too little to see from here.':
+    'Čia niekas nejuda, nes kiekvieną siūlą tvirtai laiko gretimi. Tik jo atomai virpa, bet per mažai, kad iš čia matytųsi.',
+  'The walls of these cells keep still. What moves is inside them, too small to see from here.':
+    'Šių ląstelių sienelės nejuda. Kas juda, yra jų viduje ir per maža, kad iš čia matytųsi.',
+  'The silicon is solid and keeps still. Electrons that light has set free rush through it, but hardly one is ever in view here.':
+    'Silicis kietas ir nejuda. Pro jį lekia šviesos išlaisvinti elektronai, bet čia beveik niekada nė vieno nesimato.',
+  'A kidney does not move by itself. Blood rushes through it while it is alive, but the cells in it are too small to see from here.':
+    'Pats inkstas nejuda. Kol jis gyvas, pro jį teka daug kraujo, bet kraujo ląstelės per mažos, kad iš čia matytųsi.',
+  'Nothing moves here, because these cells are dead.':
+    'Čia niekas nejuda, nes šios ląstelės negyvos.',
+  'Nothing seems to move here. An apple lives on after it is picked, but its cells only use up their sugar, and that cannot be seen.':
+    'Atrodo, kad čia niekas nejuda. Nuskintas obuolys toliau gyvena, bet jo ląstelės tik naudoja savo cukrų, o to nesimato.',
+  'Nothing moves here, because the cell is dry and empty.':
+    'Čia niekas nejuda, nes ląstelė sausa ir tuščia.',
   'On the table': 'Ant stalo',
   'A grain of salt': 'Druskos grūdelis',
   'Inside the salt': 'Druskos viduje',
@@ -98,6 +135,12 @@ const STEPS: Record<string, string> = {
   'In a stack of membranes': 'Membranų rietuvėje',
   'A stack of thin membranes, seen from the side. Each large green body is one photosystem II in its measured shape, a machine that splits water with light. A computer set them in rows, about as crowded as they are in a leaf. The smaller bodies are made up, and the colours are added.':
     'Plonų membranų rietuvė iš šono. Kiekvienas didelis žalias kūnelis – išmatuotos formos II fotosistema, šviesa vandenį skaidantis įrenginys. Kompiuteris jas sustatė eilėmis, maždaug taip tankiai, kaip lape. Mažesni kūneliai išgalvoti, o spalvos pridėtos.',
+  'On the skin of a leaf': 'Ant lapo odelės',
+  'Cells that fit like pieces of a puzzle, and between them the pores through which a leaf breathes. All of it is drawn in. Most trees have their pores only on the underside of a leaf. Here they are on top, so that you can see them.':
+    'Ląstelės, sukibusios kaip dėlionės dalys, o tarp jų – žiotelės, pro kurias lapas kvėpuoja. Visa tai nupiešta. Daugumos medžių žiotelės yra tik apatinėje lapo pusėje. Čia jos viršuje, kad jas matytumėte.',
+  'On the skin of a blade of grass': 'Ant žolės lapo odelės',
+  'Long cells in rows, and between them the pores through which grass breathes. All of it is drawn in.':
+    'Ilgos ląstelės eilėmis, o tarp jų – žiotelės, pro kurias žolė kvėpuoja. Visa tai nupiešta.',
   'Photosystem II': 'II fotosistema',
   'On a blade of grass': 'Ant žolės lapo',
   'Inside the grass': 'Žolės viduje',
@@ -243,11 +286,11 @@ const STEPS: Record<string, string> = {
   'The same scan. Each closed outline is a branch of some nerve cell, cut across. Those with a thick dark wall are wrapped in fat, so that signals run faster along them. The colours are added.':
     'Tas pats skenavimas. Kiekvienas uždaras kontūras – skersai perpjauta kurios nors nervinės ląstelės atauga. Tos, kurių sienelė stora ir tamsi, apvyniotos riebalais, kad signalai jomis bėgtų greičiau. Spalvos pridėtos.',
   'Where nerve cells meet': 'Kur susitinka nervinės ląstelės',
-  'The same scan. The dark seam in the middle is a synapse: here one cell passes signals on to the next. The small bubbles are full of messengers. The colours are added.':
-    'Tas pats skenavimas. Tamsi siūlė viduryje – sinapsė: čia viena ląstelė perduoda signalus kitai. Mažos pūslelės pilnos signalinių medžiagų. Spalvos pridėtos.',
+  'The same scan. The dark seam in the middle is a synapse: here one cell passes signals on to the next. The small bubbles are full of messengers. The three golden ones are drawn in, and the colours are added.':
+    'Tas pats skenavimas. Tamsi siūlė viduryje – sinapsė: čia viena ląstelė perduoda signalus kitai. Mažos pūslelės pilnos signalinių medžiagų. Trys auksinės nupieštos, o spalvos pridėtos.',
   'At a synapse': 'Prie sinapsės',
-  'A real scan of the brain of a mouse, frozen so fast that no ice could form. Two membranes face each other across a narrow gap. The round bubbles below bring the messengers. The colours are added.':
-    'Tikras pelės smegenų skenavimas. Jos užšaldytos taip greitai, kad nespėjo susidaryti ledas. Dvi membranos žvelgia viena į kitą per siaurą plyšį. Apvalios pūslelės apačioje atneša signalines medžiagas. Spalvos pridėtos.',
+  'A real scan of the brain of a mouse, frozen so fast that no ice could form. Two membranes face each other across a narrow gap. The round bubbles below bring the messengers. The golden ones are drawn in, and the colours are added.':
+    'Tikras pelės smegenų skenavimas. Jos užšaldytos taip greitai, kad nespėjo susidaryti ledas. Dvi membranos žvelgia viena į kitą per siaurą plyšį. Apvalios pūslelės apačioje atneša signalines medžiagas. Auksinės nupieštos, o spalvos pridėtos.',
   'A receptor for messengers': 'Signalinių medžiagų receptorius',
   'On the cut through a heart': 'Širdies pjūvyje',
   'Inside the wall of the heart': 'Širdies sienelėje',
@@ -266,8 +309,8 @@ const STEPS: Record<string, string> = {
   'The same scan. The stripes are bundles of threads that pull on each other, and with each beat the stripes move closer together. The dark bodies beside them are mitochondria, which supply the energy, and the pale space is a fine blood vessel. The colours are added.':
     'Tas pats skenavimas. Dryžiai – vienas kitą traukiančių siūlų pluoštai, ir su kiekvienu dūžiu dryžiai suartėja. Tamsūs kūnai šalia – mitochondrijos, tiekiančios energiją, o blyškus tarpas – plona kraujagyslė. Spalvos pridėtos.',
   'Between the threads of a muscle': 'Tarp raumens siūlų',
-  'The scan ends here. Its smallest dots are 0.008 thousandths of a millimetre wide, as wide as one of the thin threads. So what comes next was measured on its own.':
-    'Čia skenavimas baigiasi. Mažiausi jo taškeliai yra 0,008 tūkstantosios milimetro pločio, kaip vienas iš plonųjų siūlų. Todėl tai, kas toliau, išmatuota atskirai.',
+  'The scan ends here. Its smallest dots are 0.008 thousandths of a millimetre wide, as wide as one of the thin threads. So the threads are drawn in, in the usual sizes and as far apart as usual: the thick red ones are myosin, and the thin pale ones are actin. What comes next was measured on its own.':
+    'Čia skenavimas baigiasi. Mažiausi jo taškeliai yra 0,008 tūkstantosios milimetro pločio, kaip vienas iš plonųjų siūlų. Todėl siūlai nupiešti įprastų dydžių ir įprastais tarpais: stori raudoni yra miozinas, o ploni blyškūs – aktinas. Kas toliau, išmatuota atskirai.',
   'The motor of a muscle': 'Raumens variklis',
   'On the cut through a lung': 'Plaučio pjūvyje',
   'Inside the lung': 'Plaučio viduje',
@@ -297,17 +340,17 @@ const STEPS: Record<string, string> = {
   'The same kidney. This part of it was scanned once more, four times as sharp. Fine tubes run through it side by side, and the large holes are blood vessels. The colours are added.':
     'Tas pats inkstas. Ši jo vieta nuskenuota dar kartą, keturis kartus ryškiau. Greta eina ploni kanalėliai, o didelės skylės – kraujagyslės. Spalvos pridėtos.',
   'Among filters and tubes': 'Tarp filtrų ir kanalėlių',
-  'Still the same kidney, scanned for a third time and even sharper. The round bodies are filters, each a tangle of blood vessels finer than a hair. The colours are added.':
-    'Vis dar tas pats inkstas, nuskenuotas trečią kartą ir dar ryškiau. Apvalūs kūnai – filtrai, kiekvienas jų – už plauką plonesnių kraujagyslių kamuolėlis. Spalvos pridėtos.',
+  'Still the same kidney, scanned for a third time and even sharper. The round bodies are filters, each a tangle of blood vessels finer than a hair. The red cells in the one in the middle are drawn in, and the colours are added.':
+    'Vis dar tas pats inkstas, nuskenuotas trečią kartą ir dar ryškiau. Apvalūs kūnai – filtrai, kiekvienas jų – už plauką plonesnių kraujagyslių kamuolėlis. Raudonosios ląstelės viduriniame filtre nupieštos, o spalvos pridėtos.',
   'At a filter of a kidney': 'Prie inksto filtro',
-  'A real scan with an electron microscope, of a whole filter of a mouse. It is about a third as wide as one of ours. Blood runs through the pale loops in it, and what they let through gathers around them. The colours are added.':
-    'Tikras viso pelės inksto filtro skenavimas elektroniniu mikroskopu. Jis maždaug tris kartus siauresnis už mūsų. Blyškiomis kilpomis jame teka kraujas, o tai, ką jos praleidžia, susirenka aplink. Spalvos pridėtos.',
+  'A real scan with an electron microscope, of a whole filter of a mouse. It is about a third as wide as one of ours. Blood runs through the pale loops in it, and what they let through gathers around them. The round red cells that move are drawn in, and the colours are added.':
+    'Tikras viso pelės inksto filtro skenavimas elektroniniu mikroskopu. Jis maždaug tris kartus siauresnis už mūsų. Blyškiomis kilpomis jame teka kraujas, o tai, ką jos praleidžia, susirenka aplink. Judančios apvalios raudonosios ląstelės nupieštos, o spalvos pridėtos.',
   'At the wall of a tiny vessel': 'Prie mažytės kraujagyslės sienelės',
-  'A real scan of a filter of another mouse. The pale rooms are vessels and the space around them. Cells wrap around the vessels with rows of small feet, and only water and small molecules get past. The colours are added.':
-    'Tikras kitos pelės inksto filtro skenavimas. Blyškios ertmės – kraujagyslės ir tarpas aplink jas. Kraujagysles eilėmis mažų kojyčių apglėbia ląstelės, ir pro jas prasprūsta tik vanduo ir mažos molekulės. Spalvos pridėtos.',
+  'A real scan of a filter of another mouse. The pale rooms are vessels and the space around them. Cells wrap around the vessels with rows of small feet, and only water and small molecules get past. The red cells are drawn in, and the colours are added.':
+    'Tikras kitos pelės inksto filtro skenavimas. Blyškios ertmės – kraujagyslės ir tarpas aplink jas. Kraujagysles eilėmis mažų kojyčių apglėbia ląstelės, ir pro jas prasprūsta tik vanduo ir mažos molekulės. Raudonosios ląstelės nupieštos, o spalvos pridėtos.',
   'In the wall that filters': 'Filtruojančioje sienelėje',
-  'The same scan. On the right is the inside of the vessel, and on the left are the feet of a cell. The even grey band between them is a mat of protein, which holds back whatever is large. The colours are added.':
-    'Tas pats skenavimas. Dešinėje – kraujagyslės vidus, kairėje – ląstelės kojytės. Lygi pilka juosta tarp jų – baltymų kilimėlis, sulaikantis viską, kas didelis. Spalvos pridėtos.',
+  'The same scan. On the right is the inside of the vessel, and on the left are the feet of a cell. The even grey band between them is a mat of protein, which holds back whatever is large. What moves is drawn in, larger than it is, and the colours are added.':
+    'Tas pats skenavimas. Dešinėje – kraujagyslės vidus, kairėje – ląstelės kojytės. Lygi pilka juosta tarp jų – baltymų kilimėlis, sulaikantis viską, kas didelis. Kas juda, nupiešta didesnis nei iš tikrųjų, o spalvos pridėtos.',
   'In the mat of a filter': 'Filtro kilimėlyje',
 
   'On the cut through a rotten apple': 'Supuvusio obuolio pjūvyje',

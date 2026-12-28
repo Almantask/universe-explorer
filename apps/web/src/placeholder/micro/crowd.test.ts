@@ -1,9 +1,10 @@
-import { Vector3, type InstancedBufferAttribute, type Mesh } from 'three';
+import { Vector3, type InstancedBufferAttribute, type Mesh, type ShaderMaterial } from 'three';
 import { describe, expect, it } from 'vitest';
 import { THINGS } from '../../things';
 import { seededRandom } from '../clouds';
 import { buildCrowds } from '.';
 import { packed, wallAt, type CrowdView } from './crowd';
+import { carriers, filaments, filterBlood, spinners, sunlight, synapse } from './flows';
 import { moleculeShape, REACH, RED_CELL, redCell } from './shapes';
 
 const crowds = buildCrowds((name) => THINGS.find((thing) => thing.name === name)!.depth);
@@ -66,9 +67,28 @@ describe('the crowds under the microscope', () => {
     }
   });
 
+  it('are somewhere else a moment later, and where they were at the same moment', () => {
+    for (const { thing, within, objects, update } of crowds.filter((crowd) => crowd.within === 'grain')) {
+      const metres = [1e-3, 1e-4, 3e-5, 1e-5, 3e-6, 1e-6, 4e-7].filter((one) => update(view(one)));
+      const placesAt = (one: number, time: number) => (update({ ...view(one, 0.1), time }), placesOf(objects));
+      // Some are moved by the graphics card, which gets the time.
+      const bent = (objects as Mesh[]).some(({ material }) => /\btime\b(?!;)/.test((material as ShaderMaterial).vertexShader));
+      const still = metres.filter((one) => String(placesAt(one, 1)) === String(placesAt(one, 1.35)));
+      expect(bent ? [] : still, `${thing} ${within}`).toEqual([]);
+    }
+    // Those that follow from the time alone come back.
+    for (const crowd of [filterBlood(12), synapse(12), spinners(12), filaments(12), sunlight(12), carriers(12)]) {
+      const metres = [1e-4, 1e-5, 4e-7].find((one) => crowd.update(view(one)))!;
+      const placesAt = (time: number) => (crowd.update({ ...view(metres), time }), placesOf(crowd.objects));
+      const before = placesAt(2.2);
+      expect(placesAt(2.5), crowd.thing).not.toEqual(before);
+      expect(placesAt(2.2), crowd.thing).toEqual(before);
+    }
+  });
+
   it('stand still while time does, and stay near the middle when it goes on', () => {
     for (const { thing, within, objects, update } of crowds.filter((crowd) => crowd.within === 'grain')) {
-      const metres = [3e-5, 2e-5, 8e-6, 3e-6].find((one) => update(view(one)));
+      const metres = [3e-5, 2e-5, 8e-6, 3e-6, 5e-7].find((one) => update(view(one)));
       expect(metres, thing).toBeDefined();
       const before = placesOf(objects);
       update(view(metres!));

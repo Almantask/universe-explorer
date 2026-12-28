@@ -67,7 +67,7 @@ test('whatever moves is explained, and all else costs nothing', async ({ page })
       navigator.focusOn(world.focusOnPlace({ kind: 'thing', thing, atom: null }));
       const told = (paces[thing.name] = [] as string[]);
       // All things have the same kind of atoms inside.
-      for (let log = -2.5; log > (thing.name === 'salt' ? -18.5 : -8.5); log -= 0.3) {
+      for (let log = -0.2; log > (thing.name === 'salt' ? -18.5 : -8.5); log -= 0.3) {
         navigator.jumpTo(log);
         await frame();
         await frame();
@@ -84,10 +84,27 @@ test('whatever moves is explained, and all else costs nothing', async ({ page })
     salt: ['Ten trillion times slower', '10¹⁶ times slower', '10²³ times slower', '10²⁴ times slower'],
     blood: ['Real speed', 'Ten million times slower', 'A few trillion times slower'],
     white: ['Real speed', 'Many thousands of times slower', 'A few trillion times slower'],
-    heap: ['Real speed', 'A thousand times slower', 'A few trillion times slower'],
+    heap: ['Seventeen thousand times faster', 'Real speed', 'A thousand times slower', 'A few trillion times slower'],
+    heart: ['Real speed', 'Ten times slower', 'A few trillion times slower'],
+    panel: ['Four trillion times slower', 'Ten billion times slower', 'Ten trillion times slower'],
     barrel: ['Real speed', 'A thousand times slower', 'About a trillion times slower'],
   });
   for (const [name, paces] of Object.entries(seen.paces)) expect(paces.length, name).toBeGreaterThan(0);
+});
+
+test('a scanned heart beats, says that the scan is a still picture, and holds still when it is stopped', async ({ page }) => {
+  await open(page, '#at=heart&look=0.4,1.1,2e-4');
+  await settled(page);
+  await page.getByRole('button', { name: 'Real speed' }).click();
+  await expect(page.locator('#motion-text')).toHaveText(/The scan is a still picture/);
+  const clip = { x: 300, y: 250, width: 250, height: 200 };
+  const moving = await page.screenshot({ clip });
+  await expect.poll(async () => (await page.screenshot({ clip })).equals(moving)).toBe(false);
+  await page.getByRole('button', { name: 'Stop the motion' }).click();
+  await page.waitForTimeout(500);
+  const still = await page.screenshot({ clip });
+  await page.waitForTimeout(700);
+  expect((await page.screenshot({ clip })).equals(still)).toBe(true);
 });
 
 test('waves of electrons stand out one after the other, each with a name, and quarks race around the one in the middle', async ({ page }) => {

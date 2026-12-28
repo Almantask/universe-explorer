@@ -181,7 +181,7 @@ test('facts come back where nothing moves, and in the ship, though the explanati
   const text = page.locator('#facts-text');
   await expect(page.locator('#motion-text')).toBeVisible();
   await expect(text).toBeHidden();
-  await page.evaluate(() => window.universe!.navigator.jumpTo(-3.2));
+  await page.evaluate(() => window.universe!.navigator.jumpTo(-3.8));
   await expect(page.locator('#motion')).toBeHidden();
   await expect(text).toBeVisible();
   expect((await layoutOf(page)).fits).toEqual(fits);

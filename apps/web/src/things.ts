@@ -1,10 +1,10 @@
 import { Vector3 } from 'three';
-import { Crystal, Motion, type AtomLook, type CrystalData, type Cut, type Filling, type Laid, type ScannedData, type Skin, type Stir } from '@universe/layers';
+import { Crystal, Motion, type Act, type AtomLook, type CrystalData, type Cut, type Filling, type Laid, type Life, type ScannedData, type Skin, type Stir } from '@universe/layers';
 import type { SourceKey } from './credits';
 import CRYSTALS from './crystals.json';
 import type { Truth } from './details';
 import MOLECULES from './molecules.json';
-import { BENDS, CHANCES, CRAWLS, CROWDS, DRIFTS, FLICKERS, FREES, GLASS_TREMBLES, HOPS, JIGGLES, JOSTLES, LIVES, PUSHED_ABOUT, PUSHES, PUSHES_DROPLETS, RACES, RUNS, RUSHES, SPROUTS, SQUIRMS, STREAMS, STUCK, SWIMS, TREMBLES, TREMBLES_IN_WATER, TUGS, TUMBLES, type Movement } from './movements';
+import { BEATS, BENDS, CARRIES, CHANCES, CRAWLS, CROWDS, DRIFTS, FILTERS, FLICKERS, FREES, GLASS_TREMBLES, GROWS, HOPS, INHALES, JIGGLES, JOSTLES, LIVES, OPENS, PULLS, PULSES, PUSHED_ABOUT, PUSHES, PUSHES_DROPLETS, RACES, RELEASES, ROTS, RUNS, RUNS_THROUGH, RUSHES, SENDS, SHINES, SLIDES, SLIPS, SOAKS, SPINS, SPROUTS, SQUEEZES, SQUIRMS, STORES, STRAYS, STREAMS, STUCK, SWEEPS, SWIMS, THROBS, TREMBLES, TREMBLES_IN_WATER, TUGS, TUMBLES, WEAVES, type Movement } from './movements';
 import ORGANS from './organs.json';
 import type { PartKind } from './particles';
 import PICTURES from './pictures.json';
@@ -34,6 +34,8 @@ export interface Step {
   sources: SourceKey[];
   /** What moves there, if anything does. */
   motion?: Movement;
+  /** Why nothing does otherwise. */
+  still?: string;
 }
 
 export interface ThingFacts {
@@ -70,6 +72,10 @@ export interface ThingFacts {
   pictures: { file: string; width: number }[];
   /** What moves on each of them, if anything. */
   stirs?: (Stir | null)[];
+  /** What went on in each of them while it was alive or in use. */
+  acts?: (Act | null)[];
+  /** How all of it moved while it was alive, if it was scanned as a whole. */
+  life?: Life;
   /** How each picture lies on the walls, where it differs from others. */
   laid?: (Laid | null)[];
   /** What is inside is wet, and shines. */
@@ -225,6 +231,26 @@ const MADE_UP = 'The homestead and everything in it are made up. Keep zooming in
 const ORGANS_ARE_REAL = 'The homestead and the bench are made up. The organs on it are not: each was scanned as a whole. Keep zooming in, all the way to the atoms.';
 const BY_COMPUTER = 'It was cut only on the computer, and the colours are added.';
 
+/** Why nothing moves in some views, to follow after their note. */
+const WINDLESS = 'There is no wind here, so nothing moves from this far away.';
+const IN_LIFE = 'Nothing moves from this far away. Closer by it does what it did while it was alive.';
+const ROT_LATER = 'Nothing moves from this far away. Closer by you see how the rot spreads.';
+const SOLID = 'Nothing moves here, because it is solid. Only its atoms tremble, far too little to see from here.';
+const TOO_SMALL = 'From here nothing seems to move. What does is too small to see.';
+const DEAD_WOOD = 'Nothing moves here, because this wood is dead and dry. Only its atoms tremble, far too little to see from here.';
+const DRY_TUBES = 'Nothing moves here, because this wood is dead and dry. While the tree lived, water rose through these tubes, straight towards you.';
+const ON_A_SLIDE = 'Nothing moves here, because what lies on such a slide is no longer alive.';
+const GREW_OUT = 'Nothing moves here, because it is no longer alive. While it was, the hair grew out of the skin along the way you look, and far too slowly to see.';
+const PACKED = 'Nothing moves here. The cells of a hair die while it grows, and are packed too tightly for anything to get about.';
+const UNSEEN_AIR = 'The cells keep still. Air and water vapour pass between them, and neither can be seen.';
+const HELD_FAST = 'Nothing moves here, because each thread is held fast by those around it. Only its atoms tremble, far too little to see from here.';
+const WALLS = 'The walls of these cells keep still. What moves is inside them, too small to see from here.';
+const RUSHES_PAST = 'The silicon is solid and keeps still. Electrons that light has set free rush through it, but hardly one is ever in view here.';
+const QUIET_KIDNEY = 'A kidney does not move by itself. Blood rushes through it while it is alive, but the cells in it are too small to see from here.';
+const DEAD_CELLS = 'Nothing moves here, because these cells are dead.';
+const ASLEEP = 'Nothing seems to move here. An apple lives on after it is picked, but its cells only use up their sugar, and that cannot be seen.';
+const EMPTY = 'Nothing moves here, because the cell is dry and empty.';
+
 /** Where the apple lies on the compost, in metres from the middle of the box, and how high its lowest point is. */
 export const ON_COMPOST = { x: -0.27, y: 0.19, floor: 0.684 };
 /** The four trays on the bench, in metres from its middle. */
@@ -253,9 +279,9 @@ const organ = (name: keyof typeof ORGANS, tray: number) => {
 
 /** The way into a perfect crystal. */
 const intoCrystal = (outside: string): Step[] => [
-  { from: Infinity, truth: 'illustration', note: MADE_UP, sources: [] },
-  { from: -1.3, truth: 'partly', note: outside, sources: ['crystallography'] },
-  { from: -6.3, truth: 'partly', note: SMOOTH, sources: ['crystallography'] },
+  { from: Infinity, truth: 'illustration', note: MADE_UP, sources: [], still: WINDLESS },
+  { from: -1.3, truth: 'partly', note: outside, sources: ['crystallography'], still: SOLID },
+  { from: -6.3, truth: 'partly', note: SMOOTH, sources: ['crystallography'], still: SOLID },
   { from: -7.3, truth: 'stand-in', note: `Every atom is where X-rays found it, in another crystal of the same kind. ${BALLS}`, sources: ['crystallography'], motion: TREMBLES },
 ];
 
@@ -342,10 +368,10 @@ export const THINGS: readonly ThingFacts[] = [
     stand: 'path',
     places: ['On the boulder', 'A crystal of feldspar', 'Inside the feldspar'],
     steps: [
-      { from: Infinity, truth: 'illustration', note: MADE_UP, sources: [] },
-      { from: -0.6, truth: 'illustration', note: 'Granite: pink and white feldspar, grey quartz and black mica. Their usual sizes and shares are known, but these grains are drawn in.', sources: [] },
-      { from: -3.2, truth: 'partly', note: 'An opening in a crystal of pink feldspar, which splits along flat steps. The opening is made up. The atoms in it lie the way they were measured.', sources: ['crystallography'] },
-      { from: -6.3, truth: 'partly', note: SMOOTH, sources: ['crystallography'] },
+      { from: Infinity, truth: 'illustration', note: MADE_UP, sources: [], still: WINDLESS },
+      { from: -0.6, truth: 'illustration', note: 'Granite: pink and white feldspar, grey quartz and black mica. Their usual sizes and shares are known, but these grains are drawn in.', sources: [], still: SOLID },
+      { from: -3.2, truth: 'partly', note: 'An opening in a crystal of pink feldspar, which splits along flat steps. The opening is made up. The atoms in it lie the way they were measured.', sources: ['crystallography'], still: SOLID },
+      { from: -6.3, truth: 'partly', note: SMOOTH, sources: ['crystallography'], still: SOLID },
       { from: -7.3, truth: 'stand-in', note: `Every atom is where X-rays found it, in another crystal of the same kind. Aluminium and silicon take turns in some places, and here the more common one is drawn. ${BALLS}`, sources: ['crystallography'], motion: TREMBLES },
     ],
     crystal: crystal('rock', { K: 0.0148, Al: 0.0084, Si: 0.0084, O: 0.0126 }),
@@ -378,10 +404,10 @@ export const THINGS: readonly ThingFacts[] = [
     stand: 'frame',
     places: ['On the cold frame', 'A chip in the glass', 'Inside the glass'],
     steps: [
-      { from: Infinity, truth: 'illustration', note: MADE_UP, sources: [] },
-      { from: -0.6, truth: 'illustration', note: 'A lid of glass on a box of seedlings, with a small chip in it. All of it is made up.', sources: [] },
-      { from: -3.2, truth: 'illustration', note: 'An opening in the glass. Glass has no flat planes to split along, so it breaks in shells with fine ripples. They are drawn in.', sources: [] },
-      { from: -6.3, truth: 'illustration', note: SMOOTH, sources: [] },
+      { from: Infinity, truth: 'illustration', note: MADE_UP, sources: [], still: WINDLESS },
+      { from: -0.6, truth: 'illustration', note: 'A lid of glass on a box of seedlings, with a small chip in it. All of it is made up.', sources: [], still: SOLID },
+      { from: -3.2, truth: 'illustration', note: 'An opening in the glass. Glass has no flat planes to split along, so it breaks in shells with fine ripples. They are drawn in.', sources: [], still: SOLID },
+      { from: -6.3, truth: 'illustration', note: SMOOTH, sources: [], still: SOLID },
       { from: -7.3, truth: 'simulated', note: `Glass has no pattern that repeats, so nobody can measure where each atom is. A computer melted a tiny block of quartz and cooled it down again, and this is what came out. ${BALLS}`, sources: ['silicaForces'], motion: GLASS_TREMBLES },
     ],
     crystal: molecule('glass', { Si: 0.009, O: 0.0125 }),
@@ -410,10 +436,10 @@ export const THINGS: readonly ThingFacts[] = [
     stand: 'path',
     places: ['On the path', 'Inside the cement', 'Inside calcium hydroxide'],
     steps: [
-      { from: Infinity, truth: 'illustration', note: MADE_UP, sources: [] },
-      { from: -0.6, truth: 'illustration', note: 'Pebbles and sand, held together by cement. All of them are drawn in, in the usual sizes.', sources: [] },
-      { from: -3.8, truth: 'stand-in', note: 'A real X-ray scan of another piece of hardened cement. White has not met water yet, light grey is calcium hydroxide, darker grey is the glue of cement, and black is air.', sources: ['cementScan'] },
-      { from: -5.6, place: 'A crystal of calcium hydroxide', truth: 'partly', note: 'This light grey crystal is where the scan has one. The scan is too coarse from here on, so how it splits is drawn in: into flat layers, as such crystals do.', sources: ['cementScan', 'crystallography'] },
+      { from: Infinity, truth: 'illustration', note: MADE_UP, sources: [], still: WINDLESS },
+      { from: -0.6, truth: 'illustration', note: 'Pebbles and sand, held together by cement. All of them are drawn in, in the usual sizes.', sources: [], still: SOLID },
+      { from: -3.8, truth: 'stand-in', note: 'A real X-ray scan of another piece of hardened cement. White has not met water yet, light grey is calcium hydroxide, darker grey is the glue of cement, and black is air.', sources: ['cementScan'], still: SOLID },
+      { from: -5.6, place: 'A crystal of calcium hydroxide', truth: 'partly', note: 'This light grey crystal is where the scan has one. The scan is too coarse from here on, so how it splits is drawn in: into flat layers, as such crystals do.', sources: ['cementScan', 'crystallography'], still: SOLID },
       { from: -7.3, truth: 'stand-in', note: `Every atom is where it was measured, in another crystal of calcium hydroxide. The glue around it has no such order. ${BALLS}`, sources: ['crystallography'], motion: TREMBLES },
     ],
     crystal: crystal('concrete', { Ca: 0.0095, O: 0.0105, H: 0.021 }),
@@ -441,11 +467,12 @@ export const THINGS: readonly ThingFacts[] = [
     stand: 'tree',
     places: ['On the leaf', 'Inside the leaf', 'Between the atoms of a leaf'],
     steps: [
-      { from: Infinity, truth: 'illustration', note: MADE_UP, sources: [] },
-      { from: -0.6, truth: 'illustration', note: 'The top of a maple leaf. Its veins, the cells of its skin and the pores between them are drawn in.', sources: [] },
-      { from: -3.3, truth: 'stand-in', note: 'A real X-ray scan of another maple leaf. Green are its cells, dark is the air between them, and pale are the veins. The colours are added.', sources: ['leafScans'] },
+      { from: Infinity, truth: 'illustration', note: MADE_UP, sources: [], still: WINDLESS },
+      { from: -0.6, truth: 'illustration', note: 'The top of a maple leaf. Its veins, the cells of its skin and the pores between them are drawn in.', sources: [], still: TOO_SMALL },
+      { from: -2.6, place: 'On the skin of a leaf', truth: 'illustration', note: 'Cells that fit like pieces of a puzzle, and between them the pores through which a leaf breathes. All of it is drawn in. Most trees have their pores only on the underside of a leaf. Here they are on top, so that you can see them.', sources: [], motion: OPENS },
+      { from: -3.3, truth: 'stand-in', note: 'A real X-ray scan of another maple leaf. Green are its cells, dark is the air between them, and pale are the veins. The colours are added.', sources: ['leafScans'], still: UNSEEN_AIR },
       { from: -4.35, place: 'Among the cells of a leaf', truth: 'stand-in', note: `A real scan with an electron microscope, of a relative of tobacco. The dark green bodies are chloroplasts, where a leaf turns light into sugar. The colours are added.`, sources: ['cellScan'], motion: STREAMS },
-      { from: -5.5, place: 'Inside a chloroplast', truth: 'stand-in', note: 'A real scan of a chloroplast of tobacco. The dark stacks are membranes full of chlorophyll, and the large smooth body is starch. The colours are added.', sources: ['chloroplastScan'] },
+      { from: -5.5, place: 'Inside a chloroplast', truth: 'stand-in', note: 'A real scan of a chloroplast of tobacco. The dark stacks are membranes full of chlorophyll, and the large smooth body is starch. The colours are added.', sources: ['chloroplastScan'], motion: STORES },
       { from: -6.0, place: 'In a stack of membranes', truth: 'simulated', note: 'A stack of thin membranes, seen from the side. Each large green body is one photosystem II in its measured shape, a machine that splits water with light. A computer set them in rows, about as crowded as they are in a leaf. The smaller bodies are made up, and the colours are added.', sources: ['chloroplastScan', 'proteinBank'], motion: STUCK },
       { from: -7.3, place: 'Photosystem II', truth: 'stand-in', note: `The machine that splits water with light, here from a pea. Every atom is where an electron microscope found it. Only the first few layers at the opening are drawn. ${BALLS}`, sources: ['proteinBank', 'packing'], motion: HOPS },
     ],
@@ -458,6 +485,7 @@ export const THINGS: readonly ThingFacts[] = [
     wet: true,
     filling: { size: 0.0089, rows: (14 * Math.PI) / 180, within: 0.6, behind: 0.22, colors: [0x5d8a3c, 0x7f8f45, 0x0d2409] },
     stirs: [null, { far: 0.16, wide: 6, pace: 0.5, dark: true }, null],
+    acts: [null, null, 'feeds'],
     beyondLight: true,
     box: { half: new Vector3(0.3, 0.32, 1.2), middle: new Vector3(0, 0.22, 1.2) },
     height: 2.55,
@@ -488,12 +516,13 @@ export const THINGS: readonly ThingFacts[] = [
     stand: 'bed',
     places: ['On a blade of grass', 'Inside the grass', 'Inside cellulose'],
     steps: [
-      { from: Infinity, truth: 'illustration', note: MADE_UP, sources: [] },
-      { from: -0.6, truth: 'illustration', note: 'A blade of grass that bends over. Its cells lie in rows, and are drawn in.', sources: [] },
-      { from: -3.4, truth: 'stand-in', note: 'A real X-ray scan of reed grass. The pale outside is its skin, green are the cells inside, and dark is the air between them. The colours are added.', sources: ['leafScans'] },
+      { from: Infinity, truth: 'illustration', note: MADE_UP, sources: [], still: WINDLESS },
+      { from: -0.6, truth: 'illustration', note: 'A blade of grass that bends over. Its cells lie in rows, and are drawn in.', sources: [], still: TOO_SMALL },
+      { from: -2.6, place: 'On the skin of a blade of grass', truth: 'illustration', note: 'Long cells in rows, and between them the pores through which grass breathes. All of it is drawn in.', sources: [], motion: OPENS },
+      { from: -3.4, truth: 'stand-in', note: 'A real X-ray scan of reed grass. The pale outside is its skin, green are the cells inside, and dark is the air between them. The colours are added.', sources: ['leafScans'], still: UNSEEN_AIR },
       { from: -4.6, place: 'Among the cells', truth: 'stand-in', note: 'A real scan with an electron microscope, of a relative of tobacco, because none of grass was found. The way in leads to the wall between a cell and the air. The colours are added.', sources: ['cellScan'], motion: DRIFTS },
-      { from: -5.6, place: 'The wall of a cell', truth: 'stand-in', note: 'A real scan of the wall of a cell of tobacco. Such walls keep a blade of grass upright. They are woven out of threads of cellulose, too thin to see here.', sources: ['chloroplastScan'] },
-      { from: -6.7, place: 'Inside the wall of a cell', truth: 'partly', note: 'Threads of cellulose are only about 3 nm thick, and lie side by side in bundles. How they lie is drawn in. Further in it is one large crystal.', sources: ['chloroplastScan', 'crystallography'] },
+      { from: -5.6, place: 'The wall of a cell', truth: 'stand-in', note: 'A real scan of the wall of a cell of tobacco. Such walls keep a blade of grass upright. They are woven out of threads of cellulose, too thin to see here.', sources: ['chloroplastScan'], motion: WEAVES },
+      { from: -6.7, place: 'Inside the wall of a cell', truth: 'partly', note: 'Threads of cellulose are only about 3 nm thick, and lie side by side in bundles. How they lie is drawn in. Further in it is one large crystal.', sources: ['chloroplastScan', 'crystallography'], still: HELD_FAST },
       { from: -7.3, truth: 'stand-in', note: `Long chains of sugar, side by side. Every atom is where it was measured, in a purer and larger crystal of cellulose. ${BALLS}`, sources: ['crystallography'], motion: TREMBLES },
     ],
     crystal: crystal('grass', { C: 0.014, O: 0.016, H: 0.02 }),
@@ -523,9 +552,9 @@ export const THINGS: readonly ThingFacts[] = [
     stand: 'bed',
     places: ['On the flower', 'Among the cells of a petal', 'In the sap of a petal'],
     steps: [
-      { from: Infinity, truth: 'illustration', note: MADE_UP, sources: [] },
-      { from: -0.6, truth: 'illustration', note: 'A flower with five petals. All of it is drawn in.', sources: [] },
-      { from: -3.6, truth: 'stand-in', note: 'A real scan with a light microscope, of a petal of Gilia stellata. Each cell stands up like a cone. One of them is cut open. The violet is added.', sources: ['petalScan'] },
+      { from: Infinity, truth: 'illustration', note: MADE_UP, sources: [], still: WINDLESS },
+      { from: -0.6, truth: 'illustration', note: 'A flower with five petals. All of it is drawn in.', sources: [], still: TOO_SMALL },
+      { from: -3.6, truth: 'stand-in', note: 'A real scan with a light microscope, of a petal of Gilia stellata. Each cell stands up like a cone. One of them is cut open. The violet is added.', sources: ['petalScan'], still: WALLS },
       { from: -5.1, place: 'Inside a cell of a petal', truth: 'partly', note: 'Most of a cell is a bubble of clear sap, with the pigment in it. In many petals some of it gathers in tiny droplets. The scan shows no more from here on, so they are drawn in, smaller than most.', sources: ['petalScan'], motion: PUSHES_DROPLETS },
       { from: -7.3, truth: 'simulated', note: `Atoms in a liquid never stay in place. A computer let one molecule of a red pigment float in water. In a petal the pigment also carries sugars. ${BALLS}`, sources: ['waterForces', 'proteinBank'], motion: PUSHES },
     ],
@@ -561,11 +590,11 @@ export const THINGS: readonly ThingFacts[] = [
     stand: 'table',
     places: ['On the glass slide', 'Around the root of a hair', 'Inside keratin'],
     steps: [
-      { from: Infinity, truth: 'illustration', note: MADE_UP, sources: [] },
-      { from: -0.6, truth: 'partly', note: 'A thin slice of the skin of a mouse on a slide of glass, as they are made for microscopes. The small rings are roots of hairs, cut across. One of them was scanned, and the others are copies of it. The rest is drawn.', sources: ['hairScan'] },
-      { from: -3.5, truth: 'stand-in', note: 'A real scan with an electron microscope, of a hair of a mouse in its root. The golden middle is the hair, 0.015 mm thick. A dark sheath holds on to it, and around that is living skin. The colours are added.', sources: ['hairScan'] },
-      { from: -4.6, place: 'Inside a hair', truth: 'stand-in', note: 'The same scan. A hair is made of long cells that have died. They are packed with keratin, and hardly anything else can be told apart in them. The colours are added.', sources: ['hairScan'] },
-      { from: -6.1, place: 'Among threads of keratin', truth: 'illustration', note: 'Threads of keratin, about 7 nm thick, cut across. They are too thin for the scan, so they are drawn, in the usual sizes.', sources: [] },
+      { from: Infinity, truth: 'illustration', note: MADE_UP, sources: [], still: WINDLESS },
+      { from: -0.6, truth: 'partly', note: 'A thin slice of the skin of a mouse on a slide of glass, as they are made for microscopes. The small rings are roots of hairs, cut across. One of them was scanned, and the others are copies of it. The rest is drawn.', sources: ['hairScan'], still: ON_A_SLIDE },
+      { from: -3.5, truth: 'stand-in', note: 'A real scan with an electron microscope, of a hair of a mouse in its root. The golden middle is the hair, 0.015 mm thick. A dark sheath holds on to it, and around that is living skin. The colours are added.', sources: ['hairScan'], still: GREW_OUT },
+      { from: -4.6, place: 'Inside a hair', truth: 'stand-in', note: 'The same scan. A hair is made of long cells that have died. They are packed with keratin, and hardly anything else can be told apart in them. The colours are added.', sources: ['hairScan'], still: PACKED },
+      { from: -6.1, place: 'Among threads of keratin', truth: 'illustration', note: 'Threads of keratin, about 7 nm thick, cut across. They are too thin for the scan, so they are drawn, in the usual sizes.', sources: [], still: PACKED },
       { from: -7.3, truth: 'stand-in', note: `Keratin of skin, a close relative of that of hair. Every atom is where X-rays found it in a crystal, where the molecules are packed in another way than in a hair. ${BALLS}`, sources: ['proteinBank', 'packing'], motion: BENDS },
     ],
     crystal: molecule('hair'),
@@ -597,8 +626,8 @@ export const THINGS: readonly ThingFacts[] = [
     stand: 'table',
     places: ['On the plaster', 'Among red blood cells', 'Inside haemoglobin'],
     steps: [
-      { from: Infinity, truth: 'illustration', note: MADE_UP, sources: [] },
-      { from: -0.6, truth: 'illustration', note: 'A plaster with a fresh drop of blood on it. All of it is drawn in, in the usual sizes.', sources: [] },
+      { from: Infinity, truth: 'illustration', note: MADE_UP, sources: [], still: WINDLESS },
+      { from: -0.6, truth: 'illustration', note: 'A plaster with a fresh drop of blood on it. All of it is drawn in, in the usual sizes.', sources: [], still: TOO_SMALL },
       { from: -3.4, truth: 'partly', note: 'Each red cell has the shape and size that were measured in human blood. Some stick together in stacks, as they like to do. The small pale ones are platelets, which close wounds. How they lie is made up, and so that you can see through, there are fewer than in truth. The colours are added.', sources: ['redCells'], motion: JOSTLES },
       { from: -4.6, place: 'Inside a red blood cell', truth: 'stand-in', note: 'A real scan with an electron microscope, of a red cell of a mouse. It has no nucleus. Nearly all that is in it is haemoglobin, so it looks the same everywhere. The colours are added.', sources: ['bloodScan'], motion: FLICKERS },
       { from: -5.9, place: 'In a crowd of haemoglobin', truth: 'simulated', note: 'Each red body is one molecule of human haemoglobin, in its measured shape. A computer packed them together, as many as there are in a red cell. The colours are added.', sources: ['proteinBank'], motion: CROWDS },
@@ -639,8 +668,8 @@ export const THINGS: readonly ThingFacts[] = [
     stand: 'table',
     places: ['On the plaster', 'A white cell among red ones', 'Inside DNA'],
     steps: [
-      { from: Infinity, truth: 'illustration', note: MADE_UP, sources: [] },
-      { from: -0.6, truth: 'illustration', note: 'A plaster with a fresh drop of blood on it. All of it is drawn in, in the usual sizes.', sources: [] },
+      { from: Infinity, truth: 'illustration', note: MADE_UP, sources: [], still: WINDLESS },
+      { from: -0.6, truth: 'illustration', note: 'A plaster with a fresh drop of blood on it. All of it is drawn in, in the usual sizes.', sources: [], still: TOO_SMALL },
       { from: -3.4, truth: 'partly', note: 'The pale cell with all the folds is a white one, drawn in the usual size. The red ones have the shape that was measured in human blood. There are about 700 of them for each white one. How they lie is made up, and the colours are added.', sources: ['redCells'], motion: CRAWLS },
       { from: -4.4, place: 'A white blood cell', truth: 'stand-in', note: 'A real scan with an electron microscope, of a human T cell that was grown in a laboratory. T cells find other cells that are ill. The large round body is its nucleus. The colours are added.', sources: ['tCellScan'], motion: LIVES },
       { from: -5.2, place: 'Inside its nucleus', truth: 'stand-in', note: 'The same scan. Where it is dark, DNA is packed away tightly. Where it is pale, it lies open, and can be read. The colours are added.', sources: ['tCellScan'], motion: SQUIRMS },
@@ -684,8 +713,8 @@ export const THINGS: readonly ThingFacts[] = [
     stand: 'tub',
     places: ['In the rain barrel', 'Among algae in rain water', 'Inside water'],
     steps: [
-      { from: Infinity, truth: 'illustration', note: MADE_UP, sources: [] },
-      { from: -0.6, truth: 'illustration', note: 'A barrel full of rain, and a drop of it on a leaf that floats there. All of it is drawn in.', sources: [] },
+      { from: Infinity, truth: 'illustration', note: MADE_UP, sources: [], still: WINDLESS },
+      { from: -0.6, truth: 'illustration', note: 'A barrel full of rain, and a drop of it on a leaf that floats there. All of it is drawn in.', sources: [], still: TOO_SMALL },
       { from: -3.3, truth: 'partly', note: 'Life in old rain water. The green cells with two tails are algae, and the golden boats are diatoms, algae in a box of glass. The large one covered with hairs is a ciliate, which eats the others. The smallest are bacteria. They are drawn in the usual sizes, and closer together than in truth. Only the alga in the middle is a real scan.', sources: ['algaScan'], motion: SWIMS },
       { from: -4.3, place: 'Beside an alga', truth: 'stand-in', note: 'A real scan of an alga that was frozen in water in an instant. The folded layers on the left catch light, as in a leaf. The colours are added, and what floats around it is drawn in.', sources: ['algaScan'], motion: TREMBLES_IN_WATER },
       { from: -5.1, place: 'In the water', truth: 'illustration', note: 'Hardly anything but water is left here: tiny grains of clay, and viruses that prey on bacteria, with a head, a tail and six thin legs. They are drawn in the usual sizes, and far closer together than in truth.', sources: [], motion: PUSHED_ABOUT },
@@ -718,12 +747,12 @@ export const THINGS: readonly ThingFacts[] = [
     stand: 'posts',
     places: ['On the fence post', 'Among the cells of wood', 'Inside cellulose'],
     steps: [
-      { from: Infinity, truth: 'illustration', note: MADE_UP, sources: [] },
-      { from: -0.6, truth: 'illustration', note: 'The sawn top of a fence post of pine. Each ring is a year. The post and its rings are drawn in.', sources: [] },
-      { from: -2.9, truth: 'stand-in', note: 'A real X-ray scan of pine wood, cut across. Each hollow was a cell, a tube that carried water up the tree. Wide ones grew in spring, and narrow ones with thick walls in late summer. The colours are added.', sources: ['woodScan'] },
-      { from: -4.2, place: 'The wall of a wood cell', truth: 'stand-in', note: 'One cell of a poplar, because no such picture of pine was found. A fine needle felt its way across it. The thick pale layer is nearly pure cellulose. The colours are added.', sources: ['wallMaps'] },
-      { from: -5.1, place: 'Inside the wall of a wood cell', truth: 'stand-in', note: 'The same wall of poplar from closer by, felt out with the same needle. The hollow of the cell is on the right. The colours are added.', sources: ['wallMaps'] },
-      { from: -6.4, place: 'Between threads of cellulose', truth: 'partly', note: 'The threads are too thin for this needle. They are drawn in, side by side in bundles, as they lie in such a wall. Keep zooming in.', sources: ['wallMaps', 'crystallography'] },
+      { from: Infinity, truth: 'illustration', note: MADE_UP, sources: [], still: WINDLESS },
+      { from: -0.6, truth: 'illustration', note: 'The sawn top of a fence post of pine. Each ring is a year. The post and its rings are drawn in.', sources: [], still: DEAD_WOOD },
+      { from: -2.9, truth: 'stand-in', note: 'A real X-ray scan of pine wood, cut across. Each hollow was a cell, a tube that carried water up the tree. Wide ones grew in spring, and narrow ones with thick walls in late summer. The colours are added.', sources: ['woodScan'], still: DRY_TUBES },
+      { from: -4.2, place: 'The wall of a wood cell', truth: 'stand-in', note: 'One cell of a poplar, because no such picture of pine was found. A fine needle felt its way across it. The thick pale layer is nearly pure cellulose. The colours are added.', sources: ['wallMaps'], still: DEAD_WOOD },
+      { from: -5.1, place: 'Inside the wall of a wood cell', truth: 'stand-in', note: 'The same wall of poplar from closer by, felt out with the same needle. The hollow of the cell is on the right. The colours are added.', sources: ['wallMaps'], still: DEAD_WOOD },
+      { from: -6.4, place: 'Between threads of cellulose', truth: 'partly', note: 'The threads are too thin for this needle. They are drawn in, side by side in bundles, as they lie in such a wall. Keep zooming in.', sources: ['wallMaps', 'crystallography'], still: DEAD_WOOD },
       { from: -7.3, truth: 'simulated', note: `The ends of threads of cellulose, 18 molecules each. Within a thread every atom is where it was measured, in cellulose of a sea animal. How many molecules make up a thread of wood is still argued about, and how the threads stand is made up. What fills the gaps is left out. ${BALLS}`, sources: ['crystallography'], motion: TREMBLES },
     ],
     crystal: molecule('fence', { C: 0.016, O: 0.018, H: 0.022 }),
@@ -751,9 +780,9 @@ export const THINGS: readonly ThingFacts[] = [
     stand: 'bin',
     places: ['In the compost', 'Inside a crumb of soil', 'Inside a ribosome'],
     steps: [
-      { from: Infinity, truth: 'illustration', note: MADE_UP, sources: [] },
-      { from: -0.6, truth: 'illustration', note: 'A box of compost: crumbs of soil, dead leaves, twigs and peel. All of it is drawn in.', sources: [] },
-      { from: -2.4, truth: 'stand-in', note: 'A real X-ray scan of a crumb of soil from a forest. The smooth bodies are grains of rock, and the dark gaps let air and water in. The one in the middle was left by a root. The colours are added.', sources: ['soilScan'] },
+      { from: Infinity, truth: 'illustration', note: MADE_UP, sources: [], still: WINDLESS },
+      { from: -0.6, truth: 'illustration', note: 'A box of compost: crumbs of soil, dead leaves, twigs and peel. All of it is drawn in.', sources: [], still: TOO_SMALL },
+      { from: -2.4, truth: 'stand-in', note: 'A real X-ray scan of a crumb of soil from a forest. The smooth bodies are grains of rock, and the dark gaps let air and water in. The one in the middle was left by a root. The colours are added.', sources: ['soilScan'], motion: SOAKS },
       { from: -3.8, place: 'On a piece of a plant', truth: 'stand-in', note: 'A real X-ray scan of a splinter of charred walnut shell, with bacteria on it. They are the brightest spots in the middle, only just large enough to be seen like this. The bacteria that swim around in front of it are drawn in, in the usual size. The colours are added.', sources: ['bacteriaScan'], motion: RUNS },
       { from: -5.3, place: 'Inside a bacterium', truth: 'stand-in', note: 'A real scan with an electron microscope, of Bacillus subtilis, which lives in soil and compost. The dark lines are its wall and its skin. The many dark dots inside are ribosomes. The colours are added.', sources: ['subtilisScan'], motion: JIGGLES },
       { from: -6.2, place: 'Between ribosomes', truth: 'simulated', note: 'Each large body is a ribosome in its measured shape, a machine that builds proteins. The small ones stand for all the other proteins, and are made up. A computer packed them together, as crowded as it is in a bacterium. The colours are added.', sources: ['proteinBank'], motion: JIGGLES },
@@ -765,6 +794,7 @@ export const THINGS: readonly ThingFacts[] = [
     skin: 'soil',
     ...pictures('heap'),
     stirs: [null, null, { far: 0.009, wide: 0.1, pace: 1.3 }],
+    acts: ['soaks', null, null],
     wet: true,
     filling: { size: 0.0105, within: 0.55, behind: 0.4, colors: [0x8d9a62, 0x9a8a5e, 0x23240f] },
     beyondLight: true,
@@ -792,11 +822,11 @@ export const THINGS: readonly ThingFacts[] = [
     stand: 'rack',
     places: ['On the solar panel', 'On a solar cell', 'Inside the silicon'],
     steps: [
-      { from: Infinity, truth: 'illustration', note: MADE_UP, sources: [] },
-      { from: -0.6, truth: 'illustration', note: 'Cells of silicon behind glass. The thin lines are silver, and lead the current away. All of it is drawn, in the sizes of a common panel.', sources: [] },
-      { from: -3.4, truth: 'illustration', note: 'The bare surface of a cell, without the glass and plastic above it. It is etched into tiny pyramids, so that less light gets away. They are drawn, with the angle that such pyramids have, because no picture was found that may be used.', sources: [] },
-      { from: -4.7, place: 'Inside the silicon of the cell', truth: 'partly', note: 'An opening in the cell, which is a slice of one single crystal, and splits along flat faces. The opening is made up. The atoms in it lie the way they were measured.', sources: ['crystallography'] },
-      { from: -6.3, truth: 'partly', note: SMOOTH, sources: ['crystallography'] },
+      { from: Infinity, truth: 'illustration', note: MADE_UP, sources: [], still: WINDLESS },
+      { from: -0.6, truth: 'illustration', note: 'Cells of silicon behind glass. The thin lines are silver, and lead the current away. All of it is drawn, in the sizes of a common panel.', sources: [], still: TOO_SMALL },
+      { from: -3.4, truth: 'illustration', note: 'The bare surface of a cell, without the glass and plastic above it. It is etched into tiny pyramids, so that less light gets away. They are drawn, with the angle that such pyramids have, because no picture was found that may be used.', sources: [], motion: SHINES },
+      { from: -4.7, place: 'Inside the silicon of the cell', truth: 'partly', note: 'An opening in the cell, which is a slice of one single crystal, and splits along flat faces. The opening is made up. The atoms in it lie the way they were measured.', sources: ['crystallography'], motion: STRAYS },
+      { from: -6.3, truth: 'partly', note: SMOOTH, sources: ['crystallography'], still: RUSHES_PAST },
       { from: -7.3, truth: 'stand-in', note: `Every atom is where X-rays found it, in another crystal of silicon. In a cell about one in a million is another element. ${BALLS}`, sources: ['crystallography'], motion: FREES },
     ],
     light: 'frees',
@@ -822,16 +852,18 @@ export const THINGS: readonly ThingFacts[] = [
     label: 'Brain',
     title: 'the brain',
     ...organ('brain', 0),
+    life: 'throbs',
+    acts: ['pulses', 'twinkles', 'fires', 'signals', null, null],
     places: ['On the cut through a brain', 'Inside the brain', 'In a receptor'],
     steps: [
-      { from: Infinity, truth: 'illustration', note: ORGANS_ARE_REAL, sources: [] },
-      { from: -0.35, truth: 'real', note: `A real scan of a whole human brain, made with the X-rays of a synchrotron. The darker rim is grey matter, where the nerve cells are, and the paler inside is their wiring. ${BY_COMPUTER}`, sources: ['organAtlas'] },
-      { from: -1.7, truth: 'real', note: 'The same brain. This part of it was scanned once more, ten times as sharp. Two folds of the grey matter meet here, and the pale ring between them is a blood vessel. The colours are added.', sources: ['organAtlas'] },
-      { from: -2.45, place: 'In the grey matter', truth: 'real', note: 'Still the same brain. Every small dot in the grey matter is about as large as one cell. The thin skin along its edge holds it together. The colours are added.', sources: ['organAtlas'] },
-      { from: -3.25, place: 'Among nerve cells', truth: 'stand-in', note: 'A real scan with an electron microscope, of the brain of another person. The large pale bodies are nerve cells, each with its round nucleus. All that is between them is their wiring. The colours are added.', sources: ['cortexScan'] },
-      { from: -4.4, place: 'In the wiring of the brain', truth: 'stand-in', note: 'The same scan. Each closed outline is a branch of some nerve cell, cut across. Those with a thick dark wall are wrapped in fat, so that signals run faster along them. The colours are added.', sources: ['cortexScan'] },
-      { from: -5.25, place: 'Where nerve cells meet', truth: 'stand-in', note: 'The same scan. The dark seam in the middle is a synapse: here one cell passes signals on to the next. The small bubbles are full of messengers. The colours are added.', sources: ['cortexScan'] },
-      { from: -5.85, place: 'At a synapse', truth: 'stand-in', note: 'A real scan of the brain of a mouse, frozen so fast that no ice could form. Two membranes face each other across a narrow gap. The round bubbles below bring the messengers. The colours are added.', sources: ['synapseScan'] },
+      { from: Infinity, truth: 'illustration', note: ORGANS_ARE_REAL, sources: [], still: IN_LIFE },
+      { from: -0.35, truth: 'real', note: `A real scan of a whole human brain, made with the X-rays of a synchrotron. The darker rim is grey matter, where the nerve cells are, and the paler inside is their wiring. ${BY_COMPUTER}`, sources: ['organAtlas'], motion: THROBS },
+      { from: -1.7, truth: 'real', note: 'The same brain. This part of it was scanned once more, ten times as sharp. Two folds of the grey matter meet here, and the pale ring between them is a blood vessel. The colours are added.', sources: ['organAtlas'], motion: PULSES },
+      { from: -2.45, place: 'In the grey matter', truth: 'real', note: 'Still the same brain. Every small dot in the grey matter is about as large as one cell. The thin skin along its edge holds it together. The colours are added.', sources: ['organAtlas'], motion: SENDS },
+      { from: -3.25, place: 'Among nerve cells', truth: 'stand-in', note: 'A real scan with an electron microscope, of the brain of another person. The large pale bodies are nerve cells, each with its round nucleus. All that is between them is their wiring. The colours are added.', sources: ['cortexScan'], motion: SENDS },
+      { from: -4.4, place: 'In the wiring of the brain', truth: 'stand-in', note: 'The same scan. Each closed outline is a branch of some nerve cell, cut across. Those with a thick dark wall are wrapped in fat, so that signals run faster along them. The colours are added.', sources: ['cortexScan'], motion: CARRIES },
+      { from: -5.25, place: 'Where nerve cells meet', truth: 'stand-in', note: 'The same scan. The dark seam in the middle is a synapse: here one cell passes signals on to the next. The small bubbles are full of messengers. The three golden ones are drawn in, and the colours are added.', sources: ['cortexScan'], motion: RELEASES },
+      { from: -5.85, place: 'At a synapse', truth: 'stand-in', note: 'A real scan of the brain of a mouse, frozen so fast that no ice could form. Two membranes face each other across a narrow gap. The round bubbles below bring the messengers. The golden ones are drawn in, and the colours are added.', sources: ['synapseScan'], motion: RELEASES },
       { from: -7.2, place: 'A receptor for messengers', truth: 'stand-in', note: `This protein sits in the membrane of the cell that listens, cut open lengthwise here. When messengers arrive, a channel through its middle opens. Every atom is where an electron microscope found it. Where in the synapse it sits is made up. ${BALLS}`, sources: ['proteinBank', 'packing'], motion: BENDS },
     ],
     about: 'A human brain on a bench in the garden. The bench is made up, and the brain is real: a person gave their body to science, and all of it was scanned with X-rays. Further in are scans of a piece of another human brain and of a mouse, and at the end a protein that helps us learn.',
@@ -852,15 +884,16 @@ export const THINGS: readonly ThingFacts[] = [
     label: 'Heart',
     title: 'the heart',
     ...organ('heart', 1),
+    life: 'beats',
     places: ['On the cut through a heart', 'Inside the wall of the heart', 'In the motor of a muscle'],
     steps: [
-      { from: Infinity, truth: 'illustration', note: ORGANS_ARE_REAL, sources: [] },
-      { from: -0.35, truth: 'real', note: `A real scan of a whole human heart, made with the X-rays of a synchrotron. The red is muscle, which presses the blood through the body. The yellow around it is fat, and the smooth hollow is a way for the blood. ${BY_COMPUTER}`, sources: ['organAtlas'] },
-      { from: -1.7, truth: 'real', note: 'The same heart. This part of its wall was scanned once more, almost nine times as sharp. Muscle runs through it in thin sheets, with dark gaps in between that let them slide past each other. The colours are added.', sources: ['organAtlas'] },
-      { from: -2.45, place: 'Among fibres of muscle', truth: 'real', note: 'Still the same heart. Each fine thread is a chain of muscle cells, and they all run the same way. The colours are added.', sources: ['organAtlas'] },
-      { from: -3.45, place: 'Among the cells of a heart', truth: 'stand-in', note: 'A real scan with an electron microscope, of the heart of a young mouse. The striped cells are the muscle. The pale holes are the finest blood vessels, and the round bodies are nuclei. The colours are added.', sources: ['heartScan'] },
-      { from: -4.6, place: 'Inside a cell that beats', truth: 'stand-in', note: 'The same scan. The stripes are bundles of threads that pull on each other, and with each beat the stripes move closer together. The dark bodies beside them are mitochondria, which supply the energy, and the pale space is a fine blood vessel. The colours are added.', sources: ['heartScan'] },
-      { from: -6.0, place: 'Between the threads of a muscle', truth: 'stand-in', note: 'The scan ends here. Its smallest dots are 0.008 thousandths of a millimetre wide, as wide as one of the thin threads. So what comes next was measured on its own.', sources: ['heartScan'] },
+      { from: Infinity, truth: 'illustration', note: ORGANS_ARE_REAL, sources: [], still: IN_LIFE },
+      { from: -0.35, truth: 'real', note: `A real scan of a whole human heart, made with the X-rays of a synchrotron. The red is muscle, which presses the blood through the body. The yellow around it is fat, and the smooth hollow is a way for the blood. ${BY_COMPUTER}`, sources: ['organAtlas'], motion: BEATS },
+      { from: -1.7, truth: 'real', note: 'The same heart. This part of its wall was scanned once more, almost nine times as sharp. Muscle runs through it in thin sheets, with dark gaps in between that let them slide past each other. The colours are added.', sources: ['organAtlas'], motion: PULLS },
+      { from: -2.45, place: 'Among fibres of muscle', truth: 'real', note: 'Still the same heart. Each fine thread is a chain of muscle cells, and they all run the same way. The colours are added.', sources: ['organAtlas'], motion: PULLS },
+      { from: -3.45, place: 'Among the cells of a heart', truth: 'stand-in', note: 'A real scan with an electron microscope, of the heart of a young mouse. The striped cells are the muscle. The pale holes are the finest blood vessels, and the round bodies are nuclei. The colours are added.', sources: ['heartScan'], motion: PULLS },
+      { from: -4.6, place: 'Inside a cell that beats', truth: 'stand-in', note: 'The same scan. The stripes are bundles of threads that pull on each other, and with each beat the stripes move closer together. The dark bodies beside them are mitochondria, which supply the energy, and the pale space is a fine blood vessel. The colours are added.', sources: ['heartScan'], motion: PULLS },
+      { from: -6.0, place: 'Between the threads of a muscle', truth: 'partly', note: 'The scan ends here. Its smallest dots are 0.008 thousandths of a millimetre wide, as wide as one of the thin threads. So the threads are drawn in, in the usual sizes and as far apart as usual: the thick red ones are myosin, and the thin pale ones are actin. What comes next was measured on its own.', sources: ['heartScan'], motion: SLIDES },
       { from: -7.2, place: 'The motor of a muscle', truth: 'stand-in', note: `Myosin, in red, holds on to a thread of actin and pulls at it. Both are of a human heart. Every atom is where an electron microscope found it. How it lies in the opening is made up. ${BALLS}`, sources: ['proteinBank', 'packing'], motion: BENDS },
     ],
     about: 'A human heart on a bench in the garden. The bench is made up, and the heart is real: a person gave their body to science, and all of it was scanned with X-rays. Further in is a scan of the heart of a mouse, and at the end the motor that makes a human heart beat.',
@@ -884,15 +917,17 @@ export const THINGS: readonly ThingFacts[] = [
     label: 'Lung',
     title: 'the lung',
     ...organ('lung', 2),
+    life: 'breathes',
+    acts: [null, null, 'sweeps', 'lashes', 'slides'],
     places: ['On the cut through a lung', 'Inside the lung', 'In the wall of a tube'],
     steps: [
-      { from: Infinity, truth: 'illustration', note: ORGANS_ARE_REAL, sources: [] },
-      { from: -0.35, truth: 'real', note: `A real scan of a whole human lung, the left one, made with the X-rays of a synchrotron. The holes are airways and blood vessels, which branch until they are finer than a hair. ${BY_COMPUTER}`, sources: ['organAtlas'] },
-      { from: -1.7, truth: 'real', note: 'The same lung. This part of it was scanned once more, ten times as sharp. The fine net is made of air sacs, and the thick walls belong to airways and vessels. The colours are added.', sources: ['organAtlas'] },
-      { from: -2.45, place: 'Between the air sacs', truth: 'real', note: 'Still the same lung. In the walls of the air sacs, thinner than a hair, the blood takes up oxygen and gives off carbon dioxide. The colours are added.', sources: ['organAtlas'] },
-      { from: -3.45, place: 'At the lining of an airway', truth: 'stand-in', note: 'A real scan with an electron microscope, of the lining of an airway of another person. Along its edge stands a fringe of tiny hairs, called cilia. They sweep out dust and germs. The colours are added.', sources: ['airwayScan'] },
-      { from: -4.5, place: 'Among cilia', truth: 'stand-in', note: 'The same scan. Each cilium is about 0.0003 mm thick, and beats some ten times a second while its cell is alive. The dark spots in the cell below are mitochondria, which supply the energy. The colours are added.', sources: ['airwayScan'] },
-      { from: -5.8, place: 'Inside a cilium', truth: 'stand-in', note: 'A real scan of the tail of a sperm cell of a mouse, frozen so fast that no ice could form. It is built like a cilium, with some thick fibres added. The long bands are tubes that slide along each other to bend it. The colours are added.', sources: ['tailScan'] },
+      { from: Infinity, truth: 'illustration', note: ORGANS_ARE_REAL, sources: [], still: IN_LIFE },
+      { from: -0.35, truth: 'real', note: `A real scan of a whole human lung, the left one, made with the X-rays of a synchrotron. The holes are airways and blood vessels, which branch until they are finer than a hair. ${BY_COMPUTER}`, sources: ['organAtlas'], motion: INHALES },
+      { from: -1.7, truth: 'real', note: 'The same lung. This part of it was scanned once more, ten times as sharp. The fine net is made of air sacs, and the thick walls belong to airways and vessels. The colours are added.', sources: ['organAtlas'], motion: INHALES },
+      { from: -2.45, place: 'Between the air sacs', truth: 'real', note: 'Still the same lung. In the walls of the air sacs, thinner than a hair, the blood takes up oxygen and gives off carbon dioxide. The colours are added.', sources: ['organAtlas'], motion: INHALES },
+      { from: -3.45, place: 'At the lining of an airway', truth: 'stand-in', note: 'A real scan with an electron microscope, of the lining of an airway of another person. Along its edge stands a fringe of tiny hairs, called cilia. They sweep out dust and germs. The colours are added.', sources: ['airwayScan'], motion: SWEEPS },
+      { from: -4.5, place: 'Among cilia', truth: 'stand-in', note: 'The same scan. Each cilium is about 0.0003 mm thick, and beats some ten times a second while its cell is alive. The dark spots in the cell below are mitochondria, which supply the energy. The colours are added.', sources: ['airwayScan'], motion: SWEEPS },
+      { from: -5.8, place: 'Inside a cilium', truth: 'stand-in', note: 'A real scan of the tail of a sperm cell of a mouse, frozen so fast that no ice could form. It is built like a cilium, with some thick fibres added. The long bands are tubes that slide along each other to bend it. The colours are added.', sources: ['tailScan'], motion: SLIPS },
       { from: -7.2, place: 'A tube in a cilium', truth: 'stand-in', note: `One of the nine double tubes in a cilium, of a human airway. It is cut open lengthwise, so that you look in. Every atom is where an electron microscope found it. ${BALLS}`, sources: ['proteinBank', 'packing'], motion: BENDS },
     ],
     about: 'A human lung on a bench in the garden. The bench is made up, and the lung is real: a person gave their body to science, and all of it was scanned with X-rays. Further in are scans of the airway of another person and of a tail that is built like the hairs in there, and at the end a tube out of such a hair.',
@@ -917,13 +952,13 @@ export const THINGS: readonly ThingFacts[] = [
     ...organ('kidney', 3),
     places: ['On the cut through a kidney', 'Inside the kidney', 'Between threads of collagen'],
     steps: [
-      { from: Infinity, truth: 'illustration', note: ORGANS_ARE_REAL, sources: [] },
-      { from: -0.35, truth: 'real', note: `A real scan of a whole human kidney, made with the X-rays of a synchrotron. The blood is filtered in its outer rim, and the hollows inside gather the urine. ${BY_COMPUTER}`, sources: ['organAtlas'] },
-      { from: -1.7, truth: 'real', note: 'The same kidney. This part of it was scanned once more, four times as sharp. Fine tubes run through it side by side, and the large holes are blood vessels. The colours are added.', sources: ['organAtlas'] },
-      { from: -2.55, place: 'Among filters and tubes', truth: 'real', note: 'Still the same kidney, scanned for a third time and even sharper. The round bodies are filters, each a tangle of blood vessels finer than a hair. The colours are added.', sources: ['organAtlas'] },
-      { from: -3.4, place: 'At a filter of a kidney', truth: 'stand-in', note: 'A real scan with an electron microscope, of a whole filter of a mouse. It is about a third as wide as one of ours. Blood runs through the pale loops in it, and what they let through gathers around them. The colours are added.', sources: ['filterScan'] },
-      { from: -4.5, place: 'At the wall of a tiny vessel', truth: 'stand-in', note: 'A real scan of a filter of another mouse. The pale rooms are vessels and the space around them. Cells wrap around the vessels with rows of small feet, and only water and small molecules get past. The colours are added.', sources: ['filterScan'] },
-      { from: -5.3, place: 'In the wall that filters', truth: 'stand-in', note: 'The same scan. On the right is the inside of the vessel, and on the left are the feet of a cell. The even grey band between them is a mat of protein, which holds back whatever is large. The colours are added.', sources: ['filterScan'] },
+      { from: Infinity, truth: 'illustration', note: ORGANS_ARE_REAL, sources: [], still: IN_LIFE },
+      { from: -0.35, truth: 'real', note: `A real scan of a whole human kidney, made with the X-rays of a synchrotron. The blood is filtered in its outer rim, and the hollows inside gather the urine. ${BY_COMPUTER}`, sources: ['organAtlas'], still: QUIET_KIDNEY },
+      { from: -1.7, truth: 'real', note: 'The same kidney. This part of it was scanned once more, four times as sharp. Fine tubes run through it side by side, and the large holes are blood vessels. The colours are added.', sources: ['organAtlas'], still: QUIET_KIDNEY },
+      { from: -2.55, place: 'Among filters and tubes', truth: 'real', note: 'Still the same kidney, scanned for a third time and even sharper. The round bodies are filters, each a tangle of blood vessels finer than a hair. The red cells in the one in the middle are drawn in, and the colours are added.', sources: ['organAtlas'], motion: RUNS_THROUGH },
+      { from: -3.4, place: 'At a filter of a kidney', truth: 'stand-in', note: 'A real scan with an electron microscope, of a whole filter of a mouse. It is about a third as wide as one of ours. Blood runs through the pale loops in it, and what they let through gathers around them. The round red cells that move are drawn in, and the colours are added.', sources: ['filterScan'], motion: RUNS_THROUGH },
+      { from: -4.5, place: 'At the wall of a tiny vessel', truth: 'stand-in', note: 'A real scan of a filter of another mouse. The pale rooms are vessels and the space around them. Cells wrap around the vessels with rows of small feet, and only water and small molecules get past. The red cells are drawn in, and the colours are added.', sources: ['filterScan'], motion: SQUEEZES },
+      { from: -5.3, place: 'In the wall that filters', truth: 'stand-in', note: 'The same scan. On the right is the inside of the vessel, and on the left are the feet of a cell. The even grey band between them is a mat of protein, which holds back whatever is large. What moves is drawn in, larger than it is, and the colours are added.', sources: ['filterScan'], motion: FILTERS },
       { from: -7.2, place: 'In the mat of a filter', truth: 'stand-in', note: `The ends of threads of collagen, which the mat is woven from, by the human plan. Every atom is where X-rays found it, in a crystal. In the mat they lie less neatly. ${BALLS}`, sources: ['proteinBank', 'packing'], motion: BENDS },
     ],
     about: 'A human kidney on a bench in the garden. The bench is made up, and the kidney is real: a person gave their body to science, and all of it was scanned with X-rays. Further in are scans of the filters of two mice, and at the end the protein that the filter is woven from.',
@@ -948,18 +983,20 @@ export const THINGS: readonly ThingFacts[] = [
     height: 1.2,
     ...whole('apple', ON_COMPOST, ON_COMPOST.floor),
     laid: [{ relief: 0.3 }, { relief: 0.25 }, { relief: 0 }, { relief: 0 }, { relief: 0.5 }, { relief: 0.6 }],
+    life: 'rots',
+    stirs: [null, null, null, null, null, { far: 0.009, wide: 0.1, pace: 1.3 }],
     box: { half: new Vector3(0.52, 0.52, 0.44), middle: new Vector3(0, 0, 0.44) },
     grab: { half: new Vector3(0.265, 0.52, 0.44), middle: new Vector3(-0.255, 0, 0.44) },
     places: ['On the cut through a rotten apple', 'Inside the rotten apple', 'Inside the enzyme that makes vinegar'],
     steps: [
-      { from: Infinity, truth: 'illustration', note: 'The homestead and the compost are made up. The apple on it is not: it was scanned as a whole. Keep zooming in, all the way to the atoms.', sources: [] },
-      { from: -0.35, truth: 'real', note: 'A real X-ray scan of a whole apple that went bad in a store. The rot is brown here. It seems to have come in where the flower once was, and has eaten caves into the flesh. Above them are a seed and the stem. It was cut only on the computer, and the colours follow photographs of the same apple.', sources: ['appleScan'] },
-      { from: -2.15, place: 'In the bruise of an apple', truth: 'stand-in', note: 'A real picture of a bruise in another apple, taken through a microscope. A blow broke the cells in the dark band, and they died. Rot finds its way in most easily where an apple is hurt. The dead cells were dyed to show them, and here they are brown.', sources: ['bruisePicture'] },
-      { from: -2.75, place: 'Between the cells of an apple', truth: 'stand-in', note: 'A real picture of a thin slice of another, healthy apple, taken through a microscope. Each round room is a cell that was full of juice, two or three times as wide as a hair. The gaps between them hold air, and so apples float. The colours are added.', sources: ['fleshPicture'] },
-      { from: -3.4, place: 'In an empty cell', truth: 'stand-in', note: 'A real scan with an electron microscope, of one cell in the flesh of another ripe apple. It was dried and broken open, so only its thin wall is left. The colours are added.', sources: ['appleCellScan'] },
-      { from: -4, place: 'Among threads of mould', truth: 'stand-in', note: 'A real scan with an electron microscope, of a wound in an apple, a day after spores of blue mould got in. The long threads are the mould, and the ball is a spore. The foam seems to come from the mould too, and to help it into the apple. The colours are added.', sources: ['mouldScan'] },
-      { from: -4.9, place: 'Among bacteria that make vinegar', truth: 'stand-in', note: 'A real scan with an electron microscope, of bacteria that live on rotting fruit and turn alcohol into vinegar. These grew in a laboratory and were frozen. The smooth ones are alive, and the two dark, crumbled ones on the left are dead. The threads between them are cellulose, which they spin. The colours are added.', sources: ['vinegarScan'] },
-      { from: -5.5, place: 'At the skin of a bacterium', truth: 'stand-in', note: 'The same slice of ice, scanned twice as sharp. Two thin skins wrap the bacterium, one inside the other. On the outer one lies a ribbon of cellulose that it has just spun. The colours are added.', sources: ['vinegarScan'] },
+      { from: Infinity, truth: 'illustration', note: 'The homestead and the compost are made up. The apple on it is not: it was scanned as a whole. Keep zooming in, all the way to the atoms.', sources: [], still: ROT_LATER },
+      { from: -0.35, truth: 'real', note: 'A real X-ray scan of a whole apple that went bad in a store. The rot is brown here. It seems to have come in where the flower once was, and has eaten caves into the flesh. Above them are a seed and the stem. It was cut only on the computer, and the colours follow photographs of the same apple.', sources: ['appleScan'], motion: ROTS },
+      { from: -2.15, place: 'In the bruise of an apple', truth: 'stand-in', note: 'A real picture of a bruise in another apple, taken through a microscope. A blow broke the cells in the dark band, and they died. Rot finds its way in most easily where an apple is hurt. The dead cells were dyed to show them, and here they are brown.', sources: ['bruisePicture'], still: DEAD_CELLS },
+      { from: -2.75, place: 'Between the cells of an apple', truth: 'stand-in', note: 'A real picture of a thin slice of another, healthy apple, taken through a microscope. Each round room is a cell that was full of juice, two or three times as wide as a hair. The gaps between them hold air, and so apples float. The colours are added.', sources: ['fleshPicture'], still: ASLEEP },
+      { from: -3.4, place: 'In an empty cell', truth: 'stand-in', note: 'A real scan with an electron microscope, of one cell in the flesh of another ripe apple. It was dried and broken open, so only its thin wall is left. The colours are added.', sources: ['appleCellScan'], still: EMPTY },
+      { from: -4, place: 'Among threads of mould', truth: 'stand-in', note: 'A real scan with an electron microscope, of a wound in an apple, a day after spores of blue mould got in. The long threads are the mould, and the ball is a spore. The foam seems to come from the mould too, and to help it into the apple. The colours are added.', sources: ['mouldScan'], motion: GROWS },
+      { from: -4.9, place: 'Among bacteria that make vinegar', truth: 'stand-in', note: 'A real scan with an electron microscope, of bacteria that live on rotting fruit and turn alcohol into vinegar. These grew in a laboratory and were frozen. The smooth ones are alive, and the two dark, crumbled ones on the left are dead. The threads between them are cellulose, which they spin. The colours are added.', sources: ['vinegarScan'], motion: SPINS },
+      { from: -5.5, place: 'At the skin of a bacterium', truth: 'stand-in', note: 'The same slice of ice, scanned twice as sharp. Two thin skins wrap the bacterium, one inside the other. On the outer one lies a ribbon of cellulose that it has just spun. The colours are added.', sources: ['vinegarScan'], motion: JIGGLES },
       { from: -7.2, truth: 'stand-in', note: `The enzyme that starts to turn alcohol into vinegar. It sits on the inner skin of a relative of these bacteria. Every atom is where an electron microscope found it. Hydrogen and all that is around it are left out. ${BALLS}`, sources: ['proteinBank', 'packing'], motion: BENDS },
     ],
     about: 'Half a rotten apple on the compost. The compost is made up, and the apple is real: it is one of 120 that were scanned with X-rays after eight months in a store. Most were still fine, and this one got the worst mark there was. Further in are pictures of other apples, of the mould that spoils them, and of bacteria that make vinegar. Zooming in leads to the enzyme that they do it with.',

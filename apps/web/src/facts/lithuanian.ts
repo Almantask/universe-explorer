@@ -1031,15 +1031,18 @@ export const FACTS: Facts = {
     'Lapas kvėpuoja pro mažytes žioteles, daugiausia apatinėje pusėje. Kvadratiniame milimetre jų gali būti šimtai, o per sausrą jos užsiveria.',
   ],
   'step leaf 3': [
-    'Vienoje lapo ląstelėje – dešimtys chloroplastų. Jie joje juda: tai gaudo daugiau šviesos, tai slepiasi, kai jos per daug.',
+    'Lapo vidaus ląstelės su oru liečiasi daug kartų didesniu plotu, nei matyti lapo išorėje. Taip lapas pasiima užtektinai anglies dioksido.',
   ],
   'step leaf 4': [
-    'Chloroplastai kadaise buvo laisvos bakterijos. Prieš daugiau nei milijardą metų didesnė ląstelė vieną jų įtraukė, bet nesuvirškino. Jie tebeturi savo DNR.',
+    'Vienoje lapo ląstelėje – dešimtys chloroplastų. Jie joje juda: tai gaudo daugiau šviesos, tai slepiasi, kai jos per daug.',
   ],
   'step leaf 5': [
-    'Šie plokšti maišeliai sukrauti kaip monetos. Tokiose membranose pagaunama šviesa, kuri maitina beveik visa, kas gyva Žemėje.',
+    'Chloroplastai kadaise buvo laisvos bakterijos. Prieš daugiau nei milijardą metų didesnė ląstelė vieną jų įtraukė, bet nesuvirškino. Jie tebeturi savo DNR.',
   ],
   'step leaf 6': [
+    'Šie plokšti maišeliai sukrauti kaip monetos. Tokiose membranose pagaunama šviesa, kuri maitina beveik visa, kas gyva Žemėje.',
+  ],
+  'step leaf 7': [
     'Čia skaidomas vanduo ir išlaisvinamas deguonis, kuriuo kvėpuojame. Jokia kita gyvosios gamtos mašina to nemoka.',
     'Sunkiausią darbą čia atlieka keturi mangano atomai: jie išardo dvi vandens molekules. Inžinieriai mielai juos nukopijuotų.',
   ],
@@ -1051,18 +1054,21 @@ export const FACTS: Facts = {
     'Ką tik nupjautos vejos kvapas – pavojaus signalas: sužeista žolė skleidžia kvapus, galinčius įspėti kaimynes.',
   ],
   'step grass 2': [
-    'Žolės lapas gali įpjauti pirštą, nes jo kraštuose yra smulkių titnagžemio grūdelių – to paties, iš ko sudarytas smėlis.',
+    'Žolės žiotelių ląstelės yra svarmens formos. Todėl jos atsidaro ir užsidaro greičiau nei daugumos kitų augalų.',
   ],
   'step grass 3': [
-    'Augalo ląstelė – kaip balionas dėžėje: vanduo ją iš vidaus spaudžia prie standžios sienelės. Kai vandens nebėra, augalas nuvysta.',
+    'Žolės lapas gali įpjauti pirštą, nes jo kraštuose yra smulkių titnagžemio grūdelių – to paties, iš ko sudarytas smėlis.',
   ],
   'step grass 4': [
-    'Augalo ląstelės sienelė beveik šimtą kartų plonesnė už plauką, bet atlaiko didesnį slėgį nei automobilio padangoje.',
+    'Augalo ląstelė – kaip balionas dėžėje: vanduo ją iš vidaus spaudžia prie standžios sienelės. Kai vandens nebėra, augalas nuvysta.',
   ],
   'step grass 5': [
-    'Šios sienelės gijos kiekviename sluoksnyje eina vis kita kryptimi, kaip faneroje. Todėl ji tvirta į visas puses.',
+    'Augalo ląstelės sienelė beveik šimtą kartų plonesnė už plauką, bet atlaiko didesnį slėgį nei automobilio padangoje.',
   ],
   'step grass 6': [
+    'Šios sienelės gijos kiekviename sluoksnyje eina vis kita kryptimi, kaip faneroje. Todėl ji tvirta į visas puses.',
+  ],
+  'step grass 7': [
     'Celiuliozė yra ilga cukraus grandinė. Mes jos nesuvirškiname, karvė – irgi: tai už ją padaro jos skrandžio mikrobai.',
     'Gyvoji gamta nieko negamina daugiau nei celiuliozės: kasmet jos užauga apie šimtą milijardų tonų.',
   ],

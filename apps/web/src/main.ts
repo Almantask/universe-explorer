@@ -276,7 +276,8 @@ function start(canvas: HTMLCanvasElement): void {
   /** `same` says that nothing has changed since the last view but where the camera is, and what is small and moves by itself. */
   const draw = (pose: CameraPose, same = false) => {
     scene.update(pose);
-    gardenScene.update(pose);
+    const place = world.placeOf(navigator.focus);
+    gardenScene.update(pose, place.kind === 'thing' ? place.thing : null);
     earth.terrain.sparing = gardenScene.small;
     const share = pace.share(gardenScene.small);
     if (share !== renderer.share) {
