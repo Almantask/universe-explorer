@@ -114,7 +114,7 @@ const MELTED = {
 } as const;
 const BLOW = {
   truth: 'illustration',
-  note: 'This is an illustration. How the two ran into each other is from our own simulation of the likeliest blow, with 45,000 pieces of rock and iron. It took about a day, and is shown far too slow. The disc and all colours are made up.',
+  note: 'This is an illustration. How the two ran into each other is from our own simulation of the likeliest blow, with 45,000 pieces of rock and iron. Its first ten hours are shown, far too slow. The disc and all colours are made up.',
 } as const;
 const EARLY = {
   truth: 'illustration',

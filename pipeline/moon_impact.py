@@ -44,7 +44,7 @@ EARTH, THEIA, CORE = 0.90, 0.13, 0.30
 ASIDE = 0.72
 # How far apart they are when it begins, how long it goes on, and how often it is written down, in hours.
 APART = 3.6
-LASTS = 16.0
+LASTS = 10.4
 # Every so many hours, from so many hours after it began.
 KEPT = ((0.0, 1 / 15), (3.0, 1 / 8), (9.0, 1 / 5))
 

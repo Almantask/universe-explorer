@@ -47,8 +47,8 @@ describe('The recording of the blow that made the Moon', () => {
   it('never has a piece jump', () => {
     for (let particle = 0; particle < count; particle += 7) {
       for (let moment = 1; moment < hours.length; moment++) {
-        // Nothing is faster than some 15 kilometres a second.
-        expect(placeOf(moment, particle).distanceTo(placeOf(moment - 1, particle)) / (hours[moment]! - hours[moment - 1]!)).toBeLessThan(15 * 0.6);
+        // The fastest go at some 17 kilometres a second, and one of those is 0.565 radii in an hour.
+        expect(placeOf(moment, particle).distanceTo(placeOf(moment - 1, particle)) / (hours[moment]! - hours[moment - 1]!)).toBeLessThan(20 * 0.565);
       }
     }
   });

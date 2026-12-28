@@ -1006,6 +1006,35 @@ A fourth history, from the molten Earth 4.54 billion years ago to today, in 24 c
 
 **Left out:** night, seasons, rivers, and what the Earth will look like in the future.
 
+### Phase 25: Real blows, and a finer Earth (large) — done 2026-12-28
+The blows that shaped the Earth were a few dots, and its surface was flat colours. Now both are worked out: what a world does to the Earth when it hits, and what the ground looks like from up close.
+
+**The blows**
+- *The Moon.* `pipeline/moon_impact.py` lets two worlds of rock and iron collide: 45,000 particles, with gravity between all of them and with how rock and iron resist, melt and boil (Tillotson 1962). The app gets the shape and heat of the Earth and of Theia at each moment, and the path of every piece that was ever thrown up. The shaders bend the globes by those, and draw a dozen glowing dots and some vapour along each path (`earthPastImpact.ts`).
+- *Before and after it.* Rocks fall with a tail, flash, throw glowing splinters around the Earth, and leave a lake of melt that sets from its shore, or a cloud of steam where they hit the sea (`earthPastStrikes.ts`).
+- *The end of the dinosaurs.* A flash, walls of water, a front of falling splinters that runs around the Earth, forests on fire under it, and dust that winds pull into bands. The globe turns to show Mexico in time.
+- *Still no clock.* All of it follows from where the slider is, so it runs backwards as well as forwards, and any moment looks the same from either side.
+
+**The ground** (`earthPastGround.ts`)
+- Mountains with valleys worn into them, dunes, rivers, forests, moss, old lava and pale sand, each where height, latitude and distance from the sea put them.
+- Clouds in streaks and storms that wind them up, with shadows below; the Sun on the sea; shelves and reefs; ice that breaks into floes at its edge; air that is thicker towards the edge of the globe.
+- Molten rock with a crust that tears, whose seams get finer the nearer one comes.
+- The last few million years have the colours that satellites see today.
+
+| Check | Result |
+|---|---|
+| Energy and spin in the simulation | After 10.4 hours and 5,567 steps, energy differs by some 0.04%, and spin by less than 0.1% |
+| What went into orbit | 1.77 times as much as the Moon weighs, two thirds of it from Theia. 9% of it is iron, which is more than the Moon has. Another 0.36 Moons are gone for good |
+| Size | 38 MB, or 16 on a phone, instead of 35 and 14 |
+
+**Done when**
+- [x] A moment looks the same, pixel by pixel, when reached from before and from after
+- [x] The recording passes through each moment of the simulation, and nothing in it jumps
+- [x] Each text says what is from a simulation, what is measured and what is made up
+- [ ] It plays at 60 views a second on a mid-range laptop, and at 30 on a phone. Not measured yet, for the same reason as in Phase 22
+
+**Left out:** night, seasons, and what the disc really did. Studies differ on how long the Moon took to form, from hours to a century.
+
 ## 7. Targets and tests
 
 - **Performance:** 60 fps on a mid-range laptop GPU, and a steady 30 inside the small things on much less than that. Under 20 MB before the first view, under 1.5 GB GPU memory, at most 5M points drawn.

@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, Color, DataArrayTexture, Group, LinearFilter, Matrix3, Mesh, NearestFilter, Points, Quaternion, RepeatWrapping, RGBAIntegerFormat, RGFormat, RingGeometry, ShaderMaterial, ShortType, SphereGeometry, Vector3, Vector4, DoubleSide, Matrix4, type Data3DTexture, type Texture } from 'three';
+import { BufferAttribute, BufferGeometry, Color, DataArrayTexture, DoubleSide, Group, LinearFilter, Matrix3, Matrix4, Mesh, NearestFilter, Points, Quaternion, RepeatWrapping, RGBAIntegerFormat, RGFormat, RingGeometry, ShaderMaterial, ShortType, SphereGeometry, Vector3, Vector4, type Data3DTexture, type Texture } from 'three';
 import { BLENDS, blankShapes, GLOW, LAVA, SHARED } from './earthPastGround';
 import { GRAIN } from './grainTexture';
 
@@ -95,7 +95,7 @@ export function hoursAt(since: number): number {
 /** How large the Moon is, for a radius of the Earth of 1. */
 export const MOON_SIZE = 0.2727;
 /** From when on dots that go round on their own take over from the recording, in hours, and how much of the slider after the blow they take to become the Moon. */
-const DISC_FROM = [6, 13] as const;
+const DISC_FROM = [5.5, 10.5] as const;
 const DISC_GONE = [0.075, 0.128] as const;
 /** When the Moon leaves the way of the lump in the recording for its own, as a share of the slider after the blow. */
 const OWN_WAY = [0.084, 0.16] as const;
@@ -182,7 +182,8 @@ export class MoonImpact {
     this.theia.material.uniforms.shapes!.value = shapesOf(theia, index, index.whole);
     const layers = new DataArrayTexture(paths, ACROSS, Math.ceil(index.count / ACROSS), index.hours.length);
     Object.assign(layers, { format: RGBAIntegerFormat, type: ShortType, internalFormat: 'RGBA16I', minFilter: NearestFilter, magFilter: NearestFilter, unpackAlignment: 1, needsUpdate: true });
-    const [each, clouds] = this.sparing ? [4, 0.5] : [14, 1.5];
+    // As many dots, however fine the simulation is.
+    const [each, clouds] = (this.sparing ? [14_000, 1200] : [60_000, 4000]).map((many) => many / index.count) as [number, number];
     this.pieces.geometry = piecesOf(this.random, index.count, beside, each);
     this.mist.geometry = piecesOf(this.random, index.count, beside, clouds);
     for (const { material } of [this.pieces, this.mist]) {
@@ -465,7 +466,8 @@ function piecesMaterial(grains: Data3DTexture, pointScale: number, soft: boolean
             : /* glsl */ `
         float bright = 0.35 + 1.3 * seed.w * seed.w;
         vec3 rock = vec3(0.24, 0.19, 0.16) * (0.7 + 0.6 * seed.y) * sunAt(at, light);
-        gl_PointSize = max(${pointScale.toFixed(2)} * dots * 1.15, (0.011 + 0.024 * seed.w * seed.w * seed.w) * mix(1.6, 0.85, alone) * wide);
+        // Those that fly past the camera stay small.
+        gl_PointSize = clamp((0.011 + 0.024 * seed.w * seed.w * seed.w) * mix(1.6, 0.85, alone) * wide, ${pointScale.toFixed(2)} * dots * 1.15, ${pointScale.toFixed(2)} * dots * 5.5);
         color = vec4(softly(rock * 0.6 + glowOf(heat) * bright), 0.8 * up);
         `
         }

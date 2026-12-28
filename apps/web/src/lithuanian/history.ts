@@ -217,8 +217,8 @@ export const HISTORY: Record<string, string> = {
 
   'This is an illustration. When it happened is measured from rocks of the Moon and from meteorites, to within some ten million years. What it looked like is worked out from how rock melts and cools.':
     'Tai iliustracija. Kada tai vyko, nustatyta pagal Mėnulio uolienas ir meteoritus, maždaug dešimties milijonų metų tikslumu. Kaip atrodė, spėjama iš to, kaip uolienos lydosi ir vėsta.',
-  'This is an illustration. How the two ran into each other is from our own simulation of the likeliest blow, with 45,000 pieces of rock and iron. It took about a day, and is shown far too slow. The disc and all colours are made up.':
-    'Tai iliustracija. Kaip jie susidūrė, apskaičiuota mūsų pačių modeliu: tai labiausiai tikėtinas smūgis, sudarytas iš 45 000 uolienų ir geležies gabalėlių. Viskas truko maždaug parą, o čia parodyta daug per lėtai. Diskas ir visos spalvos išgalvoti.',
+  'This is an illustration. How the two ran into each other is from our own simulation of the likeliest blow, with 45,000 pieces of rock and iron. Its first ten hours are shown, far too slow. The disc and all colours are made up.':
+    'Tai iliustracija. Kaip jie susidūrė, apskaičiuota mūsų pačių modeliu: tai labiausiai tikėtinas smūgis, sudarytas iš 45 000 uolienų ir geležies gabalėlių. Parodytos pirmosios dešimt valandų, bet daug per lėtai. Diskas ir visos spalvos išgalvoti.',
   'This is an illustration. Only a few rocks are left from this time, so the shapes of land and where it was are made up. The dates are measured from the rocks. Clouds are made up in every chapter.':
     'Tai iliustracija. Iš to laiko liko nedaug uolienų, todėl sausumos pavidalas ir vieta išgalvoti. Datos nustatytos pagal uolienas. Debesys išgalvoti visuose skyriuose.',
   'Where the continents were is worked out from the magnetism in old rocks (Cao et al. 2024). Their coasts and hills are made up, and nobody knows how far east or west they were. The clouds are made up as well.':
