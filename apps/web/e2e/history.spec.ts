@@ -106,6 +106,7 @@ test('a glowing fog clears, it gets dark, and lights come up', async ({ page }) 
     return light(page, await picture(page));
   };
   const fog = await at(100_000);
+  await expect(page.locator('#credits')).toHaveText('ESA/Planck');
   const dark = await at(50e6);
   const first = await at(400e6);
   const late = await at(6e9);

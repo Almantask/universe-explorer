@@ -312,6 +312,7 @@ export class Hud {
       milkyWay: near && world.spiral.points.material.visible,
       galaxies: !day && world.galaxiesShown(pose) > 0.01 && !(past && this.history.moment.fog > 0.99),
       matter: past && this.history.moment.fog < 0.99,
+      fog: past && this.history.moment.fog > 0,
     });
     // Whoever made what Google shows here, which has to stand next to its own name.
     const makers = replaced && ground.includes('google') ? this.makers() : '';

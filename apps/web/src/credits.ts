@@ -154,16 +154,19 @@ export interface InView {
   galaxies: boolean;
   /** Matter in the history of the universe. */
   matter: boolean;
+  /** The glowing fog before that. How hot it was, and when, follows from what Planck measured. */
+  fog: boolean;
 }
 
 /** Whom to credit for the current view, nearest things first. */
-export function creditsInView({ ground, stars, figures, milkyWay, galaxies, matter }: InView): Source[] {
+export function creditsInView({ ground, stars, figures, milkyWay, galaxies, matter, fog }: InView): Source[] {
   const keys: (SourceKey | false)[] = [
     ...ground,
     ...(stars ? (['gaia', 'hipparcos'] as const) : []),
     figures && 'constellations',
     milkyWay && 'arms',
     ...(matter ? (['csiborg', 'starHistory'] as const) : []),
+    fog && 'planck',
     ...(galaxies ? (['desi', 'cosmicflows', 'openngc', 'planck'] as const) : []),
   ];
   return [...new Set(keys)].flatMap((key) => (key ? [SOURCES[key]] : []));
