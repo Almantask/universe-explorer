@@ -16,7 +16,7 @@ Real data does not exist at every scale for every place. This table is the hones
 | Other star systems | Star properties, planet orbits and sizes | Planet surfaces |
 | Solar System | Positions, sizes, surface maps | Some touched-up maps: the colours of the giant planets. Venus is as radar saw it, and gaps in the maps of far moons are left dim |
 | Moon and Mars | Orbital imagery and terrain | Nothing. No houses, obviously |
-| Earth | Terrain, imagery, building footprints and heights | Building facades, unless Google 3D Tiles are used |
+| Earth | Terrain, imagery, building footprints and heights, and whether most roofs slope | Building facades, unless Google 3D Tiles are used |
 | Things at the homestead | Their sizes and what they are made of, and the meadow | The homestead and the objects themselves, which we place there |
 | Tissue and cells | Electron microscope scans of real cells, as stand-ins | Colours, and the joins between one scan and the next |
 | Molecules and crystals | Measured position of every atom | How molecules are packed between the measured ones; every atom in glass; all motion |
@@ -441,95 +441,8 @@ Checks:
   | Water | 0.276 nm from one oxygen atom to the next | [About 0.28 nm](https://doi.org/10.1063/1.4790861) |
   | Silicon | 0.2352 nm from atom to atom, 2.329 g/cm³ | The same, from the measured crystal |
 
-### Phase 10: Landmarks of Vilnius, Birštonas and Plungė (medium) — done 2026-12-25
-The most famous buildings and monuments have their true shape, in place of a flat-roofed block or nothing at all: 46 models, of which 13 are in Vilnius, 20 in Birštonas and 13 in Plungė.
-
-No open 3D model or scan was found that can be used, so each is a model built from published measurements and photos, and labelled as a model. How high each one is, in metres to the top without cross or mast unless it says otherwise:
-
-| Town | Landmark | Height | How it is known |
-|---|---|---|---|
-| **Vilnius** | Cathedral | 27.4, and 38.5 with the cross | Measured: photos and shadow, 1% apart |
-| | Its Bell Tower | 57 with the cross | Published |
-| | Gediminas' Tower, on its hill | 20, and 5 of flagpole | Published |
-| | St Anne's Church | 38.5 (35 to 42) | Estimate from photos |
-| | Bernardine Church | 38 (34 to 42) | Estimate from photos |
-| | Gate of Dawn | 17 (15 to 19) | Estimate from photos |
-| | Church of St Peter and St Paul | 40 | Published |
-| | Palace of the Grand Dukes | 34 | Published |
-| | University: the Great Courtyard | 19.5 | Measured: photos and shadow, 3% apart |
-| | St Johns' Church | 38.5 (35 to 42) | Estimate from photos |
-| | Its bell tower | 69 | Published |
-| | Three Crosses | 13 (12 to 14) | Estimate from photos |
-| | TV Tower | 326.4 | Published |
-| **Birštonas** | Observation tower above the Nemunas | 51, and 4 of mast | Published |
-| | St Anthony's Church | 41 (37 to 45) | Estimate from photos |
-| | Kurhaus | 7.6 (7 to 9) | Estimate from photos |
-| | Mineral water pavilion (Biuvetė) | 5.5 (5 to 7) | Estimate from photos |
-| | Druskupis evaporation tower | 3.8 (3.4 to 4.2) | Estimate from photos |
-| | Vytautas the Great, on horseback | 8.7 with its mound (7 to 9) | Estimate from its shadow |
-| | Jonas Basanavičius | 3.5 (3.2 to 4) | Estimate from its shadow |
-| | The girl with fifes | 4.6 (4 to 5) | Estimate from its shadow |
-| | Birutė's Villa, Birutė's Spring, the yellow pump room, the Versmė fountain, the chapel column to Vytautas, the partisans, the stone with historical dates, Martynas Mažvydas, Balys Sruoga, Birštonė the whale, the little bison and the three women | | Guesses |
-| **Plungė** | Oginski Palace | 16.6 (15.5 to 17) | Estimate from photos |
-| | Clock tower and orangery in the palace park | 18 (16.5 to 19.5) | Estimate from photos |
-| | Palace stables | 15.7 (14 to 16) | Estimate from photos |
-| | St John the Baptist's Church | 49 (44 to 54) | Estimate from photos |
-| | Its bell tower | 28.4 (27 to 30) | Estimate from its shadow |
-| | All Saints' Chapel in the old cemetery | 23.1 (21 to 24) | Estimate from its shadow |
-| | Freedom Monument | 15 (14 to 16) | Estimate from its shadow |
-| | Čiurlionis | 3.5 (3 to 4) | Estimate from its shadow |
-| | St Florian | 9 (8.5 to 9.5) | Estimate from its shadow |
-| | The deported | 2.2 (1.9 to 2.6) | Estimate from its shadow |
-| | Perkūnas' Oak | 26 | Published |
-| | Lourdes grotto, and the Kaušėnai Holocaust memorial outside the town | | Guesses |
-
-That makes 10 measured heights (8 published, 2 by photo and shadow), 22 estimates with a range and 14 guesses. Vytautas Hill is only the shape of the ground.
-
-**Where heights come from.** The most exact source would be Lithuania's national laser scans. They are free, but have to be ordered with an account, so they are not used. Everything below is public already:
-
-1. **Published figures**, each with its source.
-2. **Open photos** on Wikimedia Commons, given a scale by the real outline of the building.
-3. **Shadows** in the national aerial photos (ORT10LT, CC BY 4.0), as a second check that does not depend on the first. The day of each photo is published: 2025-06-15 in Vilnius, 2024-04-09 in Birštonas and 2023-05-09 in Plungė. The day and the direction of a shadow give how high the sun stood, and that turns the length of a shadow into a height. The slope of the ground has to be allowed for, and shadows that end in trees cannot be used.
-
-A height counts as **measured** only if it is published, or if a photo and a shadow agree within 5%. Any other is an **estimate**, shown with its range, or a **guess**. The card of each landmark says which.
-
-How exact shadows are, seen at landmarks with a published height: the bell tower of the cathedral came out at 57.3 m instead of 57, the TV Tower at 324.4 instead of 326.4, and the bell tower of St Johns' at 64.7 instead of 69, which is 6% too low.
-
-How it works:
-- A landmark is a short program that builds walls, windows, mouldings, columns and roofs from measurements. The app runs it in the background, so there are no model files to download. The programs of all 46, with their texts, add 73 KB to the first load wherever one goes.
-- Up to five landmarks within 220 m of the eye get all their details, and the shade that their parts throw on each other. From further off they are drawn with about a seventh of the triangles.
-- Brick, tiles, plaster, concrete, granite and paving have relief from photos by ambientCG (CC0). That is one file of 1 MB, which loads only near a landmark.
-- The same aerial photos show which way most of the free-standing monuments face.
-- 155 photos from Wikimedia Commons served as reference. Each card lists those of its landmark, with author and licence.
-
-Known limits:
-- The laser scans would give heights to about 10 cm. If somebody orders them one day, they can replace the estimates and guesses without changing the models.
-- Eleven landmarks have no open photo that shows them up close: the yellow pump room, Birutė's Spring and Villa, the whale, the bison, the girl with fifes, the three women, the stone with dates, the deported, Kaušėnai and the observation tower of Birštonas. Their details are the least certain.
-- Ten monuments stand under trees or are too small to see from the air, so which way they face is a guess, and the card says so.
-- Of the University only the Great Courtyard is modelled. Its other courtyards, the churchyard walls and the small chapels around St Peter and St Paul stay plain blocks or are missing.
-- OpenStreetMap gives 8 m for the Druskupis tower, but beside the people in photos it is under 4. The Freedom Monument of 1931 is said to have been 18 m high; the shadow of the one that stands there now gives 15.
-- One can walk through the Gate of Dawn, but nothing stops you from flying through the wall above its passage.
-- By night, lamps light the landmarks of Vilnius. Where the lamps stand is made up.
-- In Birštonas and Plungė, the labels of the things in the garden covered much of the church and of the palace from the distance where one arrives. Phase 11 took those things out of the cities.
-
-Checks:
-- [x] Every landmark on the list is recognisable from the street and from the air: all 46 looked at in the app, by day from both and by night from the street, and laid beside photos where there are any
-- [x] Every model is within 5% of its height, published or measured, and the card names the source. Where there is only an estimate, the card gives its range, and where there is not even that, it says that the height is a guess. Tested for each model, and by opening all 46 cards in the browser
-- [x] Each has a short name label, and search finds it in Lithuanian and in English
-- [x] It replaces the block, with nothing sticking through, and you still cannot walk through its walls
-- [x] Every licence is in DATA_LICENSES.md
-- [ ] Frame rate: not on target everywhere. The target is less than 18 ms for the frame in the middle, and 34 for the slowest twentieth. Measured on 2026-12-25 on the laptop, flying down from 30 km and then turning around the landmark:
-
-  | | Down, middle | Down, slowest twentieth | Around, middle | Around, slowest twentieth |
-  |---|---|---|---|---|
-  | Vilnius Cathedral | 20.4 | 40.5 | 19.3 | 34.4 |
-  | St Johns' Church | 18.4 | 35.7 | 19.0 | 31.9 |
-  | St Anthony's Church, Birštonas | 17.1 | 31.7 | 18.3 | 29.5 |
-  | Oginski Palace, Plungė | 17.1 | 30.6 | 20.7 | 31.2 |
-
-  Runs differ by 1 to 2 ms, and later figures are under Phase 11. A copy of the app without any landmarks is almost as close to the limit: at St Johns', taking turns three times each, the middle frame on the way down took 18.3 ms on average with them and 17.9 without, and while turning around 17.8 and 17.6. The slowest twentieth is where they show: 33 ms with them while turning, and 24 without.
-
-  Two things that made it slower are fixed. The shade on the walls now takes the graphics card 1 to 2.6 ms less per frame, and is almost free. And finding out which labels of the garden are hidden behind a building took 5.8 ms of each frame among the landmarks, and now takes 1.6
+### Phase 10: Landmarks of Vilnius, Birštonas and Plungė (medium) — done 2026-12-25, taken out 2026-12-28
+46 buildings and monuments had models made by eye from photos, shadows and published heights. Phase 19 replaced them, and the files made for four towns, with buildings that are worked out for the whole world in the same way. The models are still in the history of the repository, up to commit `3d9416e`.
 
 ### Phase 11: A place for the microscope, and into the atom (large) — done 2026-12-25
 The sixteen things to zoom into no longer stand in the cities. They have a homestead of their own, which appears only when somebody asks for it, and the zoom goes on inside the atom.
@@ -836,6 +749,41 @@ Checks:
 - [x] For the stars checked, made-up shares and speeds fit: the Sun would turn in 26 days, Betelgeuse in about 30 years, and Alioth's 5.09 days fit the speed of its edge
 - [x] Seen from afar, stars take as long to draw as before. Right next to one, a picture takes up to a third longer, and about twice as long if it has a disc of gas, which is still less than the slowest view of a star before. Measured with a graphics card imitated in software. On a real one it has yet to be measured
 
+### Phase 19: Varied buildings everywhere (large) — done 2026-12-28
+Every building on Earth is now worked out from the map and from the photo of its roof, in place of plain blocks. All that was made by hand for Amsterdam, Vilnius, Birštonas and Plungė is gone: the 46 landmarks of Phase 10, and 32 MB of files with buildings and heights. Only the homestead of the microscope is still a model.
+
+| What | Where it comes from |
+|---|---|
+| Outline, parts, height, floors | Overture Maps. Where a height is missing, it follows from the floors, from similar houses near by, or from the size and the part of the world |
+| Shape of the roof | The map, for the few that have one there. Then the aerial photo, read by the app itself. Then what is usual |
+| Colour of the roof | The photo itself lies on it |
+| Which walls are shared with the neighbour | Worked out from the outlines. They get no windows, and no gable stands on them |
+| Fronts | Ten kinds, by what the building is used for, its age and height where they are known, and where it stands: houses, old flats, concrete panels, ribbons of windows, glass, sheds, churches, garages and others, with a shop below where that is usual |
+| Usual roofs, colours, floors and balconies | A table of 17 parts of the world |
+
+How a photo is read: photos are taken around noon, so a slope that faces the sun is brighter. For each house the app lays the three roofs that would fit over the photo, compares light and dark with where the sun stood, and adds colour and size. The weights were fitted to and tested on 17,883 houses in 44 cities of 10 countries whose roofs are on the map.
+
+How it works:
+- A roof rises from any outline by moving all sides inwards together, as rain would drain. Sides that stay where they are become gables. Hips, mansards, half-hips, pyramids, domes and sheds all come out of the same code.
+- Everything about a building depends on nothing but itself, so it is the same from every side, in every map tile and on every visit.
+- Reading photos and building walls is done in the background. A block waits for its photos for at most six seconds. If they come later, or not at all, it does with what is usual.
+- Windows and doors are drawn by the graphics card and add no triangles. Chimneys, balconies and the like are only drawn within 700 m.
+
+Known limits:
+- Whether a roof slopes is told right for 74 of 100, tested on countries that it had not learned from, and which way it runs for 82, or 90 where light and shade are clear. So one roof in four has the wrong shape.
+- Only the ten regions with sharp photos can be read: the Netherlands, Lithuania, the United States, France, Switzerland, Austria, Spain, Czechia, Bavaria and Japan. Elsewhere the satellite sees no roofs, and what is usual there decides.
+- Fronts are made up. Famous buildings have their outline, their parts and their height, but not their face: Vilnius Cathedral has no columns, and nothing marks the statues and monuments that had models before.
+- Amsterdam used to have roofs measured by laser. Now they are read from the photo there too, which is less exact, and the ground there is as rough as elsewhere.
+- Buildings in Paris take about four times as much memory on the graphics card as the plain blocks did: about 110 MB in place of 33 MB, with everything around the Louvre loaded.
+
+Checks:
+- [x] All buildings around the starting points in Amsterdam, Vilnius, Birštonas and Plungė stand on the ground, and none floats. A building of which the map has only the towers or the dome as parts keeps the rest of its body too: before, one in four with parts did not, and the dome of the Opera in Paris hung in the air
+- [x] Roofs cover their outline to within 0.1% for more than 94% of 2,000 real houses, and the rest are flat
+- [x] A house has the same roof in every map tile that shows a part of it
+- [x] No view starts behind a roof: a camera near the ground stays above every ridge that is in the way
+- [x] Looked at in Vilnius, Amsterdam, Paris, London, New York, Phoenix, Tokyo, Delhi, Cairo and Lagos, by day, and by night in two of them
+- [x] It loads as fast as before: around the Louvre, all was there after 41 seconds with a graphics card imitated in software, where the older version was still busy after 44
+
 ## 7. Targets and tests
 
 - **Performance:** 60 fps on a mid-range laptop GPU, and a steady 30 inside the small things on much less than that. Under 20 MB before the first view, under 1.5 GB GPU memory, at most 5M points drawn.
@@ -851,7 +799,7 @@ Checks:
 | Free roaming is disorienting in empty space | Labels for the nearest objects, a scale readout, and the Home key |
 | Fast flight outruns the data being loaded | Keep coarse tiles for everywhere in memory; slow down near anything still loading |
 | Gaia and Planck are non-commercial | Fine for a free project. Charging money would need ESA's agreement, or another source of stars and of the background |
-| House level looks plain without Google | Amsterdam has sharp open photos and measured roofs; keep Google as an option |
+| House level looks plain without Google | Roofs from photos and fronts that are usual in each part of the world; keep Google as an option |
 | Redshift distances stretch galaxy clusters into streaks pointing at us | Use measured distances nearby; explain the effect in the UI further out |
 | Stars shift slightly when approached, because tiles store rounded positions | Solved: a star's own frame is placed at its rounded position too, so nothing moves. Seen from the Sun, rounding moves no star by more than 0.083 arcminutes |
 | Joins between microscope scans look fake, since each comes from a different specimen | Fade the edges, match sizes to published figures, and label them as stand-ins |

@@ -11,7 +11,7 @@ test('a city without files of its own has national photos and real buildings', a
   expect(asked).toContain('data.geopf.fr');
   await expect(credits(page)).toContainText('IGN');
   await expect(credits(page)).toContainText('Overture');
-  await expect(page.locator('#note')).toContainText('many buildings have a guessed height');
+  await expect(page.locator('#note')).toContainText('Many heights and roofs are guessed');
   await page.screenshot({ path: 'test-results/stations/paris.png' });
   // The stand-in has 20 blocks in every map tile, each 30 m high. Look for one on the screen.
   const found = await page.evaluate(() => {

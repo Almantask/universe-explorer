@@ -2,7 +2,7 @@
 
 Zoom from the whole observable universe down to a front door, and on into a grain of salt, a leaf or a hair until a single atom fills the screen, and into that down to its quarks, in the browser, without a cut.
 
-**Status: Phase 18.** It speaks English and Lithuanian, explains what you click, tells facts about wherever you are, and shows how things move. You can also explore it in a spaceship. Everything along the way is real: eleven million galaxies and quasars, sixty million stars (or 257 million, see [below](#rebuild-the-star-and-planet-data)) and 6,127 planets that go round them, our own planets, 15 of their moons, Pluto, Ceres and two asteroids, each where it has been measured to be, and Earth with its terrain, imagery and buildings. All of them have maps put together from what spacecraft saw, and ten worlds besides Earth have their measured mountains and craters. The best known buildings and monuments of Vilnius, Birštonas and Plungė are models made by eye from photos and measurements, and each says how its height is known. Some things are illustrations, and say so: the Milky Way beyond the stars around us, the stars inside other galaxies, what planets of other stars look like, the faces of stars, auroras, the homestead with the things to zoom into, and the inside of atoms. Inside those things are real scans, and atoms that lie where they were measured in something else of the same kind. See [PLAN.md](PLAN.md).
+**Status: Phase 18.** It speaks English and Lithuanian, explains what you click, tells facts about wherever you are, and shows how things move. You can also explore it in a spaceship. Everything along the way is real: eleven million galaxies and quasars, sixty million stars (or 257 million, see [below](#rebuild-the-star-and-planet-data)) and 6,127 planets that go round them, our own planets, 15 of their moons, Pluto, Ceres and two asteroids, each where it has been measured to be, and Earth with its terrain, imagery and buildings. All of them have maps put together from what spacecraft saw, and ten worlds besides Earth have their measured mountains and craters. Buildings stand on their real outlines everywhere, as high as the map says, with a roof read from the photo of it. Their windows, doors and balconies are made up, in the way that is usual in that part of the world. Some things are illustrations, and say so: the Milky Way beyond the stars around us, the stars inside other galaxies, what planets of other stars look like, the faces of stars, auroras, the homestead with the things to zoom into, and the inside of atoms. Inside those things are real scans, and atoms that lie where they were measured in something else of the same kind. See [PLAN.md](PLAN.md).
 
 ## Run it
 
@@ -82,7 +82,7 @@ Small things move too, only slower than in truth, by as much as it says: atoms t
 
 ### Facts
 
-*Facts* shows one short fact after the other about wherever you are, also in the ship. There are 741 of them, about the Sun, the planets, moons and small worlds and their ground, stars, galaxies, constellations, cities, monuments, and every step on the way into the things under the microscope. Others are worked out for the very place and moment, such as how long light takes to get to you from there.
+*Facts* shows one short fact after the other about wherever you are, also in the ship. There are 676 of them, about the Sun, the planets, moons and small worlds and their ground, stars, galaxies, constellations, cities, and every step on the way into the things under the microscope. Others are worked out for the very place and moment, such as how long light takes to get to you from there.
 
 ### Down to an atom, and into it
 
@@ -133,7 +133,7 @@ Type the name of a planet, star, constellation, galaxy or town, or coordinates s
 
 ### Explanations
 
-The card about anything you click has a part called *Explained*: what it is, how it works or came to be, and why that matters. There are 155 of them, about the planets, moons and small worlds, kinds of stars and galaxies, the twenty-one things to zoom into, atoms and what is inside them, and the history of each landmark. Each is a few sentences long and links to a page of Wikipedia that says more.
+The card about anything you click has a part called *Explained*: what it is, how it works or came to be, and why that matters. There are 109 of them, about the planets, moons and small worlds, kinds of stars and galaxies, the twenty-one things to zoom into, atoms and what is inside them, buildings and the ground. Each is a few sentences long and links to a page of Wikipedia that says more.
 
 ### English and Lithuanian
 
@@ -162,6 +162,8 @@ Put a place at the end of the address. No API keys are needed, but the map pictu
 | `#microscope` | The homestead with the things to zoom into |
 | `#27.9881,86.925,9000` | Latitude, longitude and, if you like, a distance in metres: here, 9 km from the top of Everest |
 
+Wherever there are houses, they stand there: more than two billion are on the map. Each has its real outline, and its real height where somebody measured it. The aerial photo of its roof says whether it is flat or slopes and which way the ridge runs, and lies on top of it. The rest is made up in the way that is usual there: brick fronts with white windows in Amsterdam, mansards in Paris, plaster and tin roofs around Vilnius, flat roofs with water tanks in Cairo. The same house always looks the same. Click one to see what is known about it and what is a guess.
+
 ### Pick a moment
 
 The Sun, moons, planets and small worlds stand where they are when you open the page. Moons other than ours are off by up to a degree or so, as seen from their planet. Choose another date and time at the top, or let time run. Seen from space it already does, until you choose a moment. A link can hold a moment too: put it before the place. `?time=2027-08-02T08:50Z#36.72,-4.42,30` is Málaga during the total solar eclipse of 2027: press `N` and look east. Any time from 1700 to 2200 works, though nobody knows where Bennu will be after its close pass by Earth in 2135. The stars are shown as they are in 2027 and always stay put.
@@ -180,16 +182,16 @@ npm run test:e2e   # real rendering, in your installed Edge
 
 Set `BROWSER_CHANNEL=chrome` to use Chrome for the browser tests. They answer all requests for map pictures themselves, so they need no network. They save a screenshot at each scale in `apps/web/test-results/stations/`.
 
-## Rebuild the city data
+## Get ready to rebuild data
 
-The building and terrain files of the four towns are already in `apps/web/public/cities/` (32 MB). Buildings elsewhere come from Overture as you look around. You need this only to change the cities or update their data. It needs Python 3.10+ and downloads about 200 MB into `data/`.
+Buildings, photos and heights of the ground are loaded as you look around, so no files for cities come with the app. The scripts for everything else need Python 3.10+:
 
 ```sh
 python -m venv pipeline/.venv
 pipeline/.venv/Scripts/python -m pip install -r pipeline/requirements.txt   # bin/python on Mac and Linux
 ```
 
-Then run `amsterdam.py`, `lithuania.py`, `terrain.py` and `index.py` from `pipeline/`, in that order, with the same Python. `photo_regions.py` prepares the outlines of the countries whose own photos are used, and `sea_level.py` the height of the sea that Google's tiles need. `surfaces.py` prepares the brick, plaster and stone of the landmarks, in `apps/web/public/landmarks/` (1 MB).
+Run them from `pipeline/` with that Python. `photo_regions.py` prepares the outlines of the countries whose own photos are used, and `sea_level.py` the height of the sea that Google's tiles need. `surfaces.py` prepares the brick, plaster and wood of the homestead, in `apps/web/public/surfaces.webp` (1 MB).
 
 ## Rebuild what is inside the things
 
@@ -287,7 +289,7 @@ This needs one setting, once: **Settings → Pages → Source → GitHub Actions
 | `packages/engine/` | Nested frames from the universe to a quark, orbiting, flying, walking, steering a ship, layered renderer. No interface code |
 | `packages/layers/` | Real things. Earth: map tiles, terrain, photos, buildings, collisions, sky. Space: planet positions, maps and heights, planets of other stars, star tiles, galaxy tiles, the microwave background. Below a metre: crystals and their atoms |
 | `apps/web/` | The page, controls, data sources, and the scene with its illustrated galaxies |
-| `pipeline/` | Python scripts that turn open city, star and galaxy data into the files the app loads |
+| `pipeline/` | Python scripts that turn open star, galaxy, planet and microscope data into the files the app loads |
 
 ## Data
 
