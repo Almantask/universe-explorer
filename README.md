@@ -2,7 +2,7 @@
 
 Zoom from the whole observable universe down to a front door, and on into a grain of salt, a leaf or a hair until a single atom fills the screen, and into that down to its quarks, in the browser, without a cut.
 
-**Status: Phase 23.** It shows how the universe, the Milky Way and the Solar System became what they are, forwards and backwards. It speaks English and Lithuanian, explains what you click, tells facts about wherever you are, and shows how things move. You can also explore it in a spaceship. Everything along the way is real: eleven million galaxies and quasars, sixty million stars (or 257 million, see [below](#rebuild-the-star-and-planet-data)) and 6,127 planets that go round them, our own planets, 15 of their moons, Pluto, Ceres and two asteroids, each where it has been measured to be, and Earth with its terrain, imagery and buildings. All of them have maps put together from what spacecraft saw, and ten worlds besides Earth have their measured mountains and craters. Buildings stand on their real outlines everywhere, as high as the map says, with a roof read from the photo of it. Their windows, doors and balconies are made up, in the way that is usual in that part of the world. Some things are illustrations, and say so: the Milky Way beyond the stars around us, the stars inside other galaxies, what planets of other stars look like, the faces of stars, auroras, the homestead with the things to zoom into, and the inside of atoms. Inside those things are real scans, and atoms that lie where they were measured in something else of the same kind. See [PLAN.md](PLAN.md).
+**Status: Phase 24.** It shows how the universe, the Milky Way, the Solar System and the Earth became what they are, forwards and backwards. It speaks English and Lithuanian, explains what you click, tells facts about wherever you are, and shows how things move. You can also explore it in a spaceship. Everything along the way is real: eleven million galaxies and quasars, sixty million stars (or 257 million, see [below](#rebuild-the-star-and-planet-data)) and 6,127 planets that go round them, our own planets, 15 of their moons, Pluto, Ceres and two asteroids, each where it has been measured to be, and Earth with its terrain, imagery and buildings. All of them have maps put together from what spacecraft saw, and ten worlds besides Earth have their measured mountains and craters. Buildings stand on their real outlines everywhere, as high as the map says, with a roof read from the photo of it. Their windows, doors and balconies are made up, in the way that is usual in that part of the world. Some things are illustrations, and say so: the Milky Way beyond the stars around us, the stars inside other galaxies, what planets of other stars look like, the faces of stars, auroras, the homestead with the things to zoom into, and the inside of atoms. Inside those things are real scans, and atoms that lie where they were measured in something else of the same kind. See [PLAN.md](PLAN.md).
 
 ## Run it
 
@@ -33,7 +33,8 @@ npm run dev        # http://localhost:5180
 | `C` | Show or hide the constellations |
 | `F` or *Facts* | Show facts about wherever you are, one after the other, or stop that |
 | `M` or ❚❚ beside the pace | Where something moves, stop it or let it go on. The pace itself opens an explanation |
-| `B` or *History* | See how the universe, the Milky Way or the Solar System came to be, or leave that again |
+| `B` or *History* | See how the universe, the Milky Way, the Solar System or the Earth came to be, or leave that again |
+| `U` or ⌄ in *History* | Leave only the view and a small bar, or show everything again |
 | `T` or ▸ at the top | Let time run, or stop it. In *History*, that of what it shows |
 | The time of day at the top | Choose the hour and the day, how fast time runs and which way, and the light near the ground |
 
@@ -191,9 +192,11 @@ What is real:
 - Which galaxy lit up when is made up, but how many had at each time follows the [measured history of stars](https://doi.org/10.1146/annurev-astro-081811-125615). The very first are drawn brighter than they were, or you would miss them.
 - Nobody can see most of this matter, so its colours are made up: blue where there is little, then violet and orange. The ripples in the fog are made up as well, and far stronger than they were.
 
-You cannot zoom in further than to 33 million light-years while it is open, because the recording is no finer. For what happened inside our galaxy, there are two histories of their own.
+You cannot zoom in further than to 33 million light-years while it is open, because the recording is no finer. For what happened inside our galaxy, there are three histories of their own.
 
 A link holds the moment: `?age=3.5e9` is 3.5 billion years after the Big Bang, and `?age=3.5e9&space=growing` shows how space grew.
+
+The arrow in the corner of the panel, or `U`, folds everything away but the view and a small bar with the age. That works in every history. The arrow on the bar, `U` or `Esc` brings it all back.
 
 ### How the Milky Way formed
 
@@ -219,6 +222,22 @@ This is an illustration too. What is real in it:
 Not known is when exactly the Moon formed: 50 to 150 million years after the beginning, drawn at 70. The same goes for when the [large planets moved](https://arxiv.org/abs/2404.14982), within the first 100 million years. Which small worlds there were, and all paths, are made up. The planets are drawn far too large, and go round far slower than they would at this pace: the Earth has gone round billions of times. The stars behind are those of today.
 
 Links hold these too: `?age=2.8e9&history=milky-way` is 2.8 billion years after the Big Bang, and `?age=7e7&history=solar-system` is 70 million years after the cloud began to fall together.
+
+### How the Earth got its shape
+
+*Earth* in *History* starts 4.54 billion years ago, when the Earth had most of its size, and has 24 chapters. A world hits the molten Earth and the Moon forms. Steam rains down and becomes a sea. Land rises, the sky turns orange and then blue, ice covers everything twice, continents meet and part, forests spread, a rock from space ends the time of the dinosaurs, and ice ages come and go. The globe turns by itself so that most of the land is in view. You can turn it further, come nearer, or press `U` for only the view.
+
+What is real:
+
+- **The last 540 million years:** land, sea and mountains are from [maps by Scotese and Wright](https://doi.org/10.5281/zenodo.5460860), one for every 5 million years. Between two of them, land is carried along with [its plate](https://doi.org/10.5281/zenodo.7994000). The older a map, the less certain it is, and how far east or west land was is not known for the oldest.
+- **From 1.8 billion years ago until then:** where the continents were is from a [study of the magnetism in old rocks](https://doi.org/10.5281/zenodo.13628813). Their coasts and mountains are made up.
+- **Before that:** only the dates are measured. All land is made up.
+- **When there was ice:** [Snowball Earth](https://doi.org/10.1126/sciadv.1600983) from 717 to 660 million years ago and once more after it, and the ice ages since. The ice is drawn up to a line of latitude, which is rough.
+- **How long a day was**, back to [2.46 billion years ago](https://www.uu.nl/en/news/distance-to-the-moon), and how far the Moon was.
+
+Made up are the clouds, the colours of land, and how far plants had spread. That the sea was [green](https://doi.org/10.1038/s41559-025-02637-3) is what one study suggests. The two studies of where land was differ by some 26 degrees where one takes over from the other, 580 to 540 million years ago, so land seems to rush there. The rock that ended the time of the dinosaurs took hours to do what is drawn over some 300,000 years, and the dark after it lasted years. The light always comes from behind you, so there is no night.
+
+`?ago=66e6&history=earth` in a link is 66 million years ago.
 
 ### Use Google's 3D tiles
 
@@ -342,6 +361,16 @@ The files are already in `apps/web/public/history/` (91 MB, or 14 on a phone. Th
 | `cosmic_web.py pack` | Turns it into the files that the app loads | Under a minute |
 
 The times are for four processor cores without a graphics card.
+
+## Rebuild the history of the Earth
+
+The files are already in `apps/web/public/earth-past/` (35 MB, or 14 on a phone, only loaded when that history is opened). To rebuild them, use the same Python and run these from `pipeline/`:
+
+| Script | Does | Takes |
+|---|---|---|
+| `earth_past_fetch.py` | Downloads the maps and the plates into `data/earth-past/` | Depends on your connection |
+| `earth_past.py` | Turns them into 223 maps, from 4.4 billion years ago to today, and how land moves from each to the next | About 3 minutes |
+| `earth_past.py check` | Leaves out every other map of the last 540 million years, and checks that carrying land with its plate gets nearer to it than fading from one map to the next | Under a minute |
 
 ## Deploy
 

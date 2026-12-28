@@ -50,26 +50,28 @@ export function readTime(search: string): Date | null {
 /** A moment in one of the histories, and whether to show how space grew. */
 export interface Moment {
   story: StoryName;
-  /** Seconds since that story began: for the universe and our galaxy with the Big Bang, and for the Solar System with the cloud that it formed from. */
+  /** Seconds since that story began: for the universe and our galaxy with the Big Bang, for the Solar System with the cloud that it formed from, and for the Earth with the time when it had most of its size. */
   age: number;
   growing: boolean;
 }
 
-/** What the address calls the histories of our galaxy and of the Solar System. */
-const STORY_WORDS: Record<StoryName, string> = { universe: 'universe', galaxy: 'milky-way', system: 'solar-system' };
+/** What the address calls the histories other than that of the universe. */
+const STORY_WORDS: Record<StoryName, string> = { universe: 'universe', galaxy: 'milky-way', system: 'solar-system', earth: 'earth' };
 
-/** The moment that "?age=3.5e9" in the address asks for, in years since the Big Bang. "&history=milky-way" or "solar-system" asks for another history, and "&space=growing" shows how space grew too. */
+/** The moment that "?age=3.5e9" in the address asks for, in years since the Big Bang. "&history=milky-way" or "solar-system" asks for another history, "?ago=66e6&history=earth" for that of the Earth, and "&space=growing" shows how space grew too. */
 export function readAge(search: string): Moment | null {
   const asked = new URLSearchParams(search);
-  const text = asked.get('age')?.trim();
-  if (!text || !(Number(text) >= 0)) return null;
   const story = STORY_NAMES.find((name) => STORY_WORDS[name] === asked.get('history')) ?? 'universe';
-  const { first, last } = STORIES[story];
-  return { story, age: Math.min(last, Math.max(first, Number(text) * YEAR)), growing: asked.get('space') === 'growing' };
+  const { first, last, ago } = STORIES[story];
+  const text = asked.get(ago ? 'ago' : 'age')?.trim();
+  if (!text || !(Number(text) >= 0)) return null;
+  const age = Number(text) * YEAR;
+  return { story, age: Math.min(last, Math.max(first, ago ? last - age : age)), growing: asked.get('space') === 'growing' };
 }
 
 /** The same the other way round. */
-export const writeAge = ({ story, age, growing }: Moment): string => `age=${Number((age / YEAR).toPrecision(6))}${story === 'universe' ? (growing ? '&space=growing' : '') : `&history=${STORY_WORDS[story]}`}`;
+export const writeAge = ({ story, age, growing }: Moment): string =>
+  `${STORIES[story].ago ? `ago=${Number(((STORIES[story].last - age) / YEAR).toPrecision(6))}` : `age=${Number((age / YEAR).toPrecision(6))}`}${story === 'universe' ? (growing ? '&space=growing' : '') : `&history=${STORY_WORDS[story]}`}`;
 
 function valid(value: number | undefined, low: number, high: number): boolean {
   return value !== undefined && value >= low && value <= high;

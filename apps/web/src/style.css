@@ -902,7 +902,7 @@ footer p {
   display: flex;
   gap: 4px;
   margin-block-end: 4px;
-  padding-inline-end: 40px;
+  padding-inline-end: 84px;
 }
 
 #history #history-stories button {
@@ -983,11 +983,59 @@ footer p {
   background: #34506a;
 }
 
-#history #history-close {
+#history :is(#history-close, #history-fold) {
   position: absolute;
   inset: 4px 4px auto auto;
   border: 0;
   font-size: 1.25rem;
+}
+
+#history #history-fold {
+  inset-inline-end: 46px;
+}
+
+#history :is(#history-fold, #history-unfold) svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* With everything folded away, only a small bar is left at the lower edge, and what somebody asks about. */
+.folded :is(#top, #about, #facts, #tools, #touch, #bar),
+.folded #history > :not(#history-small) {
+  display: none;
+}
+
+.folded #history {
+  display: block;
+  inline-size: fit-content;
+  margin: 0 auto;
+  padding: 4px;
+  justify-self: center;
+}
+
+#history-small:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+#history-small button {
+  border: 0;
+}
+
+#history-small-age {
+  /* The bar keeps its place while the age changes. */
+  min-inline-size: 9.5em;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+#history-toggle:not(.still) .start,
+#history-toggle.still .stop {
+  display: none;
 }
 
 #history svg {
@@ -1009,6 +1057,11 @@ footer p {
 /* A dark cloud, the red glow of the young Sun, and its light today. */
 #history[data-story='system'] #history-slider {
   --track: linear-gradient(to right, #1a1830, #6b2417 14%, #ff8a4a 26%, #c9764f 50%, #5b6f9a 74%, #ffe9c0);
+}
+
+/* Molten rock, a green sea, ice, and then land and sea as we know them. */
+#history[data-story='earth'] #history-slider {
+  --track: linear-gradient(to right, #ff7a2a, #a8300c 9%, #4a5b66 14%, #1c5a52 20%, #c98236 24%, #2a5f8f 30%, #2a5f8f 40%, #e8f2f8 42%, #e8f2f8 45%, #2a6aa0 48%, #4f9a52 60%, #6aa84f 75%, #3a2a22 77%, #5aa05a 81%, #b9d6e6 95%, #4b9ad8);
 }
 
 #history-marks {
@@ -2706,8 +2759,19 @@ body.leaping #leap .start {
     font-size: 0.875rem;
   }
 
+  /* Which history it is comes last, near the thumb, where it has the whole width. */
+  #history-stories {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: auto;
+    order: 1;
+    margin-block: 6px 0;
+    padding: 0;
+  }
+
   #history-when {
-    padding-inline-end: 40px;
+    min-block-size: 44px;
+    padding-inline-end: 92px;
   }
 
   #history-marks {
@@ -2740,6 +2804,7 @@ body.leaping #leap .start {
 }
 
 @media (width < 360px) {
+  #history-after,
   #history-marks span:nth-child(2) {
     display: none;
   }
@@ -2754,11 +2819,11 @@ body.leaping #leap .start {
 /* On its side, a phone has room for the text beside the age, and for the choice of a history beside what lets time run. */
 @media (height < 500px) and (width >= 760px) {
   #history #history-stories {
+    display: flex;
     grid-area: 5 / 1 / auto / -1;
     align-self: center;
     justify-self: end;
     margin: 4px 0 0;
-    padding: 0;
   }
 
   #history #history-tools {
@@ -2787,7 +2852,7 @@ body.leaping #leap .start {
 
   #history-told {
     min-block-size: 3lh;
-    padding-inline-end: 40px;
+    padding-inline-end: 92px;
   }
 
   #history-title {

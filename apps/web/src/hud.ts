@@ -38,7 +38,7 @@ export const HINTS = {
   walk: 'Walking. Drag to look, W A S D to move, E to take off, H to return.',
   inside: 'Drag to turn, scroll to zoom. Double-click an atom to go to it. W A S D backs out and walks on.',
   atom: 'Drag to turn, scroll to zoom. Double-click an electron, a proton, a neutron or a quark to go to it. W\u00a0A\u00a0S\u00a0D backs out.',
-  history: 'Drag the slider to go through time, or let it run. Drag the view to turn it, scroll to zoom. T starts and stops, B closes this.',
+  history: 'Drag the slider to go through time, or let it run. Drag the view to turn it, scroll to zoom. T starts and stops, U leaves only the view, B closes this.',
   ship: 'The orange dot on the radar is where to go, and red dots are in the way. Steer towards the orange one with the stick or A and D until it is in the middle, then raise Speed or hold W. Lightspeed (J) does all of that for you. To go somewhere else, search for it or double-click it. V gets out.',
 };
 
@@ -123,7 +123,7 @@ export interface HudOptions {
   renderer: LayeredRenderer;
   world: PlaceholderWorld;
   history: History;
-  /** What has a name in the history of our galaxy or of the Solar System. */
+  /** What has a name in the history of our galaxy, of the Solar System or of the Earth. */
   pastNames: () => { name: string; frame: Frame; position: Vector3 }[];
   rings: ScaleRing[];
 }
@@ -320,6 +320,7 @@ export class Hud {
       galaxies: !day && world.galaxiesShown(pose) > 0.01 && !(past && this.history.moment.fog > 0.99),
       galaxyPast: this.history.shows('galaxy') > 0.5,
       solarPast: this.history.shows('system') > 0.5,
+      earthPast: this.history.shows('earth') > 0.5 ? this.history.earthKnown : null,
       matter: past && this.history.moment.fog < 0.99,
       clearing: past && CLEARING.from < this.history.age && this.history.age < CLEARING.to,
       flares: past && CLEARING.to < this.history.age && this.history.age < TODAY * 0.95,

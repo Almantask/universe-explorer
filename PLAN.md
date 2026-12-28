@@ -973,7 +973,38 @@ Both are labelled as illustrations. What each has made up is told in the credits
 - [x] Everything fits on a phone of 320 × 568, in both languages, large enough for a finger
 - [ ] It plays at 60 views a second on a mid-range laptop, and at 30 on a phone. Not measured yet, for the same reason as in Phase 22
 
-**Left out:** what happened on the Earth itself, and what will become of the Sun and the Milky Way.
+**Left out:** what happened on the Earth itself, and what will become of the Sun and the Milky Way. Phase 24 adds the first.
+
+### Phase 24: How the Earth got its shape, and a view without anything in front (large) — done 2026-12-28
+A fourth history, from the molten Earth 4.54 billion years ago to today, in 24 chapters. And a button that folds all panels away during any history.
+
+**What is real**
+
+| Time | Real | Made up |
+|---|---|---|
+| Since 540 million years ago | Land, sea and mountains, from [109 maps](https://doi.org/10.5281/zenodo.5460860) by Scotese and Wright. How they move in between, from the [plates](https://doi.org/10.5281/zenodo.7994000) that belong to them | Colours, clouds, how far plants had spread, and the exact edge of the ice |
+| 1.8 billion to 540 million years ago | Where the continents were ([Cao et al. 2024](https://doi.org/10.5281/zenodo.13628813)), and when there was [ice everywhere](https://doi.org/10.1126/sciadv.1600983) | Coasts and mountains |
+| Before that | Dates: the Moon, the first sea, the first land, [oxygen](https://doi.org/10.1038/s41586-021-03393-7), [haze](https://www.nature.com/articles/ngeo1425) | All of the land. That the sea was [green](https://doi.org/10.1038/s41559-025-02637-3) is one study's idea |
+
+**How it works**
+- *Maps that move.* `pipeline/earth_past.py` stores 223 maps, and for each of them how every place moves until the next. The shader carries both along and fades from one to the other, so continents drift instead of fading in and out (`earthPast.ts`).
+- *Everything else follows from the moment.* Ice, plants, colours, the Moon and what hits the Earth are worked out from the time alone, so any moment looks the same from either side.
+- *The side with most land.* Nobody knows how far east or west anything was, so the globe turns slowly to keep land in view. Today, it stands as it really does.
+- *Out of the way.* The globe is drawn above the panel, and moves to the middle once everything is folded away with `U`.
+
+| Check | Result |
+|---|---|
+| Every other map left out, and worked out from its neighbours | 1.7% of the Earth is land instead of sea or the other way round. Without the motion it would be 2.8% |
+| The two studies of where land was, where they meet | 26 degrees apart on average. Land rushes there, and the chapter says so |
+| Size | 35 MB, or 14 on a phone, only loaded when this history is opened. The site comes to about 810 MB once built, and GitHub Pages allows 1 GB |
+
+**Done when**
+- [x] A moment looks the same, pixel by pixel, when reached from before and from after
+- [x] At today, places are where the page has them
+- [x] Everything fits on a phone of 320 × 568, in both languages, large enough for a finger
+- [ ] It plays at 60 views a second on a mid-range laptop, and at 30 on a phone. Not measured yet, for the same reason as in Phase 22
+
+**Left out:** night, seasons, rivers, and what the Earth will look like in the future.
 
 ## 7. Targets and tests
 

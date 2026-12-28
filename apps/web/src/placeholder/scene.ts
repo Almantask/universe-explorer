@@ -1,8 +1,8 @@
 import { BufferAttribute, BufferGeometry, Color, LineBasicMaterial, LineLoop, Vector3 } from 'three';
 import { PARSEC, pixelsPerRadian, PointField, rebase, smoothstep, type CameraPose, type Frame, type LayeredRenderer } from '@universe/engine';
-import { AROUND_SUN, Aurora, Background, CosmicWeb, FALL_BEGAN, FIRST_SOLIDS, Globe, MilkyWayPast, PLANETS, Rings, SolarBirth, StarBall, sunNature, YEAR, type Ephemeris, type RequestQueue, type StarNature } from '@universe/layers';
+import { AROUND_SUN, Aurora, Background, CosmicWeb, EarthPast, FALL_BEGAN, FIRST_SOLIDS, Globe, MilkyWayPast, PLANETS, Rings, SolarBirth, StarBall, sunNature, YEAR, type Ephemeris, type RequestQueue, type StarNature } from '@universe/layers';
 import type { History } from '../history';
-import { BACKGROUND_URL, PLANET_MAPS, SATURN_RINGS, WEB_SOURCE } from '../sources';
+import { BACKGROUND_URL, EARTH_PAST_SOURCE, PLANET_MAPS, SATURN_RINGS, WEB_SOURCE } from '../sources';
 import { STORIES } from '../stories';
 import type { Subject } from '../subjects';
 import { seededRandom } from './clouds';
@@ -39,7 +39,11 @@ export interface PlaceholderScene {
   rings: ScaleRing[];
   /** Where matter was at any time since the Big Bang. */
   readonly web: CosmicWeb;
-  /** What has a name at the moment that the history of our galaxy or of the Solar System shows. */
+  /** Fetches what the history of the Earth is made of. Returns whether that failed. */
+  loadEarthPast(): Promise<boolean>;
+  /** From 0 to 1, by how much of half the view's height the ancient Earth is drawn above the middle, because something covers what is below. */
+  lift: number;
+  /** What has a name at the moment that the history of our galaxy, the Solar System or the Earth shows. */
   pastNames(): { name: string; frame: Frame; position: Vector3 }[];
   /** Whether pictures of the planets or the sky are still on their way. */
   readonly busy: boolean;
@@ -103,7 +107,8 @@ export function buildPlaceholderScene({ world, renderer, ephemeris, queue, point
   /** Both take a moment to make, so they wait until somebody asks for them. */
   let milkyWayPast: MilkyWayPast | null = null;
   let birth: SolarBirth | null = null;
-  const { system: solar } = STORIES;
+  let earthPast: EarthPast | null = null;
+  const { system: solar, earth: ours } = STORIES;
   root('galaxy').add(world.spiral.points, world.stars.group);
   renderer.onBeforeRender(tree.get('galaxy'), (view) => {
     const past = history.shows('galaxy');
@@ -115,7 +120,7 @@ export function buildPlaceholderScene({ world, renderer, ephemeris, queue, point
     world.spiral.follow(view.local.position);
     // The real stars only stand where they are today.
     if (past > 0.5) return world.stars.hide();
-    world.stars.figures.material.visible = history.shows('system') < 0.5;
+    world.stars.figures.material.visible = history.shows('system') < 0.5 && history.shows('earth') < 0.5;
     const height = world.heightOverEarth(view.pose);
     const hidden = world.isDay(view.pose);
     // From the street by day there is no hurry to load them.
@@ -143,6 +148,14 @@ export function buildPlaceholderScene({ world, renderer, ephemeris, queue, point
     stars.get(tree.get('system'))!.group.visible = past < 0.5;
   });
 
+  const ancientEarth = () => {
+    if (earthPast) return earthPast;
+    earthPast = new EarthPast({ source: EARTH_PAST_SOURCE, random: seededRandom(66), pointScale, sparing, shareOf: (ago) => ours.shareOf(ours.last - ago * 1e6 * YEAR) });
+    earthPast.onChange = onChange;
+    root('planet').add(earthPast.group);
+    return earthPast;
+  };
+
   /** The Sun, and the other star that is near. */
   const stars = new Map<Frame, StarBall>();
   // Long enough for spots to have come up.
@@ -167,13 +180,22 @@ export function buildPlaceholderScene({ world, renderer, ephemeris, queue, point
       const aurora = new Aurora();
       renderer.rootOf(frame).add(world.earth.group, aurora.mesh);
       renderer.onBeforeRender(frame, (view) => {
+        const past = history.shows('earth');
+        earthPast?.update(view, history.million, past, tree.transformPoint(tree.get('moon'), frame, new Vector3()));
         world.earth.update(view);
         aurora.update(tree.transformPoint(tree.get('system'), frame, new Vector3()).normalize(), view.local.position.length() - body.radiusMetres, age);
+        // What is there today goes once all of it is covered.
+        world.earth.group.visible = past < 1;
+        if (past === 1) aurora.mesh.visible = false;
       });
     } else if (planet) {
       const globe = new Globe({ name: planet.name, radius: planet.radiusMetres, flattening: planet.flattening, color: planet.color, map: PLANET_MAPS[planet.name]!, queue, relief });
       renderer.rootOf(frame).add(globe.group);
-      renderer.onBeforeRender(frame, (view) => globe.update(view));
+      renderer.onBeforeRender(frame, (view) => {
+        globe.update(view);
+        // The history of the Earth has a Moon of its own, which ends up at the same place.
+        if (planet.name === 'Moon') globe.group.visible = history.shows('earth') < 0.5;
+      });
     } else {
       addStar(body, SUN_KELVIN, sunNature(new Vector3(0, 0, 1).applyQuaternion(ephemeris.planet('Sun').axes)));
     }
@@ -226,6 +248,17 @@ export function buildPlaceholderScene({ world, renderer, ephemeris, queue, point
   return {
     rings: scale,
     web,
+    async loadEarthPast() {
+      const past = ancientEarth();
+      await past.load();
+      return past.failed;
+    },
+    get lift() {
+      return earthPast?.lift ?? 0;
+    },
+    set lift(lift) {
+      if (earthPast) earthPast.lift = lift;
+    },
     pastNames() {
       if (history.shows('galaxy') > 0.5 && milkyWayPast) {
         const frame = tree.get('galaxy');
@@ -237,10 +270,11 @@ export function buildPlaceholderScene({ world, renderer, ephemeris, queue, point
         const sun = history.age > SUN_LIT ? [{ name: 'Sun', position: new Vector3() }] : [];
         return [...birth.places(history.age), ...sun].map((place) => ({ ...place, frame }));
       }
+      if (history.shows('earth') > 0.5 && earthPast) return earthPast.places().map((place) => ({ ...place, frame: tree.get('planet') }));
       return [];
     },
     get busy() {
-      return queue.busy || background.busy || web.busy;
+      return queue.busy || background.busy || web.busy || earthPast?.busy === true;
     },
     setTime() {
       world.bodies.filter(isMarked).forEach(({ frame }, i) => markers.move(i, tree.transformPoint(frame, tree.get('system'), new Vector3())));

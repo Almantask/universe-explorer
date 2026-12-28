@@ -69,15 +69,23 @@ describe('the age of the universe in the address', () => {
         expect(back.growing).toBe(growing);
       }
     }
-    for (const story of ['galaxy', 'system'] as const) {
+    for (const story of ['galaxy', 'system', 'earth'] as const) {
       const { ageOf, shareOf } = STORIES[story];
       for (const share of [0, 0.1, 0.4, 0.9, 1]) {
         const back = readAge(`?${writeAge({ story, age: ageOf(share), growing: true })}`)!;
         expect(back.story).toBe(story);
         expect(shareOf(back.age)).toBeCloseTo(share, 3);
-        // Neither grows with space.
+        // None of them grows with space.
         expect(back.growing).toBe(false);
       }
     }
+    // The moments of the Earth are told by how long ago they were.
+    const { last } = STORIES.earth;
+    const extinct = readAge('?ago=66e6&history=earth')!;
+    expect(extinct.story).toBe('earth');
+    expect((last - extinct.age) / YEAR).toBeCloseTo(66e6, 0);
+    expect(writeAge(extinct)).toBe('ago=66000000&history=earth');
+    expect(readAge('?ago=66e6')).toBeNull();
+    expect(readAge('?ago=1e12&history=earth')!.age).toBe(STORIES.earth.first);
   });
 });

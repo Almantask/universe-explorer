@@ -19,6 +19,7 @@ import {
   type ReliefSource,
   type Ring,
   type StarSource,
+  type EarthPastSource,
   type WebSource,
   type SystemRow,
   type Tile,
@@ -171,6 +172,12 @@ export const GALAXY_SOURCE: GalaxySource = {
 export const WEB_SOURCE: WebSource = {
   index: async () => (await read('history/index.json')).json(),
   file: async (name) => unzip(await (await read(`history/${name}`)).arrayBuffer()),
+};
+
+/** What the surface of the Earth looked like through time, prepared by pipeline/earth_past.py. */
+export const EARTH_PAST_SOURCE: EarthPastSource = {
+  index: async () => (await read('earth-past/index.json')).json(),
+  file: async (name) => unzip(await (await read(`earth-past/${name}`)).arrayBuffer()),
 };
 
 /** The microwave background as Planck saw it, prepared by pipeline/background.py. */

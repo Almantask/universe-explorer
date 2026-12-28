@@ -5,12 +5,14 @@ fast-simplification==0.2.0
 jax==0.12.2
 jpl-small-bodies-de441-n16
 naif-de440
+netCDF4==1.7.6
 numcodecs==0.13.1
 numpy==2.2.6
 optax==0.2.9
 pillow
 pyarrow==27.0.0
 PyAstronomy
+pygplates==1.1.0
 scikit-image==0.26.0
 scipy==1.15.3
 shapely
