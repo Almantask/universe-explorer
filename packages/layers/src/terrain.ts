@@ -1,7 +1,7 @@
 import { BufferAttribute, BufferGeometry, Group, Mesh, MeshLambertMaterial, Sphere, Vector3, type Texture } from 'three';
 import { EQUATOR_RADIUS, locate, POLE_RADIUS, surfaceNormal, surfacePoint, type Site, type ViewState } from '@universe/engine';
 import { BLOCK_LEVEL } from './buildings';
-import { createRoofMaterial, fix } from './buildingMeshes';
+import { fix, roofMaterial } from './buildingMeshes';
 import { CELL_LEVELS } from './buildingShapes';
 import type { BuildingStore } from './buildingStore';
 import { Elevation } from './elevation';
@@ -20,6 +20,8 @@ const FINEST_LEVEL = 21;
 const MAX_PIXEL = 1.35;
 /** From this level on, tiles are small enough on screen for buildings to matter. */
 const BUILDING_LEVEL = 15;
+/** Farther than this, in metres, chimneys, balconies and the like are left out. */
+const DETAILS = 700;
 const CACHE_LIMIT = 520;
 /** While somebody looks at something small, there is no turning around to other parts of the town. */
 const SPARING_LIMIT = 120;
@@ -199,7 +201,7 @@ export class Terrain {
       for (const child of below) this.visit(child, eye, draw && complete);
       if (complete) return;
     }
-    if (draw && ready) this.show(node, distance / node.metres);
+    if (draw && ready) this.show(node, distance);
   }
 
   /** Load everything about a place in advance, from coarse to fine. */
@@ -258,7 +260,8 @@ export class Terrain {
     return true;
   }
 
-  private show(node: Node, priority: number): void {
+  private show(node: Node, distance: number): void {
+    const priority = distance / node.metres;
     // Marks the picture as recently used, too.
     this.imagery.texture(node.picture);
     this.reveal(node.mesh!);
@@ -280,17 +283,19 @@ export class Terrain {
         }
         if (this.buildings.block(block)) this.blockBudget--;
       }
-      const shape = this.buildings.shape(block);
+      const shape = this.buildings.shape(block, priority + 1.5);
       if (!shape) continue;
       if (!shape.walls.parent) this.group.add(shape.walls);
+      // Several tiles may share a block: the closest decides.
+      if (!shape.walls.visible || distance < DETAILS) shape.walls.geometry.setDrawRange(0, distance < DETAILS ? Infinity : shape.main);
       this.reveal(shape.walls);
 
       const id = idOf(block.z, block.x, block.y);
       let roof = node.roofs.get(id);
       if (roof === undefined) {
         const geometry = shape.roofs[roofPiece(tile, block)]!;
-        const empty = geometry.index ? geometry.index.count === 0 : geometry.getAttribute('position').count === 0;
-        roof = empty ? null : new Mesh(geometry, createRoofMaterial(node.mesh!.material.map!, tile, node.picture, block));
+        const empty = geometry.index!.count === 0;
+        roof = empty ? null : new Mesh(geometry, roofMaterial(node.mesh!.material.map!, tile, node.picture, block));
         if (roof) {
           fix(roof, shape.centre);
           roof.visible = false;

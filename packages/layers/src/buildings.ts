@@ -1,5 +1,4 @@
-import type { Landmark } from './landmarks/landmark';
-import { idOf, metresPerMap, fromMap, type Tile } from './mercator';
+import { fromMap, idOf, metresPerMap, type Tile } from './mercator';
 
 /** One file covers a map tile of this level. */
 export const FILE_LEVEL = 14;
@@ -8,55 +7,98 @@ export const BLOCK_LEVEL = 16;
 /** Buildings are looked up by place in cells this size, about 23 m across. */
 const CELL_LEVEL = 20;
 const CELLS_PER_BLOCK = 2 ** (CELL_LEVEL - BLOCK_LEVEL);
-
-const MAGIC = 0x31444c42;
-const OWNED = 1;
-const ESTIMATED = 2;
-/** It starts above the ground, like a bridge between two towers. Its year is then that height instead, in decimetres. */
-const RAISED = 4;
 /** Buildings farther than this do not matter to whoever is walking or flying. */
 const MAX_REACH = 150;
 
-/**
- * Buildings around one level 16 tile. Places are kept as fractions of that
- * tile, with y pointing south, and may reach half a tile outside it. A building
- * on a boundary is in several blocks, and is "owned" by just one.
- */
+/** What a building is used for, as far as that shows from outside. */
+export const KINDS = ['other', 'house', 'flats', 'garage', 'shop', 'office', 'industry', 'school', 'church', 'farm', 'greenhouse', 'public'] as const;
+export type Kind = (typeof KINDS)[number];
+/** The shapes of roofs that Overture tells apart, and the first for where it says nothing. */
+export const ROOFS = ['', 'flat', 'gabled', 'hipped', 'half_hipped', 'pyramidal', 'skillion', 'saltbox', 'gambrel', 'mansard', 'dome', 'round', 'onion'] as const;
+export type RoofShape = (typeof ROOFS)[number];
+/** What walls and roofs are made of, in as many groups as can be told apart by eye. */
+export const MATERIALS = ['', 'plaster', 'brick', 'boards', 'concrete', 'metal', 'stone', 'glass', 'tiles', 'slate', 'gravel', 'grass', 'copper'] as const;
+export type Material = (typeof MATERIALS)[number];
+
+/** A side of an outline: open, against the building next door, or where a very large building was cut in pieces. */
+export const SIDE = { open: 0, party: 1, cut: 2 } as const;
+
+/** Everything that the map says about one building. Whatever it does not say is 0, '' or null. */
+export interface Plan {
+  /**
+   * Outlines in map units from the block's north-west corner, x east and y south.
+   * Seen from above, the first runs anticlockwise and holes run clockwise.
+   */
+  rings: Float32Array[];
+  /** What each side is, from a corner to the next, through all rings. */
+  sides: Uint8Array;
+  /** Whether this block draws it. A building on a boundary is in several blocks, for the sake of the photos on its roof, and is owned by just one. */
+  owned: boolean;
+  /** A piece of a very large one, which can only have a flat roof. */
+  piece: boolean;
+  /** Always the same for the same building, whichever map tile it was read from. */
+  seed: number;
+  /** The same number for all parts of one building, which look alike. */
+  family: number;
+  name: string;
+  kind: Kind;
+  /** Metres from the ground to its highest point, a guess if `estimated`. */
+  height: number;
+  /** Metres from the ground to its eaves, if the height was worked out from how many floors it has or may have. Then the rest is only room for a roof. */
+  eaves: number;
+  /** Nobody has measured its height. */
+  estimated: boolean;
+  /** How many floors it has, and whether that is `counted` or a guess too. 0 if only its height is known. */
+  floors: number;
+  counted: boolean;
+  /** Metres from the ground to its underside: 0 for nearly all. */
+  raised: number;
+  roof: { shape: RoofShape; height: number; /** Degrees clockwise from north that a lean-to slopes down to. */ towards: number | null; across: boolean | null; colour: number | null; material: Material };
+  wall: { colour: number | null; material: Material };
+}
+
+/** The buildings around one level 16 tile, as they come from the map. */
+export interface PackedBlock {
+  tile: Tile;
+  /** Map units from one side of the block to the other. */
+  size: number;
+  plans: Plan[];
+}
+
+/** What is known of a building's roof, and from where. */
+export interface RoofKnown {
+  shape: Exclude<RoofShape, ''>;
+  from: 'map' | 'photo' | 'guess';
+}
+
+/** The buildings around one level 16 tile, on the ground. */
 export interface Block {
   tile: Tile;
   /** Metres for one whole tile. */
   metres: number;
-  /** Two numbers per corner. */
-  corners: Float32Array;
-  /** Metres above the ground at the building, for each corner. */
-  heights: Float32Array;
-  /** Three corners per roof triangle. */
-  triangles: Uint16Array;
-  /** Two corners per wall. Only owned buildings have walls and outlines. */
-  edges: Uint16Array;
   buildings: Building[];
+  /** Corners of the roofs: where each is as fractions of the block, y pointing south, and metres above `base`. `index` says which three make up each triangle. Null until they are worked out. */
+  roofs: { place: Float32Array; rise: Float32Array; index: Uint16Array | Uint32Array } | null;
 }
 
 export interface Building {
   block: Block;
   owned: boolean;
-  /** The height is a guess. */
-  estimated: boolean;
-  year: number;
+  /** What the map says, if it is on a map. */
+  plan?: Plan;
   /** Metres from the ground to its underside: 0 for nearly all. */
   raised: number;
   name: string;
-  /** What it is part of, if it is drawn as a model of its own. */
-  landmark?: Landmark;
   /** Metres above sea level of the ground it stands on. */
   base: number;
   /** Metres above sea level of the lowest ground around it. */
   foot: number;
   /** Metres above sea level of its highest point. */
   top: number;
-  corners: [number, number];
-  triangles: [number, number];
-  edges: [number, number];
+  /** From where to where the index of the block's roofs is about it. */
+  roof: [number, number];
+  /** What its roof turned out to be, once that is worked out. */
+  known?: RoofKnown;
   /** Outlines in metres from the block's north-west corner, x east and y south. */
   rings: Float32Array[];
   bounds: { minX: number; minY: number; maxX: number; maxY: number };
@@ -69,15 +111,10 @@ export interface MapPoint {
   height: number;
 }
 
-/** The blocks in a building file, and where each one starts. */
-export function readIndex(buffer: ArrayBuffer): { tile: Tile; start: number }[] {
-  const header = new Uint32Array(buffer, 0, 2);
-  if (header[0] !== MAGIC) throw new Error('Not a building file');
-  const index = new Uint32Array(buffer, 8, header[1]! * 3);
-  return Array.from({ length: header[1]! }, (_, i) => ({
-    tile: { z: BLOCK_LEVEL, x: index[i * 3]!, y: index[i * 3 + 1]! },
-    start: index[i * 3 + 2]!,
-  }));
+/** A block with nothing in it. */
+export function emptyBlock(tile: Tile): Block {
+  const cells = 2 ** tile.z;
+  return { tile, metres: metresPerMap(fromMap(0.5, (tile.y + 0.5) / cells).latitude) / cells, buildings: [], roofs: null };
 }
 
 /** Height samples across a block: as many as the finest terrain has, so nothing is lost by reading them once. */
@@ -96,169 +133,55 @@ function groundGrid(tile: Tile, groundAt: (u: number, v: number) => number): (x:
     const down = y * GROUND_SAMPLES + 0.5;
     const k = Math.floor(across);
     const j = Math.floor(down);
-    // Part of a building on the edge, outside the block.
-    if (k < 0 || j < 0 || k > GROUND_SAMPLES || j > GROUND_SAMPLES) return groundAt((tile.x + x) / cells, (tile.y + y) / cells);
     const [s, t] = [across - k, down - j];
     const i = j * row + k;
     return (samples[i]! * (1 - s) + samples[i + 1]! * s) * (1 - t) + (samples[i + row]! * (1 - s) + samples[i + row + 1]! * s) * t;
   };
 }
 
-/** Unpack one block. `groundAt` gives the terrain that the buildings stand on. */
-export function decodeBlock(buffer: ArrayBuffer, start: number, tile: Tile, groundAt: (u: number, v: number) => number): Block {
-  let at = start;
-  const read = <T>(Type: { new (buffer: ArrayBuffer, offset: number, length: number): T; BYTES_PER_ELEMENT: number }, length: number): T => {
-    const view = new Type(buffer, at, length);
-    at += length * Type.BYTES_PER_ELEMENT;
-    return view;
-  };
-  const [count, cornerCount, triangleCount, edgeCount, outlineCount, ringCount, textLength] = read(Uint32Array, 7) as unknown as [number, number, number, number, number, number, number];
-  const ends = read(Uint32Array, count * 4);
-  const ringEnds = read(Uint32Array, ringCount);
-  const corners = Float32Array.from(read(Int16Array, cornerCount * 2), toFraction);
-  const heights = Float32Array.from(read(Uint16Array, cornerCount), (value) => value / 100);
-  const triangles = read(Uint16Array, triangleCount * 3).slice();
-  const edges = read(Uint16Array, edgeCount * 2).slice();
-  const outline = read(Int16Array, outlineCount * 2);
-  const years = read(Uint16Array, count);
-  const flags = read(Uint8Array, count);
-  const names = JSON.parse(new TextDecoder().decode(read(Uint8Array, textLength))) as Record<string, string>;
-
+/** Puts the buildings of a block on the ground. `groundAt` gives the terrain that they stand on. */
+export function placeBlock({ tile, size, plans }: PackedBlock, groundAt: (u: number, v: number) => number): Block {
+  const block = emptyBlock(tile);
   const cells = 2 ** tile.z;
-  const metres = metresPerMap(fromMap(0.5, (tile.y + 0.5) / cells).latitude) / cells;
-  const block: Block = { tile, metres, corners, heights, triangles, edges, buildings: [] };
-  const ground = groundGrid(tile, groundAt);
+  const inside = groundGrid(tile, groundAt);
+  const outside = (x: number, y: number) => groundAt((tile.x + x) / cells, (tile.y + y) / cells);
+  const unit = block.metres / size;
 
-  for (let i = 0; i < count; i++) {
-    const from = (part: number) => (i === 0 ? 0 : ends[(i - 1) * 4 + part]!);
-    const to = (part: number) => ends[i * 4 + part]!;
-    const building: Building = {
-      block,
-      owned: (flags[i]! & OWNED) !== 0,
-      estimated: (flags[i]! & ESTIMATED) !== 0,
-      year: flags[i]! & RAISED ? 0 : years[i]!,
-      raised: flags[i]! & RAISED ? years[i]! / 10 : 0,
-      name: names[i] ?? '',
-      base: 0,
-      foot: Infinity,
-      top: 0,
-      corners: [from(0), to(0)],
-      triangles: [from(1), to(1)],
-      edges: [from(2), to(2)],
-      rings: [],
-      bounds: { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity },
-    };
-    const [first, last] = building.corners;
-    let [sum, foot, tallest] = [0, Infinity, 0];
+  for (const plan of plans) {
     let [minX, minY, maxX, maxY] = [Infinity, Infinity, -Infinity, -Infinity];
-    for (let c = first; c < last; c++) {
-      const x = corners[c * 2]!;
-      const y = corners[c * 2 + 1]!;
-      const height = ground(x, y);
-      sum += height;
-      foot = Math.min(foot, height);
-      tallest = Math.max(tallest, heights[c]!);
-      minX = Math.min(minX, x);
-      minY = Math.min(minY, y);
-      maxX = Math.max(maxX, x);
-      maxY = Math.max(maxY, y);
+    for (let i = 0, ring = plan.rings[0]!; i < ring.length; i += 2) {
+      minX = Math.min(minX, ring[i]!);
+      maxX = Math.max(maxX, ring[i]!);
+      minY = Math.min(minY, ring[i + 1]!);
+      maxY = Math.max(maxY, ring[i + 1]!);
     }
-    building.base = sum / (last - first);
-    building.foot = foot;
-    building.top = building.base + tallest;
-    building.bounds = { minX: minX * metres, minY: minY * metres, maxX: maxX * metres, maxY: maxY * metres };
-    for (let r = from(3); r < to(3); r++) {
-      const first = r === 0 ? 0 : ringEnds[r - 1]!;
-      building.rings.push(Float32Array.from(outline.subarray(first * 2, ringEnds[r]! * 2), (value) => toFraction(value) * metres));
+    // One on the boundary is asked about in the same way from both sides of it.
+    const ground = minX < 0 || minY < 0 || maxX > size || maxY > size ? outside : inside;
+    let [sum, foot, corners] = [0, Infinity, 0];
+    for (const ring of plan.rings) {
+      for (let i = 0; i < ring.length; i += 2) {
+        const height = ground(ring[i]! / size, ring[i + 1]! / size);
+        sum += height;
+        foot = Math.min(foot, height);
+        corners++;
+      }
     }
-    block.buildings.push(building);
+    const base = sum / corners;
+    block.buildings.push({
+      block,
+      owned: plan.owned,
+      plan,
+      raised: plan.raised,
+      name: plan.name,
+      base,
+      foot,
+      top: base + plan.height,
+      roof: [0, 0],
+      rings: plan.rings.map((ring) => ring.map((value) => value * unit)),
+      bounds: { minX: minX * unit, minY: minY * unit, maxX: maxX * unit, maxY: maxY * unit },
+    });
   }
   return block;
-}
-
-const toFraction = (value: number): number => value / 32768 + 0.5;
-const fromFraction = (value: number): number => Math.min(32767, Math.max(-32768, Math.round((value - 0.5) * 32768)));
-
-/** A building with a flat roof, to be written to a building file. */
-export interface PackedBuilding {
-  owned: boolean;
-  estimated: boolean;
-  name: string;
-  /** Metres above the ground of its roof and of its underside. */
-  height: number;
-  raised: number;
-  /** Outlines as fractions of the block, y pointing south. Seen from above, the first runs anticlockwise and holes run clockwise. */
-  rings: number[][];
-  /** Three corners per roof triangle, counted through all rings. */
-  triangles: number[];
-  /** Two corners per wall. */
-  edges: number[];
-}
-
-/** Makes a building file, still unzipped, the same way as pipeline/pack.py. */
-export function writeFile(blocks: { tile: Tile; buildings: PackedBuilding[] }[]): ArrayBuffer {
-  const bodies = blocks.map(({ buildings }) => writeBlock(buildings));
-  const start = 8 + blocks.length * 12;
-  const out = new Uint8Array(start + bodies.reduce((sum, { length }) => sum + length, 0));
-  const head = new Uint32Array(out.buffer, 0, start / 4);
-  head.set([MAGIC, blocks.length]);
-  let at = start;
-  blocks.forEach(({ tile }, i) => {
-    head.set([tile.x, tile.y, at], 2 + i * 3);
-    out.set(bodies[i]!, at);
-    at += bodies[i]!.length;
-  });
-  return out.buffer;
-}
-
-function writeBlock(all: PackedBuilding[]): Uint8Array {
-  const [corners, heights, triangles, edges, outline, ringEnds]: number[][] = [[], [], [], [], [], []];
-  const [ends, years, flags]: number[][] = [[], [], []];
-  const names: Record<string, string> = {};
-  let count = 0;
-  for (const { owned, estimated, name, height, raised, rings, triangles: cut, edges: walls } of all) {
-    const base = heights!.length;
-    const size = rings.reduce((sum, ring) => sum + ring.length / 2, 0);
-    // Corners are numbered with 16 bits.
-    if (base + size > 65535) break;
-    for (const ring of rings) for (const value of ring) corners!.push(fromFraction(value));
-    for (let i = 0; i < size; i++) heights!.push(Math.min(65535, Math.round(height * 20) * 5));
-    for (const corner of cut) triangles!.push(corner + base);
-    if (owned) {
-      for (const corner of walls) edges!.push(corner + base);
-      for (const ring of rings) {
-        for (const value of ring) outline!.push(fromFraction(value));
-        ringEnds!.push(outline!.length / 2);
-      }
-      if (name) names[count] = name;
-    }
-    ends!.push(heights!.length, triangles!.length / 3, edges!.length / 2, ringEnds!.length);
-    years!.push(Math.round(raised * 10));
-    flags!.push((owned ? OWNED : 0) + (estimated ? ESTIMATED : 0) + (raised > 0 ? RAISED : 0));
-    count++;
-  }
-  const text = new TextEncoder().encode(JSON.stringify(names));
-  const parts = [
-    new Uint32Array([count, heights!.length, triangles!.length / 3, edges!.length / 2, outline!.length / 2, ringEnds!.length, text.length]),
-    new Uint32Array(ends!),
-    new Uint32Array(ringEnds!),
-    new Int16Array(corners!),
-    new Uint16Array(heights!),
-    new Uint16Array(triangles!),
-    new Uint16Array(edges!),
-    new Int16Array(outline!),
-    new Uint16Array(years!),
-    new Uint8Array(flags!),
-    text,
-  ];
-  const length = parts.reduce((sum, { byteLength }) => sum + byteLength, 0);
-  const out = new Uint8Array(Math.ceil(length / 4) * 4);
-  let at = 0;
-  for (const part of parts) {
-    out.set(new Uint8Array(part.buffer, part.byteOffset, part.byteLength), at);
-    at += part.byteLength;
-  }
-  return out;
 }
 
 /** All loaded buildings, for questions about what is where. */
@@ -317,20 +240,14 @@ export class BuildingIndex {
     return this.highest(u, v)?.roof ?? null;
   }
 
+  /** The same, but as if every roof were flat at its highest point, apart from that of one building. */
+  topAt(u: number, v: number, except: Building | null): number | null {
+    return this.over(u, v).reduce<number | null>((best, { building, roof }) => Math.max(best ?? -Infinity, building === except ? roof : building.top), null);
+  }
+
   /** Whether a point is inside a building, or on its roof. */
   contains({ u, v, height }: MapPoint): boolean {
     return this.over(u, v).some(({ building, roof }) => height <= roof && height >= undersideOf(building));
-  }
-
-  /** Roughly the same, taking roofs as flat, and leaving one landmark out of it. Quick enough to follow many lines of sight. */
-  hides({ u, v, height }: MapPoint, except: Landmark): boolean {
-    const cells = 2 ** CELL_LEVEL;
-    for (const building of this.cells.get(idOf(CELL_LEVEL, Math.floor(u * cells), Math.floor(v * cells))) ?? []) {
-      if (height > building.top || height < undersideOf(building) || building.landmark === except) continue;
-      const { x, y } = localPoint(building.block, u, v);
-      if (isInside(building, x, y)) return true;
-    }
-    return false;
   }
 
   private highest(u: number, v: number): { building: Building; roof: number } | null {
@@ -343,7 +260,8 @@ export class BuildingIndex {
     const found: { building: Building; roof: number }[] = [];
     for (const building of this.cells.get(idOf(CELL_LEVEL, Math.floor(u * cells), Math.floor(v * cells))) ?? []) {
       const p = localPoint(building.block, u, v);
-      if (isInside(building, p.x, p.y)) found.push({ building, roof: roofHeight(building, u, v) ?? building.top });
+      const { minX, minY, maxX, maxY } = building.bounds;
+      if (p.x >= minX && p.x <= maxX && p.y >= minY && p.y <= maxY && isInside(building, p.x, p.y)) found.push({ building, roof: roofHeight(building, u, v) ?? building.top });
     }
     return found;
   }
@@ -549,25 +467,20 @@ function roofHeight(building: Building, u: number, v: number): number | null {
   const cells = 2 ** block.tile.z;
   const [x, y] = [u * cells - block.tile.x, v * cells - block.tile.y];
   let best: number | null = null;
-  for (let t = building.triangles[0]; t < building.triangles[1]; t++) {
-    const [a, b, c] = [block.triangles[t * 3]!, block.triangles[t * 3 + 1]!, block.triangles[t * 3 + 2]!];
-    const [ax, ay] = [block.corners[a * 2]!, block.corners[a * 2 + 1]!];
-    const [e1x, e1y] = [block.corners[b * 2]! - ax, block.corners[b * 2 + 1]! - ay];
-    const [e2x, e2y] = [block.corners[c * 2]! - ax, block.corners[c * 2 + 1]! - ay];
+  if (!block.roofs) return null;
+  const { place, rise, index } = block.roofs;
+  for (let i = building.roof[0]; i < building.roof[1]; i += 3) {
+    const [a, b, c] = [index[i]!, index[i + 1]!, index[i + 2]!];
+    const [ax, ay] = [place[a * 2]!, place[a * 2 + 1]!];
+    const [e1x, e1y] = [place[b * 2]! - ax, place[b * 2 + 1]! - ay];
+    const [e2x, e2y] = [place[c * 2]! - ax, place[c * 2 + 1]! - ay];
     const area = e1x * e2y - e2x * e1y;
     if (area === 0) continue;
     const s = ((x - ax) * e2y - e2x * (y - ay)) / area;
     const w = (e1x * (y - ay) - (x - ax) * e1y) / area;
     if (s < -1e-3 || w < -1e-3 || s + w > 1.001) continue;
-    const height = building.base + block.heights[a]! + s * (block.heights[b]! - block.heights[a]!) + w * (block.heights[c]! - block.heights[a]!);
+    const height = building.base + rise[a]! + s * (rise[b]! - rise[a]!) + w * (rise[c]! - rise[a]!);
     if (best === null || height > best) best = height;
   }
   return best;
-}
-
-/** Fetch and unzip a building file. */
-export async function loadBuildingFile(url: string, signal: AbortSignal): Promise<ArrayBuffer> {
-  const response = await fetch(url, { signal });
-  if (!response.ok || !response.body) throw new Error(`No buildings at ${url}: ${response.status}`);
-  return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 }

@@ -1,5 +1,7 @@
+import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { ancestor, BLOCK_LEVEL, decodeBlock, FILE_LEVEL, packTile, readIndex, tileId, tileMetres, type Block, type Building, type Tile } from '../src';
+import { ancestor, BLOCK_LEVEL, FILE_LEVEL, packTile, placeBlock, tileId, tileMetres, type Block, type Building, type PackedBlock, type Tile } from '../src';
+import { settle, shapeBlock, type BlockArrays } from '../src/buildingShapes';
 import { EXTENT, tileWith, type Point } from './buildingTile';
 
 /** The tile of the Louvre in Paris. */
@@ -9,11 +11,18 @@ const UNIT = tileMetres(HERE) / EXTENT;
 const box = (x: number, y: number, width: number, depth: number): Point[] => [[x, y], [x + width, y], [x + width, y + depth], [x, y + depth]];
 const neighbour = (dx: number, dy: number): Tile => ({ ...HERE, x: HERE.x + dx, y: HERE.y + dy });
 
-function unpack(file: ArrayBuffer): Block[] {
-  return readIndex(file).map(({ tile, start }) => decodeBlock(file, start, tile, () => 30));
+type Shaped = { block: Block; arrays: BlockArrays };
+
+function shape(packed: PackedBlock[]): Shaped[] {
+  return packed.map((one) => {
+    const block = placeBlock(one, () => 30);
+    const arrays = shapeBlock({ ...one, bases: block.buildings.map(({ base }) => base), feet: block.buildings.map(({ foot }) => foot), readings: new Map() });
+    settle(block, arrays);
+    return { block, arrays };
+  });
 }
 
-/** Where a corner of a block is, in units of `HERE`. */
+/** Where a corner of a block is, in units of `HERE`. `x` and `y` are in metres from the block's corner. */
 function placeOf({ tile, metres }: Block, x: number, y: number): Point {
   const share = EXTENT / 4;
   return [(tile.x + x / metres) * share - HERE.x * EXTENT, (tile.y + y / metres) * share - HERE.y * EXTENT];
@@ -25,21 +34,28 @@ const square = (ring: ArrayLike<number>) => {
   return sum / 2;
 };
 
-/** Every wall of a set of files, as its ends in units of `HERE`. */
-const wallsOf = (blocks: Block[]): [Point, Point][] =>
-  blocks.flatMap((block) =>
-    Array.from({ length: block.edges.length / 2 }, (_, i) => {
-      const end = (n: number) => placeOf(block, block.corners[block.edges[i * 2 + n]! * 2]! * block.metres, block.corners[block.edges[i * 2 + n]! * 2 + 1]! * block.metres);
-      return [end(0), end(1)] as [Point, Point];
-    }),
-  );
-
-/** Square metres of roof within the blocks themselves, which is all of it that is drawn there. */
-function roofArea(blocks: Block[]): number {
+/** Square metres of wall that are drawn, without gables, chimneys and the like. */
+function wallArea(shaped: Shaped[]): number {
   let sum = 0;
-  for (const block of blocks) {
-    for (let t = 0; t < block.triangles.length; t += 3) {
-      let ring = [0, 1, 2].map((n): Point => [block.corners[block.triangles[t + n]! * 2]!, block.corners[block.triangles[t + n]! * 2 + 1]!]);
+  for (const { arrays: { walls } } of shaped) {
+    for (let i = 0; i < walls.main; i += 3) {
+      const [a, b, c] = [0, 1, 2].map((n) => new Vector3().fromArray(walls.position, walls.index[i + n]! * 3)) as [Vector3, Vector3, Vector3];
+      sum += b.sub(a).cross(c.sub(a)).length() / 2;
+    }
+  }
+  return sum;
+}
+
+/** Square metres of ground under the roofs within the blocks themselves, which is all of it that is drawn there. */
+function roofArea(shaped: Shaped[]): number {
+  let sum = 0;
+  for (const { block } of shaped) {
+    const { place, rise, index } = block.roofs!;
+    for (let t = 0; t < index.length; t += 3) {
+      const corners = [0, 1, 2].map((n) => index[t + n]!);
+      // What sticks out over the walls.
+      if (corners.some((n) => rise[n]! < 0)) continue;
+      let ring = corners.map((n): Point => [place[n * 2]!, place[n * 2 + 1]!]);
       for (const [axis, at, side] of [[0, 0, 1], [0, 1, -1], [1, 0, 1], [1, 1, -1]] as const) {
         ring = ring.flatMap((here, i) => {
           const before = ring.at(i - 1)!;
@@ -59,16 +75,17 @@ function roofArea(blocks: Block[]): number {
   return sum;
 }
 
-const owned = (blocks: Block[]): Building[] => blocks.flatMap(({ buildings }) => buildings).filter((building) => building.owned);
+const owned = (shaped: Shaped[]): Building[] => shaped.flatMap(({ block }) => block.buildings).filter((building) => building.owned);
 
 describe('a tile of buildings from the whole world', () => {
   it('stands a house where it is, as high as it is, with a hole for its courtyard', () => {
-    const file = packTile(tileWith([{ properties: { id: 'a', height: 12.5, '@name': 'Hôtel' }, ring: box(500, 600, 60, 40), holes: [box(520, 610, 20, 20).reverse()] }]), HERE);
-    const blocks = unpack(file);
+    const file = packTile(tileWith([{ properties: { id: 'a', height: 12.5, '@name': 'Hôtel', roof_shape: 'flat' }, ring: box(500, 600, 60, 40), holes: [box(520, 610, 20, 20).reverse()] }]), HERE);
+    const blocks = shape(file);
     const [house, ...rest] = owned(blocks);
     expect(rest).toEqual([]);
-    expect(house).toMatchObject({ name: 'Hôtel', estimated: false, base: 30, raised: 0, year: 0 });
-    expect(house!.top).toBeCloseTo(42.5, 5);
+    expect(house).toMatchObject({ name: 'Hôtel', base: 30, raised: 0, plan: { estimated: false, height: 12.5 } });
+    expect(house!.top).toBeGreaterThan(42.4);
+    expect(house!.top).toBeLessThan(43);
     expect(house!.rings).toHaveLength(2);
     const [outside, hole] = house!.rings;
     // Outside anticlockwise from above, holes clockwise.
@@ -76,7 +93,8 @@ describe('a tile of buildings from the whole world', () => {
     expect(square(hole!)).toBeCloseTo(20 * 20 * UNIT ** 2, 0);
     expect(placeOf(house!.block, outside![0]!, outside![1]!).map(Math.round)).toEqual([500, 640]);
     expect(roofArea(blocks)).toBeCloseTo((60 * 40 - 20 * 20) * UNIT ** 2, 0);
-    expect(wallsOf(blocks)).toHaveLength(8);
+    // To two metres below the ground, and along the edge of the roof if it is flat.
+    expect(wallArea(blocks) / ((2 * (60 + 40) + 4 * 20) * UNIT * 14.5)).toBeCloseTo(1, 1);
   });
 
   it('draws a building on the edge once, whichever tiles hold it', () => {
@@ -89,12 +107,12 @@ describe('a tile of buildings from the whole world', () => {
       ['a giant across a corner', box(-900, -700, 2000, 1500), 4],
     ];
     for (const [name, ring] of cases) {
-      const shapes = [{ properties: { id: 'a', height: 20 }, ring }];
-      const all = [-1, 0, 1].flatMap((dy) => [-1, 0, 1].flatMap((dx) => unpack(packTile(tileWith(shapes, dx, dy), neighbour(dx, dy)))));
+      const shapes = [{ properties: { id: 'a', height: 20, roof_shape: 'flat' }, ring }];
+      const all = [-1, 0, 1].flatMap((dy) => [-1, 0, 1].flatMap((dx) => shape(packTile(tileWith(shapes, dx, dy), neighbour(dx, dy)))));
       const area = -square(ring.flat().map((value) => value * UNIT)) * -1;
       // Neighbouring tiles are a hair wider or narrower than this one, as the map is stretched towards the poles.
       expect(roofArea(all) / Math.abs(area), `${name}: roof`).toBeCloseTo(1, 2);
-      const length = wallsOf(all).reduce((sum, [a, b]) => sum + Math.hypot(a[0] - b[0], a[1] - b[1]), 0);
+      const length = wallArea(all) / 22 / UNIT;
       const around = ring.reduce((sum, [x, y], i) => sum + Math.hypot(x - ring.at(i - 1)![0], y - ring.at(i - 1)![1]), 0);
       expect(length / around, `${name}: walls`).toBeCloseTo(1, 2);
     }
@@ -113,36 +131,67 @@ describe('a tile of buildings from the whole world', () => {
       { properties: { id: 'mistake', height: 4000 }, ring: box(3600, 3600, 80, 80) },
       { properties: { id: 'cellar', height: 4, is_underground: true }, ring: box(3000, 500, 80, 80) },
     ]);
-    const tall = owned(unpack(packTile(file, HERE)));
+    const tall = owned(shape(packTile(file, HERE)));
     const at = (x: number, y: number) => {
       const found = tall.find(({ block, rings }) => placeOf(block, rings[0]![0]!, rings[0]![1]!).every((value, i) => Math.abs(value - [x, y][i]!) < 0.5));
-      return found && [Number((found.top - found.base).toFixed(2)), found.estimated];
+      return found?.plan;
     };
     // Outlines start at the south-west corner once turned round.
-    expect(at(1040, 1025)).toEqual([10, false]);
-    expect(at(1000, 1125)).toEqual([16, true]);
-    expect(at(1060, 1124)).toEqual([12, true]);
-    expect(at(3000, 3025)).toEqual([6.5, true]);
-    expect(at(3100, 3010)).toEqual([3.2, true]);
-    expect(at(3200, 3080)).toEqual([9.6, true]);
-    expect(at(3600, 3680)).toEqual([9.6, true]);
+    expect(at(1040, 1025)).toMatchObject({ height: 10, estimated: false });
+    const floors = at(1000, 1125)!;
+    expect(floors).toMatchObject({ floors: 5, estimated: true, counted: true });
+    expect(floors.eaves).toBeCloseTo(15.1, 1);
+    expect(floors.height).toBeGreaterThan(15.5);
+    expect(floors.height).toBeLessThan(21.5);
+    const guesses: [number, number, least: number, most: number, kind: string][] = [[1060, 1124, 8, 19, 'flats'], [3000, 3025, 3, 13, 'house'], [3100, 3010, 2.5, 6, 'garage'], [3200, 3080, 11, 22, 'flats'], [3600, 3680, 11, 22, 'flats']];
+    for (const [x, y, least, most, kind] of guesses) {
+      const plan = at(x, y)!;
+      expect(plan, `${x}, ${y}`).toMatchObject({ kind, estimated: true, counted: false });
+      expect(plan.height, `${x}, ${y}`).toBeGreaterThan(least);
+      expect(plan.height, `${x}, ${y}`).toBeLessThan(most);
+    }
     expect(at(3000, 580)).toBeUndefined();
     expect(at(3300, 3306)).toBeUndefined();
   });
 
   it('replaces a building by its parts, which may start above the ground', () => {
-    const blocks = unpack(
+    const blocks = shape(
       packTile(
         tileWith([
           { properties: { id: 'tower', height: 300, has_parts: true, '@name': 'Tour' }, ring: box(2100, 2100, 200, 200) },
-          { layer: 'building_part', properties: { building_id: 'tower', height: 57 }, ring: box(2100, 2100, 40, 40) },
+          ...[2100, 2260].flatMap((x) => [2100, 2260].map((y) => ({ layer: 'building_part' as const, properties: { building_id: 'tower', height: 57 }, ring: box(x, y, 40, 40) }))),
           { layer: 'building_part', properties: { building_id: 'tower', height: 115, min_height: 57 }, ring: box(2120, 2120, 160, 160) },
         ]),
         HERE,
       ),
     );
     const parts = owned(blocks);
-    expect(parts.map(({ name, raised, top, base }) => [name, raised, Math.round(top - base)])).toEqual([['Tour', 0, 57], ['Tour', 57, 115]]);
+    expect(parts.map(({ name, raised, top, base }) => [name, raised, Math.round(top - base)])).toEqual([...Array.from({ length: 4 }, () => ['Tour', 0, 57]), ['Tour', 57, 115]]);
+  });
+
+  it('draws the rest of a building too, if the map has only its towers as parts', () => {
+    const church = (parts: { height: number; min_height?: number; ring: Point[] }[]) =>
+      owned(
+        shape(
+          packTile(
+            tileWith([
+              { properties: { id: 'church', height: 60, has_parts: true, class: 'church' }, ring: box(2100, 2100, 120, 60) },
+              ...parts.map(({ ring, ...properties }) => ({ layer: 'building_part' as const, properties: { building_id: 'church', ...properties }, ring })),
+            ]),
+            HERE,
+          ),
+        ),
+      ).map(({ raised, plan }) => [raised, plan!.kind, plan!.height, plan!.family]);
+    // A tower in one corner, and a dome in the air over it all.
+    const [nave, tower] = church([{ height: 60, ring: box(2100, 2100, 20, 20) }]);
+    expect(nave!.slice(0, 2)).toEqual([0, 'church']);
+    expect(nave![2]).toBeLessThan(60);
+    expect(tower!.slice(0, 3)).toEqual([0, 'church', 60]);
+    // Both look like parts of the same building.
+    expect(nave![3]).toBe(tower![3]);
+    expect(church([{ height: 60, min_height: 25, ring: box(2140, 2110, 40, 40) }]).map((one) => one.slice(0, 3))).toEqual([[0, 'church', 25], [25, 'church', 60]]);
+    // Nothing is added to one that is all there.
+    expect(church([{ height: 20, ring: box(2100, 2100, 60, 60) }, { height: 60, ring: box(2160, 2100, 60, 60) }])).toHaveLength(2);
   });
 });
 

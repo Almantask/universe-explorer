@@ -1,5 +1,4 @@
 import type { Explanations } from '../explained';
-import { LANDMARKS } from './lithuanianLandmarks';
 
 /** The same topics as in english.ts, in Lithuanian. */
 export const EXPLANATIONS: Explanations = {
@@ -431,6 +430,4 @@ export const EXPLANATIONS: Explanations = {
     'Elektroną 1897 metais atrado Dž. Dž. Tomsonas. Tai buvo pirmoji žinoma dalelė, mažesnė už atomą. Visa chemija yra apie tai, kaip atomai elektronais dalijasi, juos atiduoda ir paima. Judantys elektronai yra elektros srovė, o nukritę į žemesnį lygmenį atome jie išspinduliuoja šviesą. Elektronas maždaug 1 800 kartų lengvesnis už protoną. Atome jis pasklidęs kaip banga ir vienoje vietoje atsiranda tik tada, kai jį matuojame.',
     'Elektronas',
   ],
-
-  ...LANDMARKS,
 };

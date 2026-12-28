@@ -1,13 +1,12 @@
 import { Vector3 } from 'three';
 import { AU, locate, MEGAPARSEC, PARSEC, SUN_IN_GALAXY } from '@universe/engine';
-import { hostName, OLDEST_LIGHT, shapeOf, SUN_RADIUS, type Atom, type Building, type Galaxy, type GalaxyKind, type Landmark, type NamedGalaxy, type PlanetFacts, type PlanetKind, type PlanetSystem, type StarPair, type StarTraits } from '@universe/layers';
+import { HOMESTEAD, hostName, OLDEST_LIGHT, SUN_RADIUS, type Atom, type Building, type Galaxy, type GalaxyKind, type NamedGalaxy, type PlanetFacts, type PlanetKind, type RoofKnown, type PlanetSystem, type StarPair, type StarTraits } from '@universe/layers';
 import { SOURCES, type Source, type SourceKey } from './credits';
 import type { Explained } from './explained';
 import { GALAXY_RADIUS, isCluster, type Body, type PlaceholderWorld } from './placeholder/world';
-import { buildingSource, heightSource, planetSource, reliefSource } from './sources';
+import { planetSource, reliefSource } from './sources';
 import type { Thing } from './garden';
-import { photosOf } from './landmarkPhotos';
-import { figureName, fixed, groundName, language, length, number, say, sayIfKnown, skyName, spotName } from './language';
+import { figureName, fixed, groundName, language, length, number, say, skyName, spotName } from './language';
 import type { Subject } from './subjects';
 import { PLANCK, type Orbital } from './orbitals';
 import { ELECTRON_LIMIT, insideOf, PROTON_RADIUS, QUARK_LIMIT, type Part } from './particles';
@@ -243,14 +242,13 @@ const aboveAverage = (height: number) => say(`{0} ${height < 0 ? 'below' : 'abov
 
 function aboutSpot({ earth }: PlaceholderWorld, { spot, title }: Subject & { kind: 'spot' }): Details {
   const site = locate(spot.position);
+  if (earth.isHomestead(site)) return aboutHomestead(earth);
   const building = earth.buildingAt(spot);
-  const landmark = building ? building.landmark : earth.landmarkAt(site);
-  if (landmark) return aboutLandmark(earth, landmark);
   const place: [string, string] = ['Place', placed(site.latitude, site.longitude)];
   const ground: [string, string] = ['Ground', say('{0} above sea level', metres(earth.groundAt(site)))];
   const photo = earth.terrain.pictureAt(site) as SourceKey;
-  const below: [string, SourceKey][] = [[building ? 'Photo of the roof' : 'Photo', photo], ['Height of the ground', heightSource(site)]];
-  if (!building) {
+  const below: [string, SourceKey][] = [[building ? 'Photo of the roof' : 'Photo', photo], ['Height of the ground', 'terrainTiles']];
+  if (!building?.plan) {
     return {
       title: capital(groundName(title)),
       truth: 'real',
@@ -259,84 +257,57 @@ function aboutSpot({ earth }: PlaceholderWorld, { spot, title }: Subject & { kin
       sources: cited(below),
     };
   }
-  const outline = buildingSource(site, earth) ?? 'overture';
+  const { plan, known } = building;
+  const facts: Details['facts'] = [['Height', heightOf(building)]];
+  if (plan.counted) facts.push(['Floors', number(plan.floors)]);
+  if (known) facts.push(['Roof', roofOf(known)]);
   return {
     title: capital(groundName(title)),
     truth: 'partly',
     about: [
-      say(`The outline is real${outline === 'bag3d' ? ', and so are the walls and the shape of the roof' : ', with a flat roof'}.`),
-      ...(building.estimated ? [say('Its height is a guess.')] : []),
-      say('Windows and wall colours are drawn in.'),
+      say('Its outline is real.'),
+      ...(plan.estimated ? [say(plan.counted ? 'Its height is worked out from its floors.' : 'Its height is a guess.')] : []),
+      say('Windows, doors and balconies are made up. Colours are the usual ones in this part of the world, unless the map says something else.'),
     ].join(' '),
-    facts: [['Height', heightOf(building)], ...(building.year ? ([['Built', String(building.year)]] as [string, string][]) : []), place, ground],
-    sources: cited([[building.estimated ? 'Outline' : 'Outline and height', outline], ...below]),
+    facts: [...facts, place, ground],
+    sources: cited([[plan.estimated && !plan.counted ? 'Outline' : 'Outline and height', 'overture'], ...below]),
   };
 }
 
-/** Who says where a landmark is. */
-function placeSource({ placedBy, town }: Landmark & { placedBy: Exclude<Landmark['placedBy'], 'nobody'> }): SourceKey {
-  if (placedBy === 'visitTowns') return town === 'Plungė' ? 'visitPlunge' : 'visitBirstonas';
-  return placedBy;
+export const ROOF_WORDS: Record<RoofKnown['shape'], string> = {
+  flat: 'flat',
+  gabled: 'two slopes with gables',
+  hipped: 'slopes on all sides',
+  half_hipped: 'two slopes with clipped gables',
+  pyramidal: 'a pyramid',
+  skillion: 'one slope',
+  saltbox: 'two slopes with gables',
+  gambrel: 'two slopes that bend',
+  mansard: 'a mansard',
+  dome: 'a dome',
+  round: 'rounded',
+  onion: 'an onion dome',
+};
+
+/** The shape of a roof, and how that is known. */
+function roofOf({ shape, from }: RoofKnown): string {
+  if (from === 'photo') return say(shape === 'flat' ? 'flat, judging by the photo' : 'sloping, judging by the photo');
+  return say(from === 'map' ? '{0}, by the map' : '{0}, a guess', say(ROOF_WORDS[shape]));
 }
 
-/** How tall a landmark is, and how sure that is. */
-function heightText(landmark: Landmark): string {
-  const { height } = landmark;
-  if (!height) return say('about {0}, a guess', metres(shapeOf(landmark).height));
-  const { metres: tall, mast } = height;
-  if (height.from === 'photos' || height.from === 'shadow') {
-    const [least, most] = height.range;
-    return say(`about {0}, an estimate from ${height.from === 'photos' ? 'photos' : 'its shadow'}: {1} to {2} m`, metres(tall), number(least), number(most));
-  }
-  const top = mast ? say(', or {0} m to the very top', number(Number((tall + mast).toFixed(1)))) : '';
-  return `${number(tall)} m${top}${height.from === 'published' ? '' : say(', measured in photos and by its shadow')}`;
-}
-
-const isReal = (landmark: Landmark): landmark is Landmark & { placedBy: Exclude<Landmark['placedBy'], 'nobody'> } => landmark.placedBy !== 'nobody';
-
-/** What it is called in the other language. */
-const otherName = ({ name, localName }: Landmark): [string, string] => (language() === 'lt' ? ['In English', name] : ['In Lithuanian', localName]);
-
-function aboutLandmark(earth: PlaceholderWorld['earth'], landmark: Landmark): Details {
-  if (!isReal(landmark)) {
-    const { name, about, site } = landmark;
-    return {
-      title: capital(groundName(name)),
-      truth: 'illustration',
-      about: `${say(about)} ${say('It is made up, with its house, its trees and its fence. The meadow that it stands in is real, and has no house.')}`,
-      facts: [otherName(landmark), ['Place', placed(site.latitude, site.longitude)], ['Ground', say('{0} above sea level', metres(earth.groundAt(site)))]],
-      sources: cited([['Surfaces up close', 'ambientcg'], ['Photo of the meadow', earth.terrain.pictureAt(site) as SourceKey], ['Height of the ground', heightSource(site)]]),
-    };
-  }
-  const { id, name, about, made, maker, height, site, replaces, turned, measured, guessed } = landmark;
-  const photos = photosOf(id);
-  const facts: Details['facts'] = [otherName(landmark)];
-  if (made) facts.push(['Dates from', say(made)]);
-  if (maker) facts.push(['By', sayIfKnown(maker)]);
-  const guesses = [...(!replaces && !turned ? ['which way it faces'] : []), ...(guessed ? [guessed] : [])];
-  facts.push(['Height', heightText(landmark)]);
-  if (measured) facts.push(['Also measured', say(measured)]);
-  if (guesses.length) facts.push(['Guessed', guesses.map((guess) => say(guess)).join(say(', and '))]);
-  facts.push(['Place', placed(site.latitude, site.longitude)], ['Ground', say('{0} above sea level', metres(earth.groundAt(site)))]);
-  const real = replaces ? 'Its outline on the ground is real.' : turned === 'seen' ? 'Its place and the way it faces are real.' : `Its place is real${turned ? '' : ', but which way it faces is a guess'}.`;
-  const inShadow = height?.from === 'shadow' || height?.from === 'photos and shadow';
+function aboutHomestead(earth: PlaceholderWorld['earth']): Details {
+  const { name, localName, about, site } = HOMESTEAD;
   return {
-    title: groundName(name),
-    truth: 'model',
-    about: `${say(about)} ${say(`This is a model made by eye${photos.length ? ' from photos' : ''}.`)} ${say(real)}`,
-    facts,
-    sources: [
-      ...cited([[replaces ? 'Outline' : 'Place', placeSource(landmark)]]),
-      ...(height?.from === 'published' ? [['Height', { ...SOURCES[height.source], url: height.page }] as Details['sources'][number]] : []),
-      ...cited(inShadow || turned === 'seen' ? [[!inShadow ? 'Which way it faces' : turned === 'seen' ? 'Its shadow, and which way it faces' : 'Its shadow', 'geoportal']] : []),
-      ...(photos.length ? [['Photos it was made from', ...photos] as Details['sources'][number]] : []),
-      ...cited([['Surfaces up close', 'ambientcg'], ['Height of the ground', heightSource(site)]]),
-    ],
+    title: capital(groundName(name)),
+    truth: 'illustration',
+    about: `${say(about)} ${say('It is made up, with its house, its trees and its fence. The meadow that it stands in is real, and has no house.')}`,
+    facts: [language() === 'lt' ? ['In English', name] : ['In Lithuanian', localName], ['Place', placed(site.latitude, site.longitude)], ['Ground', say('{0} above sea level', metres(earth.groundAt(site)))]],
+    sources: cited([['Surfaces up close', 'ambientcg'], ['Photo of the meadow', earth.terrain.pictureAt(site) as SourceKey], ['Height of the ground', 'terrainTiles']]),
   };
 }
 
-function heightOf({ top, base, estimated }: Building): string {
-  return estimated ? say('about {0}, a guess', metres(Math.round(top - base))) : metres(top - base);
+function heightOf({ top, base, plan }: Building): string {
+  return plan?.estimated ? say('about {0}, a guess', metres(Math.round(top - base))) : metres(top - base);
 }
 
 const PLANET_WORDS: Record<PlanetKind, string> = {

@@ -14,10 +14,10 @@ import { BLOCK_LEVEL, FILE_LEVEL, type Building, type MapPoint } from './buildin
 import { sampleMeshes } from './buildingMeshes';
 import { BuildingStore, type BuildingLoader } from './buildingStore';
 import { Elevation, type HeightLoader } from './elevation';
+import { HOMESTEAD } from './homestead/homestead';
+import { homesteadBase, isOnPlot } from './homestead/place';
 import { Imagery, type ImageLayer } from './imagery';
-import type { Landmark } from './landmarks/landmark';
-import { baseOf, frontOf, modelsShown, shapeOf } from './landmarks/place';
-import { fromMap, metresPerMap, tileAt, toMap, type Tile } from './mercator';
+import { fromMap, tileAt, toMap, type Tile } from './mercator';
 import { RequestQueue } from './queue';
 import { Sky } from './sky';
 import { skyline } from './skyline';
@@ -27,13 +27,10 @@ import { Terrain } from './terrain';
 const WALL_MARGIN = 0.35;
 /** Eye height of the points people look at: a door, or a spot on the ground. */
 const LOOK_HEIGHT = 1.6;
-/** Metres from the middle of a landmark with a yard to its fence, or a little further. */
+/** Metres from the middle of the homestead to its fence, or a little further. */
 const YARD = 19;
 /** Buildings matter below this height above the ground, in metres. */
 const BUILDING_REACH = 400;
-/** Landmarks are named from where they are at least this tall for their distance, this many metres above their tops. */
-const NAMED_FROM = 1 / 60;
-const NAME_GAP = 0.6;
 /** Below this size on screen, one plain ball is enough. */
 const BALL_PIXELS = 40;
 
@@ -95,8 +92,8 @@ export class Earth {
 
   constructor({ heights, images, buildings, surfaces }: EarthOptions) {
     this.elevation = new Elevation(heights);
-    this.buildings = new BuildingStore(buildings, this.elevation, this.queue, surfaces);
     const imagery = new Imagery(images);
+    this.buildings = new BuildingStore(buildings, this.elevation, this.queue, imagery, surfaces);
     imagery.onRetry = () => this.onChange();
     this.terrain = new Terrain({ elevation: this.elevation, imagery, buildings: this.buildings, queue: this.queue });
     this.queue.onDone = () => this.onChange();
@@ -104,7 +101,7 @@ export class Earth {
     this.ball = new Mesh(new SphereGeometry(1, 64, 48), new MeshLambertMaterial({ color: 0x24404f }));
     // Just inside the ground, so it never shows through.
     this.ball.scale.set(EQUATOR_RADIUS, EQUATOR_RADIUS, POLE_RADIUS).multiplyScalar(0.995);
-    this.group.add(this.ball, this.terrain.group, this.sky.mesh, this.sky.glow, ...sampleMeshes(this.buildings.walls, this.buildings.landmarks));
+    this.group.add(this.ball, this.terrain.group, this.sky.mesh, this.sky.glow, ...sampleMeshes(this.buildings.walls, this.buildings.homesteadMaterial));
   }
 
   /** Always day near the ground, or a clear night with the stars out. */
@@ -220,27 +217,33 @@ export class Earth {
     return this.elevation.at(site) ?? 0;
   }
 
-  /** Metres above sea level of the level that a landmark is built on. */
-  baseOf(landmark: Landmark): number {
-    return baseOf(landmark, (u, v) => this.elevation.atMap(u, v) ?? 0);
+  /** Metres above sea level of the level that the homestead is built on. */
+  homesteadBase(): number {
+    return homesteadBase((u, v) => this.elevation.atMap(u, v) ?? 0);
   }
 
-  /** Metres above sea level of the roof or ground at a place on the map. */
-  private readonly surfaceAt = (u: number, v: number): number => {
-    const ground = this.elevation.atMap(u, v) ?? 0;
-    return Math.max(ground, this.buildings.index.roofAt(u, v) ?? ground);
-  };
-
-  /** The same with the tops of trees, which can be flown through but hide what is behind them. */
-  private readonly screenAt = (u: number, v: number): number => Math.max(this.surfaceAt(u, v), this.buildings.crownAt(u, v) ?? -Infinity);
+  /**
+   * From which pitch nothing around a place is in the way. Its own roof counts with its slopes, and
+   * all others as high as their ridges, which are easy to miss between the few points looked at.
+   */
+  private skyline(position: Vector3, axes: Quaternion, trees = false): Spot['lowestPitch'] {
+    const { index } = this.buildings;
+    const { u, v } = toMap(locate(position));
+    const own = index.at(u, v);
+    return skyline(position, axes, (atU, atV) => {
+      const ground = this.elevation.atMap(atU, atV) ?? 0;
+      // Trees can be flown through, but they hide what is behind them.
+      return Math.max(ground, index.topAt(atU, atV, own) ?? ground, trees ? (this.buildings.crownAt(atU, atV) ?? ground) : ground);
+    });
+  }
 
   /** From which pitch nothing around a place is in the way, by yaw and log distance. `axes` are level ones there. */
   outlook(position: Vector3, axes: Quaternion): Spot['lowestPitch'] {
     this.loadAround(tileAt(locate(position), BLOCK_LEVEL));
-    return skyline(position, axes, this.screenAt);
+    return this.skyline(position, axes, true);
   }
 
-  /** Puts in the models that are made up. Until then, everything on Earth is real. */
+  /** Puts in the homestead, which is made up. Until then, everything on Earth stands where the map says. */
   showMadeUp(): void {
     if (this.buildings.showsMadeUp) return;
     this.buildings.addMadeUp();
@@ -345,8 +348,7 @@ export class Earth {
     const block = tileAt(site, BLOCK_LEVEL);
     this.loadAround(block);
     const { u, v } = toMap(site);
-    const landmark = this.landmarkAt(site);
-    if (landmark) return this.onLandmark(landmark);
+    if (this.isHomestead(site)) return this.inYard();
     const building = this.buildings.index.at(u, v);
     const front = building && this.buildings.index.frontOf(building);
     if (building && front) return this.onWall(front.u, front.v, LOOK_HEIGHT, front.facing, building.name);
@@ -359,12 +361,12 @@ export class Earth {
     const position = surfacePoint({ latitude, longitude }, height);
     if (facing === null) {
       const axes = levelAxes(up);
-      return { position, axes, name: '', kind: 'ground', onWall: false, lowestPitch: skyline(position, axes, this.surfaceAt) };
+      return { position, axes, name: '', kind: 'ground', onWall: false, lowestPitch: this.skyline(position, axes) };
     }
     const { east, north } = compass(up);
     const angle = (facing * Math.PI) / 180;
     const axes = facingAxes(up, east.multiplyScalar(Math.sin(angle)).addScaledVector(north, Math.cos(angle)));
-    return { position, axes, name: '', kind: 'building', onWall: true, lowestPitch: skyline(position, axes, this.surfaceAt) };
+    return { position, axes, name: '', kind: 'building', onWall: true, lowestPitch: this.skyline(position, axes) };
   }
 
   /** What `spotFrom` needs to find a spot again. */
@@ -391,36 +393,9 @@ export class Earth {
     return this.onSurface(site, name);
   }
 
-  /** The landmark at a place, as far as is known. */
-  landmarkAt(site: Site): Landmark | null {
-    const shown = modelsShown(this.buildings.showsMadeUp);
-    const named = shown.find(({ site: { latitude, longitude } }) => latitude === site.latitude && longitude === site.longitude);
-    const { u, v } = toMap(site);
-    return named ?? this.buildings.index.at(u, v)?.landmark ?? shown.find((landmark) => landmark.yard && this.isOnYard(landmark, u, v)) ?? null;
-  }
-
-  /** Whether a place is on the ground that belongs to a landmark, about as wide as its outer walls or fences are apart. */
-  private isOnYard({ site }: Landmark, u: number, v: number): boolean {
-    const middle = toMap(site);
-    return Math.hypot(u - middle.u, v - middle.v) * metresPerMap(site.latitude) < YARD;
-  }
-
-  /** The real landmarks drawn around, the most striking first, with a point just above each and how far away that is. */
-  landmarksNear(position: Vector3): { landmark: Landmark; top: Vector3; metres: number }[] {
-    return [...this.buildings.placed]
-      .filter(({ mesh, landmark }) => mesh?.parent?.visible && landmark.placedBy !== 'nobody')
-      .map(({ landmark, base }) => {
-        const top = surfacePoint(landmark.site, base + shapeOf(landmark).height + NAME_GAP);
-        const metres = top.distanceTo(position);
-        return { landmark, top, metres, size: shapeOf(landmark).height / metres };
-      })
-      .filter(({ size }) => size > NAMED_FROM)
-      .sort((a, b) => b.size - a.size);
-  }
-
-  /** Whether nothing stands between a point and the top of a landmark. */
-  sees(position: Vector3, { landmark, top, metres }: { landmark: Landmark; top: Vector3; metres: number }): boolean {
-    return this.isClear(position, top, Math.min(80, Math.ceil(metres / 2)), (at) => this.buildings.index.hides(at, landmark));
+  /** Whether a place belongs to the homestead, if that is shown. */
+  isHomestead(site: Site): boolean {
+    return this.buildings.showsMadeUp && isOnPlot(site, YARD);
   }
 
   /** Whether nothing stands between a point and something small near the ground. Much quicker than `raycast`, which creeps along the ground. */
@@ -441,18 +416,12 @@ export class Earth {
     return true;
   }
 
-  /** In front of a landmark, halfway up, so that all of it is in view. */
-  private onLandmark(landmark: Landmark): Spot {
-    const { u, v } = toMap(landmark.site);
-    if (landmark.yard) {
-      const [x, y, z] = landmark.yard;
-      const axes = levelAxes(surfaceNormal(landmark.site)).multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), (landmark.axis * Math.PI) / 180));
-      const position = surfacePoint(landmark.site, this.baseOf(landmark)).add(new Vector3(x, y, z).applyQuaternion(axes));
-      return { position, axes, name: landmark.name, kind: 'ground', onWall: false, lowestPitch: skyline(position, axes, this.screenAt) };
-    }
-    const { east, north, facing } = frontOf(landmark);
-    const scale = metresPerMap(landmark.site.latitude);
-    return this.onWall(u + east / scale, v - north / scale, Math.max(LOOK_HEIGHT, shapeOf(landmark).height * 0.45), facing, landmark.name);
+  /** In the middle of the homestead's yard, so that all of it is in view. */
+  private inYard(): Spot {
+    const { site, yard, name } = HOMESTEAD;
+    const axes = levelAxes(surfaceNormal(site));
+    const position = surfacePoint(site, this.homesteadBase()).add(new Vector3(...yard).applyQuaternion(axes));
+    return { position, axes, name, kind: 'ground', onWall: false, lowestPitch: this.skyline(position, axes, true) };
   }
 
   private loadAround(block: Tile): void {
@@ -461,10 +430,10 @@ export class Earth {
 
   private onSurface(site: Site, name: string): Spot {
     const { u, v } = toMap(site);
-    const position = surfacePoint(site, this.surfaceAt(u, v) + LOOK_HEIGHT);
+    const position = surfacePoint(site, Math.max(this.groundAt(site), this.buildings.index.roofAt(u, v) ?? -Infinity) + LOOK_HEIGHT);
     const axes = levelAxes(surfaceNormal(site));
     const kind = this.buildings.index.at(u, v) ? 'building' : 'ground';
-    return { position, axes, name, kind, onWall: false, lowestPitch: skyline(position, axes, this.surfaceAt) };
+    return { position, axes, name, kind, onWall: false, lowestPitch: this.skyline(position, axes) };
   }
 
   private onWall(u: number, v: number, height: number, facing: { east: number; south: number }, name: string): Spot {
@@ -474,7 +443,7 @@ export class Earth {
     const outward = east.multiplyScalar(facing.east).addScaledVector(north, -facing.south);
     const position = surfacePoint(site, (this.elevation.atMap(u, v) ?? 0) + height);
     const axes = facingAxes(up, outward);
-    return { position, axes, name, kind: 'building', onWall: true, lowestPitch: skyline(position, axes, this.surfaceAt) };
+    return { position, axes, name, kind: 'building', onWall: true, lowestPitch: this.skyline(position, axes) };
   }
 }
 

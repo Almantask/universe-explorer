@@ -2,17 +2,27 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 import { ICRS_TO_GALACTIC, SUN_IN_GALAXY } from '@universe/engine';
-import { Earth, ELEVATION_SIZE, fromMap, Galaxies, smallStars, Stars, type Building, type BuildingLoader, type DeepStars, type GalaxySource, type ImageLayer, type StarSource } from '../src';
+import { Earth, ELEVATION_SIZE, FILE_LEVEL, fromMap, Galaxies, packTile, smallStars, Stars, tileMetres, type Building, type BuildingLoader, type DeepStars, type GalaxySource, type ImageLayer, type Plan, type StarSource } from '../src';
 
-const cities = fileURLToPath(new URL('../../../apps/web/public/cities', import.meta.url));
+const buffer = (bytes: Buffer) => new Uint8Array(bytes).buffer;
+const tiles = fileURLToPath(new URL('./tiles', import.meta.url));
 
-/** The real building files, read from disk. */
-export const realBuildings: BuildingLoader = async ({ x, y }) => {
-  const path = ['amsterdam', 'vilnius', 'birstonas', 'plunge'].map((city) => `${cities}/${city}/buildings/${x}-${y}.bin`).find(existsSync);
-  if (!path) return null;
-  const bytes = gunzipSync(readFileSync(path));
-  return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+const pathOf = (name: string) => `${tiles}/${name}.mvt.gz`;
+
+/** A file that Overture Maps made, by the x and y of its tile. */
+export const readTile = (name: string) => buffer(gunzipSync(readFileSync(pathOf(name))));
+
+/** The real buildings around a few places. */
+export const realBuildings: BuildingLoader = async (tile) => {
+  const name = `${tile.x}-${tile.y}`;
+  return existsSync(pathOf(name)) ? packTile(readTile(name), tile) : null;
 };
+
+/** What the map says about all buildings in one of those files, and how many metres a unit of their outlines is. */
+export function realPlans(name: string): { plan: Plan; unit: number }[] {
+  const [x, y] = name.split('-').map(Number) as [number, number];
+  return packTile(readTile(name), { z: FILE_LEVEL, x, y }).flatMap(({ tile, size, plans }) => plans.map((plan) => ({ plan, unit: tileMetres(tile) / size })));
+}
 
 /** The real buildings, on ground with a shape that is easy to work out, and no pictures. */
 export function testEarth(groundAt: (latitude: number, longitude: number) => number = () => 0, sharpest = 14, better: ImageLayer[] = []): Earth {
@@ -29,7 +39,7 @@ export function testEarth(groundAt: (latitude: number, longitude: number) => num
   });
 }
 
-/** Load a place and unpack all buildings within some blocks of it. */
+/** Load a place and work out all buildings within some blocks of it. */
 export async function loadAround(earth: Earth, site: { latitude: number; longitude: number }, blocks = 2): Promise<Building[]> {
   const { tileAt, BLOCK_LEVEL } = await import('../src');
   const middle = tileAt(site, BLOCK_LEVEL);
@@ -38,12 +48,12 @@ export async function loadAround(earth: Earth, site: { latitude: number; longitu
   for (const tile of tiles) earth.buildings.request(tile, 0, true);
   earth.preload(site);
   while (!tiles.every((tile) => earth.buildings.has(tile)) || !earth.knows(site)) await new Promise((resolve) => setTimeout(resolve, 5));
+  while (tiles.some((tile) => earth.buildings.block(tile) && !earth.buildings.shape(tile))) await new Promise((resolve) => setTimeout(resolve, 5));
   return tiles.flatMap((tile) => earth.buildings.block(tile)?.block.buildings ?? []).filter((building) => building.owned);
 }
 
 const starFiles = new URL('../../../apps/web/public/stars/', import.meta.url);
 const readStars = (name: string) => readFileSync(new URL(name, starFiles));
-const buffer = (bytes: Buffer) => new Uint8Array(bytes).buffer;
 
 /** The real star files, read from disk. */
 const realStars: StarSource = {

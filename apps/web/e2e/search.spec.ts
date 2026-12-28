@@ -84,7 +84,7 @@ test('Birštonas and Plungė can be reached by link and by name', async ({ page 
   await page.getByRole('link', { name: 'Birštonas' }).click();
   await expect(page.locator('#focus-name')).toHaveText("St Anthony's Church");
   await page.getByRole('combobox', { name: 'Search' }).fill('plunge');
-  await expect(page.getByRole('option')).toHaveText(['Plungė City with real buildings']);
+  await expect(page.getByRole('option')).toHaveText(['Plungė City']);
   await page.getByRole('option').click();
   await expect(page.locator('#focus-name')).toHaveText('the Oginski Palace');
   await expect(page).toHaveURL(/#plunge$/);
@@ -93,19 +93,3 @@ test('Birštonas and Plungė can be reached by link and by name', async ({ page 
   expect(errors).toEqual([]);
 });
 
-test('a monument is found in Lithuanian, has its name over it, and says that it is a model', async ({ page }) => {
-  const errors = await open(page);
-  const box = page.getByRole('combobox', { name: 'Search' });
-  await box.fill('laisves paminklas');
-  await expect(page.getByRole('option')).toHaveText(['Freedom Monument Landmark in Plungė']);
-  await page.getByRole('option').click();
-  await expect(page.locator('#focus-name')).toHaveText('Freedom Monument');
-  await settled(page);
-  await expect(page.locator('.label.landmark', { hasText: 'Freedom Monument' })).toBeVisible();
-  await expect(page.locator('#note')).toContainText('Named landmarks are models made from photos.');
-  await page.locator('#focus-name').click();
-  await expect(page.locator('#card-title')).toHaveText('Freedom Monument');
-  await expect(page.locator('#card-truth')).toHaveText('Model');
-  await expect(page.locator('#card-facts')).toContainText('14 to 16 m');
-  expect(errors).toEqual([]);
-});

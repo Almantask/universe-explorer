@@ -1,23 +1,26 @@
 import { BufferAttribute, BufferGeometry, Mesh, MeshLambertMaterial, PlaneGeometry, Sphere, Texture, Vector3, type IUniform } from 'three';
-import type { BlockArrays } from './buildingShapes';
-import type { Tile } from './mercator';
-
-const STOREY = 3.1;
+import { surfaceNormal } from '@universe/engine';
+import type { BlockArrays, Corners } from './buildingShapes';
+import { createFrontMaterial } from './fronts';
+import { fromMap, tileMetres, type Tile } from './mercator';
+import { createRoofMaterial } from './roofing';
 
 /** What a block looks like, ready to draw. Positions are in the planet frame, around `centre`. */
 export interface BlockShape {
   centre: Vector3;
   walls: Mesh;
+  /** How much of the walls to draw from afar. */
+  main: number;
   /** All roofs, then the roofs over each of the 16 cells, row by row. */
   roofs: BufferGeometry[];
 }
 
 export function assembleShape({ centre, reach, roofs, walls }: BlockArrays, wallMaterial: MeshLambertMaterial): BlockShape {
-  const sphere = new Sphere(new Vector3(), reach + 50);
-  const geometry = (attributes: Record<string, BufferAttribute>, index: Uint32Array | null) => {
+  const sphere = new Sphere(new Vector3(), reach + 1);
+  const geometry = (attributes: Record<string, BufferAttribute>, index: Corners) => {
     const made = new BufferGeometry();
     for (const [name, attribute] of Object.entries(attributes)) made.setAttribute(name, attribute);
-    if (index) made.setIndex(new BufferAttribute(index, 1));
+    made.setIndex(new BufferAttribute(index, 1));
     made.boundingSphere = sphere;
     return made;
   };
@@ -26,16 +29,19 @@ export function assembleShape({ centre, reach, roofs, walls }: BlockArrays, wall
     position: new BufferAttribute(roofs.position, 3),
     normal: new BufferAttribute(roofs.normal, 4, true),
     place: new BufferAttribute(roofs.place, 2),
+    tint: new BufferAttribute(roofs.colour, 4),
   };
   const wallAttributes = {
     position: new BufferAttribute(walls.position, 3),
     normal: new BufferAttribute(walls.normal, 4, true),
     color: new BufferAttribute(walls.colour, 4, true),
-    wall: new BufferAttribute(walls.wall, 3),
+    wall: new BufferAttribute(walls.wall, 4),
+    style: new BufferAttribute(walls.style, 4),
   };
   const shape: BlockShape = {
     centre: new Vector3().fromArray(centre),
-    roofs: [null, ...roofs.pieces].map((piece) => geometry(roofAttributes, piece)),
+    main: walls.main,
+    roofs: [roofs.index, ...roofs.pieces].map((piece) => geometry(roofAttributes, piece)),
     walls: new Mesh(geometry(wallAttributes, walls.index), wallMaterial),
   };
   fix(shape.walls, shape.centre);
@@ -45,30 +51,32 @@ export function assembleShape({ centre, reach, roofs, walls }: BlockArrays, wall
 
 export function disposeShape({ walls, roofs }: BlockShape): void {
   walls.geometry.dispose();
-  // Landmarks. They can be sent to the graphics card again when needed.
+  // The homestead. It can be sent to the graphics card again when needed.
   for (const child of walls.children) if (child instanceof Mesh) child.geometry.dispose();
   for (const geometry of roofs) geometry.dispose();
 }
 
 /** Never drawn: one of each material, so their programs can be prepared in advance. */
-export function sampleMeshes(wallMaterial: MeshLambertMaterial, landmarkMaterial: MeshLambertMaterial): Mesh[] {
-  const nothing = { position: new Float32Array(9), normal: new Int8Array(12) };
+export function sampleMeshes(wallMaterial: MeshLambertMaterial, homesteadMaterial: MeshLambertMaterial): Mesh[] {
+  const nothing = { position: new Float32Array(9), normal: new Int8Array(12), colour: new Uint8Array(12) };
   const { walls, roofs } = assembleShape(
     {
       centre: [0, 0, 0],
       reach: 0,
-      roofs: { ...nothing, place: new Float32Array(6), pieces: [] },
-      walls: { ...nothing, colour: new Uint8Array(12), wall: new Float32Array(9), index: new Uint32Array(3) },
+      roofs: { ...nothing, place: new Float32Array(6), index: new Uint16Array(3), pieces: [] },
+      walls: { ...nothing, wall: new Int16Array(12), style: new Uint8Array(12), index: new Uint16Array(3), main: 3 },
+      solid: { rise: new Float32Array(3), ranges: new Uint32Array(0), tops: new Float32Array(0) },
+      known: [],
     },
     wallMaterial,
   );
   const tile = { z: 0, x: 0, y: 0 };
-  const roof = new Mesh(roofs[0], createRoofMaterial(new Texture(), tile, tile, tile));
+  const roof = new Mesh(roofs[0], roofMaterial(new Texture(), tile, tile, tile));
   const ground = new Mesh(new PlaneGeometry(), new MeshLambertMaterial({ map: new Texture() }));
-  const landmark = new Mesh(new PlaneGeometry(), landmarkMaterial);
-  for (const [name, size] of [['color', 3], ['pattern', 4]] as const) landmark.geometry.setAttribute(name, new BufferAttribute(new Float32Array(4 * size), size));
-  for (const mesh of [walls, roof, ground, landmark]) mesh.visible = false;
-  return [walls, roof, ground, landmark];
+  const homestead = new Mesh(new PlaneGeometry(), homesteadMaterial);
+  for (const name of ['color', 'pattern']) homestead.geometry.setAttribute(name, new BufferAttribute(new Float32Array(12), 3));
+  for (const mesh of [walls, roof, ground, homestead]) mesh.visible = false;
+  return [walls, roof, ground, homestead];
 }
 
 /** Place a mesh once and for all. */
@@ -78,47 +86,7 @@ export function fix(mesh: Mesh, centre: Vector3): void {
   mesh.matrixAutoUpdate = false;
 }
 
-/** Plain walls with drawn-on windows. The windows are an illustration, not data. */
-export function createWallMaterial(): MeshLambertMaterial {
-  const material = new MeshLambertMaterial({ vertexColors: true });
-  material.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec3 wall;\nvarying vec3 vWall;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWall = wall;');
-    shader.fragmentShader = shader.fragmentShader
-      .replace(
-        '#include <common>',
-        /* glsl */ `#include <common>
-        varying vec3 vWall;
-        float between(float x, float low, float high, float soft) {
-          return smoothstep(low - soft, low + soft, x) * (1.0 - smoothstep(high - soft, high + soft, x));
-        }`,
-      )
-      .replace(
-        '#include <color_fragment>',
-        /* glsl */ `#include <color_fragment>
-        {
-          vec2 cell = vec2(vWall.x, vWall.y / ${STOREY.toFixed(2)});
-          vec2 soft = max(fwidth(cell), 1e-4);
-          vec2 p = fract(cell);
-          // Only whole storeys below the eaves.
-          float fits = step(0.0, cell.y) * step(floor(cell.y) + 1.0, (vWall.z + 0.35) / ${STOREY.toFixed(2)});
-          float frame = between(p.x, 0.24, 0.76, soft.x) * between(p.y, 0.24, 0.84, soft.y) * fits;
-          float glass = between(p.x, 0.28, 0.72, soft.x) * between(p.y, 0.275, 0.81, soft.y) * fits;
-          glass *= 1.0 - 0.8 * between(p.x, 0.49, 0.51, soft.x);
-          // Too small to make out: use the average instead of a shimmer.
-          float blur = smoothstep(0.25, 0.7, max(soft.x, soft.y));
-          frame = mix(frame, 0.3 * fits, blur);
-          glass = mix(glass, 0.24 * fits, blur);
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.78, 0.76, 0.72), frame);
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.035, 0.05, 0.065), glass);
-          diffuseColor.rgb *= mix(0.72, 1.0, smoothstep(-0.2, 1.6, vWall.y));
-        }`,
-      );
-  };
-  material.customProgramCacheKey = () => 'walls';
-  return material;
-}
+export const createWallMaterial = (night: IUniform<number>): MeshLambertMaterial => createFrontMaterial(night);
 
 /** A square within a block, as its corner and size in block widths. */
 function windowIn(block: Tile, tile: Tile): Vector3 {
@@ -127,21 +95,16 @@ function windowIn(block: Tile, tile: Tile): Vector3 {
 }
 
 /** Lays a tile's photo over the part of the roofs that the tile covers. */
-export function createRoofMaterial(texture: Texture, tile: Tile, picture: Tile, block: Tile): MeshLambertMaterial {
-  const uniforms: Record<string, IUniform<Vector3>> = {
-    clipSquare: { value: windowIn(block, tile) },
-    photoSquare: { value: windowIn(block, picture) },
-  };
-  const material = new MeshLambertMaterial({ map: texture });
-  material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, uniforms);
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec2 place;\nuniform vec3 clipSquare;\nuniform vec3 photoSquare;\nvarying vec2 vClip;')
-      .replace('#include <uv_vertex>', 'vMapUv = (place - photoSquare.xy) / photoSquare.z;\nvClip = (place - clipSquare.xy) / clipSquare.z;');
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 vClip;')
-      .replace('#include <map_fragment>', 'if (any(lessThan(vClip, vec2(0.0))) || any(greaterThanEqual(vClip, vec2(1.0)))) discard;\n#include <map_fragment>');
-  };
-  material.customProgramCacheKey = () => 'roofs';
-  return material;
+export function roofMaterial(texture: Texture, tile: Tile, picture: Tile, block: Tile): MeshLambertMaterial {
+  const cells = 2 ** block.z;
+  const up = surfaceNormal(fromMap((block.x + 0.5) / cells, (block.y + 0.5) / cells));
+  const east = new Vector3(-up.y, up.x, 0).normalize();
+  const width = (texture.image as { width?: number } | undefined)?.width || 256;
+  return createRoofMaterial(texture, {
+    clip: windowIn(block, tile),
+    photo: windowIn(block, picture),
+    axes: { east, north: new Vector3().crossVectors(up, east), up },
+    metres: tileMetres(block),
+    pixel: tileMetres(picture) / width,
+  });
 }

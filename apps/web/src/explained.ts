@@ -34,11 +34,9 @@ export function topicOf(world: PlaceholderWorld, subject: Subject): string {
       return subject.body.name;
     case 'ground':
       return groundTopic(subject.body);
-    case 'spot': {
-      const building = world.earth.buildingAt(subject.spot);
-      const landmark = building ? building.landmark : world.earth.landmarkAt(locate(subject.spot.position));
-      return landmark?.id ?? (building ? 'building' : 'ground');
-    }
+    case 'spot':
+      if (world.earth.isHomestead(locate(subject.spot.position))) return 'homestead';
+      return world.earth.buildingAt(subject.spot) ? 'building' : 'ground';
     case 'star':
       return starTopic(world, subject);
     case 'exoplanet': {

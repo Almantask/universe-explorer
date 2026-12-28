@@ -2,7 +2,7 @@ import { appendFileSync, readFileSync } from 'node:fs';
 import { Vector3 } from 'three';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createCosmos, locate, Navigator, pixelsPerRadian, projectToScreen, rebase, SUN_IN_GALAXY, type Focus, type ViewState } from '@universe/engine';
-import { Ephemeris, Exoplanets, LANDMARKS, type Earth, type Galaxies, type Galaxy, type Stars } from '@universe/layers';
+import { Ephemeris, Exoplanets, fromMap, HOMESTEAD, type Earth, type Galaxies, type Galaxy, type Stars } from '@universe/layers';
 import { VIEWPORT } from '../../../packages/engine/test/gpu';
 import { loadAround, testEarth, testGalaxies, testStars } from '../../../packages/layers/test/support';
 import { describe as describeSubject, findOut, type Details } from './details';
@@ -11,7 +11,6 @@ import { explain, topicOf } from './explained';
 import { speak, untranslated } from './language';
 import { insideOf } from './particles';
 import { exoplanetByName, travel } from './travel';
-import { PHOTOS } from './landmarkPhotos';
 import { readExoplanets } from './sources';
 import { Garden } from './garden';
 import { PlaceholderWorld } from './placeholder/world';
@@ -386,7 +385,7 @@ describe('details', () => {
   const factsOf = ({ facts }: Details) => Object.fromEntries(facts);
   const sourcesOf = ({ sources }: Details) => sources.map(([, { name }]) => name);
 
-  /** One of everything that there is a card for, apart from the landmarks. */
+  /** One of everything that there is a card for. */
   const everything = (): Subject[] => {
     const { world } = app;
     const systems = ['TRAPPIST-1', '51 Peg', 'Kepler-16', 'HR 8799', 'Proxima Cen'].flatMap((host) => exoplanets.systems.filter((one) => one.host === host));
@@ -486,87 +485,33 @@ describe('details', () => {
   it('know a building from the street in front of it', async () => {
     const { 'a building': house, 'a street': street } = places();
     const building = await ask(app.world.placeOf(house![0]));
-    expect(factsOf(building).Height).toMatch(/^\d+(\.\d)? m$/);
-    expect(sourcesOf(building)).toEqual(['3DBAG', 'EOxCloudless 2016', 'AHN height model']);
+    expect(building).toMatchObject({ truth: 'partly', about: 'Its outline is real. Windows, doors and balconies are made up. Colours are the usual ones in this part of the world, unless the map says something else.' });
+    expect(factsOf(building)).toMatchObject({ Height: expect.stringMatching(/^\d+(\.\d)? m$/), Roof: expect.stringMatching(/\S/) });
+    expect(sourcesOf(building)).toEqual(['Overture Maps', 'EOxCloudless 2016', 'Terrain Tiles']);
     const ground = await ask(app.world.placeOf(street![0]));
     expect(ground.truth).toBe('real');
     expect(factsOf(ground)).toMatchObject({ Ground: '1.5 m above sea level', Place: expect.stringMatching(/^52\.369\d\d° north, 4\.901\d\d° east$/) });
-    expect(sourcesOf(ground)).toEqual(['EOxCloudless 2016', 'AHN height model']);
+    expect(sourcesOf(ground)).toEqual(['EOxCloudless 2016', 'Terrain Tiles']);
   });
 
-  describe('of landmarks', () => {
-    const about = async (id: string) => {
-      const { site, name } = LANDMARKS.find((one) => one.id === id)!;
-      await loadAround(earth, site, 1);
-      return ask(app.world.placeOf(app.world.focusOn(earth.spotAt(site), name)));
-    };
+  it('tell how the height of a building and the shape of its roof are known', async () => {
+    const seen = new Map<string, Details>();
+    const buildings = await loadAround(earth, SITE, 1);
+    for (const from of ['map', 'guess'] as const) {
+      const building = buildings.find((one) => one.known?.from === from && one.raised === 0 && !one.plan!.piece && earth.buildings.index.frontOf(one))!;
+      const front = earth.buildings.index.frontOf(building)!;
+      seen.set(from, await ask(app.world.placeOf(app.world.focusOn({ ...earth.spotFrom({ ...fromMap(front.u, front.v), height: building.base + 3, facing: (Math.atan2(front.facing.east, -front.facing.south) * 180) / Math.PI }), kind: 'building' }, 'A house'))));
+    }
+    expect([...seen.keys()].sort()).toEqual(['guess', 'map']);
+    expect(factsOf(seen.get('guess')!).Roof).toMatch(/guess/);
+    expect(factsOf(seen.get('map')!).Roof).not.toMatch(/guess/);
+  });
 
-    it('say that they are models, and how each height is known', async () => {
-      const tower = await about('birstonas-tower');
-      expect(tower).toMatchObject({ title: 'Birštonas Observation Tower', truth: 'model', about: expect.stringContaining('outline on the ground is real') });
-      expect(factsOf(tower)).toMatchObject({ 'In Lithuanian': 'Birštono apžvalgos bokštas', Height: '51 m, or 55 m to the very top' });
-      expect(sourcesOf(tower)).toEqual(['Overture Maps', 'Visuotinė lietuvių enciklopedija', 'ambientCG', 'Terrain Tiles']);
-      const cathedral = await about('vilnius-cathedral');
-      expect(factsOf(cathedral)).toMatchObject({ Height: '27.4 m, or 38.5 m to the very top, measured in photos and by its shadow', Guessed: expect.stringContaining('statues') });
-      const church = await about('vilnius-st-anne');
-      expect(factsOf(church).Height).toBe('about 39 m, an estimate from photos: 35 to 42 m');
-      expect(church.sources.find(([what]) => what.startsWith('Photos'))).toContainEqual({ name: 'John Samuel (CC BY-SA 4.0)', url: 'https://commons.wikimedia.org/wiki/File:Brick_facade_of_Church_In_Vilnius.jpg' });
-      const monument = await about('plunge-florian');
-      expect(monument.about).toContain('Its place and the way it faces are real.');
-      expect(factsOf(monument).Height).toBe('about 9 m, an estimate from its shadow: 8.5 to 9.5 m');
-      const column = await about('birstonas-chapel-column');
-      expect(column.about).toContain('which way it faces is a guess');
-      expect(factsOf(column)).toMatchObject({ Height: expect.stringMatching(/^about \d+(\.\d)? m, a guess$/), Guessed: 'which way it faces' });
-    });
-
-    it('can be shown for every one of them, with a page for each source', async () => {
-      for (const { id, name, height } of LANDMARKS) {
-        const card = await about(id);
-        expect(card, name).toMatchObject({ title: name, truth: 'model' });
-        expect(JSON.stringify(card), name).not.toMatch(/undefined|NaN|null,|Infinity/);
-        expect(card.about, name).toMatch(/^[A-Z].*\.$/);
-        for (const [what, ...from] of card.sources) {
-          expect(from.length, `${what} of ${name}`).toBeGreaterThan(0);
-          for (const page of from) expect(page, `${what} of ${name}`).toMatchObject({ name: expect.stringMatching(/\S/), url: expect.stringMatching(/^https:\/\/\S+$/) });
-        }
-        if (height?.from.startsWith('photos')) expect(PHOTOS[id]?.length, name).toBeGreaterThan(0);
-      }
-    }, 30_000);
-
-    it('are explained, and all there in Lithuanian', async () => {
-      try {
-        for (const { id, name, localName, site } of LANDMARKS) {
-          await speak('en');
-          await about(id);
-          const subject = app.world.placeOf(app.world.focusOn(earth.spotAt(site), name));
-          expect(topicOf(app.world, subject), name).toBe(id);
-          const english = await explain(id);
-          expect(english?.text, name).toMatch(/\S/);
-          await speak('lt');
-          untranslated.clear();
-          const card = await ask(subject);
-          if (process.env.CARDS) appendFileSync(process.env.CARDS, `${JSON.stringify(card)}\n`);
-          expect([...untranslated], name).toEqual([]);
-          expect(card, name).toMatchObject({ title: localName, truth: 'model' });
-          expect(card.about, name).toMatch(/^[„\p{Lu}\d].*\.$/u);
-          expect(`${card.about} ${JSON.stringify(card.facts.filter(([what]) => what !== 'Angliškai'))}`, name).not.toMatch(/(?<!\p{L})(the|and|of|with|is|are)(?!\p{L})/iu);
-          expect((await explain(id))?.text, name).not.toBe(english!.text);
-        }
-      } finally {
-        await speak('en');
-      }
-    }, 30_000);
-
-    it('credit every photo with its author and licence', () => {
-      for (const [id, photos] of Object.entries(PHOTOS)) {
-        expect(LANDMARKS.some((landmark) => landmark.id === id), id).toBe(true);
-        for (const [file, author, licence] of photos) {
-          expect(file).toMatch(/\.(jpe?g|png)$/i);
-          expect(author, file).toMatch(/\S/);
-          expect(licence, file).toMatch(/^(CC0|Public domain|GFDL|CC BY(-SA)? \d\.\d( [A-Z]{2})?)$/);
-        }
-      }
-    });
+  it('say that the homestead is made up', async () => {
+    earth.showMadeUp();
+    await loadAround(earth, HOMESTEAD.site, 1);
+    const card = await ask(app.world.placeOf(app.world.focusOn(earth.spotAt(HOMESTEAD.site), HOMESTEAD.name)));
+    expect(card).toMatchObject({ title: 'The homestead', truth: 'illustration', about: expect.stringContaining(HOMESTEAD.about) });
   });
 
   it('say what lies behind everything else', () => {

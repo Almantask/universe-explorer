@@ -1,8 +1,4 @@
-import type { Site } from '@universe/engine';
 import {
-  ELEVATION_MAX_LEVEL,
-  FILE_LEVEL,
-  loadBuildingFile,
   MOONS,
   packedStars,
   shiftedLayer,
@@ -12,13 +8,11 @@ import {
   standardLayer,
   terrariumLoader,
   unpackAside,
-  tileAt,
   tiledMap,
   unzip,
   wholeMap,
   worldBuildings,
   type Blank,
-  type Earth,
   type EarthOptions,
   type GalaxySource,
   type GlobeMap,
@@ -28,21 +22,22 @@ import {
   type SystemRow,
   type Tile,
 } from '@universe/layers';
-import data from './cities.json';
 import photoRegions from './photoRegions.json';
 import type { SourceKey } from './credits';
 
+/** Somewhere to start from. */
 export interface City {
   name: string;
   home: { title: string; latitude: number; longitude: number };
-  /** Building files, by "x-y" of a level 14 map tile. */
-  buildings: string[];
-  /** Height files that replace the worldwide ones, by "z-x-y". */
-  terrain: string[];
 }
 
-/** The main city first. */
-export const CITIES: Record<string, City> = data.cities;
+/** Short ways to a few places, the first one for whoever does not say where to go. */
+export const CITIES: Record<string, City> = {
+  amsterdam: { name: 'Amsterdam', home: { title: 'the Rembrandt House', latitude: 52.36936, longitude: 4.90122 } },
+  vilnius: { name: 'Vilnius', home: { title: 'the House of Signatories', latitude: 54.68229, longitude: 25.2893 } },
+  birstonas: { name: 'Birštonas', home: { title: "St Anthony's Church", latitude: 54.60155, longitude: 24.03394 } },
+  plunge: { name: 'Plungė', home: { title: 'the Oginski Palace', latitude: 55.91801, longitude: 21.84455 } },
+};
 /** The outlines are written as steps from corner to corner, in thousandths of a degree east and north: see pipeline/photo_regions.py. */
 const REGIONS = Object.fromEntries(
   Object.entries(photoRegions).map(([key, rings]) => [
@@ -54,10 +49,6 @@ const REGIONS = Object.fromEntries(
     }),
   ]),
 ) as Record<keyof typeof photoRegions, Ring[]>;
-
-const files = `${import.meta.env.BASE_URL}cities`;
-const terrainOf = new Map(Object.entries(CITIES).flatMap(([key, city]) => city.terrain.map((name) => [name, key] as const)));
-const buildingsOf = new Map(Object.entries(CITIES).flatMap(([key, city]) => city.buildings.map((name) => [name, key] as const)));
 
 /** Overture keeps only its two newest releases online, so the newest is looked up. This one is used if that fails. */
 const OVERTURE_RELEASE = '2026-12-16.0';
@@ -73,7 +64,6 @@ async function overtureBuildings(): Promise<string> {
   }
   return `https://overturemaps-extras-us-west-2.s3.us-west-2.amazonaws.com/tiles/${release}/buildings.pmtiles`;
 }
-const elsewhere = worldBuildings(overtureBuildings);
 
 /** National photos on the usual map grid. A tile smaller than a couple of kilobytes is blank: beyond a border, or the open sea. */
 const national = (source: SourceKey, region: keyof typeof REGIONS, maxLevel: number, url: (tile: Tile) => string, { minLevel = 12, blank }: { minLevel?: number; blank?: Blank } = {}) =>
@@ -81,12 +71,7 @@ const national = (source: SourceKey, region: keyof typeof REGIONS, maxLevel: num
 
 /** Where everything on Earth comes from. See DATA_LICENSES.md for the terms. */
 export const EARTH_SOURCES: EarthOptions = {
-  heights: terrariumLoader(({ z, x, y }) => {
-    const city = terrainOf.get(`${z}-${x}-${y}`);
-    return city
-      ? { url: `${files}/${city}/terrain/${z}-${x}-${y}.png`, seaFloor: false }
-      : { url: `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`, seaFloor: true };
-  }),
+  heights: terrariumLoader(({ z, x, y }) => ({ url: `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`, seaFloor: true })),
   images: [
     standardLayer({
       source: 'beeldmateriaal',
@@ -124,34 +109,9 @@ export const EARTH_SOURCES: EarthOptions = {
       url: ({ z, x, y }: Tile) => `https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/${z}/${y}/${x}.jpg`,
     }),
   ],
-  buildings: async (tile, signal) => {
-    const city = buildingsOf.get(`${tile.x}-${tile.y}`);
-    return city ? loadBuildingFile(`${files}/${city}/buildings/${tile.x}-${tile.y}.bin`, signal) : elsewhere(tile, signal);
-  },
-  surfaces: `${import.meta.env.BASE_URL}landmarks/surfaces.webp`,
+  buildings: worldBuildings(overtureBuildings),
+  surfaces: `${import.meta.env.BASE_URL}surfaces.webp`,
 };
-
-/** Whether anything within about 2 km of a place is in a list of map tiles of one level, named by `nameOf`. */
-function near<T>(site: Site, level: number, list: Map<string, T>, nameOf: (x: number, y: number) => string): T | null {
-  const { x, y } = tileAt(site, level);
-  for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] as const) {
-    const found = list.get(nameOf(x + dx, y + dy));
-    if (found !== undefined) return found;
-  }
-  return null;
-}
-
-/** Whose buildings stand around a place, if there are any. */
-export function buildingSource(site: Site, earth: Earth): SourceKey | null {
-  if (near(site, FILE_LEVEL, buildingsOf, (x, y) => `${x}-${y}`) === 'amsterdam') return 'bag3d';
-  return earth.hasBuildingsNear(site) ? 'overture' : null;
-}
-
-/** Whose heights of the ground are used at a place. */
-export function heightSource(site: Site): SourceKey {
-  const { x, y } = tileAt(site, ELEVATION_MAX_LEVEL);
-  return terrainOf.has(`${ELEVATION_MAX_LEVEL}-${x}-${y}`) ? 'ahn' : 'terrainTiles';
-}
 
 /** Whose map each planet, moon and small world is drawn with. */
 export const planetSource = (name: string): SourceKey => (['Mercury', 'Moon', 'Mars'].includes(name) ? 'trek' : SQUARED.includes(name) ? 'usgs' : 'solarSystemScope');

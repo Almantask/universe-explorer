@@ -509,15 +509,15 @@ describe('the things at the homestead', () => {
     const above = { frame: hidden.frame, position: new Vector3(4.4, -2, 6), orientation: new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), 0.8) };
     const view = { width: 1200, height: 800, fovY: Math.PI / 3 };
     expect(elsewhere.inGarden(above)).toBe(false);
-    expect(ground.landmarkAt(HOMESTEAD.site)).toBeNull();
+    expect(ground.isHomestead(HOMESTEAD.site)).toBe(false);
+    expect(ground.roomAt(HOMESTEAD.site, 30)).toBe(30);
     expect(elsewhere.placeOf(elsewhere.pick(above, view, 600, 400)!).kind).toBe('spot');
-    expect([...ground.buildings.placed]).toEqual([]);
     // Any way to one of them brings the whole homestead.
     elsewhere.focusOnThing(hidden.get('salt')!);
     await loadAround(ground, HOMESTEAD.site, 1);
     expect(elsewhere.inGarden(above)).toBe(true);
-    expect(ground.landmarkAt(HOMESTEAD.site)).toBe(HOMESTEAD);
-    expect([...ground.buildings.placed].map(({ landmark }) => landmark.id)).toEqual(['homestead']);
+    expect(ground.isHomestead(HOMESTEAD.site)).toBe(true);
+    expect(ground.roomAt(HOMESTEAD.site, 30)).toBeLessThan(30);
   }, 30_000);
 
   it('stand far from every city', () => {

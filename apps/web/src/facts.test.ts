@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { Vector3 } from 'three';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createCosmos, MEGAPARSEC, Navigator, type Focus } from '@universe/engine';
-import { Ephemeris, Exoplanets, LANDMARKS, type Galaxies, type Stars } from '@universe/layers';
+import { Ephemeris, Exoplanets, type Galaxies, type Stars } from '@universe/layers';
 import { loadAround, testEarth, testGalaxies, testStars } from '../../../packages/layers/test/support';
 import { Teller, tellOf, type Fact } from './facts';
 import { FACTS as ENGLISH } from './facts/english';
@@ -10,7 +10,7 @@ import { FACTS as LITHUANIAN } from './facts/lithuanian';
 import { Garden } from './garden';
 import { speak } from './language';
 import { PlaceholderWorld } from './placeholder/world';
-import { readExoplanets } from './sources';
+import { CITIES, readExoplanets } from './sources';
 import { ELEMENTS, INSIDE_STEPS, THINGS } from './things';
 import { exoplanetByName } from './travel';
 import { whereabouts, type Whereabouts } from './whereabouts';
@@ -75,15 +75,14 @@ describe('the facts', () => {
     expect(differ).toEqual([]);
   });
 
-  it('cover every body, monument, thing with all of its steps, element and particle', () => {
+  it('cover every body, thing with all of its steps, element and particle', () => {
     const topics = [
       ...world.bodies.map(({ name }) => name),
-      ...LANDMARKS.map(({ id }) => id),
       ...THINGS.flatMap(({ name, steps }) => [`thing ${name}`, ...steps.slice(1).map((_, i) => `step ${name} ${i + 1}`)]),
       ...Object.keys(ELEMENTS).map((element) => `atom ${element}`),
       ...Object.keys(INSIDE_STEPS).filter((kind) => kind !== 'quark'),
     ];
-    expect(topics.length).toBeGreaterThan(150);
+    expect(topics.length).toBeGreaterThan(120);
     expect(topics.filter((topic) => !ENGLISH[topic])).toEqual([]);
   });
 
@@ -124,7 +123,7 @@ describe('where one is', () => {
       [world.focusOnMilkyWay(), 21.3],
       [world.focusOnGalaxy(galaxies.largest(new Vector3(40, 25, 10), 0)!), 21.5],
       [world.focusOnImaginedStar(galaxies.famous[0]!.galaxy, 1234), 10],
-      ...LANDMARKS.map(({ site, name }): [Focus, number] => [world.focusOn(world.earth.spotAt(site), name), 1.6]),
+      ...Object.values(CITIES).map(({ home }): [Focus, number] => [world.focusOn(world.earth.spotAt(home), home.title), 1.6]),
       ...THINGS.flatMap(({ name }) => [0, -2, -3, -4, -5, -6, -7, -8, -9, -10, -12, -14, -15].map((log): [Focus, number] => [thing(name), log])),
     ];
     for (const [focus, log] of places) {
@@ -145,9 +144,10 @@ describe('where one is', () => {
     expect(visit(thing('blood'), -5).where.topics).toContain('size -5');
   });
 
-  it('tells about monuments by their name, and about cities beside them', () => {
-    const cathedral = LANDMARKS.find(({ id }) => id === 'vilnius-cathedral')!;
-    expect(visit(world.focusOn(world.earth.spotAt(cathedral.site), cathedral.name), 1.8).where).toMatchObject({ id: 'vilnius-cathedral', name: 'Vilnius Cathedral', topics: ['vilnius-cathedral', 'city vilnius', 'building'] });
+  it('tells about the building in front, and about the city around it', () => {
+    const { home } = CITIES.vilnius!;
+    const { where } = visit(world.focusOn(world.earth.spotAt(home), home.title), 1.8);
+    expect(where.topics).toEqual([`place ${home.title}`, 'city vilnius', 'building']);
     expect(visit(world.focusOn(world.earth.spotAt({ latitude: 48.8584, longitude: 2.2945 }), 'Paris'), 2).where.topics).toEqual(['ground', 'Earth']);
   });
 

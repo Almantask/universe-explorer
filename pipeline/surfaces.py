@@ -1,8 +1,8 @@
-"""What brick, plaster, stone and wood look like up close, for the landmarks: photos from ambientCG (CC0).
+"""What brick, plaster, stone and wood look like up close, for the homestead: photos from ambientCG (CC0).
 
-Writes apps/web/public/landmarks/surfaces.webp: one row for each surface, its colours on
+Writes apps/web/public/surfaces.webp: one row for each surface, its colours on
 the left and its height on the right. Colours are kept relative to their average, so that the
-app can give each wall a colour of its own. Update packages/layers/src/landmarks/surfaces.ts
+app can give each wall a colour of its own. Update packages/layers/src/surfaces.ts
 along with this.
 """
 import io
@@ -13,7 +13,7 @@ from PIL import Image
 
 from common import DATA, ROOT, download
 
-OUT = ROOT / "apps/web/public/landmarks/surfaces.webp"
+OUT = ROOT / "apps/web/public/surfaces.webp"
 PIXELS = 512
 # The average colour is stored as this share of full brightness, which leaves room for what is brighter.
 AVERAGE = 0.4

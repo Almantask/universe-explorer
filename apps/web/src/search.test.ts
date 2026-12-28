@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { AROUND_SUN, Exoplanets, LANDMARKS, MOONS, type GalaxyNames, type GalaxyRow, type StarNames, type StarRef } from '@universe/layers';
+import { AROUND_SUN, Exoplanets, MOONS, type GalaxyNames, type GalaxyRow, type StarNames, type StarRef } from '@universe/layers';
 import { readGalaxies, readSearch, readStarList } from '../../../packages/layers/test/support';
 import { language, speak, untranslated } from './language';
 import { Catalogue, simplify, type Designations, type PlanetPlace, type Town } from './search';
@@ -98,26 +98,14 @@ describe('search', () => {
   it('finds towns, with or without accents, the largest first', () => {
     expect(first('Birštonas')?.target).toEqual({ kind: 'city', key: 'birstonas' });
     expect(first('birstonas')?.target).toEqual({ kind: 'city', key: 'birstonas' });
-    for (const text of ['Plungė', 'plunge', 'PLUNGĖ']) expect(list(text)).toEqual(['Plungė (City with real buildings)']);
+    for (const text of ['Plungė', 'plunge', 'PLUNGĖ']) expect(list(text)).toEqual(['Plungė (City)']);
     expect(first('são paulo')).toMatchObject({ name: 'São Paulo', detail: 'Brazil' });
     expect(first('sao pau')).toMatchObject({ name: 'São Paulo' });
     expect(list('paris').slice(0, 2)).toEqual(['Paris (France)', 'Paris (TX, United States)']);
     expect(first('paris tx')).toMatchObject({ detail: 'TX, United States' });
     expect(first('Kaunas')).toMatchObject({ detail: 'Lithuania', target: { kind: 'spot', title: 'Kaunas' } });
     // The city comes before what is named after it.
-    expect(list('Vilnius')[0]).toBe('Vilnius (City with real buildings)');
-  });
-
-  it('finds landmarks in English and in Lithuanian, with or without accents', () => {
-    for (const { name, localName, site, distance } of LANDMARKS) {
-      const plain = localName.normalize('NFD').replace(/\p{M}/gu, '');
-      for (const text of [name, name.toLowerCase(), localName, plain]) expect(first(text), text).toMatchObject({ name, target: { kind: 'spot', title: name, ...site, metres: distance } });
-    }
-    expect(first('apžvalgos bokštas')).toMatchObject({ name: 'Birštonas Observation Tower', detail: 'Landmark in Birštonas' });
-    expect(first('gedimino pilies bokstas')).toMatchObject({ detail: 'Landmark in Vilnius' });
-    expect(first('ausros vartai')).toMatchObject({ name: 'Gate of Dawn', detail: 'Landmark in Vilnius' });
-    expect(first('televizijos bokstas')).toMatchObject({ detail: 'Landmark in Vilnius' });
-    expect(first('oginskio rumai')).toMatchObject({ name: 'Oginski Palace', detail: 'Landmark in Plungė' });
+    expect(list('Vilnius')[0]).toBe('Vilnius (City)');
   });
 
   it('finds places on the Moon and planets, also by what they are famous for', () => {
@@ -189,7 +177,7 @@ describe('search in Lithuanian', () => {
       ['žemė', 'Žemė'], ['earth', 'Žemė'], ['saule', 'Saulė'], ['menulis', 'Mėnulis'], ['paukščių takas', 'Paukščių Takas'], ['milky way', 'Paukščių Takas'],
       ['grizulo ratai', 'Didieji Grįžulo Ratai'], ['big dipper', 'Didieji Grįžulo Ratai'], ['orionas', 'Orionas'], ['šiaurinė žvaigždė', 'Šiaurinė žvaigždė'], ['polaris', 'Šiaurinė žvaigždė'], ['sirijus', 'Sirijus'],
       ['andromedos galaktika', 'Andromedos galaktika'], ['m31', 'Andromedos galaktika'], ['mergelės spiečius', 'Mergelės spiečius'],
-      ['londonas', 'Londonas'], ['london', 'Londonas'], ['paryžius', 'Paryžius'], ['mazeikiai', 'Mažeikiai'], ['katedros varpine', 'Katedros varpinė'], ['gate of dawn', 'Aušros Vartai'],
+      ['londonas', 'Londonas'], ['london', 'Londonas'], ['paryžius', 'Paryžius'], ['mazeikiai', 'Mažeikiai'],
       ['druska', 'Druska'], ['salt', 'Druska'], ['elektronas', 'Elektronas'], ['quark', 'Kvarkas'], ['mikroskopas', 'Mikroskopas'], ['sodyba', 'Mikroskopas'],
     ]) expect(first(text!), text).toMatchObject({ name });
   });

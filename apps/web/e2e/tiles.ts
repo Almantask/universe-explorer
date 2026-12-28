@@ -1,8 +1,10 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import { deflateSync, gzipSync } from 'node:zlib';
 import type { Page } from '@playwright/test';
+import { tileId } from '../../../packages/layers/src/tileArchive';
 import { tileWith } from '../../../packages/layers/test/buildingTile';
 
-/** Ground height everywhere outside the files that come with the app, in metres. */
+/** Ground height everywhere, in metres. */
 const GROUND = 1.5;
 /** Everybody who sends photos and heights. */
 const MAPS = [
@@ -63,20 +65,37 @@ const photos = [0, 1, 2, 3].map((i) => png((x, y) => (((x >> 4) ^ (y >> 4)) & 1 
 
 const number = (value: number): number[] => (value < 128 ? [value] : [(value % 128) + 128, ...number(Math.floor(value / 128))]);
 
-/** One file with buildings for the whole world: the same few in every map tile, or none at all. */
+/** Real buildings around the places where the tests stop in Amsterdam, Vilnius, Birštonas and Plungė. */
+const REAL = readdirSync(new URL('../../../packages/layers/test/tiles/', import.meta.url)).map((name) => {
+  const [x, y] = name.match(/\d+/g)!.map(Number) as [number, number];
+  return { id: tileId({ z: 14, x, y }), bytes: readFileSync(new URL(`../../../packages/layers/test/tiles/${name}`, import.meta.url)) };
+});
+
+/** One file with buildings for the whole world: the real ones above, and the same few in every other map tile, or none at all. */
 function archive(built: boolean): Buffer {
   const box = (x: number, y: number, size: number): [number, number][] => [[x, y], [x + size, y], [x + size, y + size], [x, y + size]];
   // A tile of level 14 is 4096 wide, and in Paris 1.6 km.
-  const tile = gzipSync(Buffer.from(tileWith([400, 1200, 2000, 2800, 3600].flatMap((x) => [500, 1500, 2500, 3500].map((y) => ({ properties: { id: `${x}-${y}`, height: 30 }, ring: box(x, y, 90) }))))));
-  const first = (4 ** 14 - 1) / 3;
-  const directory = gzipSync(Buffer.from(built ? [1, ...number(first), ...number(4 ** 14), ...number(tile.length), 1] : [0]));
+  const plain = gzipSync(Buffer.from(tileWith([400, 1200, 2000, 2800, 3600].flatMap((x) => [500, 1500, 2500, 3500].map((y) => ({ properties: { id: `${x}-${y}`, height: 30 }, ring: box(x, y, 90) }))))));
+  const entries: { id: number; run: number; at: number; length: number }[] = [];
+  let [next, at] = [(4 ** 14 - 1) / 3, plain.length];
+  const end = next + 4 ** 14;
+  const fill = (to: number) => built && to > next && entries.push({ id: next, run: to - next, at: 0, length: plain.length });
+  for (const { id, bytes } of REAL.sort((a, b) => a.id - b.id)) {
+    fill(id);
+    entries.push({ id, run: 1, at, length: bytes.length });
+    [next, at] = [id + 1, at + bytes.length];
+  }
+  fill(end);
+  const directory = gzipSync(
+    Buffer.from([entries.length, ...entries.map(({ id }, i) => id - (entries[i - 1]?.id ?? 0)), ...entries.map(({ run }) => run), ...entries.map(({ length }) => length), ...entries.map(({ at }) => at + 1)].flatMap(number)),
+  );
   const header = Buffer.alloc(127);
   header.write('PMTiles', 'latin1');
   header[7] = 3;
   const tilesAt = header.length + directory.length;
-  [header.length, directory.length, 0, 0, 0, 0, tilesAt, tile.length].forEach((value, i) => header.writeBigUInt64LE(BigInt(value), 8 + i * 8));
+  [header.length, directory.length, 0, 0, 0, 0, tilesAt, at].forEach((value, i) => header.writeBigUInt64LE(BigInt(value), 8 + i * 8));
   header.set([2, 2], 97);
-  return Buffer.concat([header, directory, tile]);
+  return Buffer.concat([header, directory, plain, ...REAL.map(({ bytes }) => bytes)]);
 }
 
 /** Answer every request for outside map data locally, so tests need no network and always see the same thing. */

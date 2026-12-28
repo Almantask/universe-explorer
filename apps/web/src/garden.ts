@@ -234,7 +234,7 @@ export class Garden {
   /** Call when more of the ground has loaded. */
   settle(): void {
     if (this.placed) return;
-    const origin = surfacePoint(HOMESTEAD.site, this.earth.baseOf(HOMESTEAD));
+    const origin = surfacePoint(HOMESTEAD.site, this.earth.homesteadBase());
     this.placed = this.earth.knows(HOMESTEAD.site);
     if (this.frame.originInParent.distanceTo(origin) > 1e-3) this.shift(() => this.frame.place(origin, this.frame.orientationInParent));
   }

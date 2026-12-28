@@ -1,5 +1,5 @@
 import { MEGAPARSEC } from '@universe/engine';
-import { LANDMARKS, type GalaxyRow, type PlanetFacts, type PlanetSystem, type StarNames, type StarRef } from '@universe/layers';
+import type { GalaxyRow, PlanetFacts, PlanetSystem, StarNames, StarRef } from '@universe/layers';
 import { figureName, groundName, inFigure, length, say, skyName } from './language';
 import type { PartKind } from './particles';
 import { MICROSCOPE } from './place';
@@ -168,10 +168,7 @@ export class Catalogue {
     for (const { name, label, title, also } of THINGS) this.fixed.push(entry(label, say('Zoom in to its atoms'), { kind: 'thing', name }, 7.5, [title, say(title), `${label} atom`, 'atom', ...also, ...also.map((word) => say(word))]));
     for (const [name, part, also] of PARTS) this.fixed.push(entry(name, say('Zoom in to one'), { kind: 'thing', name: 'salt', part }, 7.4, [...also, ...also.map((word) => say(word))]));
     this.fixed.push(entry('Microscope', say('{0} things to zoom into', THINGS.length), { kind: 'city', key: MICROSCOPE }, 8.1, ['homestead', 'atoms', 'particles', 'sodyba']));
-    for (const [key, { name }] of Object.entries(cities)) this.fixed.push(entry(name, say('City with real buildings'), { kind: 'city', key }, 8, [key], groundName(name)));
-    for (const { name, localName, also = [], town, site, distance } of LANDMARKS) {
-      this.fixed.push(entry(name, say(`Landmark in ${town}`), { kind: 'spot', title: name, ...site, metres: distance }, 5, [localName, ...also], groundName(name)));
-    }
+    for (const [key, { name }] of Object.entries(cities)) this.fixed.push(entry(name, say('City'), { kind: 'city', key }, 8, [key], groundName(name)));
   }
 
   /** Constellations and stars with official names. */

@@ -1,5 +1,5 @@
 import { AU, LIGHT_YEAR, locate, MEGAPARSEC, PARSEC, type CameraPose, type Navigator, type Site } from '@universe/engine';
-import { LANDMARKS, type Landmark, type PlanetSystem, type StarRef } from '@universe/layers';
+import type { PlanetSystem, StarRef } from '@universe/layers';
 import { topicOf } from './explained';
 import { nameOf as nameOfThing } from './garden';
 import { groundName, say, skyName, spotName } from './language';
@@ -33,8 +33,6 @@ const STAR_REACH = 0.3 * LIGHT_YEAR;
 /** Things in the sky that were chosen are what one is at from further away too. */
 const CHOSEN_STAR_REACH = 12 * LIGHT_YEAR;
 const CLUSTER_REACH = 25 * MEGAPARSEC;
-/** A building or monument is what one is at from this many metres, and a city from this many. */
-const LANDMARK_REACH = 220;
 const CHOSEN_SPOT_REACH = 1500;
 const CITY_REACH = 25_000;
 /** Lower than this many metres one is somewhere in particular, and not just over the Earth. */
@@ -73,8 +71,6 @@ export function topicsOf(world: PlaceholderWorld, place: Place): string[] {
     case 'spot': {
       const city = cityAt(locate(place.spot.position));
       const near = city ? [`city ${city}`] : [];
-      const landmark = landmarkOf(world, place);
-      if (landmark) return [landmark.id, ...near, 'building'];
       if (place.title === 'the homestead') return ['homestead', 'ground'];
       if (place.title === CITIES[city ?? '']?.home.title) return [`place ${place.title}`, ...near, 'building'];
       return kind === 'building' ? ['building', ...near, 'ground'] : [...near, 'ground', 'Earth'];
@@ -155,8 +151,6 @@ function nameOf(world: PlaceholderWorld, place: Place, called: string): [id: str
     case 'ground':
       return [`ground of ${place.body.name}`, spotName(place.title)];
     case 'spot': {
-      const landmark = landmarkOf(world, place);
-      if (landmark) return [landmark.id, groundName(landmark.name)];
       const city = cityAt(locate(place.spot.position));
       const named = place.title && !/\d/.test(place.title) ? groundName(place.title) : city ? groundName(CITIES[city]!.name) : skyName('Earth');
       return [`spot ${place.title}`, named];
@@ -241,26 +235,15 @@ function bodyAround(world: PlaceholderWorld, pose: CameraPose): Body | null {
   return best?.body ?? null;
 }
 
-/** Beside a monument, in a city, somewhere else on the ground, or above all that. */
+/** In a city, somewhere else on the ground, or above all that. */
 function overEarth(world: PlaceholderWorld, pose: CameraPose, body: Body): Whereabouts {
   const height = world.heightOverEarth(pose);
   if (height > OVER_CITY) return at(world, { kind: 'body', body });
   if (world.inGarden(pose)) return { id: 'homestead', name: capital(groundName('the homestead')), topics: ['homestead', 'ground'], place: null, metres: Infinity };
-  const eye = world.tree.transformPoint(pose.frame, body.frame, pose.position);
-  const near = world.earth.landmarksNear(eye).sort((a, b) => a.metres - b.metres)[0];
-  const site = locate(eye);
-  const city = cityAt(site);
-  if (near && near.metres < LANDMARK_REACH) {
-    const { id, name } = near.landmark;
-    return { id, name: groundName(name), topics: [id, ...(city ? [`city ${city}`] : []), 'building'], place: null, metres: Infinity };
-  }
+  const city = cityAt(locate(world.tree.transformPoint(pose.frame, body.frame, pose.position)));
   if (city) return { id: `city ${city}`, name: groundName(CITIES[city]!.name), topics: [`city ${city}`, 'building', 'ground'], place: null, metres: Infinity };
   return { id: 'ground', name: skyName('Earth'), topics: ['ground', 'Earth'], place: null, metres: Infinity };
 }
-
-/** The monument at a spot. Its name says so before the buildings around are there. */
-const landmarkOf = ({ earth }: PlaceholderWorld, { spot, title }: Place & { kind: 'spot' }): Landmark | null =>
-  LANDMARKS.find(({ name }) => name === title) ?? earth.landmarkAt(locate(spot.position));
 
 /** Which of the cities with facts of their own a place is in or beside. */
 export function cityAt({ latitude, longitude }: Site): string | null {

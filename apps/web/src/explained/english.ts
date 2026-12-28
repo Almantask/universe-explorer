@@ -1,5 +1,4 @@
 import type { Explanations } from '../explained';
-import { LANDMARKS } from './englishLandmarks';
 
 /** What things are, how they work and why they matter, in a few sentences each. The same topics are in lithuanian.ts. */
 export const EXPLANATIONS: Explanations = {
@@ -453,6 +452,4 @@ export const EXPLANATIONS: Explanations = {
     'J. J. Thomson found the electron in 1897. It was the first particle known to be smaller than an atom. How atoms share, give and take electrons is all that chemistry is about. Electrons on the move are an electric current, and when they drop to a lower level in an atom they give off light. An electron weighs about 1,800 times less than a proton. In an atom it is spread out like a wave, and only when it is measured does it turn up in one place.',
     'Electron',
   ],
-
-  ...LANDMARKS,
 };

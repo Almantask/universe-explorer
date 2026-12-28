@@ -1,4 +1,4 @@
-import { HOMESTEAD, LANDMARKS } from '@universe/layers';
+import { HOMESTEAD } from '@universe/layers';
 import type { Words } from '../language';
 
 /** What each constellation is called, and the same to say that something is in it. */
@@ -230,7 +230,7 @@ export const SKY: Record<string, string> = {
 };
 
 export const GROUND: Record<string, string> = {
-  ...Object.fromEntries([...LANDMARKS, HOMESTEAD].map(({ name, localName }) => [name, localName])),
+  [HOMESTEAD.name]: HOMESTEAD.localName,
   ...Object.fromEntries(Object.entries(PLANETS).map(([name, [, , on]]) => [`a spot on ${name === 'Moon' ? 'the Moon' : name}`, `vieta ${on}`])),
   'a building': 'pastatas',
   'the homestead': 'sodyba',

@@ -2,9 +2,9 @@ import { Quaternion, Vector3 } from 'three';
 import { EQUATOR_RADIUS, locate, smoothstep } from '@universe/engine';
 import { toMap } from './mercator';
 
-const DIRECTIONS = 72;
-/** Distances looked at: from 2 m to about 25 km, each 12% farther than the last. */
-const STEPS = Array.from({ length: 84 }, (_, i) => 2 * 1.12 ** i);
+const DIRECTIONS = 96;
+/** Distances looked at: from 2 m to about 25 km, each 8% farther than the last. */
+const STEPS = Array.from({ length: 123 }, (_, i) => 2 * 1.08 ** i);
 /** Metres to stay above anything on the way. */
 const MARGIN = 2.5;
 const STEEPEST = 1.45;

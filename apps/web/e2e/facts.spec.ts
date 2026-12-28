@@ -13,12 +13,12 @@ const wait = (page: Page, seconds: number) =>
     for (let i = 0; i < seconds * 20; i++) facts.update(0.05, navigator.pose);
   }, seconds);
 /** Goes somewhere at once, from so many metres away. */
-const go = (page: Page, search: { body?: string; thing?: string; landmark?: [number, number, string] }, metres: number) =>
+const go = (page: Page, search: { body?: string; thing?: string; place?: [number, number, string] }, metres: number) =>
   page.evaluate(
     ({ search, metres }) => {
       const { world, navigator, earth } = window.universe!;
       const thing = world.garden!.get(search.thing ?? '');
-      const [latitude = 0, longitude = 0, name] = search.landmark ?? [];
+      const [latitude = 0, longitude = 0, name] = search.place ?? [];
       navigator.focusOn(
         thing ? world.focusOnPlace({ kind: 'thing', thing, atom: null }) : name ? world.focusOn(earth.spotAt({ latitude, longitude }), name) : world.focusOnBody(world.bodies.find((body) => body.name === search.body)!),
       );
@@ -58,7 +58,7 @@ test('facts are off at first, and then tell about wherever one is', async ({ pag
 
   for (const [search, metres, name, about] of [
     [{ body: 'Saturn' }, 4e8, 'Saturn', /Saturn|ring/i],
-    [{ landmark: [54.68581, 25.28769, 'Vilnius Cathedral'] }, 120, 'Vilnius Cathedral', /cathedral|king|temple|treasure/i],
+    [{ place: [52.36936, 4.90122, 'the Rembrandt House'] }, 60, 'The Rembrandt House', /Rembrandt|house|Amsterdam|building/i],
     [{ thing: 'salt' }, 0.5, 'A grain of salt', /salt|homestead/i],
     [{ thing: 'salt' }, 2e-9, 'A grain of salt', /atom|sodium|chlorine|salt/i],
     [{ thing: 'blood' }, 2e-5, 'Inside a red blood cell', /cell|blood/i],

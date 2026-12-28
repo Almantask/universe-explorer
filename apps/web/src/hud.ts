@@ -23,7 +23,7 @@ import { figureName, groundName, length, onLanguage, say, skyName, spotName } fr
 import { ringOpacity, type ScaleRing } from './placeholder/rings';
 import { GALAXY_RADIUS, isCluster, SPIRAL_FROM, type Landmark, type PlaceholderWorld } from './placeholder/world';
 import { scaleBar } from './scaleBar';
-import { buildingSource, heightSource, planetSource, reliefSource } from './sources';
+import { planetSource, reliefSource } from './sources';
 import { isPlace, type Place, type Subject } from './subjects';
 import type { Step } from './things';
 import { usesFingers } from './touch';
@@ -49,14 +49,12 @@ export const TOUCH_HINTS: typeof HINTS = {
 
 /** What is real in the current view, and what is not. */
 export const NOTES = {
-  street: ['partly', 'Photos, heights and buildings are real. Windows, wall colours and daylight are drawn in.'],
-  guessedStreet: ['partly', 'Photos and buildings are real, but many buildings have a guessed height. Windows, wall colours and daylight are drawn in.'],
+  street: ['partly', 'Photos, and where buildings stand, are real. Many heights and roofs are guessed. Windows, colours of walls and daylight are drawn in.'],
   google: ['real', 'Photos by Google, draped over a 3D scan of the ground, buildings and trees. Up close they look melted. Clicks and walls go by our own map.'],
   homestead: ['illustration', 'This homestead is made up, but the meadow is real. Everything with a name opens up, and what is inside was measured, down to the atoms. Double-click one and keep zooming in.'],
   day: ['partly', 'Photos and heights are real. The daylight is drawn in.'],
   night: ['real', 'The real sky, without the light bending in the air near the horizon.'],
-  nightStreet: ['partly', 'The sky is real, without the light bending in the air near the horizon. Windows and wall colours are drawn in.'],
-  nightGuessedStreet: ['partly', 'The sky is real, without the light bending in the air near the horizon. Many buildings have a guessed height. Windows and wall colours are drawn in.'],
+  nightStreet: ['partly', 'The sky is real, without the light bending in the air near the horizon. So is where buildings stand. Many heights and roofs are guessed, and windows and their light are drawn in.'],
   near: ['real', 'Planets and stars are real. Auroras and the faces of stars are drawn in.'],
   farPlanets: ['partly', 'These planets and their orbits are real. Nobody has seen their faces, so those are made up, and so is how the orbits are turned.'],
   far: ['partly', 'The stars around the Sun are real. The rest of the Milky Way is an illustration, with its arms where they have been measured.'],
@@ -100,10 +98,6 @@ const SCALE_BAR = 110;
 const SCALE_NEAREST = 10;
 /** Closer than this many metres, the name of a thing would be in the way. */
 const THING_NAME_FROM = 0.9;
-/** At most this many buildings and monuments are named at once. */
-const LANDMARK_NAMES = 8;
-/** Landmarks are looked for from below this many metres. */
-const LANDMARKS_BELOW = 5000;
 /** Buildings can be made out from below this many metres, and the shape of the ground from below the second. */
 const BUILDINGS_BELOW = 20_000;
 const HEIGHTS_BELOW = 1_000_000;
@@ -131,8 +125,6 @@ export class Hud {
   private readonly names = new Map<string, HTMLElement>();
   /** Where names have been put in the current picture. */
   private taken: { x: number; y: number; width: number }[] = [];
-  /** How many models of buildings and monuments are named now. */
-  private models = 0;
   /** Names of constellations, and where to show them, in parsecs from the Sun. */
   private figures: { name: string; middle: Vector3 }[] = [];
   private readonly slider = element<HTMLInputElement>('zoom');
@@ -192,19 +184,17 @@ export class Hud {
     for (const { ring, label } of this.rings) this.placeRingLabel(ring, label, pose, ring.radiusMetres < 1 ? 10 ** log : away);
     const low = height < DAYLIGHT_BELOW;
     const day = low && this.world.earth.daylight;
-    this.placeNames(pose, day, height);
+    this.placeNames(pose, day);
     const { figures, group } = this.world.stars;
     const keys = [low && say(`N for ${day ? 'night' : 'day'}.`), !day && group.visible && figures.material.opacity > 0.05 && say('C for constellations.')];
     const touch = usesFingers();
     setText(this.hint, [say((touch ? TOUCH_HINTS : HINTS)[navigator.piloting ? 'ship' : inAtom ? 'atom' : inside ? 'inside' : navigator.mode]), ...(inside || touch || navigator.piloting ? [] : keys)].filter(Boolean).join(' '));
     const site = height < HEIGHTS_BELOW && !renderer.outermost ? locate(this.world.tree.transformPoint(pose.frame, this.world.tree.get('planet'), pose.position)) : null;
-    const buildings = site && height < BUILDINGS_BELOW ? buildingSource(site, this.world.earth) : null;
-    // Only the buildings of Amsterdam have all been measured.
-    const [street, nightStreet] = buildings === 'overture' ? (['guessedStreet', 'nightGuessedStreet'] as const) : (['street', 'nightStreet'] as const);
-    const [truth, note] = step ? [step.truth, step.note] : NOTES[this.world.inGarden(pose) ? 'homestead' : low && this.world.earth.replaced ? 'google' : day ? (buildings ? street : 'day') : low ? (buildings ? nightStreet : 'night') : this.surroundings(pose)];
+    const buildings = site !== null && height < BUILDINGS_BELOW && this.world.earth.hasBuildingsNear(site);
+    const [truth, note] = step ? [step.truth, step.note] : NOTES[this.world.inGarden(pose) ? 'homestead' : low && this.world.earth.replaced ? 'google' : day ? (buildings ? 'street' : 'day') : low ? (buildings ? 'nightStreet' : 'night') : this.surroundings(pose)];
     setText(this.truth, say(TRUTHS[truth]));
     this.truth.dataset.truth = truth;
-    const more = this.models > 0 && !this.world.earth.replaced ? 'Named landmarks are models made from photos.' : this.world.nightBelow(pose) ? 'It is night here now. Move the clock on to see it by day.' : '';
+    const more = this.world.nightBelow(pose) ? 'It is night here now. Move the clock on to see it by day.' : '';
     const aboard = navigator.piloting ? 'Obstacles and aliens are made up.' : '';
     setText(this.note, [note, more, aboard].filter(Boolean).map((text) => say(text)).join(' '));
     this.placeScale(pose);
@@ -265,12 +255,12 @@ export class Hud {
   }
 
   /** Names whoever supplied what can be seen now. The rest are a click away. */
-  private showCredits(pose: CameraPose, day: boolean, site: Site | null, buildings: SourceKey | null): void {
+  private showCredits(pose: CameraPose, day: boolean, site: Site | null, buildings: boolean): void {
     const { world, renderer } = this;
     const { terrain, replaced } = world.earth;
     const ground: SourceKey[] = replaced ? ['google'] : terrain.visible ? ([...terrain.pictures] as SourceKey[]) : [];
-    if (buildings && !replaced) ground.push(buildings);
-    if (site && !replaced) ground.push(heightSource(site));
+    if (buildings && !replaced) ground.push('overture');
+    if (site && !replaced) ground.push('terrainTiles');
     const scale = pixelsPerRadian(renderer.view);
     if (!day && world.galaxyAround(pose.frame) === world.tree.get('galaxy')) {
       for (const { name, planet, frame, radiusMetres } of world.bodies) {
@@ -330,7 +320,7 @@ export class Hud {
   }
 
   /** The daytime sky hides the stars and planets, so their names go too. */
-  private placeNames(pose: CameraPose, daylight: boolean, height: number): void {
+  private placeNames(pose: CameraPose, daylight: boolean): void {
     const { tree } = this.navigator;
     const { view } = this.renderer;
     const scale = pixelsPerRadian(view);
@@ -348,33 +338,11 @@ export class Hud {
       this.taken.push(box);
     }
     this.placeThings(pose, seen);
-    this.models = height < LANDMARKS_BELOW && !this.world.garden?.around(pose.frame) ? this.placeLandmarks(pose, seen) : 0;
     if (!daylight) {
       this.placeStarNames(pose, seen);
       this.placeGalaxyNames(pose, seen);
     }
     for (const [name, label] of this.names) if (!seen.has(name)) label.hidden = true;
-  }
-
-  /** Names the buildings and monuments that have a model, as far as they are in view. Returns how many. */
-  private placeLandmarks(pose: CameraPose, seen: Set<string>): number {
-    const { tree, earth } = this.world;
-    const planet = tree.get('planet');
-    const eye = tree.transformPoint(pose.frame, planet, pose.position);
-    let count = 0;
-    for (const near of earth.landmarksNear(eye)) {
-      if (count === LANDMARK_NAMES) break;
-      const { name } = near.landmark;
-      const at = projectToScreen(tree, pose, this.renderer.view, planet, near.top);
-      if (!at || !this.onScreen(at) || seen.has(name)) continue;
-      const box = boxOf(name, 'landmark', at);
-      if (this.overlaps(box) || !earth.sees(eye, near)) continue;
-      this.taken.push(box);
-      seen.add(name);
-      this.put(this.nameLabel(name, 'landmark'), at, 1);
-      count++;
-    }
-    return count;
   }
 
   /** Says which things at the homestead open up. */
@@ -594,13 +562,12 @@ function sizeUp(world: PlaceholderWorld, place: Place): Picked | null {
 
 /** What a label says in the current language. */
 function shownName(name: string, kind: string): string {
-  return kind === 'landmark' ? groundName(name) : kind === 'figure' ? figureName(name) : skyName(name.trimEnd());
+  return kind === 'figure' ? figureName(name) : skyName(name.trimEnd());
 }
 
 /** Roughly the room a name takes up, with the shift that style.css gives it. */
 function boxOf(name: string, kind: string, { x, y }: { x: number; y: number }): { x: number; y: number; width: number } {
   const width = shownName(name, kind).length * 7 + 8;
-  if (kind === 'landmark') return { x: x - width / 2, y: y - 20, width };
   const [right, down] = kind === 'object' ? [10, -30] : kind === 'cluster' ? [8, 6] : [8, -20];
   return { x: x + right, y: y + down, width };
 }

@@ -213,18 +213,12 @@ const VIEW: Record<string, string> = {
   'N for day.': 'N – diena.',
   'C for constellations.': 'C – žvaigždynai.',
 
-  'Photos, heights and buildings are real. Windows, wall colours and daylight are drawn in.': 'Nuotraukos, aukščiai ir pastatai tikri. Langai, sienų spalvos ir dienos šviesa nupiešti.',
-  'Photos and buildings are real, but many buildings have a guessed height. Windows, wall colours and daylight are drawn in.':
-    'Nuotraukos ir pastatai tikri, bet daugelio pastatų aukštis spėjamas. Langai, sienų spalvos ir dienos šviesa nupiešti.',
   'Photos by Google, draped over a 3D scan of the ground, buildings and trees. Up close they look melted. Clicks and walls go by our own map.':
     '„Google“ nuotraukos, užtemptos ant žemės, pastatų ir medžių 3D skenavimo. Iš arti jie atrodo tarsi aptirpę. Spustelėjimai ir sienos paiso mūsų pačių žemėlapio.',
   'This homestead is made up, but the meadow is real. Everything with a name opens up, and what is inside was measured, down to the atoms. Double-click one and keep zooming in.':
     'Ši sodyba išgalvota, bet pieva tikra. Viskas, kas turi pavadinimą, atsiveria, o tai, kas viduje, išmatuota iki pat atomų. Dukart spustelėkite kurį nors daiktą ir artinkite toliau.',
   'Photos and heights are real. The daylight is drawn in.': 'Nuotraukos ir aukščiai tikri. Dienos šviesa nupiešta.',
   'The real sky, without the light bending in the air near the horizon.': 'Tikras dangus, tik be šviesos lūžimo ore prie horizonto.',
-  'The sky is real, without the light bending in the air near the horizon. Windows and wall colours are drawn in.': 'Dangus tikras, tik be šviesos lūžimo ore prie horizonto. Langai ir sienų spalvos nupiešti.',
-  'The sky is real, without the light bending in the air near the horizon. Many buildings have a guessed height. Windows and wall colours are drawn in.':
-    'Dangus tikras, tik be šviesos lūžimo ore prie horizonto. Daugelio pastatų aukštis spėjamas. Langai ir sienų spalvos nupiešti.',
   'Planets and stars are real. Auroras and the faces of stars are drawn in.': 'Planetos ir žvaigždės tikros. Pašvaistės ir žvaigždžių paviršiai nupiešti.',
   'These planets and their orbits are real. Nobody has seen their faces, so those are made up, and so is how the orbits are turned.':
     'Šios planetos ir jų orbitos tikros. Jų paviršiaus niekas nematė, todėl jis išgalvotas, kaip ir tai, į kurią pusę orbitos pasuktos.',
@@ -235,7 +229,6 @@ const VIEW: Record<string, string> = {
   'Every dot is a real galaxy, and empty wedges are not mapped yet. Clusters look stretched towards us, because the speed of their galaxies blurs the distance.':
     'Kiekvienas taškas – tikra galaktika, o tušti pleištai dar nesužymėti. Spiečiai atrodo ištempti mūsų link, nes dėl galaktikų greičio atstumas matuojamas netiksliai.',
   'Every dot is a real galaxy or quasar. The glow behind them is the oldest light there is, in false colours.': 'Kiekvienas taškas – tikra galaktika arba kvazaras. Švytėjimas už jų – seniausia šviesa, parodyta netikromis spalvomis.',
-  'Named landmarks are models made from photos.': 'Pavadinimus turintys statiniai ir paminklai – modeliai, padaryti iš nuotraukų.',
   'It is night here now. Move the clock on to see it by day.': 'Čia dabar naktis. Pasukite laiką, kad pamatytumėte dieną.',
   '{0} from {1}': '{0} iki: {1}',
   '{0}, seen from {1}': '{0}, žiūrint iš toli: {1}',
@@ -397,10 +390,34 @@ const CARDS: Record<string, string> = {
 
   // --- On the ground
   'A real photo laid over the measured shape of the ground. Trees and cars are flat, because they are part of the photo.': 'Tikra nuotrauka, uždėta ant išmatuotos žemės paviršiaus formos. Medžiai ir automobiliai plokšti, nes jie yra nuotraukos dalis.',
-  'The outline is real, and so are the walls and the shape of the roof.': 'Kontūras tikras, sienos ir stogo forma taip pat.',
-  'The outline is real, with a flat roof.': 'Kontūras tikras, stogas plokščias.',
+  'Its outline is real.': 'Jo kontūras tikras.',
   'Its height is a guess.': 'Aukštis spėjamas.',
-  'Windows and wall colours are drawn in.': 'Langai ir sienų spalvos nupiešti.',
+  'Its height is worked out from its floors.': 'Aukštis apskaičiuotas pagal aukštų skaičių.',
+  'Windows, doors and balconies are made up. Colours are the usual ones in this part of the world, unless the map says something else.':
+    'Langai, durys ir balkonai išgalvoti. Spalvos tokios, kokios šiame krašte įprastos, nebent žemėlapyje nurodytos kitos.',
+  Floors: 'Aukštai',
+  Roof: 'Stogas',
+  '{0}, by the map': '{0}, pagal žemėlapį',
+  '{0}, a guess': '{0}, spėjama',
+  'flat, judging by the photo': 'plokščias, sprendžiant iš nuotraukos',
+  'sloping, judging by the photo': 'šlaitinis, sprendžiant iš nuotraukos',
+  flat: 'plokščias',
+  'two slopes with gables': 'dvišlaitis',
+  'slopes on all sides': 'keturšlaitis',
+  'two slopes with clipped gables': 'dvišlaitis nupjautais galais',
+  'a pyramid': 'piramidės formos',
+  'one slope': 'vienšlaitis',
+  'two slopes that bend': 'laužytas dvišlaitis',
+  'a mansard': 'mansardinis',
+  'a dome': 'kupolas',
+  rounded: 'apvalus',
+  'an onion dome': 'svogūno formos kupolas',
+  'Photos, and where buildings stand, are real. Many heights and roofs are guessed. Windows, colours of walls and daylight are drawn in.':
+    'Nuotraukos ir pastatų vietos tikros. Daugelis aukščių ir stogų spėjami. Langai, sienų spalvos ir dienos šviesa nupiešti.',
+  'The sky is real, without the light bending in the air near the horizon. So is where buildings stand. Many heights and roofs are guessed, and windows and their light are drawn in.':
+    'Dangus tikras, tik be šviesos lūžimo ore prie horizonto. Pastatų vietos irgi tikros. Daugelis aukščių ir stogų spėjami, o langai ir jų šviesa nupiešti.',
+  'A wooden house with a yard, as there are many in the Lithuanian countryside. It is home to everything here that opens up all the way to its atoms.':
+    'Medinis namas su kiemu, kokių Lietuvos kaime daug. Čia yra viskas, kas atsiveria iki pat atomų.',
   'about {0}, a guess': 'apie {0}, spėjama',
   'about {0}, an estimate from photos: {1} to {2} m': 'apie {0}, įvertinta iš nuotraukų: nuo {1} iki {2} m',
   'about {0}, an estimate from its shadow: {1} to {2} m': 'apie {0}, įvertinta pagal šešėlį: nuo {1} iki {2} m',
@@ -553,10 +570,7 @@ const SEARCH: Record<string, string> = {
   'Zoom in to its atoms': 'Priartinkite iki atomų',
   'Zoom in to one': 'Priartinkite iki vieno',
   '{0} things to zoom into': 'Daiktų, kuriuos galima priartinti: {0}',
-  'City with real buildings': 'Miestas su tikrais pastatais',
-  'Landmark in Vilnius': 'Lankytina vieta Vilniuje',
-  'Landmark in Birštonas': 'Lankytina vieta Birštone',
-  'Landmark in Plungė': 'Lankytina vieta Plungėje',
+  City: 'Miestas',
   'Star in {0}': 'Žvaigždė {0} žvaigždyne',
   'Cluster of galaxies': 'Galaktikų spiečius',
   'Group of galaxies': 'Galaktikų grupė',

@@ -1,5 +1,4 @@
 import { expect, test, type Page } from '@playwright/test';
-import { LANDMARKS } from '../../../packages/layers/src/landmarks';
 import { open, settled, THINGS, TIME } from './helpers';
 import { serveTiles } from './tiles';
 
@@ -109,20 +108,17 @@ for (const name of THINGS) {
   });
 }
 
-/** The largest models of each town, with the others around them. */
-test('arriving at a landmark stays smooth, and so does turning around it', async ({ page }) => {
+/** Old towns, a new district of large blocks, and one of small houses. The tiles are the same for all of them. */
+test('arriving in a city stays smooth, and so does turning around there', async ({ page }) => {
   test.setTimeout(170_000);
-  const [first, ...others] = ['vilnius-cathedral', 'vilnius-st-johns', 'birstonas-church', 'plunge-palace'].map((id) => LANDMARKS.find((landmark) => landmark.id === id)!);
-  const placeOf = ({ site, distance }: (typeof LANDMARKS)[number]) => `#${site.latitude},${site.longitude},${distance}`;
-  const errors = await open(page, placeOf(first!));
-  for (const landmark of [first!, ...others]) {
-    const { name, distance } = landmark;
-    await page.evaluate((place) => (location.hash = place), placeOf(landmark));
-    await expect(page.locator('#focus-name')).toHaveText(name, { timeout: 20_000 });
+  const places = [['Rembrandt House', '52.36936,4.90122,60'], ['Among the canals', '52.3725,4.8895,150']] as const;
+  const errors = await open(page, `#${places[0][1]}`);
+  for (const [name, place] of places) {
+    await page.evaluate((place) => (location.hash = place), place);
     await settled(page);
     // For the first five seconds in a town, about 100 more pieces of ground and buildings are drawn. Those are not what this is about.
     await page.waitForTimeout(6000);
-    const near = Math.log10(distance);
+    const near = Math.log10(Number(place.split(',')[2]));
     expectSmooth(`down to ${name}`, await ride(page, 4.5, near, 6), expect.soft);
     expectSmooth(`around ${name}`, await ride(page, near, near, 5, 1.3), expect.soft);
   }

@@ -1,62 +1,75 @@
 import type { BufferGeometry, MeshLambertMaterial, Vector3 } from 'three';
-import { BLOCK_LEVEL, BuildingIndex, decodeBlock, FILE_LEVEL, readIndex, type Block } from './buildings';
+import { BLOCK_LEVEL, BuildingIndex, emptyBlock, FILE_LEVEL, placeBlock, type Block, type PackedBlock } from './buildings';
 import { assembleShape, createWallMaterial, disposeShape, type BlockShape } from './buildingMeshes';
+import { settle } from './buildingShapes';
 import { Elevation } from './elevation';
-import { landmarkGeometry } from './landmarks/draw';
-import { createLandmarkLook, createLandmarkMaterial } from './landmarks/material';
-import { clearForLandmarks, emptyBlock, hasLandmark, landmarkMesh, placeLandmarks, shapeOf, type PlacedLandmark } from './landmarks/place';
-import { loadSurfaces } from './landmarks/surfaces';
-import { ancestor, idOf, keyOf, metresPerMap, toMap, type Tile } from './mercator';
+import { homesteadGeometry } from './homestead/draw';
+import { createHomesteadLook, createHomesteadMaterial } from './homestead/material';
+import { crownAt, homesteadMesh, placeHomestead, standsIn, type PlacedHomestead } from './homestead/place';
+import type { Imagery } from './imagery';
+import { ancestor, idOf, keyOf, type Tile } from './mercator';
 import type { RequestQueue } from './queue';
+import { homeOf, type Snapshot } from './roofPhotos';
 import { createShaper, type Shaper } from './shaper';
+import { loadSurfaces } from './surfaces';
 
-/** Fetches an unzipped building file, or null where there are no buildings. */
-export type BuildingLoader = (tile: Tile, signal: AbortSignal) => Promise<ArrayBuffer | null>;
+/** Fetches the buildings of a map tile, or null where there are none. */
+export type BuildingLoader = (tile: Tile, signal: AbortSignal) => Promise<PackedBlock[] | null>;
 
 const SHAPE_LIMIT = 260;
 const FILE_LIMIT = 36;
-/** Landmarks this close, in metres, are drawn with all their details, and lose them again a bit further off. */
+/** The homestead is drawn with all its details within this many metres, and loses them again a bit further off. */
 const CLOSE = 220;
 const NO_LONGER_CLOSE = 320;
-/** At most this many are detailed at once. */
-const DETAILED = 5;
+/** Milliseconds that buildings wait for a photo of their roofs, before they are drawn without. */
+const PATIENCE = 6000;
 
 interface File {
-  buffer: ArrayBuffer;
-  starts: Map<number, number>;
+  /** By their ids. */
+  blocks: Map<number, PackedBlock>;
   used: number;
 }
 
 interface Entry {
   block: Block;
-  landmarks: PlacedLandmark[];
+  /** Null if there is only the homestead. */
+  packed: PackedBlock | null;
+  homestead: PlacedHomestead | null;
   shape: BlockShape | null;
   /** Its shape is being worked out. */
   pending: boolean;
+  /** Since when it has been waiting for photos. */
+  since: number;
+  /** Which photos show its roofs, once that has been worked out. */
+  homes: Tile[] | null;
   used: number;
 }
 
-/** Building files, and the blocks unpacked from them so far. */
+/** What the store asks of the photos of the ground. */
+type Photos = Pick<Imagery, 'pictureFor' | 'fetch' | 'texture'>;
+
+/** Buildings of map tiles, and the blocks put on the ground so far. */
 export class BuildingStore {
   readonly index = new BuildingIndex();
   private readonly load: BuildingLoader;
   private readonly elevation: Elevation;
   private readonly queue: RequestQueue;
+  private readonly photos: Photos;
   /** Null once a place is known to have no buildings. */
   private readonly files = new Map<number, File | null>();
   private readonly failures = new Map<number, number>();
   private readonly blocks = new Map<number, Entry>();
   private readonly shaper: Shaper = createShaper();
-  readonly walls: MeshLambertMaterial = createWallMaterial();
-  private readonly look = createLandmarkLook();
-  readonly landmarks: MeshLambertMaterial = createLandmarkMaterial(this.look);
-  /** What each landmark looks like from afar. */
-  private readonly farShapes = new Map<string, Promise<BufferGeometry>>();
+  private readonly look = createHomesteadLook();
+  readonly walls: MeshLambertMaterial = createWallMaterial(this.look.night);
+  readonly homesteadMaterial: MeshLambertMaterial = createHomesteadMaterial(this.look);
+  /** What the homestead looks like from afar. */
+  private afar: Promise<BufferGeometry> | null = null;
   /** Where the photos of brick, plaster and so on are, until they have been asked for. */
   private surfaces: string | undefined;
-  /** Those that stand in the blocks unpacked so far. */
-  readonly placed = new Set<PlacedLandmark>();
-  /** Whether what is made up is there too. */
+  /** The homestead, if the block that it stands in is there. */
+  private homestead: PlacedHomestead | null = null;
+  /** Whether the homestead, which is made up, is there too. */
   private all = false;
   private shaping = 0;
   private clock = 0;
@@ -65,39 +78,29 @@ export class BuildingStore {
   /** Called when a block's shape is ready to draw. */
   onShape: () => void = () => {};
 
-  constructor(load: BuildingLoader, elevation: Elevation, queue: RequestQueue, surfaces?: string) {
+  constructor(load: BuildingLoader, elevation: Elevation, queue: RequestQueue, photos: Photos, surfaces?: string) {
     this.surfaces = surfaces;
     this.load = load;
     this.elevation = elevation;
     this.queue = queue;
+    this.photos = photos;
   }
 
-  /** Whether there is something made up among the models. */
+  /** Whether the homestead is shown. */
   get showsMadeUp(): boolean {
     return this.all;
   }
 
-  /** Puts in what is made up. Until somebody asks for it, only what is real is there. */
+  /** Puts in the homestead. Until somebody asks for it, there are only buildings from the map. */
   addMadeUp(): void {
     if (this.all) return;
     this.all = true;
-    // Blocks that lack something are unpacked again.
-    for (const [id, entry] of this.blocks) if (placeLandmarks(entry.block.tile, true, () => 0).length > entry.landmarks.length) this.drop(id, entry);
+    for (const [id, entry] of this.blocks) if (standsIn(entry.block.tile)) this.drop(id, entry);
   }
 
-  /** Metres above sea level of the top of a tree, if a landmark has one here. */
+  /** Metres above sea level of the top of a tree, if the homestead has one here. */
   crownAt(u: number, v: number): number | null {
-    let top: number | null = null;
-    for (const { landmark, base } of this.placed) {
-      if (!landmark.crowns) continue;
-      const middle = toMap(landmark.site);
-      const scale = metresPerMap(landmark.site.latitude);
-      const turn = (landmark.axis * Math.PI) / 180;
-      const [east, north] = [(u - middle.u) * scale, (middle.v - v) * scale];
-      const [x, y] = [east * Math.cos(turn) + north * Math.sin(turn), north * Math.cos(turn) - east * Math.sin(turn)];
-      for (const crown of landmark.crowns) if (x > crown.x0 && x < crown.x1 && y > crown.y0 && y < crown.y1) top = Math.max(top ?? -Infinity, base + crown.top);
-    }
-    return top;
+    return this.homestead && crownAt(this.homestead, u, v);
   }
 
   /** Whether everything about a block's surroundings is known. */
@@ -106,12 +109,12 @@ export class BuildingStore {
     return this.files.has(idOf(file.z, file.x, file.y));
   }
 
-  /** Whether there are buildings in the file for a tile, or in any of those around it. */
+  /** Whether there are buildings in the map tile of a place, or in any of those around it. */
   anyNear({ z, x, y }: Tile): boolean {
-    return [-1, 0, 1].some((dy) => [-1, 0, 1].some((dx) => (this.files.get(idOf(z, x + dx, y + dy))?.starts.size ?? 0) > 0));
+    return [-1, 0, 1].some((dy) => [-1, 0, 1].some((dx) => (this.files.get(idOf(z, x + dx, y + dy))?.blocks.size ?? 0) > 0));
   }
 
-  /** Ask for the file that holds a block. */
+  /** Ask for the map tile that holds a block. */
   request(block: Tile, priority: number, keep = false): void {
     const file = ancestor(block, block.z - FILE_LEVEL);
     const id = idOf(file.z, file.x, file.y);
@@ -121,8 +124,8 @@ export class BuildingStore {
   private async fetch(file: Tile, id: number, signal: AbortSignal): Promise<void> {
     try {
       const ground = Elevation.covering(file, Elevation.levelFor(BLOCK_LEVEL));
-      const [buffer] = await Promise.all([this.load(file, signal), ...ground.map((tile) => this.elevation.fetch(tile, signal))]);
-      this.files.set(id, buffer && { buffer, starts: new Map(readIndex(buffer).map(({ tile, start }) => [idOf(tile.z, tile.x, tile.y), start])), used: ++this.clock });
+      const [blocks] = await Promise.all([this.load(file, signal), ...ground.map((tile) => this.elevation.fetch(tile, signal))]);
+      this.files.set(id, blocks && { blocks: new Map(blocks.map((block) => [idOf(block.tile.z, block.tile.x, block.tile.y), block])), used: ++this.clock });
     } catch (error) {
       const failures = (this.failures.get(id) ?? 0) + 1;
       this.failures.set(id, failures);
@@ -132,30 +135,27 @@ export class BuildingStore {
     }
   }
 
-  /** A block's buildings, unpacked now if need be, or null if there are none (yet). */
+  /** A block's buildings, put on the ground now if need be, or null if there are none (yet). */
   block(tile: Tile): Entry | null {
     const id = idOf(tile.z, tile.x, tile.y);
     let entry = this.blocks.get(id);
     if (!entry) {
       const parent = ancestor(tile, tile.z - FILE_LEVEL);
       const file = this.files.get(idOf(parent.z, parent.x, parent.y));
-      const start = file?.starts.get(id);
+      const packed = file?.blocks.get(id) ?? null;
+      const hasHomestead = this.all && standsIn(tile);
       // Not known yet, or nothing there.
-      if (file === undefined || (start === undefined && !hasLandmark(tile, this.all))) return null;
+      if (file === undefined || (!packed && !hasHomestead)) return null;
       const groundAt = (u: number, v: number) => this.elevation.atMap(u, v) ?? 0;
-      let block = emptyBlock(tile);
-      if (file && start !== undefined) {
-        file.used = ++this.clock;
-        block = decodeBlock(file.buffer, start, tile, groundAt);
-        clearForLandmarks(block);
-      }
-      const landmarks = placeLandmarks(tile, this.all, groundAt);
+      if (file) file.used = ++this.clock;
+      const block = packed ? placeBlock(packed, groundAt) : emptyBlock(tile);
       this.index.add(block);
-      for (const placed of landmarks) {
-        this.index.add(placed.block);
-        this.placed.add(placed);
+      const homestead = hasHomestead ? placeHomestead(tile, groundAt) : null;
+      if (homestead) {
+        this.index.add(homestead.block);
+        this.homestead = homestead;
       }
-      entry = { block, landmarks, shape: null, pending: false, used: 0 };
+      entry = { block, packed, homestead, shape: null, homes: null, pending: false, since: 0, used: 0 };
       this.blocks.set(id, entry);
     }
     entry.used = ++this.clock;
@@ -167,35 +167,79 @@ export class BuildingStore {
   }
 
   /** What a block looks like, or null while that is being worked out. */
-  shape(tile: Tile): BlockShape | null {
+  shape(tile: Tile, priority = 0): BlockShape | null {
     const entry = this.block(tile);
     if (!entry) return null;
-    if (!entry.shape && !entry.pending) void this.prepare(idOf(tile.z, tile.x, tile.y), entry);
+    if (!entry.shape && !entry.pending) {
+      const pictures = this.picturesFor(entry, priority);
+      if (pictures) void this.prepare(idOf(tile.z, tile.x, tile.y), entry, pictures);
+    }
     return entry.shape;
   }
 
-  private async prepare(id: number, entry: Entry): Promise<void> {
+  /** The photos that show the roofs of a block, or null while they are on their way. */
+  private picturesFor(entry: Entry, priority: number): Tile[] | null {
+    const { packed } = entry;
+    if (!packed) return [];
+    if (!entry.homes) {
+      const homes = new Map<number, Tile>();
+      for (const plan of packed.plans) {
+        if (plan.piece || plan.roof.shape || plan.raised > 0) continue;
+        const home = homeOf(plan, packed.tile, packed.size);
+        homes.set(idOf(home.z, home.x, home.y), home);
+      }
+      entry.homes = [...homes.values()];
+    }
+    // Satellites see no roofs, so there is nothing to wait for.
+    const all = entry.homes.filter((home) => this.photos.pictureFor(home).z === home.z);
+    const missing = all.filter((home) => !this.photos.texture(home));
+    if (missing.length === 0) return all;
+    const now = performance.now();
+    if (entry.since === 0) {
+      entry.since = now;
+      setTimeout(() => this.onShape(), PATIENCE + 50);
+    }
+    if (now - entry.since > PATIENCE) return all.filter((home) => !missing.includes(home));
+    for (const home of missing) this.queue.request(`roofs ${keyOf(home)}`, priority, (signal) => this.photos.fetch(home, signal));
+    return null;
+  }
+
+  private async prepare(id: number, entry: Entry, pictures: Tile[]): Promise<void> {
     entry.pending = true;
     this.shaping++;
-    const [arrays, ...far] = await Promise.all([this.shaper.block(entry.block), ...entry.landmarks.map(({ landmark }) => this.fromAfar(landmark.id))]);
+    const { block, homestead } = entry;
+    const { tile, size, plans } = entry.packed ?? { tile: block.tile, size: 1, plans: [] };
+    const photos = await Promise.all(pictures.map((picture) => this.copyOf(picture)));
+    const [arrays, far] = await Promise.all([
+      this.shaper.block({ tile, size, plans, bases: block.buildings.map(({ base }) => base), feet: block.buildings.map(({ foot }) => foot) }, photos.filter((photo) => photo !== null)),
+      homestead && this.fromAfar(),
+    ]);
     this.shaping--;
     entry.pending = false;
     // It may have been thrown away in the meantime.
     if (this.blocks.get(id) !== entry) return;
     entry.shape = assembleShape(arrays, this.walls);
-    // They come and go with the walls around them.
-    entry.landmarks.forEach((landmark, i) => entry.shape!.walls.add(landmarkMesh(landmark, entry.shape!.centre, far[i]!, this.landmarks)));
-    if (far.length > 0) void this.loadPhotos();
+    settle(block, arrays);
+    if (homestead && far) {
+      // It comes and goes with the walls around it.
+      entry.shape.walls.add(homesteadMesh(homestead, entry.shape.centre, far, this.homesteadMaterial));
+      void this.loadPhotos();
+    }
     this.onShape();
   }
 
-  private fromAfar(id: string): Promise<BufferGeometry> {
-    let shape = this.farShapes.get(id);
-    if (!shape) this.farShapes.set(id, (shape = this.shaper.landmark(id, 'far').then(landmarkGeometry)));
-    return shape;
+  /** A copy of a photo to give away. */
+  private async copyOf(tile: Tile): Promise<Snapshot | null> {
+    const image = this.photos.texture(tile)?.image as ImageBitmap | undefined;
+    if (!image || typeof createImageBitmap === 'undefined') return null;
+    return createImageBitmap(image).then((bitmap) => ({ tile, bitmap }), () => null);
   }
 
-  /** The photos are only needed near a landmark, so they are not loaded before. */
+  private fromAfar(): Promise<BufferGeometry> {
+    return (this.afar ??= this.shaper.homestead('far').then(homesteadGeometry));
+  }
+
+  /** The photos of brick, plaster and so on are only needed near the homestead, so they are not loaded before. */
   private async loadPhotos(): Promise<void> {
     const url = this.surfaces;
     if (!url || typeof OffscreenCanvas === 'undefined') return;
@@ -211,61 +255,54 @@ export class BuildingStore {
     }
   }
 
-  /** By night, landmarks are lit by lamps. */
+  /** By night, there is light in some windows. */
   set night(on: boolean) {
     this.look.night.value = on ? 1 : 0;
   }
 
-  /** Gives the landmarks closest to the eye all their details, and takes those away from the others. */
+  /** Gives the homestead all its details while the eye is close, and takes them away again. */
   refine(eye: Vector3): void {
-    if (this.placed.size === 0) return;
-    const near: { placed: PlacedLandmark; metres: number }[] = [];
-    for (const placed of this.placed) {
-      const { mesh, spot } = placed;
-      const { height } = shapeOf(placed.landmark);
-      const up = Math.min(height, Math.max(0, eye.length() - spot.length()));
-      const metres = eye.distanceTo(spot) < 2000 ? eye.distanceTo(spot.clone().setLength(spot.length() + up)) - (mesh?.geometry.boundingSphere?.radius ?? 0) * 0.4 : Infinity;
-      if (mesh && metres < (placed.near ? NO_LONGER_CLOSE : CLOSE)) near.push({ placed, metres });
-      else this.simplify(placed);
-    }
-    near.sort((a, b) => a.metres - b.metres);
-    near.forEach(({ placed }, i) => (i < DETAILED ? void this.detail(placed) : this.simplify(placed)));
+    const placed = this.homestead;
+    if (!placed) return;
+    const metres = eye.distanceTo(placed.spot);
+    if (placed.mesh && metres < (placed.near ? NO_LONGER_CLOSE : CLOSE)) void this.detail(placed);
+    else this.simplify(placed);
   }
 
-  private simplify(placed: PlacedLandmark): void {
-    const { near, mesh, landmark } = placed;
+  private simplify(placed: PlacedHomestead): void {
+    const { near, mesh } = placed;
     if (!near || near === 'pending') return;
     placed.near = null;
     near.geometry.dispose();
     near.material.dispose();
-    if (mesh) void this.fromAfar(landmark.id).then((geometry) => !placed.near && Object.assign(mesh, { geometry, material: this.landmarks }));
+    if (mesh) void this.fromAfar().then((geometry) => !placed.near && Object.assign(mesh, { geometry, material: this.homesteadMaterial }));
   }
 
-  private async detail(placed: PlacedLandmark): Promise<void> {
+  private async detail(placed: PlacedHomestead): Promise<void> {
     if (placed.near) return;
     placed.near = 'pending';
     this.shaping++;
-    const arrays = await this.shaper.landmark(placed.landmark.id, 'near');
+    const arrays = await this.shaper.homestead('near');
     this.shaping--;
     placed.near = null;
     // It may have been thrown away in the meantime.
-    if (!placed.mesh || !this.placed.has(placed)) return;
-    placed.near = { geometry: landmarkGeometry(arrays), material: createLandmarkMaterial(this.look, arrays.shade) };
+    if (!placed.mesh || this.homestead !== placed) return;
+    placed.near = { geometry: homesteadGeometry(arrays), material: createHomesteadMaterial(this.look, arrays.shade) };
     Object.assign(placed.mesh, placed.near);
     this.onShape();
   }
 
-  private drop(id: number, { block, landmarks, shape }: Entry): void {
+  private drop(id: number, { block, homestead, shape }: Entry): void {
     if (shape) {
       this.onDrop(id, shape);
       disposeShape(shape);
     }
     this.index.remove(block);
-    for (const placed of landmarks) {
-      this.simplify(placed);
-      placed.mesh = null;
-      this.index.remove(placed.block);
-      this.placed.delete(placed);
+    if (homestead) {
+      this.simplify(homestead);
+      homestead.mesh = null;
+      this.index.remove(homestead.block);
+      this.homestead = null;
     }
     this.blocks.delete(id);
   }

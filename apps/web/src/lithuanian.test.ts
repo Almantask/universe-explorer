@@ -1,10 +1,10 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { formatLength } from '@universe/engine';
-import { LANDMARKS, METHODS } from '@universe/layers';
+import { HOMESTEAD, METHODS } from '@universe/layers';
 import { SPEEDS } from './clock';
 import { SOURCES } from './credits';
-import { TRUTHS } from './details';
+import { ROOF_WORDS, TRUTHS } from './details';
 import { EXPLANATIONS as ENGLISH } from './explained/english';
 import { EXPLANATIONS as LITHUANIAN_EXPLANATIONS } from './explained/lithuanian';
 import { HINTS, NOTES, TOUCH_HINTS } from './hud';
@@ -66,12 +66,11 @@ describe('Lithuanian', () => {
     for (const text of said) for (const shown of [text, texts[text]!]) expect(shown.length, shown).toBeLessThanOrEqual(345);
   });
 
-  it('has everything about the landmarks, the sources and the view', () => {
-    // Most artists are called the same in both.
-    expect(missing(LANDMARKS.flatMap(({ about, made, measured, guessed }) => [about, made, measured, guessed]))).toEqual([]);
+  it('has everything about the homestead, the sources and the view', () => {
+    expect(missing([HOMESTEAD.about, ...Object.values(ROOF_WORDS)])).toEqual([]);
     expect(missing([...Object.values(SOURCES).map(({ use }) => use), ...Object.values(TRUTHS), ...METHODS, ...SPEEDS.map(([name]) => name)])).toEqual([]);
     expect(missing([...Object.values(HINTS), ...Object.values(TOUCH_HINTS), ...Object.values(NOTES).map(([, note]) => note)])).toEqual([]);
-    for (const { name, localName } of LANDMARKS) expect(groundName(name)).toBe(localName);
+    expect(groundName(HOMESTEAD.name)).toBe(HOMESTEAD.localName);
   });
 
   it('fills in the same things as English, and leaves nothing half translated', () => {

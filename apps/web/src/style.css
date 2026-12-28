@@ -104,13 +104,6 @@ body {
   letter-spacing: 0.08em;
 }
 
-.label.landmark {
-  margin: -20px 0 0;
-  transform: translateX(-50%);
-  font-size: 12px;
-  font-weight: 600;
-}
-
 .label.thing {
   margin: -34px 0 0;
   transform: translateX(-50%);
