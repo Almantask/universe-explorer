@@ -295,7 +295,7 @@ test('Fly also leads out of an atom, and the menu copies a link', async ({ page 
   await expect(page.locator('#stick')).toBeVisible();
   expect((await pose(page)).mode).not.toBe('orbit');
 
-  await page.getByRole('button', { name: 'Places, time and switches' }).tap();
+  await page.getByRole('button', { name: 'Places and switches' }).tap();
   await page.getByRole('button', { name: 'Copy link' }).tap();
   await expect(page.locator('#switches')).toBeHidden();
   await expect(page.locator('#message')).toHaveText(/^(Link copied|The browser did not allow copying)/);
@@ -348,7 +348,7 @@ test('Fly brings a stick, buttons get closer and away, Stop turns around what is
   expect(apart(landed.turn, higher.turn)).toBeLessThan(0.15);
   expect(apart(landed.at, higher.at)).toBeLessThan(5);
 
-  await page.getByRole('button', { name: 'Places, time and switches' }).tap();
+  await page.getByRole('button', { name: 'Places and switches' }).tap();
   await page.getByRole('button', { name: 'Back to the start' }).tap();
   await expect(page.locator('#switches')).toBeHidden();
   await expect.poll(async () => (await pose(page)).focus).not.toBe(landed.focus);
