@@ -1,6 +1,6 @@
-import { Color, Vector3, type Group, type Mesh, type ShaderMaterial } from 'three';
+import { Color, Matrix2, Vector3, type Group, type Mesh, type ShaderMaterial } from 'three';
 import { smoothstep, type CameraPose, type Frame, type LayeredRenderer, type ViewState } from '@universe/engine';
-import { Atoms, Grain, Scanned, type Lighting } from '@universe/layers';
+import { alive, Atoms, beat, Grain, lives, pores, Scanned, type Lighting } from '@universe/layers';
 import { ATOMS_FROM, loadFile, surfaceAhead, type Garden, type Thing } from '../garden';
 import { freeing, hopping, type Energy } from '../energy';
 import type { StandName, ThingName } from '../things';
@@ -54,6 +54,11 @@ const PANELS_APART = 1.24;
 /** What stirs on a picture is seen from this many times its width, to that many. */
 const STIRS_FROM = 3;
 const STIRS_UNTIL = 0.04;
+/** The skins with pores that open and close. */
+const BREATHES: readonly (string | undefined)[] = ['leaf', 'grass'];
+/** From so many metres the camera starts to go along with what is in the middle, if that swings. */
+const GOES_ALONG_FROM = 8e-6;
+const AT_REST = { strain: new Matrix2(1, 0, 0, 1), whole: 0 };
 /** Seconds until everything moves, once it is near enough to be seen. */
 const STARTS_IN = 1.2;
 
@@ -74,8 +79,8 @@ export interface GardenScene {
   readonly small: boolean;
   /** Lets time go by. Returns whether anything that is in view moves. */
   advance(seconds: number): boolean;
-  /** Call before drawing. */
-  update(pose: CameraPose): void;
+  /** Call before drawing. `aim` is the thing that the view turns around, if it is one. */
+  update(pose: CameraPose, aim: Thing | null): void;
 }
 
 /** What one thing is made of on the screen. */
@@ -95,6 +100,8 @@ interface Look {
   moves: boolean;
   /** Where light has left its energy. */
   energy: Energy | null;
+  /** For how many seconds all of it has been moving, if it did so while it was alive. */
+  lived: number;
 }
 
 /** The rays through the corners of the view and through the middles of its sides, in the axes of a frame. */
@@ -127,10 +134,10 @@ export function buildGardenScene(garden: Garden, renderer: LayeredRenderer, sky:
   const looks = garden.things.map((thing): Look => {
     const build = THINGS[thing.name](thing);
     const object = joined(build.object);
-    const { crystal, depth, skin, pictures, stirs, laid, wet, ripples, filling, cut, beyondLight } = thing;
-    const grain = new Grain({ ...build.grain(thing), crystal, depth, skin, pictures: pictures.map(({ width }) => width), stirs, laid, wet, ripples, filling, cut, beyondLight });
+    const { crystal, depth, skin, pictures, stirs, acts, life, laid, wet, ripples, filling, cut, beyondLight } = thing;
+    const grain = new Grain({ ...build.grain(thing), crystal, depth, skin, pictures: pictures.map(({ width }) => width), stirs, acts, life, laid, wet, ripples, filling, cut, beyondLight });
     const atoms = new Atoms(crystal);
-    const scanned = thing.scan ? new Scanned(thing.scan, pictures[0]!.width, depth) : null;
+    const scanned = thing.scan ? new Scanned(thing.scan, pictures[0]!.width, depth, life) : null;
     if (scanned) object.add(scanned.object);
     renderer.rootOf(thing.object).add(object);
     renderer.rootOf(thing.grain).add(grain.mesh, ...build.close);
@@ -148,7 +155,7 @@ export function buildGardenScene(garden: Garden, renderer: LayeredRenderer, sky:
     }));
     // The cut has to be there when all of the rest is.
     if (scanned) pictured.push({ file: thing.scan!.cut.file, width: 0, from: SCAN_FROM, show: (picture) => scanned.setCut(picture) });
-    return { thing, object, skins: [...(build.skins ?? []), ...(scanned?.skins ?? [])], grain, scanned, close: build.close, pictures: pictured, atoms, gathered: new Vector3(Infinity, 0, 0), moves: !thing.film, energy: thing.light ? LIT[thing.light].energy(crystal) : null };
+    return { thing, object, skins: [...(build.skins ?? []), ...(scanned?.skins ?? [])], grain, scanned, close: build.close, pictures: pictured, atoms, gathered: new Vector3(Infinity, 0, 0), moves: !thing.film, energy: thing.light ? LIT[thing.light].energy(crystal) : null, lived: 0 };
   });
 
   const crowds = buildCrowds((name) => garden.get(name)!.depth);
@@ -250,7 +257,7 @@ export function buildGardenScene(garden: Garden, renderer: LayeredRenderer, sky:
       passed += seconds;
       return true;
     },
-    update(pose) {
+    update(pose, aim) {
       renderer.outermost = renderer.near = null;
       const seconds = passed;
       passed = 0;
@@ -269,8 +276,10 @@ export function buildGardenScene(garden: Garden, renderer: LayeredRenderer, sky:
       lamp = 0.08 + 0.92 * smoothstep((0.8 - nearest) / 0.6);
       const { r, g, b } = sky.onGround;
       const brightness = lamp + (1 - lamp) * (0.2126 * r + 0.7152 * g + 0.0722 * b);
+      const opened = pores(flow.time);
       const lightUp = (skins: ShaderMaterial[]) => {
         for (const { uniforms } of skins) {
+          uniforms.pores!.value = opened;
           uniforms.light!.value.copy(light);
           uniforms.up!.value.copy(up);
           uniforms.brightness!.value = brightness;
@@ -302,6 +311,15 @@ export function buildGardenScene(garden: Garden, renderer: LayeredRenderer, sky:
         }
         if (pose.frame.isWithin(thing.object)) renderer.near = thing.object;
         if (metres < drawnFrom) lightUp(skins);
+        // Nothing moves that is not explained and cannot be stopped. Of several on a bench, only one is explained.
+        const explained = aim === thing && garden.motionAt({ thing, atom: null, part: null }, metres) !== null;
+        const { life } = thing;
+        // Whoever comes near finds it at rest, as it was scanned.
+        const living = life !== undefined && aim === thing && lives(life, metres);
+        look.lived = living ? look.lived + (explained ? seconds : 0) : 0;
+        const now = life ? alive(life, look.lived, metres) : AT_REST;
+        scanned?.live(now);
+        if (living && explained && scanned?.complete) moving = true;
         if (!opens) continue;
         const size = thing.depth * 1e-6;
         const open = smoothstep((Math.log10(30 * size) - Math.log10(metres)) / Math.log10(5));
@@ -321,11 +339,11 @@ export function buildGardenScene(garden: Garden, renderer: LayeredRenderer, sky:
             look.gathered.copy(ahead);
           }
         }
-        // Nothing moves that is not explained and cannot be stopped.
-        const explained = garden.motionAt({ thing, atom: null, part: null }, metres) !== null;
         // A picture is seen until the next one fills the view, or until it is only a blur.
-        const stirs = (i: number) => metres < STIRS_FROM * thing.pictures[i]!.width * 1e-6 && metres > (thing.pictures[i + 1] ? 0.3 * thing.pictures[i + 1]!.width : STIRS_UNTIL * thing.pictures[i]!.width) * 1e-6;
-        if (explained && thing.stirs?.some((stir, i) => stir && stirs(i))) moving = true;
+        const seen = (i: number) => metres > (thing.pictures[i + 1] ? 0.3 * thing.pictures[i + 1]!.width : STIRS_UNTIL * thing.pictures[i]!.width) * 1e-6;
+        const stirs = (i: number) => metres < STIRS_FROM * thing.pictures[i]!.width * 1e-6 && seen(i);
+        if (explained && (thing.stirs?.some((stir, i) => stir && stirs(i)) || thing.acts?.some((act, i) => act && seen(i)))) moving = true;
+        if (explained && BREATHES.includes(thing.skin) && metres > thing.pictures[0]!.width * 1e-6) moving = true;
         const view = { shown: pictured, metres, light, up, brightness, time: flow.time, seconds, atoms: { at: look.gathered, reach: atoms.reach, shown } };
         for (const crowd of crowds) if (crowd.thing === thing.name && crowd.update(view) && explained) moving = true;
         const { motion } = thing.crystal;
@@ -345,7 +363,7 @@ export function buildGardenScene(garden: Garden, renderer: LayeredRenderer, sky:
         atoms.set(shown, light, away * 1e9);
         atoms.move(renderer.gl);
         atoms.without(garden.inside?.thing === thing ? garden.inside.atom.position : null);
-        grain.update({ open, pictured, convention, atoms: shown, centre: look.gathered, reach: atoms.reach, light, up, brightness, time: flow.time, focus: metres * 1e6 });
+        grain.update({ open, pictured, convention, atoms: shown, centre: look.gathered, reach: atoms.reach, light, up, brightness, time: flow.time, strain: now.strain, pulse: beat(flow.time), along: smoothstep(Math.log(GOES_ALONG_FROM / metres)), pores: opened, focus: metres * 1e6 });
         // What cannot be seen does not have to be drawn: that is the whole city, from about half a millimetre on.
         const fills = pose.frame.isWithin(thing.grain) && grain.fills(camera.multiplyScalar(1e-3), bordersOf(renderer, pose, thing.grain));
         if (fills) renderer.outermost = thing.grain;

@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
+import { lives } from '@universe/layers';
 import { SOURCES } from './credits';
 import { ATOMS_FROM } from './garden';
 import { ELEMENTS, STANDS, stepAt, THINGS, type ThingFacts } from './things';
@@ -29,6 +30,20 @@ describe('the things to zoom into', () => {
     });
     expect(['stand-in', 'simulated']).toContain(steps.at(-1)!.truth);
     for (let log = 1; log > -10; log -= 0.1) expect(stepAt({ steps }, log)).toBeDefined();
+  });
+
+  it.each(NAMES)('either move, with an explanation, or say why nothing does: %s', (_, { steps, pictures, acts, life }) => {
+    for (const { from, motion, still } of steps) {
+      expect(Boolean(motion), `${from}`).not.toBe(Boolean(still));
+      expect((motion?.text ?? still)!.length).toBeGreaterThan(20);
+      for (const key of motion?.sources ?? []) expect(SOURCES[key]).toBeDefined();
+    }
+    // Whatever moves in a picture is explained while that fills the view, and so is what moves all of the thing.
+    if (acts) expect(acts).toHaveLength(pictures.length);
+    acts?.forEach((act, i) => {
+      if (act) expect(stepAt({ steps }, Math.log10(0.5 * pictures[i]!.width * 1e-6)).motion, act).toBeDefined();
+    });
+    if (life) for (let log = 0; log > -8; log -= 0.05) if (lives(life, 10 ** log)) expect(stepAt({ steps }, log).motion, `${life} at ${log.toFixed(2)}`).toBeDefined();
   });
 
   it.each(NAMES)('have pictures that lie in each other, and come up when the words say so: %s', (_, { pictures, steps, depth }) => {

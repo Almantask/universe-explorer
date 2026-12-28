@@ -1,4 +1,5 @@
-import { BufferAttribute, BufferGeometry, Color, Matrix3, Mesh, ShaderMaterial, Vector3, Vector4, type Texture } from 'three';
+import { BufferAttribute, BufferGeometry, Color, Matrix2, Matrix3, Mesh, ShaderMaterial, Vector3, Vector4, type Texture } from 'three';
+import { actCode, actHelpers, edgeOf, type Act, type Life } from './alive';
 import { OPENING_SLOPE, type Crystal } from './crystal';
 import { cutCode, type Cut } from './cut';
 import { skinCode, type Skin } from './skin';
@@ -53,6 +54,10 @@ export interface GrainOptions {
   pictures?: readonly number[];
   /** What moves on each of them, if anything. */
   stirs?: readonly (Stir | null)[];
+  /** What went on in each of them while it was alive or in use, if anything. */
+  acts?: readonly (Act | null)[];
+  /** How all of it moved. */
+  life?: Life;
   /** One for each picture, where it differs. */
   laid?: readonly (Laid | null)[];
   /** What is inside is wet, and shines. */
@@ -85,6 +90,13 @@ export interface GrainView {
   brightness: number;
   /** For how many seconds things have been moving. */
   time: number;
+  /** What was where at rest, and how far the heart is with its beat, from 0 to 1. */
+  strain: Matrix2;
+  pulse: number;
+  /** From 0 to 1, how far the camera goes along with what is in the middle. */
+  along: number;
+  /** How far the pores of a leaf are open, from 0 to 1. */
+  pores: number;
   /** Micrometres from the camera to the middle of the opening, which is in focus. */
   focus: number;
 }
@@ -139,7 +151,7 @@ export class Grain {
     return rays.every((ray) => ray.z < lowest * Math.hypot(ray.x, ray.y));
   }
 
-  update({ open, pictured, convention, atoms, centre, reach, light, up, brightness, time, focus }: GrainView): void {
+  update({ open, pictured, convention, atoms, centre, reach, light, up, brightness, time, strain, pulse, along, pores, focus }: GrainView): void {
     const { uniforms } = this.mesh.material;
     uniforms.open!.value = open;
     uniforms.pictured!.value = pictured;
@@ -151,6 +163,10 @@ export class Grain {
     uniforms.up!.value.copy(up);
     uniforms.brightness!.value = brightness;
     uniforms.time!.value = time;
+    uniforms.strain!.value = strain;
+    uniforms.pulse!.value = pulse;
+    uniforms.along!.value = along;
+    uniforms.pores!.value = pores;
     uniforms.focus!.value = focus;
   }
 
@@ -213,7 +229,7 @@ function grainGeometry({ crystal, depth, outline, sides }: GrainOptions): Buffer
   return geometry;
 }
 
-function grainMaterial({ crystal, depth, color, within = color, skin, pictures = [], stirs = [], laid = [], wet = false, ripples, filling, cut, beyondLight = false }: GrainOptions): ShaderMaterial {
+function grainMaterial({ crystal, depth, color, within = color, skin, pictures = [], stirs = [], acts = [], life, laid = [], wet = false, ripples, filling, cut, beyondLight = false }: GrainOptions): ShaderMaterial {
   const { data, looks } = crystal;
   const kinds = Array.from(crystal.kinds);
   const [a, b, c] = data.sides.map((side) => new Vector3().fromArray(side)) as [Vector3, Vector3, Vector3];
@@ -223,6 +239,9 @@ function grainMaterial({ crystal, depth, color, within = color, skin, pictures =
   const average = crystal.complete ? kinds.reduce((sum, kind) => sum.add(colors[kind]!.clone().multiplyScalar(0.62 / kinds.length)), new Color(0)) : new Color(within).multiplyScalar(0.7);
   const pattern = crystal.complete && kinds.length <= MOST_IN_PATTERN;
   const stirred = stirs.some((stir) => stir);
+  const played = [...new Set(acts.filter((act) => act !== null))];
+  /** What lies on hairs that swing goes along with them. */
+  const rides = (i: number) => acts.slice(0, i).includes('lashes');
   /** Everything as shares of the width of the picture, and as radians for each second. The next picture in the middle has to stay where it is. */
   const stirOf = (i: number) => {
     const stir = stirs[i];
@@ -241,6 +260,7 @@ function grainMaterial({ crystal, depth, color, within = color, skin, pictures =
       ...(pattern && { PATTERN: 1 }),
       ...(beyondLight && { BEYOND_LIGHT: 1 }),
       ...(stirred && { STIRRED: 1 }),
+      ...(played.length > 0 && { PLAYED: 1 }),
       ...(wet && { WET: 1 }),
       ...(ripples && { RIPPLES: ripples.toFixed(2) }),
       ...(filling && { FILLED: 1 }),
@@ -260,6 +280,10 @@ function grainMaterial({ crystal, depth, color, within = color, skin, pictures =
       up: { value: new Vector3(0, 1, 0) },
       brightness: { value: 1 },
       time: { value: 0 },
+      strain: { value: new Matrix2(1, 0, 0, 1) },
+      pulse: { value: 0 },
+      along: { value: 1 },
+      pores: { value: 1 },
       focus: { value: 1 },
       filling: { value: new Vector3(filling?.size ?? 1, filling?.within ?? 0, filling?.behind ?? 0) },
       fillings: { value: (filling?.colors ?? []).map((value) => new Color(value)) },
@@ -327,6 +351,9 @@ function grainMaterial({ crystal, depth, color, within = color, skin, pictures =
       uniform mat3 shares;
       uniform float nearest;
       uniform float time;
+      uniform mat2 strain;
+      uniform float pulse;
+      uniform float along;
       uniform float focus;
       #if PICTURES > 0
         uniform float loaded[PICTURES];
@@ -364,13 +391,22 @@ function grainMaterial({ crystal, depth, color, within = color, skin, pictures =
               + 0.27 * vec2(sin(dot(at, vec2(0.93, -0.41)) - 1.73 * t + 2.2), sin(dot(at, vec2(0.38, 0.97)) + 1.51 * t + 5.3));
           }
         #endif
+        #ifdef PLAYED
+          ${actHelpers}
+          ${played.map((act) => `void ${act}(sampler2D picture, vec2 at, inout vec2 off, inout vec4 over) {\n${actCode[act]}\n}`).join('\n')}
+        #endif
+        // What goes on in one of them: how far away lies what is to be seen at a place, and what colour lies over it.
+        void play(int act, sampler2D picture, vec2 at, inout vec2 off, inout vec4 over) {
+          ${played.map((act, i) => `if (act == ${i}) ${act}(picture, vec2(at.x, 1.0 - at.y), off, over);`).join('\n')}
+          off.y = -off.y;
+        }
         // Lays a picture under those that are there already, so many micrometres wide, where any of it is still to be seen: 'left' is how much.
         // Counts how much of the view it still has something to show for.
-        void lay(sampler2D picture, float wide, float there, float strength, Stir stir, float high, bool deep, float blur, inout vec3 seen, inout float told, inout float left, inout vec3 bump) {
-          vec2 at = vPlace.xy / wide + 0.5;
+        void lay(sampler2D picture, float wide, vec2 place, vec2 edge, int act, float there, float strength, Stir stir, float high, bool deep, float blur, inout vec3 seen, inout float told, inout float left, inout vec3 bump) {
+          vec2 at = place / wide + 0.5;
           vec2 dx = dFdx(at);
           vec2 dy = dFdy(at);
-          float share = left * there * strength * (1.0 - smoothstep(0.38, 0.49, distance(at, vec2(0.5))));
+          float share = left * there * strength * (1.0 - smoothstep(edge.x, edge.y, distance(at, vec2(0.5))));
           if (share < 0.004) return;
           float across = float(textureSize(picture, 0).x);
           // Pixels on the screen for one in the picture.
@@ -398,9 +434,19 @@ function grainMaterial({ crystal, depth, color, within = color, skin, pictures =
               if (free > 0.0) from += swayed(at * stir.close + vec2(0.0, 1.3)) * stir.far * free;
             }
           #endif
+          vec4 over = vec4(0.0);
+          if (act >= 0 && time > 0.0) {
+            vec2 off = vec2(0.0);
+            play(act, picture, at, off, over);
+            from += off;
+            // What was moved from beyond its edges shows in the next wider one.
+            vec2 within = smoothstep(vec2(0.0), vec2(0.03), min(from, 1.0 - from));
+            share *= within.x * within.y;
+          }
           float soft = deep ? 5.0 + blur : blur;
           // Where a pixel of it is larger than one on the screen, there is nothing to average, and that takes less time.
           vec4 found = soft * max(length(dx), length(dy)) * across < 1.0 ? textureLod(picture, from, 0.0) : textureGrad(picture, from, dx * soft, dy * soft);
+          found.rgb = mix(found.rgb, over.rgb, over.a);
           if (deep) found.rgb *= 0.42;
           share *= found.a;
           seen += found.rgb * share;
@@ -491,8 +537,10 @@ function grainMaterial({ crystal, depth, color, within = color, skin, pictures =
         #if PICTURES > 0
           float left = 1.0;
           vec3 laid = vec3(0.0);
+          vec2 rest = strain * vPlace.xy;
+          ${played.includes('lashes') ? 'vec2 ride = vec2(0.0, (1.0 - along) * swing(MIDDLE, 0.0));' : ''}
           // From the narrowest, which lies on top of all others.
-          ${pictures.map((_, n) => pictures.length - 1 - n).map((i) => `lay(picture${i}, ${pictures[i]!.toFixed(4)}, loaded[${i}], pictured, ${stirOf(i)}, ${(laid[i]?.relief ?? 1).toFixed(2)}, ${Boolean(laid[i]?.deep)}, blur, laid, told, left, bump);`).join('\n')}
+          ${pictures.map((_, n) => pictures.length - 1 - n).map((i) => `lay(picture${i}, ${pictures[i]!.toFixed(4)}, ${rides(i) ? 'rest + ride' : 'rest'}, vec2(${(i === 0 ? edgeOf(life) : edgeOf(undefined)).map((value) => value.toFixed(3)).join(', ')}), ${acts[i] ? played.indexOf(acts[i]) : -1}, loaded[${i}], pictured, ${stirOf(i)}, ${(laid[i]?.relief ?? 1).toFixed(2)}, ${Boolean(laid[i]?.deep)}, blur, laid, told, left, bump);`).join('\n')}
           covered = 1.0 - left;
           if (left > 0.004) {
             #ifdef SKIN

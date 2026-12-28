@@ -198,7 +198,7 @@ export class Hud {
     const always = { sun: '', day: 'You have chosen that it is always day here.', night: 'You have chosen that it is always night here.' }[this.world.earth.light];
     const more = low ? always : this.world.nightBelow(pose) ? 'It is night here now. Move the clock on to see it by day.' : '';
     const aboard = navigator.piloting ? 'Obstacles and aliens are made up.' : '';
-    setText(this.note, [note, more, aboard].filter(Boolean).map((text) => say(text)).join(' '));
+    setText(this.note, [note, step?.still ?? '', more, aboard].filter(Boolean).map((text) => say(text)).join(' '));
     this.placeScale(pose);
     this.placeRing(pose);
     this.showCredits(pose, day, site, buildings);
@@ -275,8 +275,10 @@ export class Hud {
     const inside = world.garden?.around(pose.frame, pose);
     if (world.farPlanets.length > 0 && pose.frame.isWithin(world.star!.frame)) ground.unshift('exoplanets');
     const step = inside && this.stepInto(this.navigator.logDistance, true);
-    if (step) ground.unshift(...step.sources);
-    if (step && renderer.outermost) ground.length = step.sources.length;
+    // Whoever measured how it moves comes after those who made the picture.
+    const measured = step ? [...step.sources, ...(step.motion?.sources ?? [])] : [];
+    ground.unshift(...measured);
+    if (step && renderer.outermost) ground.length = measured.length;
     const { group, figures } = world.stars;
     // From further away, our whole galaxy is a dot.
     const near = !day && world.metresTo(pose, world.tree.get('galaxy')) < MILKY_WAY_BELOW;

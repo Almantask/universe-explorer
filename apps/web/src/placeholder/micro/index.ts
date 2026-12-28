@@ -1,6 +1,8 @@
 import { bloodFlow } from './blood';
 import type { Crowd } from './crowd';
+import { carriers, filaments, filterBlood, filtering, mould, ribbons, spinners, sunlight, synapse } from './flows';
 import { leafStream, photosystems } from './plants';
+import type { ThingName } from '../../things';
 import { DUST, floating, RAIN, soilLife, waterLife } from './water';
 import { chromatin, haemoglobin, ribosomes } from './molecules';
 
@@ -14,7 +16,7 @@ const PIGMENT = /* glsl */ `
   return mix(vec3(0.36, 0.05, 0.42), vec3(0.6, 0.12, 0.5), trait.x) * (0.8 + 0.4 * uneven(own * 3.0 + trait.xyz * 9.0));`;
 
 /** Everything in three dimensions that can be met on the way into the things. `depthOf` is how deep the opening of each is, in micrometres. */
-export const buildCrowds = (depthOf: (name: 'blood' | 'white' | 'barrel' | 'heap' | 'leaf') => number): Crowd[] => [
+export const buildCrowds = (depthOf: (name: ThingName) => number): Crowd[] => [
   bloodFlow('blood', depthOf('blood'), 6.2, 61),
   haemoglobin(),
   bloodFlow('white', depthOf('white'), 9.5, 62),
@@ -26,4 +28,13 @@ export const buildCrowds = (depthOf: (name: 'blood' | 'white' | 'barrel' | 'heap
   leafStream(depthOf('leaf')),
   photosystems(),
   floating({ thing: 'petal', haze: 0x3b1a52, look: PIGMENT, uneven: 0.06, seed: 64 }),
+  synapse(depthOf('brain')),
+  filaments(depthOf('heart')),
+  filterBlood(depthOf('kidney')),
+  filtering(depthOf('kidney')),
+  spinners(depthOf('grass')),
+  mould(depthOf('apple')),
+  ribbons(depthOf('apple')),
+  sunlight(depthOf('panel')),
+  carriers(depthOf('panel')),
 ];

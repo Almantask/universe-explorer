@@ -818,6 +818,40 @@ Checks:
 - [x] All of it fits on the smallest phones, upright and on their side, in both languages, with every button large enough for a finger
 - [ ] On a computer with a graphics card it has not been measured yet
 
+### Phase 21: What was scanned moves as it did in life (medium) — done 2026-12-28
+Everything under a microscope is dead, dried or frozen, so the scans keep still. Now they show what went on in them. At each step into a thing, either something moves and is explained, or a line says why nothing does.
+
+| Thing | What moves | How fast it is shown |
+|---|---|---|
+| Heart | The chambers get a fifth shorter with each beat, and the fibres and stripes a tenth. Thin threads slide in between thick ones | Real speed, then 10 times slower |
+| Lung | It fills and empties. Cilia beat in waves, and the tubes in them slip along each other | Real speed, then 10 times slower |
+| Brain | It is pressed together a little with each heartbeat, and an artery widens. Cells and branches light up with signals, and messengers cross the gap at a synapse | Real speed, then 1,000 and 5,000 times slower |
+| Kidney | Red cells squeeze through a filter, water goes through its wall, and proteins stay behind | 40, 100 and 10 times slower |
+| Apple | Rot spreads, mould grows at its tips, and bacteria spin ribbons | 50,000, 100 and 10 times faster |
+| Leaf and grass | Pores open and close, starch comes and goes, and machines spin the wall of a cell | 400, 7,000 and 20 times faster |
+| Soil | Water leaves the wide gaps first | 17,000 times faster |
+| Solar panel | Light bounces between pyramids, and sets electrons free that stray off | 4 trillion and 10 billion times slower |
+
+How it works:
+- Scans are pictures, so what moved is moved in them: the shader looks up another place. How far follows from the time alone, and is nothing at the start. So whatever is stopped stands still, and shows the scan as it is.
+- A whole organ and the pictures in its opening are moved by the same rule, so that nothing tears between them. The camera goes along with the middle.
+- Blood, messengers, threads and light are drawn in as bodies on the walls, along ways that were read off the scans.
+- Each rule has a number from a study, which is in the credits of that step. The text says how much slower, faster or larger it is than in truth, and what is made up.
+
+Known limits:
+- The brain and its artery move twenty times as far as in truth, or nobody would see it.
+- The heart does not twist, and its chambers do not get narrower. In the lung, no blood is shown around the air sacs.
+- Most studies were read only as summaries, and some numbers come from other species: mice, rats and thale cress.
+- Where nothing moves, such as in stone, glass, dry wood and hair, nothing was added.
+
+Checks:
+- [x] Every step either moves with an explanation or says why it does not, in both languages
+- [x] What moves starts from the scan as it is, is somewhere else a moment later, and comes back to the same place at the same moment
+- [x] Numbers in the code give the lengths and speeds that the texts name
+- [x] Looked at in both languages, step by step
+- [x] A picture takes about as long as before, measured with a graphics card imitated in software. On a real one it has yet to be measured
+- [x] No new files to download
+
 ## 7. Targets and tests
 
 - **Performance:** 60 fps on a mid-range laptop GPU, and a steady 30 inside the small things on much less than that. Under 20 MB before the first view, under 1.5 GB GPU memory, at most 5M points drawn.

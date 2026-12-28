@@ -871,15 +871,18 @@ export const FACTS: Facts = {
     'A leaf breathes through tiny mouths, mostly on its lower side. It can have hundreds on every square millimetre, and closes them when it is dry.',
   ],
   'step leaf 3': [
-    'One leaf cell holds dozens of chloroplasts. They move about in it, to catch more light, or to hide when there is too much.',
+    'The cells inside a leaf touch the air on many times more surface than the leaf shows outside. That is how it takes in enough carbon dioxide.',
   ],
   'step leaf 4': [
-    'Chloroplasts were once free bacteria. More than a billion years ago a larger cell took one in without digesting it. They still have DNA of their own.',
+    'One leaf cell holds dozens of chloroplasts. They move about in it, to catch more light, or to hide when there is too much.',
   ],
   'step leaf 5': [
-    'These flat bags are stacked like coins. All the light that feeds nearly every living thing on Earth is caught in membranes like these.',
+    'Chloroplasts were once free bacteria. More than a billion years ago a larger cell took one in without digesting it. They still have DNA of their own.',
   ],
   'step leaf 6': [
+    'These flat bags are stacked like coins. All the light that feeds nearly every living thing on Earth is caught in membranes like these.',
+  ],
+  'step leaf 7': [
     'This is the place where water is split, and the oxygen that you breathe set free. No other living machine can do it.',
     'Four atoms of manganese do the hardest part here: they take two molecules of water apart. Engineers would love to copy them.',
   ],
@@ -891,18 +894,21 @@ export const FACTS: Facts = {
     'The smell of a fresh lawn is a kind of alarm: wounded grass gives off scents that can warn its neighbours.',
   ],
   'step grass 2': [
-    'Blades of grass can cut your finger, because they build tiny grains of silica into their edges, the same stuff as sand.',
+    'The cells around the pores of grass are shaped like dumbbells. That lets them open and close faster than those of most other plants.',
   ],
   'step grass 3': [
-    'A plant cell is like a balloon in a box: water presses it from inside against its stiff wall. When the water is gone, the plant droops.',
+    'Blades of grass can cut your finger, because they build tiny grains of silica into their edges, the same stuff as sand.',
   ],
   'step grass 4': [
-    'The wall of a plant cell is hardly a hundredth of the width of a hair, and yet holds a pressure higher than that in a car tyre.',
+    'A plant cell is like a balloon in a box: water presses it from inside against its stiff wall. When the water is gone, the plant droops.',
   ],
   'step grass 5': [
-    'The threads in this wall run in different directions from layer to layer, as in plywood. That makes it strong on all sides.',
+    'The wall of a plant cell is hardly a hundredth of the width of a hair, and yet holds a pressure higher than that in a car tyre.',
   ],
   'step grass 6': [
+    'The threads in this wall run in different directions from layer to layer, as in plywood. That makes it strong on all sides.',
+  ],
+  'step grass 7': [
     'Cellulose is a long chain of sugar. We cannot digest it, and neither can a cow: the microbes in its stomach do it for her.',
     'Living things make more cellulose than anything else: about a hundred billion tonnes of it grow every year.',
   ],

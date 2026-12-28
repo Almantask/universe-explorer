@@ -21,6 +21,9 @@ export const skinCode = /* glsl */ `
   float shine = 0.0;
   float polish = 40.0;
 
+  // How far the pores of a leaf are open, from 0 to 1.
+  uniform float pores;
+
   vec2 scatter(vec2 cell) {
     return fract(sin(vec2(dot(cell, vec2(127.1, 311.7)), dot(cell, vec2(269.5, 183.3)))) * 43758.5453);
   }
@@ -141,7 +144,7 @@ export const skinCode = /* glsl */ `
       vec2 from = at - cell.xy - (scatter(cell.xy) - 0.5) * 0.8;
       float ring = length(from * vec2(1.0, 1.7));
       seen = mix(seen, plain * 1.25, show * (1.0 - smoothstep(0.3, 0.34, ring)));
-      seen = mix(seen, plain * 0.12, show * (1.0 - smoothstep(0.1, 0.14, length(from * vec2(0.55, 2.6)))));
+      seen = mix(seen, plain * 0.12, show * (1.0 - smoothstep(0.1, 0.14, length(from * vec2(0.55, 2.6 / max(pores, 0.05))))));
     }
     return seen;
   }
@@ -391,7 +394,7 @@ export function skinMaterial(skin: Skin, color: number, { unit = 1e6, placed = f
   return new ShaderMaterial({
     side: twoSided ? DoubleSide : FrontSide,
     defines: { ...(placed && { PLACED: 1 }), ...((placed || SOLID.includes(skin)) && { SOLID: 1 }) },
-    uniforms: { material: { value: new Color(color) }, light: { value: new Vector3(0, 0, 1) }, up: { value: new Vector3(0, 1, 0) }, brightness: { value: 1 }, unit: { value: unit } },
+    uniforms: { material: { value: new Color(color) }, light: { value: new Vector3(0, 0, 1) }, up: { value: new Vector3(0, 1, 0) }, brightness: { value: 1 }, unit: { value: unit }, pores: { value: 1 } },
     vertexShader: /* glsl */ `
       #include <common>
       #include <logdepthbuf_pars_vertex>
