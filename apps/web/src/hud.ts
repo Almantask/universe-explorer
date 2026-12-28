@@ -13,15 +13,18 @@ import {
   type Navigator,
   type Site,
 } from '@universe/engine';
-import { STILL_FROM } from '@universe/layers';
+import { sizeAt, STILL_FROM, TODAY, YEAR } from '@universe/layers';
 import { creditsInView, SOURCES, type SourceKey } from './credits';
 import { TRUTHS, type Truth, waveName } from './details';
 import { NEAREST_LOG, type Thing, opensFrom } from './garden';
 import type { Movement } from './movements';
 import { ELECTRON_LIMIT, QUARK_LIMIT } from './particles';
 import { linkTo } from './infoCard';
+import { chapterAt } from './chapters';
+import type { History } from './history';
 import { figureName, groundName, length, onLanguage, say, skyName, spotName } from './language';
 import { ringOpacity, type ScaleRing } from './placeholder/rings';
+import { OUR_PLACE } from './placeholder/scene';
 import { GALAXY_RADIUS, isCluster, SPIRAL_FROM, type Landmark, type PlaceholderWorld } from './placeholder/world';
 import { scaleBar } from './scaleBar';
 import { planetSource, reliefSource } from './sources';
@@ -35,6 +38,7 @@ export const HINTS = {
   walk: 'Walking. Drag to look, W A S D to move, E to take off, H to return.',
   inside: 'Drag to turn, scroll to zoom. Double-click an atom to go to it. W A S D backs out and walks on.',
   atom: 'Drag to turn, scroll to zoom. Double-click an electron, a proton, a neutron or a quark to go to it. W\u00a0A\u00a0S\u00a0D backs out.',
+  history: 'Drag the slider to go through time, or let it run. Drag the view to turn it, scroll to zoom. T starts and stops, B closes this.',
   ship: 'The orange dot on the radar is where to go, and red dots are in the way. Steer towards the orange one with the stick or A and D until it is in the middle, then raise Speed or hold W. Lightspeed (J) does all of that for you. To go somewhere else, search for it or double-click it. V gets out.',
 };
 
@@ -45,6 +49,7 @@ export const TOUCH_HINTS: typeof HINTS = {
   walk: 'You are walking. Drag to look around.\nPush the stick to walk, or hold − to take off.\nStop when something you like is in the middle, to turn and zoom around it.',
   inside: 'Drag to turn.\nPinch, or hold + or −, to zoom.\nDouble-tap an atom to go to it.\nFly backs out.',
   atom: 'Drag to turn.\nPinch, or hold + or −, to zoom.\nDouble-tap an electron, a proton, a neutron or a quark to go to it.\nFly backs out.',
+  history: 'Drag the slider to go through time, or let it run.\nDrag the view to turn it.\nPinch, or hold + or −, to zoom.',
   ship: 'On the radar, orange is where to go, red is in the way.\nSteer until orange is in the middle, then raise Speed.\nLightspeed does all of that for you.\nSearch or double-tap to go elsewhere.',
 };
 
@@ -84,6 +89,10 @@ const GROUP_NEAR = 0.1;
 const GROUP_FAR = 20;
 /** And only this far from the thing it circles, so names do not pile up. */
 const LABEL_MIN_GAP = 36;
+/** When the gas between galaxies cleared, in seconds after the Big Bang. */
+const CLEARING = { from: 4e8 * YEAR, to: 1e9 * YEAR };
+/** From when on the names of today are shown in the history of the universe: since the Sun is there. */
+const NAMES_FROM = 9.2e9 * YEAR;
 /** Metres above the ground on Earth. */
 const DAYLIGHT_BELOW = 50_000;
 /** At most this many stars are named at once, and only ones at least this bright. */
@@ -113,6 +122,9 @@ export interface HudOptions {
   navigator: Navigator;
   renderer: LayeredRenderer;
   world: PlaceholderWorld;
+  history: History;
+  /** What has a name in the history of our galaxy or of the Solar System. */
+  pastNames: () => { name: string; frame: Frame; position: Vector3 }[];
   rings: ScaleRing[];
 }
 
@@ -122,6 +134,8 @@ export class Hud {
   private readonly makers: () => string;
   private readonly renderer: LayeredRenderer;
   private readonly world: PlaceholderWorld;
+  private readonly history: History;
+  private readonly pastNames: HudOptions['pastNames'];
   private readonly rings: { ring: ScaleRing; label: HTMLElement }[];
   private readonly names = new Map<string, HTMLElement>();
   /** Where names have been put in the current picture. */
@@ -147,7 +161,9 @@ export class Hud {
   /** The same if it only has a frame of its own while it is near. */
   private following: Place | null = null;
 
-  constructor({ navigator, renderer, world, rings, makers }: HudOptions) {
+  constructor({ navigator, renderer, world, history, pastNames, rings, makers }: HudOptions) {
+    this.history = history;
+    this.pastNames = pastNames;
     this.makers = makers;
     this.navigator = navigator;
     this.renderer = renderer;
@@ -190,10 +206,12 @@ export class Hud {
     const { figures, group } = this.world.stars;
     const keys = [low && say(this.world.earth.light !== 'sun' ? 'N for the light as it is then.' : `N for ${day ? 'night' : 'day'}.`), !day && group.visible && figures.material.opacity > 0.05 && say('C for constellations.')];
     const touch = usesFingers();
-    setText(this.hint, [say((touch ? TOUCH_HINTS : HINTS)[navigator.piloting ? 'ship' : inAtom ? 'atom' : inside ? 'inside' : navigator.mode]), ...(inside || touch || navigator.piloting ? [] : keys)].filter(Boolean).join(' '));
+    setText(this.hint, [say((touch ? TOUCH_HINTS : HINTS)[this.history.open ? 'history' : navigator.piloting ? 'ship' : inAtom ? 'atom' : inside ? 'inside' : navigator.mode]), ...(inside || touch || navigator.piloting || this.history.open ? [] : keys)].filter(Boolean).join(' '));
     const site = height < HEIGHTS_BELOW && !renderer.outermost ? locate(this.world.tree.transformPoint(pose.frame, this.world.tree.get('planet'), pose.position)) : null;
     const buildings = site !== null && height < BUILDINGS_BELOW && this.world.earth.hasBuildingsNear(site);
-    const [truth, note] = step ? [step.truth, step.note] : NOTES[this.world.inGarden(pose) ? 'homestead' : low && this.world.earth.replaced ? 'google' : day ? (buildings ? 'street' : 'day') : low ? (buildings ? 'nightStreet' : 'night') : this.surroundings(pose)];
+    const { chapters } = this.history.story;
+    const told = this.history.shown > 0.5 ? chapters[chapterAt(this.history.age, chapters)]! : null;
+    const [truth, note] = told ? [told.truth, told.note] : step ? [step.truth, step.note] : NOTES[this.world.inGarden(pose) ? 'homestead' : low && this.world.earth.replaced ? 'google' : day ? (buildings ? 'street' : 'day') : low ? (buildings ? 'nightStreet' : 'night') : this.surroundings(pose)];
     setText(this.truth, say(TRUTHS[truth]));
     this.truth.dataset.truth = truth;
     const always = { sun: '', day: 'You have chosen that it is always day here.', night: 'You have chosen that it is always night here.' }[this.world.earth.light];
@@ -258,10 +276,13 @@ export class Hud {
   private placeScale(pose: CameraPose): void {
     const { navigator, renderer, world } = this;
     const roaming = navigator.mode !== 'orbit';
-    const metres = roaming ? Math.max(SCALE_NEAREST, world.clearance(pose)) : 10 ** navigator.logDistance;
+    // With the growth of space taken out, a place that looks as far away as it is today was nearer then.
+    const { history } = this;
+    const nearer = history.shows('universe') > 0.5 && !history.growing ? sizeAt(history.age) : 1;
+    const metres = roaming ? Math.max(SCALE_NEAREST, world.clearance(pose)) : 10 ** navigator.logDistance * nearer;
     const { pixels, text } = scaleBar(pixelsPerRadian(renderer.view) / metres, SCALE_BAR);
     this.scale.style.inlineSize = `${pixels.toFixed(1)}px`;
-    setText(this.scaleText, roaming ? say('{0}, seen from {1}', text, length(metres)) : say('{0} at {1}', text, this.focusText));
+    setText(this.scaleText, history.open ? text : roaming ? say('{0}, seen from {1}', text, length(metres)) : say('{0} at {1}', text, this.focusText));
   }
 
   /** Names whoever supplied what can be seen now. The rest are a click away. */
@@ -290,12 +311,19 @@ export class Hud {
     const { group, figures } = world.stars;
     // From further away, our whole galaxy is a dot.
     const near = !day && world.metresTo(pose, world.tree.get('galaxy')) < MILKY_WAY_BELOW;
+    const past = this.history.shows('universe') > 0.5;
     const sources = creditsInView({
       ground,
       stars: near && group.visible,
       figures: near && group.visible && figures.visible,
       milkyWay: near && world.spiral.points.material.visible,
-      galaxies: !day && world.galaxiesShown(pose) > 0.01,
+      galaxies: !day && world.galaxiesShown(pose) > 0.01 && !(past && this.history.moment.fog > 0.99),
+      galaxyPast: this.history.shows('galaxy') > 0.5,
+      solarPast: this.history.shows('system') > 0.5,
+      matter: past && this.history.moment.fog < 0.99,
+      clearing: past && CLEARING.from < this.history.age && this.history.age < CLEARING.to,
+      flares: past && CLEARING.to < this.history.age && this.history.age < TODAY * 0.95,
+      fog: past && this.history.moment.fog > 0,
     });
     // Whoever made what Google shows here, which has to stand next to its own name.
     const makers = replaced && ground.includes('google') ? this.makers() : '';
@@ -320,7 +348,7 @@ export class Hud {
   /** Sits on the ring, to the right of Earth. */
   private placeRingLabel(ring: ScaleRing, label: HTMLElement, pose: CameraPose, height: number): void {
     const opacity = ringOpacity(ring.radiusMetres, height) * 1.6;
-    if (opacity < 0.05 || ring.hidden) {
+    if (opacity < 0.05 || ring.hidden || this.history.shown > 0.5) {
       label.hidden = true;
       return;
     }
@@ -339,6 +367,30 @@ export class Hud {
     const centre = new Vector3();
     const seen = new Set<string>();
     this.taken = [];
+    const { history } = this;
+    // Nothing had formed yet that has a name today, except that there is a place where we will be.
+    if (history.shown > 0.5 && history.story.name !== 'universe') {
+      for (const { name, frame, position } of this.pastNames()) {
+        const at = projectToScreen(tree, pose, view, frame, position);
+        if (!at) continue;
+        const box = boxOf(name, 'object', at);
+        if (this.overlaps(box)) continue;
+        seen.add(name);
+        this.put(this.nameLabel(name, 'object'), at, 1);
+        this.taken.push(box);
+      }
+      for (const [name, label] of this.names) if (!seen.has(name)) label.hidden = true;
+      return;
+    }
+    if (history.shown > 0.5 && history.age < NAMES_FROM) {
+      if (history.moment.fog < 0.5) {
+        const at = projectToScreen(tree, pose, view, tree.get('system'), centre);
+        seen.add(OUR_PLACE);
+        this.put(this.nameLabel(OUR_PLACE, 'object'), at, 1);
+      }
+      for (const [name, label] of this.names) if (!seen.has(name)) label.hidden = true;
+      return;
+    }
 
     for (const mark of this.world.landmarks()) {
       if (daylight && !this.world.showsByDay(mark.name)) continue;

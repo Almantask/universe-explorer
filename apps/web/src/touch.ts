@@ -134,7 +134,7 @@ export function attachTouch({ navigator, onMove, land, switches }: TouchOptions)
     });
   }
   get('view').addEventListener('pointerdown', () => open(false));
-  for (const link of top.querySelectorAll('nav a')) link.addEventListener('click', () => open(false));
+  for (const link of top.querySelectorAll('nav a, nav button')) link.addEventListener('click', () => open(false));
   get<HTMLInputElement>('search-box').addEventListener('focus', () => open(false));
 
   fingers.addEventListener('change', nameSearch);

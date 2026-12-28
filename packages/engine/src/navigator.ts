@@ -79,6 +79,8 @@ export class Navigator {
   /** On the way out of something too small to fly off from, to start flying once there is room. */
   private takingOff = false;
   private aboard = false;
+  /** The nearest that the camera may get to its focus, as a log distance. While there is one, it only goes round that and does not move freely. */
+  private closest: number | null = null;
   /** Called before the view goes over to something else. */
   onFocus: () => void = () => {};
   /** How to get to the focus from wherever the ship is. */
@@ -114,6 +116,25 @@ export class Navigator {
   /** How frames stood before time was sped up, for as long as the view holds still against that. */
   set rest(rest: ((frame: Frame, log: number) => Rest | null) | null) {
     this.orbit.rest = rest;
+  }
+
+  /** While it is a number, the camera goes round its focus, no nearer to it than this log distance. Null sets it free again. */
+  get nearest(): number | null {
+    return this.closest;
+  }
+
+  set nearest(log: number | null) {
+    this.closest = log;
+    if (log === null) return;
+    this.disembark();
+    this.takingOff = false;
+    if (this.roaming) this.focusOn(this.focus);
+    this.head(this.orbit.goal);
+  }
+
+  /** Has the zoom head for a log distance, or as near to it as is allowed. */
+  private head(log: number): void {
+    this.orbit.zoomTo(Math.max(this.closest ?? -Infinity, log));
   }
 
   /** The log distance that the zoom is heading for. */
@@ -169,14 +190,14 @@ export class Navigator {
     if (this.leaping) return;
     this.takingOff = false;
     if (this.roaming) this.flight.dolly(decades);
-    else this.orbit.zoomBy(decades);
+    else this.head(this.orbit.goal + decades);
   }
 
   /** Zoom to a distance from the focus, picking it up again if roaming. */
   zoomTo(logDistance: number): void {
     this.takingOff = false;
     if (this.roaming) this.focusOn(this.focus);
-    this.orbit.zoomTo(logDistance);
+    this.head(logDistance);
   }
 
   /** Go straight to a distance from the focus. */
@@ -198,6 +219,7 @@ export class Navigator {
     this.set(focus, (to) => {
       this.attach(to);
       this.easeIn();
+      this.head(this.orbit.goal);
     });
   }
 
@@ -239,7 +261,7 @@ export class Navigator {
 
   /** Get into a ship and move freely in it, with whatever the camera turned around as the course. Something very small is backed out of first. */
   board(): void {
-    if (this.aboard) return;
+    if (this.aboard || this.closest !== null) return;
     this.aboard = true;
     this.flight.lands = false;
     this.flight.walking = false;
@@ -289,7 +311,7 @@ export class Navigator {
   /** Let go of the focus and move freely. Something very small is backed out of instead. */
   roam(): void {
     this.leaping = null;
-    if (this.roaming) return;
+    if (this.roaming || this.closest !== null) return;
     const { roamFrom } = this.focus;
     if (roamFrom !== undefined && this.orbit.logDistance < roamFrom - 0.01) {
       this.orbit.zoomTo(roamFrom);
@@ -413,6 +435,7 @@ export class Navigator {
     const { forward, right, up } = this.movement;
     this.flight.target = this.focus.anchor;
     if (this.leaping) this.followCourse(seconds, this.leaping);
+    else if (this.closest !== null) this.takingOff = false;
     else if (forward || right || up) this.leave(seconds);
     else if (this.takingOff) this.takeOff();
     this.step(seconds);

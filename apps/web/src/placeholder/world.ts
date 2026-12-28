@@ -53,6 +53,7 @@ import {
   type StarNature,
   type StarRef,
   type Stars,
+  type GalaxyPicture,
 } from '@universe/layers';
 import { SEEN_FROM, type Garden, type Thing } from '../garden';
 import { SATURN_RINGS } from '../sources';
@@ -175,6 +176,8 @@ export class PlaceholderWorld implements World {
   readonly stars: Stars;
   /** A picture of the whole Milky Way as it may look from outside. Its dots are not places to go. */
   readonly spiral: PointField;
+  /** The same as numbers, with what each dot belongs to. */
+  readonly galaxyPicture: GalaxyPicture;
   /** The star being approached, if any. */
   star: NearBody | null = null;
   /** The star that goes round it, if it has a companion close by. */
@@ -224,7 +227,9 @@ export class PlaceholderWorld implements World {
     this.system = tree.get('system');
     this.earthFrame = tree.get('planet');
 
-    this.spiral = this.starField(milkyWay(seededRandom(20261223)));
+    const picture = milkyWay(seededRandom(20261223));
+    this.galaxyPicture = picture;
+    this.spiral = this.starField(picture);
     const shape = (kind: GalaxyShape) => imaginedGalaxy(seededRandom(7), kind);
     this.shapes = { spiral: shape('spiral'), round: shape('round'), patchy: shape('patchy') };
 
@@ -680,6 +685,11 @@ export class PlaceholderWorld implements World {
   /** A way to look at the Milky Way from that shows its spiral shape. Along the root frame's axes. */
   aboveMilkyWay(): Vector3 {
     return this.fromGalaxy(new Vector3(-0.6, -0.5, 0.7));
+  }
+
+  /** A way to look at the Solar System from that shows how flat it is. Along the root frame's axes. */
+  aboveSolarSystem(): Vector3 {
+    return new Vector3(0.35, -0.82, 0.46).applyQuaternion(this.tree.rotation(this.system, this.tree.root));
   }
 
   /** A way to look past a body at something far beyond, in a direction in galactic axes, which then stands a little above it. */

@@ -852,6 +852,129 @@ Checks:
 - [x] Most pictures take about as long as before, measured with a graphics card imitated in software. The threads in the heart took about half as long again, and the signals in the brain a third. On a real card it has yet to be measured
 - [x] No new files to download
 
+### Phase 22: From the Big Bang to today (large) — done 2026-12-28
+A switch, *History*, that takes the view of the galaxies back to the first moments, and lets time run from there to now, backwards, or to wherever the slider is dragged. Matter gathers into the web that is there today, and the galaxies end up exactly where they have been measured.
+
+It is a recording, not a simulation in the browser: the motion is worked out once, by gravity, and stored at 12 moments. The page only fills in between them. So every moment looks the same whichever way one gets there, and running backwards is as easy as forwards.
+
+**What is real**
+
+| Part | Where it comes from | Label |
+|---|---|---|
+| Age, size, temperature and colour at each moment | Worked out from the universe that Planck measured | Real |
+| Where the galaxies are at the end | The 11.3 million that are already here | Real |
+| How matter moved, within about 650 million light-years | A simulation that starts from what our own neighbourhood must have looked like at first, so that the Virgo, Coma and Perseus clusters form where they are | Partly |
+| How it moved farther out | Not known, so galaxies there only light up and keep their places. They would typically move by 16 Mpc: 8% of their distance where the recording ends, and under 1% from 5 billion light-years on | Partly |
+| When each single galaxy lit up | Made up, but as many at each time as the measured history of star formation says | Illustration |
+| Ripples in the glowing fog before 370,000 years | Made up, with sizes as measured. Planck's map only shows what can be seen from here and now, so it only comes up at the end | Illustration |
+| Before a trillionth of a second | Nobody knows. The slider begins there, and a text says what is thought to have come before | None |
+
+**What there is to see**
+
+| Time | What happens | How it is drawn |
+|---|---|---|
+| From 10⁻¹² seconds | All that can be seen today, 93 billion light-years across, is about as wide as from the Earth to the Sun. Quarks, then protons, then the first nuclei | Glowing fog that fills the view, in the colour of its temperature |
+| 370,000 years | It has cooled to 2,970 K and becomes clear | Orange light fades to red, then to what eyes cannot see |
+| Up to about 200 million years | Dark. Matter gathers slowly | Matter that cannot be seen, in made-up colours |
+| From about 280 million years | The first galaxies known ([MoM-z14](https://arxiv.org/abs/2505.11263)) ✅ | First lights, blue |
+| 0.5 to 0.9 billion | The gas between galaxies clears again ✅ | Bubbles that open and join (Phase 23) |
+| 3.5 billion | More stars form than ever before or since ([review](https://arxiv.org/abs/1403.0007)) ✅, and quasars are at their brightest ✅ | Galaxies at their brightest and blue, and some that flare up (Phase 23) |
+| 7.6 billion | The expansion begins to speed up | The web still grows, but more and more slowly |
+| 9.2 billion | The Sun forms | A mark at our place |
+| 13.8 billion | Today | Goes over into the page as it is now |
+
+**How it works**
+- *A clock of its own.* The one there is ends at 1700, and dates in a browser reach back only 270,000 years. The new one counts from the Big Bang. The first quarter of the slider goes up to 370,000 years and the second to 1 billion, both in equal factors, and the other half is even. Playing it all takes 90 seconds, or 30, or 5 minutes.
+- *Two ways to see it.* With the growth of space taken out, one sees what forms, while the scale bar tells how large it all was. With it left in, everything moves apart. The first is the default, because with the second almost nothing can be made out for the first 2 billion years.
+- *No explosion.* The Big Bang had no centre and no edge. So the view is always filled up to its edges, never by a ball that grows in the dark. Beyond the recording, copies of it fade into an even haze.
+- *Galaxies go with the matter.* The recording also gives, for each place today, where what is there was before. The shader adds that to each galaxy, and today it is nothing.
+- *Everything smaller waits.* Stars, planets and the ground are hidden, and the zoom stops at about 33 million light-years, because the recording is no finer. It was 100 million before Phase 23.
+
+**Tried out on 2026-12-28** with a made-up universe of 2.1 million particles in a cube of 1.6 billion light-years, which is as many as would be shown:
+
+| Question | Answer |
+|---|---|
+| How long to work out | Under 3 minutes on four processor cores. The real one also needs what lies around that cube, and is 8 times as large |
+| How many moments to store | 12. In between, 99 of 100 particles are within 0.10 Mpc of where they should be, a quarter of a pixel in the opening view. A sharper simulation may need more |
+| How large | 38 MB, only loaded when *History* is opened. The files of the site go from 830 to about 870 MB, and GitHub Pages allows 1 GB |
+| How far matter moves | Typically 16 Mpc, 3% of the width of that cube. What one sees is less a journey than a gathering |
+| What went wrong | Particles that start on a grid show it as a pattern for billions of years, so they have to start from an irregular, even spread. Plain copies side by side are easily noticed |
+
+**Steps**, the riskiest first. After the third it can be used.
+
+1. [x] **The recording** (large). `pipeline/cosmic_web_fetch.py` and `cosmic_web.py`: get the beginnings, let gravity work, check, pack. In order of preference:
+   - a. The beginnings of one of the 80 universes of [Manticore-Local](https://arxiv.org/abs/2505.10682), worked out from 69,000 galaxies around us, on a grid with steps of 3.9 Mpc ✅. Their [Python package](https://pypi.org/project/manticore-data/) has a field for them in files of about 400 MB ✅. Its servers cut every connection from the cloud session on 2026-12-28, so whether the files are open to everyone is still not known ◻. The project says "freely available for scientific use" but names no licence for the data, so its authors have to be asked before anything made from it is published ◻.
+   - b. **Chosen.** The [halos of CSiBORG](https://zenodo.org/records/5851241), 101 versions of our neighbourhood out to 750 million light-years, worked out from the same kind of galaxies. CC BY 4.0, 275 MB ✅. They say where matter is today, which is run back to an even spread, with made-up detail below about 8 Mpc. In the trial, the simplest way of doing that was still 10 Mpc off, out of the 16 that matter typically moves, so it has been repeated and corrected until today comes out right.
+   - c. A made-up universe with the right statistics, as in the trial. All of it would be an illustration.
+
+   Checked for b on 2026-12-28: our galaxies lie where 21 of its versions together are 4.0 times as dense as on average. Turned at random, the same galaxies get 0.99 ± 0.07.
+
+   *Corrected since.* An earlier note here said that 21 of the 101 versions have Virgo, Coma and Perseus where they are, and named version 7780. That compared distances on two different scales. On the scale of the app, none of them has all three within 8 Mpc of the app's own labels, whose distances are uncertain by about as much. Compared with the [list of clusters](https://digitaltwin.fysik.su.se/data-access.html) of Manticore, which was worked out separately, 95 of the 101 have. Version 9652 is the nearest: 3.2 Mpc off on average, over 14 clusters.
+
+   *How it went.* The beginnings were found by letting gravity work on a guess, comparing today with the halos, and correcting the guess, first on a grid of 64³ and then of 128³. What came out agrees with the halos to 0.95 (1 would be perfect) in lumps of 10 to 20 Mpc, and to 0.92 at 5 to 8 Mpc. Everything smaller is made up. The real run then had 17 million particles, in a cube of 640 Mpc.
+
+   | Check | Result |
+   |---|---|
+   | Clusters, compared with Manticore's list | Virgo 4.0, Coma 4.8 and Perseus 5.5 Mpc off. The limit is 8. The others are between 2.9 and 13.4 Mpc off: Hercules (A2063), Abell 119 and Centaurus are off by more than 8 |
+   | Matter at 29,723 real galaxies | 2.48 times the average. Turned at random: 0.99 ± 0.04 |
+   | How fast lumps grow | 0.996 to 1.002 of what theory says, at five moments |
+   | Between the 12 moments | 99 of 100 particles are within 0.18 Mpc of where they should be |
+   | Size | 57 MB, or 10 on a phone. The site comes to 739 MB once built, and GitHub Pages allows 1 GB |
+2. [x] **Drawing it** (medium). `packages/layers/src/cosmicWeb.ts`: four of the moments on the graphics card at a time (67 MB), and a curve through them in the shader. Phones get every eighth particle. Only what is near is drawn in full: 4.8 million points in the opening view, galaxies included.
+3. [x] **Clock, slider and view** (medium). `packages/layers/src/cosmology.ts` for age, size, growth and temperature; `apps/web/src/history.ts` and `historyPanel.ts` for the switch, the slider with its chapters, and both ways to see it.
+4. [x] **The first 370,000 years** (medium). Fog with ripples of sound in it, in the colour of its heat, in `cosmicWeb.ts`.
+5. [x] **Galaxies** (medium). They light up, change colour and go with the matter, in `galaxies.ts`.
+6. [x] **Words** (medium). A title and an explanation for each of 13 stretches of time, what is real in it, credits, links that hold the moment (`?age=`), all in both languages. There are no entries for it among the *Facts*, as the button for them is hidden while it is open.
+
+**Done when**
+- [x] At today, no galaxy is more than half a pixel from where the page shows it without *History*
+- [x] The Virgo, Coma and Perseus clusters form within 8 Mpc of where an independent list has them. If not, step 1 is not done
+- [x] Matter gets lumpier as fast as theory says, to within 5%, at five moments
+- [x] Age, size and temperature agree with astropy to within 0.1% at 20 moments
+- [x] A moment looks the same, pixel by pixel, when reached from before and from after
+- [ ] It plays at 60 views a second on a mid-range laptop, and at 30 on a phone. Not measured yet: it was made on a computer without a graphics card
+- [x] Nothing plays by itself for whoever asked for less motion, and all of it works with a keyboard
+
+**Left out:** how the Milky Way, the Sun and the planets formed. The recording is far too coarse for that, and what is known about it is of another kind. Phase 23 adds it.
+
+### Phase 23: How the Milky Way and the Solar System formed (large) — done 2026-12-28
+Two more histories beside that of the universe, each with a slider, chapters and a view of its own, and more to see in the first one. Buttons in the panel of *History* switch between the three.
+
+**What is real**
+
+| History | Real | Worked out | Made up |
+|---|---|---|---|
+| Milky Way, from 200 million years after the Big Bang, 11 chapters | When the [thick disc](https://arxiv.org/abs/2203.12110), [Gaia-Enceladus](https://arxiv.org/abs/1806.06038), the [bar](https://arxiv.org/abs/2311.00035) and the [bursts of new stars](https://doi.org/10.1038/s41550-020-1097-0) came. Where the Sagittarius Dwarf and the Large Magellanic Cloud are today, and [how they move](https://arxiv.org/abs/2009.10726) | Their paths before that, with simple gravity. How stars go round | Streams of gas, all other galaxies that fall in, when each dot lights up, what the arms once looked like |
+| Solar System, from when a cloud began to fall together, 12 chapters | When the [first grains](https://arxiv.org/abs/2404.15715) formed, [Jupiter](https://doi.org/10.1073/pnas.1704461114) and [Mars](https://www.nature.com/articles/nature10077) grew, and the [gas went](https://cfa.harvard.edu/news/lifetime-solar-nebula). How bright the Sun [was](https://arxiv.org/abs/astro-ph/0010346). Where the planets are today | How the cloud becomes a disc, how the planets go round | All small worlds, all paths. The Moon formed 50 to 150 million years after the beginning, and is drawn at 70. When the [large planets moved](https://arxiv.org/abs/2404.14982) is as uncertain |
+
+Both are labelled as illustrations. What each has made up is told in the credits while it is open.
+
+**How it works**
+- *No recording.* Where each dot is follows from its number and the moment alone, worked out on the graphics card (`milkyWayPast.ts`, `solarBirth.ts`). So nothing has to be downloaded, and any moment looks the same from either side.
+- *They end where the page begins.* At today, the Milky Way goes over into the picture that is always there, and each planet is where it is right now.
+- *The view goes along.* A cloud 12,000 times as far across to its middle as from here to the Sun becomes a disc, and then planets. The view comes nearer by itself, and keeps whatever somebody has zoomed.
+- *The slider.* That of the Milky Way is even, but for a little more room for the first billion years. That of the Solar System gives the first 300 million years 86% of its length.
+
+**More to see in the history of the universe**
+- [x] *A finer web near us.* A second run of gravity, out to 240 million light-years, with 64 times as many particles in the same space as are shown of the first run. It shows when one zooms in, down to 33 million light-years instead of 100. It has the same large lumps as the first run, and its small ones are made up.
+- [x] *The gas clears.* Between 480 and 900 million years, bubbles open around the first galaxies and join. Where they do is worked out from how dense matter is ([Battaglia et al. 2013](https://arxiv.org/abs/1211.2821)), and when from what [Planck measured](https://arxiv.org/abs/1807.06209).
+- [x] *Quasars.* Some galaxies flare up, most often 3.5 billion years after the Big Bang, [as measured](https://arxiv.org/abs/1507.07678). Which ones is made up.
+
+| Check | Result |
+|---|---|
+| The finer run against the first one | They agree to 0.990 (1 would be perfect), smoothed over 5 Mpc |
+| Size | The recording has grown from 57 to 91 MB, or from 10 to 14 on a phone. 34 of the 91 are only loaded once somebody zooms in. The site comes to 773 MB once built, and GitHub Pages allows 1 GB |
+| Points drawn at once | At most 5.0 million, at every distance that was tried |
+
+**Done when**
+- [x] A moment looks the same, pixel by pixel, when reached from before and from after, in both
+- [x] At today, the planets are where the page shows them without *History*
+- [x] The Sagittarius Dwarf and the Large Magellanic Cloud end up where they have been measured
+- [x] Everything fits on a phone of 320 × 568, in both languages, large enough for a finger
+- [ ] It plays at 60 views a second on a mid-range laptop, and at 30 on a phone. Not measured yet, for the same reason as in Phase 22
+
+**Left out:** what happened on the Earth itself, and what will become of the Sun and the Milky Way.
+
 ## 7. Targets and tests
 
 - **Performance:** 60 fps on a mid-range laptop GPU, and a steady 30 inside the small things on much less than that. Under 20 MB before the first view, under 1.5 GB GPU memory, at most 5M points drawn.
@@ -888,3 +1011,5 @@ The defaults apply unless you say otherwise.
 6. **Where do the things to zoom into belong?** Answered: not in the cities, but in a place of their own that appears only when it is asked for (Phase 11).
 7. **Which object matters most to you?** Answered: after salt and the leaf, hair, concrete, grass, a flower petal, rock and glass. All are in Phase 8. The rest of the list followed in Phase 9.
 8. **Where should all 257 million stars live?** They are 5 GB, five times what GitHub Pages allows for a whole site. Default: only on your own machine, while the published page has 60 million. Any host for static files works, and the address goes into `VITE_STARS_URL`.
+9. **How should *History* begin: with the growth of space taken out, or left in?** Answered: taken out, with a switch for the other. One sees the web form, and the scale bar tells how small it all was.
+10. **What should the recording of *History* start from?** The options are a, b and c in step 1 of Phase 22. Answered: b, as it is real, may be published and is here already. If a can be had later, only the recording has to be made again.

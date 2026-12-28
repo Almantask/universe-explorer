@@ -179,3 +179,53 @@ describe('a ship', () => {
     expect(navigator.mode).toBe('walk');
   });
 });
+
+describe('a nearest distance', () => {
+  let navigator: Navigator;
+  const wait = (seconds: number) => {
+    for (let i = 0; i < seconds * 60; i++) navigator.update(1 / 60);
+  };
+  beforeEach(() => void (navigator = new Navigator({ tree, world, home: { focus: place, logDistance: 20, yaw: 0.4, pitch: 0.5 } })));
+
+  it('takes the camera back to it, and keeps it from getting nearer in any way', () => {
+    navigator.nearest = 22;
+    wait(4);
+    expect(navigator.logDistance).toBeCloseTo(22, 2);
+    for (const act of [() => navigator.zoomBy(-3), () => navigator.zoomTo(5), () => navigator.focusOn(place)]) {
+      act();
+      wait(4);
+      expect(navigator.logDistance).toBeCloseTo(22, 2);
+    }
+    navigator.zoomTo(23);
+    wait(4);
+    expect(navigator.logDistance).toBeCloseTo(23, 2);
+  });
+
+  it('keeps it from moving freely, until it is lifted', () => {
+    navigator.nearest = 22;
+    for (const act of [() => navigator.takeOff(), () => navigator.roam(), () => navigator.board(), () => void (navigator.movement.forward = 1)]) {
+      act();
+      wait(1);
+      expect(navigator.mode).toBe('orbit');
+      expect(navigator.piloting).toBe(false);
+    }
+    navigator.movement.forward = 0;
+    navigator.nearest = null;
+    navigator.zoomTo(20);
+    wait(4);
+    expect(navigator.logDistance).toBeCloseTo(20, 2);
+    navigator.takeOff();
+    wait(1);
+    expect(navigator.mode).toBe('fly');
+  });
+
+  it('brings back somebody who moves freely', () => {
+    navigator.takeOff();
+    wait(1);
+    expect(navigator.mode).toBe('fly');
+    navigator.nearest = 22;
+    wait(5);
+    expect(navigator.mode).toBe('orbit');
+    expect(navigator.logDistance).toBeCloseTo(22, 1);
+  });
+});

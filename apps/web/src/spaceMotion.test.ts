@@ -209,6 +209,23 @@ describe('what goes round something else', () => {
     expect([1e7, 3e9, 3 * AU].map(at)).toEqual([MOON_TURNS, MOONS_CIRCLE, PLANETS_CIRCLE]);
   });
 
+  it('goes back to where the planets are now for a history, but not from a moment that somebody chose', () => {
+    const app = openApp(6 * AU, (world) => body(world, 'Sun'));
+    const then = app.clock.date.getTime();
+    app.run(8);
+    expect(app.clock.date.getTime() - then).toBeGreaterThan(20 * DAY);
+    app.world.turnMilkyWay(0.25);
+    expect(app.space.rewind()).toBe(true);
+    expect(app.space.rewind()).toBe(false);
+    expect(app.clock.date.getTime()).toBe(then);
+    app.run(8);
+    expect(app.clock.date.getTime() - then).toBeGreaterThan(20 * DAY);
+    const chosen = new Date('2030-01-01T00:00:00Z');
+    app.clock.date = chosen;
+    app.space.rewind();
+    expect(app.clock.date).toEqual(chosen);
+  });
+
   it('begins again where nobody knows the planets any more', () => {
     const app = openApp(40 * AU);
     app.run(420, () => expect(app.clock.date.getTime()).toBeLessThanOrEqual(app.clock.last));

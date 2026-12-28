@@ -1,12 +1,14 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { formatLength } from '@universe/engine';
-import { HOMESTEAD, METHODS } from '@universe/layers';
+import { HOMESTEAD, METHODS, YEAR } from '@universe/layers';
 import { SPEEDS } from './clock';
 import { SOURCES } from './credits';
 import { ROOF_WORDS, TRUTHS } from './details';
 import { EXPLANATIONS as ENGLISH } from './explained/english';
 import { EXPLANATIONS as LITHUANIAN_EXPLANATIONS } from './explained/lithuanian';
+import { ageText, HEATS, heatText, LENGTH_NAMES, TIMES } from './historyPanel';
+import { STORIES } from './stories';
 import { HINTS, NOTES, TOUCH_HINTS } from './hud';
 import { fixed, groundName, inFigure, length, number, say, skyName, speak } from './language';
 import { LITHUANIAN } from './lithuanian';
@@ -64,6 +66,13 @@ describe('Lithuanian', () => {
     expect(missing([...said, ...PACES.map(([name]) => name), GALAXY_PACE[0]])).toEqual([]);
     // The phone tests show that the longest one, about the Sun, still fits on a small screen.
     for (const text of said) for (const shown of [text, texts[text]!]) expect(shown.length, shown).toBeLessThanOrEqual(345);
+  });
+
+  it('has everything about the history of the universe', () => {
+    expect(missing([...Object.values(STORIES).flatMap(({ chapters, marks, since, sinceToday, told }) => [...chapters.flatMap(({ title, text, note }) => [title, text, note]), ...marks.map(([, text]) => text), since, sinceToday, told]), ...[...TIMES, ...HEATS].map(([, text]) => text), ...Object.values(LENGTH_NAMES)])).toEqual([]);
+    expect(missing(['after the Big Bang', 'after the Big Bang: today', 'all that can be seen is {0} across', 'all that can be seen today was {0} across', 'Where the Sun will be'])).toEqual([]);
+    expect([1e-12, 5e-6, 1, 1200, 370_000 * YEAR, 3.5e9 * YEAR].map(ageText)).toEqual(['1 trilijoninė sekundės dalis', '5 milijoninės sekundės dalys', '1 sekundė', '20 minučių', '370\u00a0000 metų', '3,5 mlrd. metų']);
+    expect([5.6e15, 2970, 2.7255].map(heatText)).toEqual(['5,6 kvadrilijono laipsnių', '2\u00a0700 °C', '−270 °C']);
   });
 
   it('has everything about the homestead, the sources and the view', () => {

@@ -19,6 +19,7 @@ import {
   type ReliefSource,
   type Ring,
   type StarSource,
+  type WebSource,
   type SystemRow,
   type Tile,
 } from '@universe/layers';
@@ -166,6 +167,12 @@ export const GALAXY_SOURCE: GalaxySource = {
   },
   numbers: async () => (await read('galaxies/numbers.bin', { priority: 'high' })).arrayBuffer(),
 };
+/** How matter gathered around us, prepared by pipeline/cosmic_web.py. */
+export const WEB_SOURCE: WebSource = {
+  index: async () => (await read('history/index.json')).json(),
+  file: async (name) => unzip(await (await read(`history/${name}`)).arrayBuffer()),
+};
+
 /** The microwave background as Planck saw it, prepared by pipeline/background.py. */
 export const BACKGROUND_URL = `${import.meta.env.BASE_URL}galaxies/background.jpg`;
 

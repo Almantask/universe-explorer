@@ -1,6 +1,6 @@
 import { Quaternion, Vector3 } from 'three';
 import { SUN_IN_GALAXY } from '@universe/engine';
-import { randomDirection } from '@universe/layers';
+import { GALAXY_PARTS, randomDirection, type GalaxyPicture } from '@universe/layers';
 
 export { randomDirection };
 
@@ -63,9 +63,10 @@ export function armRadius(arm: Arm, angle: number): number {
  * The Milky Way as it may look from outside, in parsecs: a bar, a disc and arms where they
  * have been measured. It leaves room around the Sun, where the real stars are.
  */
-export function milkyWay(random: () => number): PointData {
+export function milkyWay(random: () => number): PointData & GalaxyPicture {
   const positions: number[] = [];
   const colors: number[] = [];
+  const parts: number[] = [];
   const at = new Vector3();
   const lengths = ARMS.map((arm) => (arm.to - arm.from + arm.outwards + arm.inwards) * (arm.name === 'Local' ? 0.6 : 1));
   const whole = lengths.reduce((sum, length) => sum + length, 0);
@@ -99,8 +100,9 @@ export function milkyWay(random: () => number): PointData {
     if (at.distanceTo(SUN_IN_GALAXY) < 300) continue;
     positions.push(at.x, at.y, at.z);
     colors.push(...color);
+    parts.push(part < 0.16 ? GALAXY_PARTS.bar : part < 0.52 ? GALAXY_PARTS.disc : GALAXY_PARTS.arm);
   }
-  return { positions, colors };
+  return { positions, colors, parts };
 }
 
 /** Kinds of galaxies: with arms, smooth and round, or small and irregular like the Magellanic Clouds. */

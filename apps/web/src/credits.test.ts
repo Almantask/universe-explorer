@@ -19,8 +19,9 @@ describe('credits', () => {
   });
 
   it('name whoever can be seen, each once and nearest first', () => {
-    const nothing = { ground: [], stars: false, figures: false, milkyWay: false, galaxies: false };
+    const nothing = { ground: [], stars: false, figures: false, milkyWay: false, galaxies: false, matter: false, clearing: false, flares: false, galaxyPast: false, solarPast: false, fog: false };
     expect(creditsInView(nothing)).toEqual([]);
+    expect(creditsInView({ ...nothing, fog: true }).map(({ credit }) => credit)).toEqual(['ESA/Planck']);
     const names = creditsInView({ ...nothing, ground: ['geoportal', 'eox', 'overture', 'terrainTiles', 'eox'], stars: true }).map(({ name }) => name);
     expect(names).toEqual(['ORT10LT orthophoto', 'EOxCloudless 2016', 'Overture Maps', 'Terrain Tiles', 'Gaia DR4', 'Hipparcos']);
   });
