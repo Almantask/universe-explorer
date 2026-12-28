@@ -849,7 +849,7 @@ Checks:
 - [x] What moves starts from the scan as it is, is somewhere else a moment later, and comes back to the same place at the same moment
 - [x] Numbers in the code give the lengths and speeds that the texts name
 - [x] Looked at in both languages, step by step
-- [x] A picture takes about as long as before, measured with a graphics card imitated in software. On a real one it has yet to be measured
+- [x] Most pictures take about as long as before, measured with a graphics card imitated in software. The threads in the heart took about half as long again, and the signals in the brain a third. On a real card it has yet to be measured
 - [x] No new files to download
 
 ## 7. Targets and tests
