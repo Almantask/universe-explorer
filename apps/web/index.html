@@ -23,14 +23,15 @@
         <p id="search-note" role="status" hidden></p>
       </search>
       <button type="button" id="language" lang="lt" aria-label="LT, lietuviškai" title="Lietuviškai"><span class="chosen">EN</span> <span>LT</span></button>
-      <button type="button" id="menu" aria-label="Places and switches" aria-expanded="false" aria-controls="more">☰</button>
+      <button type="button" id="menu" aria-label="Menu" aria-expanded="false" aria-controls="more">☰</button>
       <div id="more">
-      <nav aria-label="Places"><a id="microscope" href="#microscope" title="Sixteen things to zoom into, down to their atoms and what those are made of">Microscope</a><button type="button" id="history-open" aria-pressed="false" title="From the Big Bang to today, forwards and backwards (B)">History</button></nav>
-      <div id="switches" role="group" aria-label="Switches">
-        <button type="button" id="switch-home">Back to the start</button>
-        <button type="button" id="switch-lines">Constellations</button>
-        <button type="button" id="switch-link">Copy link</button>
-      </div>
+      <nav aria-label="Places">
+        <button type="button" id="go-universe" title="All the galaxies around our own">Universe</button>
+        <button type="button" id="go-earth" title="The whole Earth, by day">Earth</button>
+        <button type="button" id="go-molecules" title="Sixteen things to zoom into, down to their atoms and what those are made of">Molecules</button>
+        <button type="button" id="history-open" aria-pressed="false" title="From the Big Bang to today, forwards and backwards (B)">History</button>
+      </nav>
+      <button type="button" id="copy-link" aria-label="Copy link" title="Copy a link to exactly this view (L)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.3-3.3a4.5 4.5 0 0 0-6.4-6.4L12 5.6M14 10a4.5 4.5 0 0 0-6.4 0l-3.3 3.3a4.5 4.5 0 0 0 6.4 6.4L12 18.4" /></svg></button>
       </div>
       <div id="clock" role="group" aria-label="Time">
         <button type="button" id="time-play" aria-label="Let time run" title="Let time run (T)">
@@ -86,7 +87,7 @@
       </div>
       <div id="tools">
         <p class="chip"><span id="scale" aria-hidden="true"></span><span id="scale-text"></span></p>
-        <p><span id="message" class="chip" role="status"></span> <button type="button" id="copy-link" class="chip" title="Copy a link to exactly this view (L)">Copy link</button></p>
+        <p><span id="message" class="chip" role="status"></span></p>
       </div>
       <section id="motion" aria-label="Motion" hidden>
         <div id="motion-bar">

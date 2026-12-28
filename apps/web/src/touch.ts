@@ -25,12 +25,9 @@ export interface TouchOptions {
   onMove: () => void;
   /** Stops flying, and turns around something instead. */
   land: () => void;
-  /** What the switches in the menu do, by the end of their id. */
-  switches: Record<'home' | 'lines' | 'link', () => void>;
+  /** Where the places in the menu lead, by the end of their id. */
+  places: Record<'universe' | 'earth' | 'molecules', () => void>;
 }
-
-/** The switches after which there is something to see that the menu would hide. */
-const CLOSING = ['home', 'link'];
 
 /** What the search box says when it is empty. */
 export function nameSearch(): void {
@@ -80,7 +77,7 @@ function whilePressed(button: HTMLElement, start: () => void, stop: () => void):
  * They only show where there are fingers, or little room, and the stick only while flying.
  * Returns what to call before every picture, with the seconds since the last one.
  */
-export function attachTouch({ navigator, onMove, land, switches }: TouchOptions): (seconds: number) => void {
+export function attachTouch({ navigator, onMove, land, places }: TouchOptions): (seconds: number) => void {
   const get = <T extends HTMLElement>(id: string) => document.querySelector<T>(`#${id}`)!;
   const { movement } = navigator;
 
@@ -127,14 +124,9 @@ export function attachTouch({ navigator, onMove, land, switches }: TouchOptions)
     open(false);
     menu.focus();
   });
-  for (const [name, act] of Object.entries(switches)) {
-    get(`switch-${name}`).addEventListener('click', () => {
-      if (CLOSING.includes(name)) open(false);
-      act();
-    });
-  }
   get('view').addEventListener('pointerdown', () => open(false));
-  for (const link of top.querySelectorAll('nav a, nav button')) link.addEventListener('click', () => open(false));
+  for (const [name, go] of Object.entries(places)) get(`go-${name}`).addEventListener('click', go);
+  for (const button of top.querySelectorAll('nav button, #copy-link')) button.addEventListener('click', () => open(false));
   get<HTMLInputElement>('search-box').addEventListener('focus', () => open(false));
 
   fingers.addEventListener('change', nameSearch);

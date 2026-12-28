@@ -75,6 +75,22 @@ test('a search sets the course, and the radar and a mark show where that is', as
   await box.press('Enter');
   await expect(page.locator('#focus-name')).toHaveText('Jupiter');
   await expect(page.locator('#course')).toHaveText('Course: Jupiter');
+  // The box goes on saying where to, and typing in it replaces that.
+  await expect(box).toHaveValue('Jupiter');
+  await box.click();
+  await page.keyboard.type('mars');
+  await expect(box).toHaveValue('mars');
+  await box.press('Enter');
+  await expect(page.locator('#course')).toHaveText('Course: Mars');
+  await expect(box).toHaveValue('Mars');
+  // Also what is not itself the end of the course.
+  await box.fill('orion');
+  await page.getByRole('option', { name: /^Orion Constellation/ }).click();
+  await expect(page.locator('#course')).toHaveText('Course: Earth');
+  await expect(box).toHaveValue('Orion');
+  await box.fill('jupiter');
+  await box.press('Enter');
+  await expect(box).toHaveValue('Jupiter');
   // It is out of view, so the mark is an arrow at the edge.
   await expect(page.locator('#waypoint')).toBeVisible();
   await expect(page.locator('#waypoint')).toHaveClass(/aside/);
@@ -89,11 +105,15 @@ test('a search sets the course, and the radar and a mark show where that is', as
   await expect(page.locator('#card')).toBeHidden();
   expect((await look(page)).focus).toBe('Jupiter');
 
-  // So does the link at the top, under the name that the place has in the language of the page.
+  // So does the menu at the top, under the name that the place has in the language of the page.
   await page.locator('#language').click();
-  await page.getByRole('link', { name: 'Mikroskopas' }).click();
+  await page.getByRole('button', { name: 'Molekulės' }).click();
   await expect(page.locator('#course')).toHaveText('Kursas: sodyba');
+  await expect(page.locator('#search-box')).toHaveValue('sodyba');
   expect(await look(page)).toMatchObject({ aboard: true, focus: 'the homestead' });
+  // Outside there is no course to show.
+  await page.keyboard.press('v');
+  await expect(page.locator('#search-box')).toHaveValue('');
   expect(errors).toEqual([]);
 });
 

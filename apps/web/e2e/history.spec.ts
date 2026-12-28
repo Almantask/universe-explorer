@@ -448,3 +448,20 @@ test.describe('on a phone', () => {
     });
   }
 });
+
+test('facts make way for a history, also when they are switched on or it is folded away', async ({ page }) => {
+  await open(page);
+  const facts = page.locator('#facts');
+  for (const on of [false, true]) {
+    if (on) await page.locator('#facts-switch').click();
+    await expect(facts).toBeVisible();
+    await page.keyboard.press('b');
+    await expect(page.locator('#history')).toBeVisible();
+    await expect(facts).toBeHidden();
+    await page.keyboard.press('u');
+    await expect(page.locator('#history-small')).toBeVisible();
+    await expect(facts).toBeHidden();
+    await page.keyboard.press('b');
+    await expect(facts).toBeVisible();
+  }
+});

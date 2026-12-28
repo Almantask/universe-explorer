@@ -28,7 +28,7 @@ import { buildPlaceholderScene } from './placeholder/scene';
 import { MotionPanel } from './motionPanel';
 import type { Movement } from './movements';
 import { PlaceholderWorld } from './placeholder/world';
-import { readAge, readPlace, readTime, writeAge, type Place } from './place';
+import { MICROSCOPE, readAge, readPlace, readTime, writeAge, type Place } from './place';
 import { Catalogue } from './search';
 import { attachSearch } from './searchBox';
 import { TimePanel } from './timePanel';
@@ -124,15 +124,15 @@ function start(canvas: HTMLCanvasElement): void {
     for (const part of told) part(catalogue);
     arrived = true;
   });
-  const search = travel({
-    navigator,
-    world,
-    visit: (next) => {
-      // Put it in the address, so that the Back button works.
-      history.pushState(null, '', typeof next === 'string' ? `#${next}` : `#${next.site.latitude},${next.site.longitude},${next.metres}`);
-      visit(typeof next === 'string' ? readPlace(next) : next);
-    },
-  });
+  const lead = (next: Place | string) => {
+    // Put it in the address, so that the Back button works.
+    history.pushState(null, '', typeof next === 'string' ? `#${next}` : `#${next.site.latitude},${next.site.longitude},${next.metres}`);
+    visit(typeof next === 'string' ? readPlace(next) : next);
+  };
+  const search = travel({ navigator, world, visit: lead });
+  /** What the search called the place that it led to last. */
+  let searched: { focus: Focus; name: string } | null = null;
+  onLanguage(() => (searched = null));
   attachSearch({
     find: (text) => catalogue.search(text),
     prepare: async (more) => {
@@ -160,6 +160,12 @@ function start(canvas: HTMLCanvasElement): void {
       sharing.interrupt();
       stopHistory();
       return search(result);
+    },
+    // A ship is still on its way there, so the box goes on saying where to.
+    keep: ({ name }) => {
+      if (!navigator.piloting) return '';
+      searched = { focus: navigator.focus, name };
+      return name;
     },
     after: canvas,
   });
@@ -189,13 +195,11 @@ function start(canvas: HTMLCanvasElement): void {
   /** Whether the past is shown, where nothing has a name yet and galaxies are not where they are today. */
   const longAgo = () => past.shown > 0 && past.share < 1;
   const pick = (x: number, y: number) => (longAgo() ? null : world.pick(navigator.pose, renderer.view, x, y));
-  /** What is at a place on the screen: something to go to, or else what lies behind it. */
+  /** What to tell about after a click: whatever is there or nearest to it, but only one thing in particular. */
   const ask = (x: number, y: number): Subject | null => {
     if (longAgo()) return null;
-    const focus = pick(x, y);
-    if (focus) return world.placeOf(focus);
-    const path = scene.pathAt(navigator.pose, x, y);
-    return path ?? world.backdrop(navigator.pose, renderer.view, x, y);
+    const path = pick(x, y) ? null : scene.pathAt(navigator.pose, x, y);
+    return path ?? world.closest(navigator.pose, renderer.view, x, y);
   };
   /** Says what the view turns around, or stops saying it. */
   const askAboutFocus = () => {
@@ -281,7 +285,7 @@ function start(canvas: HTMLCanvasElement): void {
     navigator.goHome();
   };
   const plot = (focus: Focus) => goTo(navigator, world, world.placeOf(focus));
-  const ship = attachShip({ navigator, world, renderer, onMove: () => sharing.interrupt(), plot: () => plot(navigator.focus), goal: () => hud.focusText });
+  const ship = attachShip({ navigator, world, renderer, onMove: () => sharing.interrupt(), plot: () => plot(navigator.focus), goal: () => hud.focusText, destination: () => (searched?.focus === navigator.focus ? searched.name : hud.focusText) });
   const space = new SpaceMotion({ navigator, world, clock, flow: gardenScene.flow, canvas });
   const motion = new MotionPanel(space);
   const facts = new FactPanel({ world, navigator, clock, movement: () => space.movement });
@@ -300,10 +304,18 @@ function start(canvas: HTMLCanvasElement): void {
       navigator.focusOn(ahead ?? navigator.focus);
       follow();
     },
-    switches: {
-      home,
-      lines: showFigures,
-      link: copy,
+    places: {
+      universe: () => {
+        sharing.interrupt();
+        stopHistory();
+        navigator.travelTo(world.focusOnPlace({ kind: 'milky way' }), OPENING_LOG);
+      },
+      earth: () => {
+        sharing.interrupt();
+        stopHistory();
+        goTo(navigator, world, { kind: 'body', body: world.bodies.find(({ name }) => name === 'Earth')! });
+      },
+      molecules: () => lead(MICROSCOPE),
     },
   });
   attachInput({

@@ -93,3 +93,28 @@ test('Birštonas and Plungė can be reached by address and by name', async ({ pa
   expect(errors).toEqual([]);
 });
 
+
+test('the menu leads to the universe, the Earth, molecules and history', async ({ page }) => {
+  const errors = await open(page);
+  const menu = page.getByRole('navigation', { name: 'Places' });
+  const focus = page.locator('#focus-name');
+  const log = () => page.evaluate(() => window.universe!.navigator.logDistance);
+  await menu.getByRole('button', { name: 'Earth' }).click();
+  await expect(focus).toHaveText('Earth');
+  await expect.poll(log).toBeLessThan(7.6);
+  // Again and again, although the address stays the same.
+  for (const _ of [1, 2]) {
+    await menu.getByRole('button', { name: 'Molecules' }).click();
+    await expect(focus).toHaveText('the homestead');
+    await expect.poll(log).toBeLessThan(1.6);
+    await menu.getByRole('button', { name: 'Universe' }).click();
+    await expect(focus).toHaveText('the Milky Way');
+    await expect.poll(log).toBeGreaterThan(25);
+  }
+  await menu.getByRole('button', { name: 'History' }).click();
+  await expect(page.locator('#history')).toBeVisible();
+  // A place leaves it again.
+  await menu.getByRole('button', { name: 'Earth' }).click();
+  await expect(page.locator('#history')).toBeHidden();
+  expect(errors).toEqual([]);
+});

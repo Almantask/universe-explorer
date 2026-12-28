@@ -208,7 +208,6 @@ button {
   cursor: pointer;
 }
 
-#copy-link,
 #card-go {
   min-block-size: 28px;
   padding: 3px 12px;
@@ -217,11 +216,6 @@ button {
   pointer-events: auto;
 }
 
-#copy-link {
-  white-space: nowrap;
-}
-
-#copy-link:hover,
 #card-go:hover {
   background: #34506a;
 }
@@ -346,12 +340,49 @@ a {
 
 #more {
   grid-column: 1 / -1;
+  display: flex;
+  gap: 6px;
+  margin-block: 6px;
 }
 
 nav {
+  flex: 1;
   display: flex;
-  flex-wrap: wrap;
-  gap: 0 8px;
+  gap: 6px;
+}
+
+nav button,
+#copy-link {
+  flex: auto;
+  min-block-size: 32px;
+  padding: 3px 4px;
+  border: 1px solid #4a5866;
+  border-radius: 6px;
+}
+
+#copy-link {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-inline-size: 36px;
+}
+
+#copy-link svg {
+  inline-size: 18px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+nav button:hover,
+#copy-link:hover {
+  border-color: var(--accent);
+}
+
+nav button[aria-pressed='true'] {
+  background: #34506a;
+  font-weight: 600;
 }
 
 #clock {
@@ -719,23 +750,6 @@ search {
 
 #search-note {
   margin: 6px 0 2px;
-}
-
-nav a,
-#history-open {
-  display: inline-flex;
-  align-items: center;
-  min-block-size: 28px;
-  color: var(--accent);
-}
-
-#history-open {
-  padding: 0;
-  text-decoration: underline;
-}
-
-#history-open[aria-pressed='true'] {
-  font-weight: 600;
 }
 
 /* The credits, and below them the card about whatever was clicked. */
@@ -1108,8 +1122,7 @@ footer p {
 
 @media (pointer: coarse) {
   #history button,
-  #history-pace,
-  #history-open {
+  #history-pace {
     min-inline-size: 44px;
     min-block-size: 44px;
   }
@@ -1174,6 +1187,11 @@ footer p {
   inline-size: min(380px, 100% - 16px);
   padding: 4px 4px 4px 12px;
   background: rgb(10 14 20 / 0.92);
+}
+
+/* Also while they are switched on. */
+:is(.history, .folded) #facts.on {
+  display: none;
 }
 
 .on #facts-panel {
@@ -1413,10 +1431,8 @@ footer p {
 
 /* Only for fingers and on small screens. */
 #touch,
-#switches,
 #fly,
-#menu,
-#switch-link {
+#menu {
   display: none;
 }
 
@@ -1574,20 +1590,8 @@ body.leaping #leap .start {
   background: #34506a;
 }
 
-#switches {
-  flex-wrap: wrap;
-  gap: 8px;
-  padding-block: 4px;
-}
-
-#switches button {
-  padding: 3px 12px;
-  background: #26394a;
-}
-
 @media (pointer: coarse) {
-  #touch,
-  #switches {
+  #touch {
     display: flex;
   }
 
@@ -1608,6 +1612,19 @@ body.leaping #leap .start {
 
 #panel {
   inset-block-end: max(12px, env(safe-area-inset-bottom));
+}
+
+/* All of the menu in one row, on the narrowest phones too. */
+@media (width < 360px) {
+  #more,
+  nav {
+    gap: 4px;
+  }
+
+  nav button {
+    padding-inline: 2px;
+    font-size: 12px;
+  }
 }
 
 /* On a small screen one row stays at the top, out of the way of the keyboard. The rest waits behind the button. */
@@ -1738,13 +1755,11 @@ body.leaping #leap .start {
 
 @media (pointer: coarse) {
   button,
-  #copy-link,
   #card-go,
   #google-form button,
   #zoom,
   #search-box,
   #search-results li,
-  nav a,
   #google-key,
   #time,
   #time-hour,
@@ -1761,8 +1776,10 @@ body.leaping #leap .start {
     --thumb: 28px;
   }
 
-  nav a {
+  nav button,
+  #copy-link {
     min-inline-size: 44px;
+    min-block-size: 44px;
   }
 
   /* These stand in a sentence. */
@@ -1852,17 +1869,8 @@ body.leaping #leap .start {
     margin: 0;
   }
 
-  #copy-link,
   #controls {
     display: none;
-  }
-
-  #switches {
-    display: flex;
-  }
-
-  #switch-link {
-    display: inline-block;
   }
 
   #stick {
@@ -2185,7 +2193,7 @@ body.leaping #leap .start {
   display: contents;
 }
 
-.ship :is(#touch, #fly, #controls, #where, #copy-link, #tools > p:first-child) {
+.ship :is(#touch, #fly, #controls, #where, #tools > p:first-child) {
   display: none;
 }
 

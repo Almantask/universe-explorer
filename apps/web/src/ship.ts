@@ -47,6 +47,8 @@ export interface ShipOptions {
   plot: () => void;
   /** What the page calls the place where the course leads. */
   goal: () => string;
+  /** What the search box calls it, which is the name that somebody chose there, if they did. */
+  destination: () => string;
 }
 
 export interface Ship {
@@ -63,10 +65,11 @@ export interface Ship {
  * A spaceship to fly in: a stick, a lever for speed, a radar that shows where to go, and a button to go there faster
  * than light. The controls are part of the page. A cockpit in 3D is drawn around them once it has loaded.
  */
-export function attachShip({ navigator, world, renderer, onMove, plot, goal }: ShipOptions): Ship {
+export function attachShip({ navigator, world, renderer, onMove, plot, goal, destination }: ShipOptions): Ship {
   const get = <T extends HTMLElement>(id: string) => document.querySelector<T>(`#${id}`)!;
   const [body, canvas, radar, waypoint, helm, throttle, status] = [document.body, get<HTMLCanvasElement>('cockpit'), get<HTMLCanvasElement>('radar'), get('waypoint'), get('helm'), get('throttle'), get('course')];
   const speed = get<HTMLInputElement>('speed');
+  const search = get<HTMLInputElement>('search-box');
   const controls = navigator.helm;
   let cockpit: Cockpit | null = null;
   let loading = false;
@@ -116,6 +119,11 @@ export function attachShip({ navigator, world, renderer, onMove, plot, goal }: S
     controls.speed = speed.valueAsNumber;
   });
 
+  /** The search box says where the ship is going, unless somebody is typing in it. */
+  const showDestination = () => {
+    if (navigator.piloting && document.activeElement !== search) search.value = destination();
+  };
+
   const toggle = () => {
     onMove();
     if (navigator.piloting) return navigator.disembark();
@@ -130,7 +138,10 @@ export function attachShip({ navigator, world, renderer, onMove, plot, goal }: S
   };
   get('ship').addEventListener('click', toggle);
   get('leap').addEventListener('click', leap);
-  onLanguage(() => (moved = true));
+  onLanguage(() => {
+    moved = true;
+    if (search.value) showDestination();
+  });
   // The page itself also changes when the bars of a phone's browser come and go.
   const resized = new ResizeObserver(() => (moved = true));
   for (const part of [get('panel'), canvas]) resized.observe(part);
@@ -311,7 +322,7 @@ export function attachShip({ navigator, world, renderer, onMove, plot, goal }: S
       shaking = 0;
       for (const name of JOLTS) body.style.removeProperty(name);
       if (now.aboard) void load();
-      else [status.textContent, waypoint.hidden] = ['', true];
+      else [status.textContent, search.value, waypoint.hidden] = ['', '', true];
     }
     if (now.leaping !== shown.leaping) {
       body.classList.toggle('leaping', now.leaping);
@@ -328,6 +339,7 @@ export function attachShip({ navigator, world, renderer, onMove, plot, goal }: S
     if (now.aboard && heading !== navigator.focus) {
       heading = navigator.focus;
       setText(status, say('Course: {0}', goal()));
+      showDestination();
     }
   };
 
