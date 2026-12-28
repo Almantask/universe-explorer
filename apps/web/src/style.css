@@ -897,6 +897,19 @@ footer p {
   grid-column: 1 / -1;
 }
 
+/* Which history it is. It leaves room for the button that closes it. */
+#history-stories {
+  display: flex;
+  gap: 4px;
+  margin-block-end: 4px;
+  padding-inline-end: 40px;
+}
+
+#history #history-stories button {
+  padding-inline: 12px;
+  white-space: nowrap;
+}
+
 #history-when {
   font-variant-numeric: tabular-nums;
 }
@@ -942,6 +955,10 @@ footer p {
     grid-column: 1 / -1;
   }
 
+  #history-stories {
+    grid-column: 1 / -1;
+  }
+
   #history-after {
     display: block;
   }
@@ -982,6 +999,16 @@ footer p {
 /* From the glowing fog through the dark to the light of galaxies. */
 #history-slider {
   --track: linear-gradient(to right, #c9d8ff, #fff3e0 14%, #ff9a52 24%, #8c2413 27%, #151a3a 32%, #1d2452 44%, #6f8fe6 58%, #c9c4f0 72%, #f3dcc0);
+}
+
+/* Gas, blue young stars, and then older ones. */
+#history[data-story='galaxy'] #history-slider {
+  --track: linear-gradient(to right, #151a3a, #33408f 12%, #7ea2ff 30%, #b9c4f5 55%, #f3dcc0);
+}
+
+/* A dark cloud, the red glow of the young Sun, and its light today. */
+#history[data-story='system'] #history-slider {
+  --track: linear-gradient(to right, #1a1830, #6b2417 14%, #ff8a4a 26%, #c9764f 50%, #5b6f9a 74%, #ffe9c0);
 }
 
 #history-marks {
@@ -2693,7 +2720,7 @@ body.leaping #leap .start {
     margin-block-start: 4px;
   }
 
-  #history :is(select, #history-grow) {
+  #history :is(select, #history-grow, #history-stories button) {
     padding-inline: 8px;
     font-size: 0.8125rem;
   }
@@ -2716,9 +2743,31 @@ body.leaping #leap .start {
   #history-marks span:nth-child(2) {
     display: none;
   }
+
+  #history #history-stories button {
+    min-inline-size: 0;
+    line-height: 1.15;
+    white-space: normal;
+  }
 }
 
-/* On its side, a phone has room for the text beside the age. */
+/* On its side, a phone has room for the text beside the age, and for the choice of a history beside what lets time run. */
+@media (height < 500px) and (width >= 760px) {
+  #history #history-stories {
+    grid-area: 5 / 1 / auto / -1;
+    align-self: center;
+    justify-self: end;
+    margin: 4px 0 0;
+    padding: 0;
+  }
+
+  #history #history-tools {
+    grid-area: 5 / 1 / auto / -1;
+    justify-self: start;
+    gap: 6px 8px;
+  }
+}
+
 @media (height < 500px) {
   .history #zoomers {
     grid-auto-flow: column;

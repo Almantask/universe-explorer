@@ -1,9 +1,11 @@
 import { BufferAttribute, BufferGeometry, Color, LineBasicMaterial, LineLoop, Vector3 } from 'three';
 import { PARSEC, pixelsPerRadian, PointField, rebase, smoothstep, type CameraPose, type Frame, type LayeredRenderer } from '@universe/engine';
-import { AROUND_SUN, Aurora, Background, CosmicWeb, Globe, PLANETS, Rings, StarBall, sunNature, type Ephemeris, type RequestQueue, type StarNature } from '@universe/layers';
+import { AROUND_SUN, Aurora, Background, CosmicWeb, FALL_BEGAN, FIRST_SOLIDS, Globe, MilkyWayPast, PLANETS, Rings, SolarBirth, StarBall, sunNature, YEAR, type Ephemeris, type RequestQueue, type StarNature } from '@universe/layers';
 import type { History } from '../history';
 import { BACKGROUND_URL, PLANET_MAPS, SATURN_RINGS, WEB_SOURCE } from '../sources';
+import { STORIES } from '../stories';
 import type { Subject } from '../subjects';
+import { seededRandom } from './clouds';
 import { FarPlanetScene, nearestLine } from './farPlanets';
 import { addScaleRings, ringOpacity, type ScaleRing } from './rings';
 import { GALAXY_RADIUS, type Body, type PlaceholderWorld } from './world';
@@ -25,6 +27,11 @@ const WARMS = 0.5;
 const DOT_LAYERS = 0.8;
 /** How much of the oldest light still shows from among the galaxies. */
 const BACKDROP = 0.3;
+/** What our place is called before there is a Sun. */
+export const OUR_PLACE = 'Where the Sun will be';
+/** When the Sun formed, in seconds after the Big Bang, and when its cloud began to glow, in seconds after it began to fall together. */
+const SUN_BORN = FALL_BEGAN + FIRST_SOLIDS;
+const SUN_LIT = 100_000 * YEAR;
 /** The dots of a galaxy, in pixels across. */
 const DOT_SIZE = 1.5;
 
@@ -32,6 +39,8 @@ export interface PlaceholderScene {
   rings: ScaleRing[];
   /** Where matter was at any time since the Big Bang. */
   readonly web: CosmicWeb;
+  /** What has a name at the moment that the history of our galaxy or of the Solar System shows. */
+  pastNames(): { name: string; frame: Frame; position: Vector3 }[];
   /** Whether pictures of the planets or the sky are still on their way. */
   readonly busy: boolean;
   /** Adjust anything that depends on the moment being shown. Call after moving the planets. */
@@ -79,17 +88,34 @@ export function buildPlaceholderScene({ world, renderer, ephemeris, queue, point
   root('universe').add(background.mesh, web.mesh, world.galaxies.group, home.points);
   /** How clearly the other galaxies show, from 0 to 1. */
   let distant = 1;
+  /** And how solid the dots of the picture of our own are. */
+  let solidity = 0;
   renderer.onBeforeRender(tree.get('universe'), (view) => {
     home.follow(view.local.position);
-    const moment = history.shown > 0 ? history.moment : null;
+    const moment = history.shows('universe') > 0 ? history.moment : null;
     web.update(view, renderer.gl, moment, history.shown);
     // None can be seen through fog, and none were there.
-    world.galaxies.update(view, moment ? distant * (1 - history.shown * moment.fog) : distant, moment && { ...history.galaxies, moves: web.movesAt(moment.grown) });
+    const past = moment ? { ...history.galaxies, moves: web.movesAt(moment.grown) } : history.shows('galaxy') > 0 ? { ...history.galaxies, moves: null } : null;
+    // Those around ours would take the eye off how it forms.
+    world.galaxies.update(view, moment ? distant * (1 - history.shown * moment.fog) : distant * (1 - 0.8 * history.shows('galaxy')), past);
   });
 
+  /** Both take a moment to make, so they wait until somebody asks for them. */
+  let milkyWayPast: MilkyWayPast | null = null;
+  let birth: SolarBirth | null = null;
+  const { system: solar } = STORIES;
   root('galaxy').add(world.spiral.points, world.stars.group);
   renderer.onBeforeRender(tree.get('galaxy'), (view) => {
+    const past = history.shows('galaxy');
+    if (past > 0 && !milkyWayPast) {
+      milkyWayPast = new MilkyWayPast({ picture: world.galaxyPicture, sun: tree.transformPoint(tree.get('system'), tree.get('galaxy'), new Vector3()), random: seededRandom(1228), pointScale, sparing });
+      root('galaxy').add(milkyWayPast.group);
+    }
+    milkyWayPast?.update(view, history.cosmicAge, past, solidity);
     world.spiral.follow(view.local.position);
+    // The real stars only stand where they are today.
+    if (past > 0.5) return world.stars.hide();
+    world.stars.figures.material.visible = history.shows('system') < 0.5;
     const height = world.heightOverEarth(view.pose);
     const hidden = world.isDay(view.pose);
     // From the street by day there is no hurry to load them.
@@ -106,6 +132,16 @@ export function buildPlaceholderScene({ world, renderer, ephemeris, queue, point
     lasts: Math.max(ORBIT_LASTS_YEARS * 365, ephemeris.yearOf(name) / 4) * 86_400_000,
   }));
   root('system').add(...paths.map(({ line }) => line), markers.points);
+  renderer.onBeforeRender(tree.get('system'), (view) => {
+    const past = history.shows('system');
+    if (past > 0 && !birth) {
+      birth = new SolarBirth({ paths: ephemeris, random: seededRandom(4567), pointScale, sparing, shareOf: solar.shareOf });
+      root('system').add(birth.group);
+    }
+    birth?.update(view, history.age, past);
+    markers.points.visible = past < 0.5;
+    stars.get(tree.get('system'))!.group.visible = past < 0.5;
+  });
 
   /** The Sun, and the other star that is near. */
   const stars = new Map<Frame, StarBall>();
@@ -190,6 +226,19 @@ export function buildPlaceholderScene({ world, renderer, ephemeris, queue, point
   return {
     rings: scale,
     web,
+    pastNames() {
+      if (history.shows('galaxy') > 0.5 && milkyWayPast) {
+        const frame = tree.get('galaxy');
+        const sun = { name: history.cosmicAge < SUN_BORN ? OUR_PLACE : 'Sun', position: milkyWayPast.sunAt(history.cosmicAge) };
+        return [...milkyWayPast.places(history.cosmicAge), sun].map((place) => ({ ...place, frame }));
+      }
+      if (history.shows('system') > 0.5 && birth) {
+        const frame = tree.get('system');
+        const sun = history.age > SUN_LIT ? [{ name: 'Sun', position: new Vector3() }] : [];
+        return [...birth.places(history.age), ...sun].map((place) => ({ ...place, frame }));
+      }
+      return [];
+    },
     get busy() {
       return queue.busy || background.busy || web.busy;
     },
@@ -197,6 +246,7 @@ export function buildPlaceholderScene({ world, renderer, ephemeris, queue, point
       world.bodies.filter(isMarked).forEach(({ frame }, i) => markers.move(i, tree.transformPoint(frame, tree.get('system'), new Vector3())));
       followEarth();
       far?.setTime();
+      birth?.setTime();
       backToUs();
       // The planets pull on each other, so their paths change slowly. One at a time, because it takes a few milliseconds.
       const now = ephemeris.date.getTime();
@@ -220,22 +270,23 @@ export function buildPlaceholderScene({ world, renderer, ephemeris, queue, point
       }
 
       // Nothing in our galaxy was there for most of the time, and all of it is far too small to be seen.
-      root('galaxy').visible = history.shown < 0.5;
+      root('galaxy').visible = history.shows('universe') < 0.5;
       distant = world.galaxiesShown(pose);
       // It is the backdrop to everything, but too busy to look at anything small in front of.
       // It is as it looks from here and now, so in the history of the universe it only comes up at the end.
-      const now = 1 - history.shown * (1 - smoothstep((history.share - 0.96) / 0.04));
+      const now = (1 - history.shows('universe') * (1 - smoothstep((history.share - 0.96) / 0.04))) * (1 - history.shows('galaxy'));
       background.shown = now * distant * (BACKDROP + (1 - BACKDROP) * smoothstep((Math.log10(world.metresTo(pose, tree.get('system'))) - 25.7) / 0.9));
       const milkyWay = tree.get('galaxy');
       const metres = world.metresTo(pose, milkyWay);
       const across = (2 * GALAXY_RADIUS * pixelsPerRadian(renderer.view)) / metres;
-      home.points.material.opacity = 0.9 * distant * (1 - history.shown * history.moment.fog) * smoothstep((MARK_BELOW - across) / MARK_BELOW);
+      home.points.material.opacity = 0.9 * distant * (1 - history.shows('universe') * history.moment.fog) * (1 - history.shows('galaxy')) * smoothstep((MARK_BELOW - across) / MARK_BELOW);
       home.points.material.visible = home.points.material.opacity > 0.01;
 
       // The picture of the Milky Way stays hidden until most of the real stars are behind you.
       const sun = world.metresTo(pose, tree.get('system'));
       const spiral = world.spiral.points.material;
-      spiral.opacity = solid(world.spiral, GALAXY_RADIUS, metres) * smoothstep((Math.log10(sun / PARSEC) - 2.7) / 1.2);
+      solidity = solid(world.spiral, GALAXY_RADIUS, metres) * smoothstep((Math.log10(sun / PARSEC) - 2.7) / 1.2);
+      spiral.opacity = solidity * (1 - history.shows('galaxy'));
       spiral.visible = spiral.opacity > 1e-5;
 
       const other = world.otherGalaxy;
@@ -250,7 +301,7 @@ export function buildPlaceholderScene({ world, renderer, ephemeris, queue, point
       // Orbit lines are straight segments, so hide them before the corners show.
       const bodies = world.galaxyAround(pose.frame) === milkyWay ? world.bodies : [];
       const nearest = Math.min(Infinity, ...bodies.map((body) => world.metresTo(pose, body.frame) - body.radiusMetres));
-      orbits.opacity = 0.7 * smoothstep((Math.log10(Math.max(nearest, 1)) - 9.3) / 0.8) * smoothstep(15 - Math.log10(sun));
+      orbits.opacity = 0.7 * smoothstep((Math.log10(Math.max(nearest, 1)) - 9.3) / 0.8) * smoothstep(15 - Math.log10(sun)) * (1 - history.shows('system'));
       orbits.visible = orbits.opacity > 0.01;
       far?.update(pose);
     },

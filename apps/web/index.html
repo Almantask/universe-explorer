@@ -99,6 +99,11 @@
       </section>
       <section id="history" aria-label="History of the universe" hidden>
         <button type="button" id="history-close" aria-label="Close" title="Close (B)">×</button>
+        <div id="history-stories" role="group" aria-label="Which history">
+          <button type="button" id="history-universe" aria-pressed="true">Universe</button>
+          <button type="button" id="history-galaxy" aria-pressed="false">Milky Way</button>
+          <button type="button" id="history-system" aria-pressed="false">Solar System</button>
+        </div>
         <p id="history-when"><strong id="history-age"></strong> <span id="history-after"></span> <span id="history-state"></span></p>
         <p id="history-told"><strong id="history-title" role="status"></strong> <span id="history-text"></span></p>
         <p id="history-trouble" role="alert" hidden></p>

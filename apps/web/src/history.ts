@@ -1,29 +1,9 @@
 import { Color } from 'three';
 import { growthAt, kelvinAt, sizeAt, starColor, TODAY, YEAR, type GalaxyPast, type WebMoment } from '@universe/layers';
+import { STORIES, viewAt, type Story, type StoryName } from './stories';
+import { ageOf, CLEAR, FIRST, shareOf } from './timeline';
 
-/** Seconds after the Big Bang at which the slider begins. Of what was before, nobody knows. */
-export const FIRST = 1e-12;
-/** When the fog cleared, and when the first billion years were over. The slider changes its scale at both. */
-export const CLEAR = 370_000 * YEAR;
-const EARLY = 1e9 * YEAR;
-/** Shares of the slider at which it does. */
-const CLEAR_AT = 0.25;
-const EARLY_AT = 0.5;
-
-/** The age of the universe in seconds for a share of the slider: in equal factors up to a billion years, and evenly from there. */
-export function ageOf(share: number): number {
-  if (share >= 1) return TODAY;
-  if (share >= EARLY_AT) return EARLY + ((TODAY - EARLY) * (share - EARLY_AT)) / (1 - EARLY_AT);
-  if (share >= CLEAR_AT) return CLEAR * (EARLY / CLEAR) ** ((share - CLEAR_AT) / (EARLY_AT - CLEAR_AT));
-  return FIRST * (CLEAR / FIRST) ** (Math.max(0, share) / CLEAR_AT);
-}
-
-export function shareOf(age: number): number {
-  if (age >= TODAY) return 1;
-  if (age >= EARLY) return EARLY_AT + ((1 - EARLY_AT) * (age - EARLY)) / (TODAY - EARLY);
-  if (age >= CLEAR) return CLEAR_AT + ((EARLY_AT - CLEAR_AT) * Math.log(age / CLEAR)) / Math.log(EARLY / CLEAR);
-  return Math.max(0, (CLEAR_AT * Math.log(age / FIRST)) / Math.log(CLEAR / FIRST));
-}
+export { ageOf, CLEAR, FIRST, shareOf };
 
 /** Seconds that it takes to play all of it. */
 export const LENGTHS = [30, 90, 300] as const;
@@ -74,6 +54,15 @@ export function starsAt(age: number): number {
 /** From 0 to 1, how busy galaxies were making stars, compared with the busiest time. */
 export const busyAt = (age: number): number => (age <= 0 ? 0 : starsForming(sizeAt(age)) / MOST_FORMING);
 
+/** How brightly all quasars in the same room shone, compared with today: Madau and Haardt 2015, equation 1. */
+export function quasarsAt(age: number): number {
+  const light = (redshift: number) => 25.15 * Math.exp(-0.0026 * redshift) - 1.5 * Math.exp(-1.3 * redshift);
+  return age <= 0 ? 0 : 10 ** (light(1 / sizeAt(age) - 1) - light(0));
+}
+/** The share of galaxies that are drawn as one, for each time that quasars were brighter than today, and how often each has its turn, in seconds. They really shine far shorter. */
+const FEEDING = 0.00025;
+const FEEDS_EVERY = 4e9 * YEAR;
+
 /** How many times brighter the very first galaxies are drawn. */
 const FIRST_LIGHTS = 6;
 
@@ -82,12 +71,14 @@ const FIRST_LIGHTS = 6;
 /** From 0 to 1, how much bluer galaxies were than today: the more of their stars were new, the bluer. */
 export const youthAt = (age: number): number => (age <= 0 ? 1 : 1 - Math.exp(-0.6 * Math.max(0, busyAt(age) / Math.max(1e-9, starsAt(age)) - busyAt(TODAY))));
 
-/** The history of the universe: whether it is shown, which moment of it, and how that goes on. It has a clock of its own, because dates reach back only 270,000 years. */
+/** A history, of the universe, our galaxy or the Solar System: whether it is shown, which moment of it, and how that goes on. It has a clock of its own, because dates reach back only 270,000 years. */
 export class History {
   /** Somebody has changed something. */
   onChange: () => void = () => {};
   /** From 0 to 1, how far the view has gone over to it. */
   shown = 0;
+  /** Which one it is. */
+  story: Story = STORIES.universe;
   private opened = false;
   private place = 1;
   private way: 1 | 0 | -1 = 0;
@@ -111,13 +102,28 @@ export class History {
     this.onChange();
   }
 
-  /** Seconds since the Big Bang. */
+  /** Seconds since its story began. */
   get age(): number {
-    return ageOf(this.place);
+    return this.story.ageOf(this.place);
   }
 
   set age(age: number) {
-    this.share = shareOf(age);
+    this.share = this.story.shareOf(age);
+  }
+
+  /** Seconds since the Big Bang. */
+  get cosmicAge(): number {
+    return this.story.zero + this.age;
+  }
+
+  /** From how far away this moment is best seen, as a log distance in metres. */
+  get view(): number {
+    return viewAt(this.story, this.place);
+  }
+
+  /** From 0 to 1, how far the view has gone over to one of the stories. */
+  shows(name: StoryName): number {
+    return this.story.name === name ? this.shown : 0;
   }
 
   /** 1 if it runs forwards, -1 if backwards, and 0 if it stands still. */
@@ -145,10 +151,13 @@ export class History {
     this.onChange();
   }
 
-  /** Goes to the beginning, or to a moment. It starts to run once the view has arrived, if `plays`. */
-  begin(plays: boolean, age = FIRST): void {
+  /** Goes to the beginning of a story, or to a moment of it. It starts to run once the view has arrived, if `plays`. */
+  begin(name: StoryName, plays: boolean, age?: number): void {
+    // One story does not go over into another.
+    if (name !== this.story.name) this.shown = 0;
+    this.story = STORIES[name];
     this.opened = true;
-    this.place = shareOf(age);
+    this.place = age === undefined ? 0 : this.story.shareOf(age);
     this.way = 0;
     this.waiting = plays;
     this.onChange();
@@ -189,24 +198,30 @@ export class History {
     return true;
   }
 
+  /** Our galaxy and the Solar System do not grow with space. */
+  private get growsNow(): boolean {
+    return this.grows && this.story.name === 'universe';
+  }
+
   /** What galaxies are like at this moment. */
   get galaxies(): Omit<GalaxyPast, 'moves'> {
-    const { age } = this;
+    const age = this.cosmicAge;
     const stars = starsAt(age);
     // The first ones are so few that they would be missed, so they are drawn brighter.
     const bright = 1 + busyAt(age) - busyAt(TODAY) + FIRST_LIGHTS * Math.exp(-stars / 0.02);
-    return { shown: this.shown, stars, youth: youthAt(age), bright, size: this.grows ? sizeAt(age) : 1 };
+    return { shown: this.shown, stars, youth: youthAt(age), bright, quasars: Math.min(6, quasarsAt(age)), feeding: FEEDING * Math.max(0, quasarsAt(age) - 1), flicker: age / FEEDS_EVERY, size: this.growsNow ? sizeAt(age) : 1 };
   }
 
   /** What matter and fog look like at this moment. */
   get moment(): WebMoment {
-    const { age } = this;
+    const age = this.cosmicAge;
     const size = sizeAt(age);
     const kelvin = kelvinAt(age);
     const fog = fogAt(age);
     return {
       grown: growthAt(size),
-      size: this.grows ? size : 1,
+      size: this.growsNow ? size : 1,
+      scale: size,
       matter: 1,
       glow: glowOf(kelvin),
       fog,

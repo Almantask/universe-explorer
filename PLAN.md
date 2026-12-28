@@ -877,8 +877,8 @@ It is a recording, not a simulation in the browser: the motion is worked out onc
 | 370,000 years | It has cooled to 2,970 K and becomes clear | Orange light fades to red, then to what eyes cannot see |
 | Up to about 200 million years | Dark. Matter gathers slowly | Matter that cannot be seen, in made-up colours |
 | From about 280 million years | The first galaxies known ([MoM-z14](https://arxiv.org/abs/2505.11263)) ✅ | First lights, blue |
-| 1 billion | The gas between galaxies is clear again ◻ | Not shown |
-| 3.5 billion | More stars form than ever before or since ([review](https://arxiv.org/abs/1403.0007)) ✅, and quasars are at their brightest ◻ | Galaxies at their brightest and blue. Quasars are not treated differently |
+| 0.5 to 0.9 billion | The gas between galaxies clears again ✅ | Bubbles that open and join (Phase 23) |
+| 3.5 billion | More stars form than ever before or since ([review](https://arxiv.org/abs/1403.0007)) ✅, and quasars are at their brightest ✅ | Galaxies at their brightest and blue, and some that flare up (Phase 23) |
 | 7.6 billion | The expansion begins to speed up | The web still grows, but more and more slowly |
 | 9.2 billion | The Sun forms | A mark at our place |
 | 13.8 billion | Today | Goes over into the page as it is now |
@@ -888,7 +888,7 @@ It is a recording, not a simulation in the browser: the motion is worked out onc
 - *Two ways to see it.* With the growth of space taken out, one sees what forms, while the scale bar tells how large it all was. With it left in, everything moves apart. The first is the default, because with the second almost nothing can be made out for the first 2 billion years.
 - *No explosion.* The Big Bang had no centre and no edge. So the view is always filled up to its edges, never by a ball that grows in the dark. Beyond the recording, copies of it fade into an even haze.
 - *Galaxies go with the matter.* The recording also gives, for each place today, where what is there was before. The shader adds that to each galaxy, and today it is nothing.
-- *Everything smaller waits.* Stars, planets and the ground are hidden, and the zoom stops at about 100 million light-years, because the recording is no finer.
+- *Everything smaller waits.* Stars, planets and the ground are hidden, and the zoom stops at about 33 million light-years, because the recording is no finer. It was 100 million before Phase 23.
 
 **Tried out on 2026-12-28** with a made-up universe of 2.1 million particles in a cube of 1.6 billion light-years, which is as many as would be shown:
 
@@ -935,7 +935,45 @@ It is a recording, not a simulation in the browser: the motion is worked out onc
 - [ ] It plays at 60 views a second on a mid-range laptop, and at 30 on a phone. Not measured yet: it was made on a computer without a graphics card
 - [x] Nothing plays by itself for whoever asked for less motion, and all of it works with a keyboard
 
-**Left out:** how the Milky Way, the Sun and the planets formed. The recording is far too coarse for that, and what is known about it is of another kind. It could be a phase of its own.
+**Left out:** how the Milky Way, the Sun and the planets formed. The recording is far too coarse for that, and what is known about it is of another kind. Phase 23 adds it.
+
+### Phase 23: How the Milky Way and the Solar System formed (large) — done 2026-12-28
+Two more histories beside that of the universe, each with a slider, chapters and a view of its own, and more to see in the first one. Buttons in the panel of *History* switch between the three.
+
+**What is real**
+
+| History | Real | Worked out | Made up |
+|---|---|---|---|
+| Milky Way, from 200 million years after the Big Bang, 11 chapters | When the [thick disc](https://arxiv.org/abs/2203.12110), [Gaia-Enceladus](https://arxiv.org/abs/1806.06038), the [bar](https://arxiv.org/abs/2311.00035) and the [bursts of new stars](https://doi.org/10.1038/s41550-020-1097-0) came. Where the Sagittarius Dwarf and the Large Magellanic Cloud are today, and [how they move](https://arxiv.org/abs/2009.10726) | Their paths before that, with simple gravity. How stars go round | Streams of gas, all other galaxies that fall in, when each dot lights up, what the arms once looked like |
+| Solar System, from when a cloud began to fall together, 12 chapters | When the [first grains](https://arxiv.org/abs/2404.15715) formed, [Jupiter](https://doi.org/10.1073/pnas.1704461114) and [Mars](https://www.nature.com/articles/nature10077) grew, and the [gas went](https://cfa.harvard.edu/news/lifetime-solar-nebula). How bright the Sun [was](https://arxiv.org/abs/astro-ph/0010346). Where the planets are today | How the cloud becomes a disc, how the planets go round | All small worlds, all paths. The Moon formed 50 to 150 million years after the beginning, and is drawn at 70. When the [large planets moved](https://arxiv.org/abs/2404.14982) is as uncertain |
+
+Both are labelled as illustrations. What each has made up is told in the credits while it is open.
+
+**How it works**
+- *No recording.* Where each dot is follows from its number and the moment alone, worked out on the graphics card (`milkyWayPast.ts`, `solarBirth.ts`). So nothing has to be downloaded, and any moment looks the same from either side.
+- *They end where the page begins.* At today, the Milky Way goes over into the picture that is always there, and each planet is where it is right now.
+- *The view goes along.* A cloud 12,000 times as far across to its middle as from here to the Sun becomes a disc, and then planets. The view comes nearer by itself, and keeps whatever somebody has zoomed.
+- *The slider.* That of the Milky Way is even, but for a little more room for the first billion years. That of the Solar System gives the first 300 million years 86% of its length.
+
+**More to see in the history of the universe**
+- [x] *A finer web near us.* A second run of gravity, out to 240 million light-years, with 64 times as many particles in the same space as are shown of the first run. It shows when one zooms in, down to 33 million light-years instead of 100. It has the same large lumps as the first run, and its small ones are made up.
+- [x] *The gas clears.* Between 480 and 900 million years, bubbles open around the first galaxies and join. Where they do is worked out from how dense matter is ([Battaglia et al. 2013](https://arxiv.org/abs/1211.2821)), and when from what [Planck measured](https://arxiv.org/abs/1807.06209).
+- [x] *Quasars.* Some galaxies flare up, most often 3.5 billion years after the Big Bang, [as measured](https://arxiv.org/abs/1507.07678). Which ones is made up.
+
+| Check | Result |
+|---|---|
+| The finer run against the first one | They agree to 0.990 (1 would be perfect), smoothed over 5 Mpc |
+| Size | The recording has grown from 57 to 91 MB, or from 10 to 14 on a phone. 34 of the 91 are only loaded once somebody zooms in. The site comes to 773 MB once built, and GitHub Pages allows 1 GB |
+| Points drawn at once | At most 5.0 million, at every distance that was tried |
+
+**Done when**
+- [x] A moment looks the same, pixel by pixel, when reached from before and from after, in both
+- [x] At today, the planets are where the page shows them without *History*
+- [x] The Sagittarius Dwarf and the Large Magellanic Cloud end up where they have been measured
+- [x] Everything fits on a phone of 320 × 568, in both languages, large enough for a finger
+- [ ] It plays at 60 views a second on a mid-range laptop, and at 30 on a phone. Not measured yet, for the same reason as in Phase 22
+
+**Left out:** what happened on the Earth itself, and what will become of the Sun and the Milky Way.
 
 ## 7. Targets and tests
 

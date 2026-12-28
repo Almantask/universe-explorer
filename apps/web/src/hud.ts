@@ -13,17 +13,18 @@ import {
   type Navigator,
   type Site,
 } from '@universe/engine';
-import { sizeAt, STILL_FROM, YEAR } from '@universe/layers';
+import { sizeAt, STILL_FROM, TODAY, YEAR } from '@universe/layers';
 import { creditsInView, SOURCES, type SourceKey } from './credits';
 import { TRUTHS, type Truth, waveName } from './details';
 import { NEAREST_LOG, type Thing, opensFrom } from './garden';
 import type { Movement } from './movements';
 import { ELECTRON_LIMIT, QUARK_LIMIT } from './particles';
 import { linkTo } from './infoCard';
-import { chapterAt, CHAPTERS } from './chapters';
+import { chapterAt } from './chapters';
 import type { History } from './history';
 import { figureName, groundName, length, onLanguage, say, skyName, spotName } from './language';
 import { ringOpacity, type ScaleRing } from './placeholder/rings';
+import { OUR_PLACE } from './placeholder/scene';
 import { GALAXY_RADIUS, isCluster, SPIRAL_FROM, type Landmark, type PlaceholderWorld } from './placeholder/world';
 import { scaleBar } from './scaleBar';
 import { planetSource, reliefSource } from './sources';
@@ -88,9 +89,10 @@ const GROUP_NEAR = 0.1;
 const GROUP_FAR = 20;
 /** And only this far from the thing it circles, so names do not pile up. */
 const LABEL_MIN_GAP = 36;
+/** When the gas between galaxies cleared, in seconds after the Big Bang. */
+const CLEARING = { from: 4e8 * YEAR, to: 1e9 * YEAR };
 /** From when on the names of today are shown in the history of the universe: since the Sun is there. */
 const NAMES_FROM = 9.2e9 * YEAR;
-const OUR_PLACE = 'Where the Sun will be';
 /** Metres above the ground on Earth. */
 const DAYLIGHT_BELOW = 50_000;
 /** At most this many stars are named at once, and only ones at least this bright. */
@@ -121,6 +123,8 @@ export interface HudOptions {
   renderer: LayeredRenderer;
   world: PlaceholderWorld;
   history: History;
+  /** What has a name in the history of our galaxy or of the Solar System. */
+  pastNames: () => { name: string; frame: Frame; position: Vector3 }[];
   rings: ScaleRing[];
 }
 
@@ -131,6 +135,7 @@ export class Hud {
   private readonly renderer: LayeredRenderer;
   private readonly world: PlaceholderWorld;
   private readonly history: History;
+  private readonly pastNames: HudOptions['pastNames'];
   private readonly rings: { ring: ScaleRing; label: HTMLElement }[];
   private readonly names = new Map<string, HTMLElement>();
   /** Where names have been put in the current picture. */
@@ -156,8 +161,9 @@ export class Hud {
   /** The same if it only has a frame of its own while it is near. */
   private following: Place | null = null;
 
-  constructor({ navigator, renderer, world, history, rings, makers }: HudOptions) {
+  constructor({ navigator, renderer, world, history, pastNames, rings, makers }: HudOptions) {
     this.history = history;
+    this.pastNames = pastNames;
     this.makers = makers;
     this.navigator = navigator;
     this.renderer = renderer;
@@ -203,7 +209,8 @@ export class Hud {
     setText(this.hint, [say((touch ? TOUCH_HINTS : HINTS)[this.history.open ? 'history' : navigator.piloting ? 'ship' : inAtom ? 'atom' : inside ? 'inside' : navigator.mode]), ...(inside || touch || navigator.piloting || this.history.open ? [] : keys)].filter(Boolean).join(' '));
     const site = height < HEIGHTS_BELOW && !renderer.outermost ? locate(this.world.tree.transformPoint(pose.frame, this.world.tree.get('planet'), pose.position)) : null;
     const buildings = site !== null && height < BUILDINGS_BELOW && this.world.earth.hasBuildingsNear(site);
-    const told = this.history.shown > 0.5 ? CHAPTERS[chapterAt(this.history.age)]! : null;
+    const { chapters } = this.history.story;
+    const told = this.history.shown > 0.5 ? chapters[chapterAt(this.history.age, chapters)]! : null;
     const [truth, note] = told ? [told.truth, told.note] : step ? [step.truth, step.note] : NOTES[this.world.inGarden(pose) ? 'homestead' : low && this.world.earth.replaced ? 'google' : day ? (buildings ? 'street' : 'day') : low ? (buildings ? 'nightStreet' : 'night') : this.surroundings(pose)];
     setText(this.truth, say(TRUTHS[truth]));
     this.truth.dataset.truth = truth;
@@ -271,7 +278,7 @@ export class Hud {
     const roaming = navigator.mode !== 'orbit';
     // With the growth of space taken out, a place that looks as far away as it is today was nearer then.
     const { history } = this;
-    const nearer = history.shown > 0.5 && !history.growing ? sizeAt(history.age) : 1;
+    const nearer = history.shows('universe') > 0.5 && !history.growing ? sizeAt(history.age) : 1;
     const metres = roaming ? Math.max(SCALE_NEAREST, world.clearance(pose)) : 10 ** navigator.logDistance * nearer;
     const { pixels, text } = scaleBar(pixelsPerRadian(renderer.view) / metres, SCALE_BAR);
     this.scale.style.inlineSize = `${pixels.toFixed(1)}px`;
@@ -304,14 +311,18 @@ export class Hud {
     const { group, figures } = world.stars;
     // From further away, our whole galaxy is a dot.
     const near = !day && world.metresTo(pose, world.tree.get('galaxy')) < MILKY_WAY_BELOW;
-    const past = this.history.shown > 0.5;
+    const past = this.history.shows('universe') > 0.5;
     const sources = creditsInView({
       ground,
       stars: near && group.visible,
       figures: near && group.visible && figures.visible,
       milkyWay: near && world.spiral.points.material.visible,
       galaxies: !day && world.galaxiesShown(pose) > 0.01 && !(past && this.history.moment.fog > 0.99),
+      galaxyPast: this.history.shows('galaxy') > 0.5,
+      solarPast: this.history.shows('system') > 0.5,
       matter: past && this.history.moment.fog < 0.99,
+      clearing: past && CLEARING.from < this.history.age && this.history.age < CLEARING.to,
+      flares: past && CLEARING.to < this.history.age && this.history.age < TODAY * 0.95,
       fog: past && this.history.moment.fog > 0,
     });
     // Whoever made what Google shows here, which has to stand next to its own name.
@@ -358,6 +369,19 @@ export class Hud {
     this.taken = [];
     const { history } = this;
     // Nothing had formed yet that has a name today, except that there is a place where we will be.
+    if (history.shown > 0.5 && history.story.name !== 'universe') {
+      for (const { name, frame, position } of this.pastNames()) {
+        const at = projectToScreen(tree, pose, view, frame, position);
+        if (!at) continue;
+        const box = boxOf(name, 'object', at);
+        if (this.overlaps(box)) continue;
+        seen.add(name);
+        this.put(this.nameLabel(name, 'object'), at, 1);
+        this.taken.push(box);
+      }
+      for (const [name, label] of this.names) if (!seen.has(name)) label.hidden = true;
+      return;
+    }
     if (history.shown > 0.5 && history.age < NAMES_FROM) {
       if (history.moment.fog < 0.5) {
         const at = projectToScreen(tree, pose, view, tree.get('system'), centre);

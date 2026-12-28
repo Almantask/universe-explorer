@@ -18,6 +18,19 @@ export interface WebIndex {
   /** How far matter has moved is known for so many places along each side, in steps of so many megaparsecs. */
   places: number;
   move: number;
+  /** How large the universe was when the gas cleared where a byte says 0, and where it says 255. */
+  cleared: [number, number];
+  /** The finer recording near us, which is one block. */
+  near: {
+    step: number;
+    few: number;
+    all: number;
+    /** Cubic megaparsecs for each particle. */
+    each: number;
+    /** It takes over from the other one between these distances from the Sun, in megaparsecs. */
+    from: number;
+    to: number;
+  };
 }
 
 export interface WebSource {
@@ -25,6 +38,9 @@ export interface WebSource {
   /** One of the files, unzipped. */
   file(name: string): Promise<ArrayBuffer>;
 }
+
+/** What there is to know about a recording to put its files together. */
+export type Blocks = Pick<WebIndex, 'blocks' | 'few' | 'all'>;
 
 /** x, y, z and how dense it is there. */
 const NUMBERS = 4;
@@ -38,7 +54,7 @@ const NUMBERS = 4;
 export class Recording {
   /** For each moment, the places of all particles. */
   readonly moments: Int16Array[] = [];
-  readonly index: WebIndex;
+  readonly index: Blocks;
   /** Particles of each block among the first, and those that come later. */
   readonly sample: number;
   readonly room: number;
@@ -46,7 +62,7 @@ export class Recording {
   few = 0;
   all = 0;
 
-  constructor(index: WebIndex, room = index.all) {
+  constructor(index: Blocks, room = index.all) {
     this.index = index;
     this.sample = index.few / 8;
     this.room = room - this.sample;

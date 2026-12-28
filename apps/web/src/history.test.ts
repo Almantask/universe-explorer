@@ -1,6 +1,6 @@
 import { TODAY, YEAR } from '@universe/layers';
 import { describe, expect, it } from 'vitest';
-import { ageOf, busyAt, CLEAR, FIRST, glowOf, History, shareOf, starsAt } from './history';
+import { ageOf, busyAt, CLEAR, FIRST, glowOf, History, quasarsAt, shareOf, starsAt } from './history';
 
 const BILLION = 1e9 * YEAR;
 
@@ -27,6 +27,41 @@ describe('The light', () => {
   });
 });
 
+describe('Quasars', () => {
+  it('were brightest two to three billion years after the Big Bang', () => {
+    expect(quasarsAt(TODAY)).toBeCloseTo(1, 9);
+    let best = 0.1;
+    for (let age = 0.1; age < 13.7; age += 0.1) if (quasarsAt(age * BILLION) > quasarsAt(best * BILLION)) best = age;
+    expect(best).toBeGreaterThan(1.2);
+    expect(best).toBeLessThan(3);
+    expect(quasarsAt(best * BILLION)).toBeGreaterThan(15);
+    // So today no galaxy flares up that does not in truth.
+    const history = new History();
+    history.begin('universe', false, TODAY);
+    expect(history.galaxies.feeding).toBe(0);
+    expect(history.galaxies.quasars).toBe(1);
+  });
+});
+
+describe('Three histories', () => {
+  it('have clocks of their own, of the same universe', () => {
+    const history = new History();
+    history.begin('system', false, 0);
+    history.advance(5, true);
+    expect(history.shows('system')).toBe(1);
+    expect(history.shows('galaxy')).toBe(0);
+    expect((TODAY - history.cosmicAge) / BILLION).toBeCloseTo(4.567, 2);
+    history.begin('galaxy', false, 3 * BILLION);
+    // The view has to go there first.
+    expect(history.shown).toBe(0);
+    expect(history.cosmicAge / BILLION).toBeCloseTo(3, 6);
+    history.growing = true;
+    expect(history.galaxies.size).toBe(1);
+    history.begin('universe', false, 3 * BILLION);
+    expect(history.galaxies.size).toBeLessThan(0.4);
+  });
+});
+
 describe('Stars', () => {
   it('formed fastest 3.5 billion years after the Big Bang', () => {
     let best = 0;
@@ -45,13 +80,13 @@ describe('Stars', () => {
 describe('The history of the universe', () => {
   it('starts once the view has arrived, unless nobody wants that', () => {
     const history = new History();
-    history.begin(true);
+    history.begin('universe', true);
     expect(history.advance(1, false)).toBe(false);
     expect(history.direction).toBe(0);
     for (let i = 0; i < 20; i++) history.advance(0.1, true);
     expect(history.shown).toBe(1);
     expect(history.direction).toBe(1);
-    history.begin(false);
+    history.begin('universe', false);
     for (let i = 0; i < 20; i++) history.advance(0.1, true);
     expect(history.direction).toBe(0);
     expect(history.age).toBe(FIRST);
@@ -59,7 +94,7 @@ describe('The history of the universe', () => {
 
   it('runs both ways, stops at both ends, and begins again from there', () => {
     const history = new History();
-    history.begin(false);
+    history.begin('universe', false);
     history.run(1);
     for (let i = 0; i < 901; i++) history.advance(0.1, true);
     expect(history.age).toBe(TODAY);
@@ -77,15 +112,15 @@ describe('The history of the universe', () => {
 
   it('looks the same whichever way one gets to a moment', () => {
     const [before, after] = [new History(), new History()];
-    before.begin(false);
-    after.begin(false, TODAY);
+    before.begin('universe', false);
+    after.begin('universe', false, TODAY);
     before.age = after.age = 5 * BILLION;
     expect(before.moment).toEqual(after.moment);
   });
 
   it('only shows how space grows if somebody wants that', () => {
     const history = new History();
-    history.begin(false, 5 * BILLION);
+    history.begin('universe', false, 5 * BILLION);
     expect(history.moment.size).toBe(1);
     history.growing = true;
     expect(history.moment.size).toBeCloseTo(0.44, 1);

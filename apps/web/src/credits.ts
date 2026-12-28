@@ -23,6 +23,11 @@ const list = {
   planck: { name: 'Planck 2018 SMICA map', use: 'The oldest light', url: 'https://www.cosmos.esa.int/web/planck/planck-data-use', credit: 'ESA/Planck', licence: NO_SELLING },
   csiborg: { name: 'CSiBORG', use: 'Where matter is around us, from which the history of the universe is worked out', url: 'https://doi.org/10.5281/zenodo.5851241', credit: 'Hutt et al. 2022, CSiBORG', licence: CC_BY },
   starHistory: { name: 'Madau and Dickinson 2014', use: 'How many stars formed at which time', url: 'https://doi.org/10.1146/annurev-astro-081811-125615', credit: 'Madau & Dickinson 2014', licence: FACTS },
+  clearing: { name: 'Battaglia et al. 2013', use: 'Where the gas between galaxies cleared first', url: 'https://arxiv.org/abs/1211.2821', credit: 'Battaglia et al. 2013', licence: FACTS },
+  quasarHistory: { name: 'Madau and Haardt 2015', use: 'How brightly quasars shone at which time', url: 'https://arxiv.org/abs/1507.07678', credit: 'Madau & Haardt 2015', licence: FACTS },
+  galaxyPast: { name: 'Xiang and Rix 2022, Helmi et al. 2018, Ruiz-Lara et al. 2020 and Sanders et al. 2024', use: 'When our galaxy got its parts, and what joined it', url: 'https://arxiv.org/abs/2203.12110', credit: 'Xiang & Rix 2022, Helmi et al. 2018', licence: FACTS },
+  guests: { name: 'Vasiliev et al. 2021', use: 'Where the Sagittarius Dwarf and the Large Magellanic Cloud are, and how they move', url: 'https://arxiv.org/abs/2009.10726', credit: 'Vasiliev et al. 2021', licence: FACTS },
+  solarPast: { name: 'Connelly et al. 2012, Kruijer et al. 2017 and 6 other studies', use: 'When the Sun and its planets formed', url: 'https://doi.org/10.1073/pnas.1704461114', credit: 'Connelly et al. 2012, Kruijer et al. 2017', licence: FACTS },
   arms: { name: 'Reid et al. 2019', use: 'Shapes of the spiral arms of the Milky Way', url: 'https://doi.org/10.3847/1538-4357/ab4a11', credit: 'Reid et al. 2019', licence: FACTS },
   gaia: { name: 'Gaia DR4', use: 'Stars', url: 'https://www.cosmos.esa.int/web/gaia/dr4', credit: 'ESA/Gaia/DPAC', licence: NO_SELLING },
   hipparcos: { name: 'Hipparcos', use: 'Bright stars that Gaia lacks', url: 'https://www.cosmos.esa.int/web/hipparcos', credit: 'ESA Hipparcos', licence: null },
@@ -154,19 +159,29 @@ export interface InView {
   galaxies: boolean;
   /** Matter in the history of the universe. */
   matter: boolean;
+  /** While its gas clears, and while there are more quasars than today. */
+  clearing: boolean;
+  flares: boolean;
+  /** The history of our galaxy, or of the Solar System. */
+  galaxyPast: boolean;
+  solarPast: boolean;
   /** The glowing fog before that. How hot it was, and when, follows from what Planck measured. */
   fog: boolean;
 }
 
 /** Whom to credit for the current view, nearest things first. */
-export function creditsInView({ ground, stars, figures, milkyWay, galaxies, matter, fog }: InView): Source[] {
+export function creditsInView({ ground, stars, figures, milkyWay, galaxies, matter, clearing, flares, galaxyPast, solarPast, fog }: InView): Source[] {
   const keys: (SourceKey | false)[] = [
     ...ground,
     ...(stars ? (['gaia', 'hipparcos'] as const) : []),
     figures && 'constellations',
+    solarPast && 'solarPast',
+    ...(galaxyPast ? (['galaxyPast', 'guests', 'arms'] as const) : []),
     milkyWay && 'arms',
     ...(matter ? (['csiborg', 'starHistory'] as const) : []),
-    fog && 'planck',
+    clearing && 'clearing',
+    flares && 'quasarHistory',
+    (fog || clearing) && 'planck',
     ...(galaxies ? (['desi', 'cosmicflows', 'openngc', 'planck'] as const) : []),
   ];
   return [...new Set(keys)].flatMap((key) => (key ? [SOURCES[key]] : []));

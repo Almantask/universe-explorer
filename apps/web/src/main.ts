@@ -15,6 +15,7 @@ import { FactPanel } from './factPanel';
 import { attachGoogle } from './google';
 import { History } from './history';
 import { HistoryPanel } from './historyPanel';
+import type { StoryName } from './stories';
 import { Hud } from './hud';
 import { InfoCard } from './infoCard';
 import { attachInput } from './input';
@@ -46,8 +47,8 @@ const NAMES_DRIFT_BELOW = -14;
 const FOV = Math.PI / 3;
 /** The first view is from 1.3 billion light-years away, where the web that the galaxies form shows best. */
 const OPENING_LOG = 25.1;
-/** How near one can get while the history of the universe is shown: 100 million light-years. What is recorded of it is no finer. */
-const HISTORY_NEAREST = 23.976;
+/** A history of our galaxy or of the Solar System comes up once the view is this near to where it is seen from, in powers of ten. */
+const STORY_ARRIVES = 0.3;
 /** Where to stop when sent to a place without a distance: near enough to see the building and its street. */
 const ARRIVAL_LOG = Math.log10(STREET_VIEW);
 /** Where to look for something to turn around after flying, as shares of the screen from its middle. Below it first, because there the ground is. */
@@ -95,7 +96,7 @@ function start(canvas: HTMLCanvasElement): void {
   garden.shift = (move) => navigator.stayIn(tree.get('planet'), move);
   if (place.metres !== null) navigator.jumpTo(Math.log10(place.metres));
   earth.preload(place.site);
-  const sharing = new Sharing({ world, navigator, ready: { stars: starsLoaded, galaxies: galaxiesLoaded } }, () => `time=${clock.date.toISOString()}${past.open ? `&${writeAge(past)}` : ''}`);
+  const sharing = new Sharing({ world, navigator, ready: { stars: starsLoaded, galaxies: galaxiesLoaded } }, () => `time=${clock.date.toISOString()}${past.open ? `&${writeAge({ story: past.story.name, age: past.age, growing: past.growing })}` : ''}`);
   const visit = (next: Place) => {
     sharing.interrupt();
     stopHistory();
@@ -166,7 +167,7 @@ function start(canvas: HTMLCanvasElement): void {
   // The homestead stands on our own ground.
   earth.keepsOwn = (position) => garden.covers(position);
   const google = attachGoogle(earth);
-  const hud = new Hud({ navigator, renderer, world, history: past, rings: [...scene.rings, ...gardenScene.rings], makers: () => google.credits });
+  const hud = new Hud({ navigator, renderer, world, history: past, pastNames: () => scene.pastNames(), rings: [...scene.rings, ...gardenScene.rings], makers: () => google.credits });
   const time = new TimePanel(clock, earth);
   const card = new InfoCard({
     world,
@@ -205,20 +206,41 @@ function start(canvas: HTMLCanvasElement): void {
   document.querySelector('#focus-name')!.addEventListener('click', askAboutFocus);
   document.querySelector('#zoom')!.addEventListener('input', () => sharing.interrupt());
 
-  /** Goes back to the beginning of the universe, or to a moment of its history. */
-  const startHistory = (age?: number, plays = !matchMedia('(prefers-reduced-motion: reduce)').matches) => {
+  /** From how far away the moment shown was best seen, to come along when that changes. */
+  let bestView = OPENING_LOG;
+  /** Goes back to the beginning of the universe, of our galaxy or of the Solar System, or to a moment of their history. */
+  const startHistory = (name: StoryName = past.story.name, age?: number, plays = !matchMedia('(prefers-reduced-motion: reduce)').matches) => {
     sharing.interrupt();
     card.hide();
-    void scene.web.load().then(() => (historyPanel.failed = scene.web.failed));
     navigator.disembark();
-    const near = navigator.mode !== 'orbit' || navigator.logDistance < HISTORY_NEAREST;
-    if (near) navigator.goHome();
-    navigator.nearest = HISTORY_NEAREST;
-    // Home may be a street that the address asked for.
-    if (near) navigator.zoomTo(OPENING_LOG);
-    past.begin(plays, age);
+    // It ends with everything where it is now, not where it has gone since by itself.
+    if (space.rewind()) scene.setTurn();
+    if (clock.running) clock.run(0);
+    navigator.nearest = null;
+    past.begin(name, plays, age);
+    const { nearest } = past.story;
+    bestView = past.view;
+    if (name === 'universe') {
+      void scene.web.load().then(() => (historyPanel.failed = scene.web.failed));
+      const near = navigator.mode !== 'orbit' || navigator.logDistance < nearest;
+      if (near) navigator.goHome();
+      navigator.nearest = nearest;
+      // Home may be a street that the address asked for.
+      if (near) navigator.zoomTo(OPENING_LOG);
+      return;
+    }
+    historyPanel.failed = false;
+    if (name === 'galaxy') navigator.travelTo(world.focusOnMilkyWay(), bestView, world.aboveMilkyWay());
+    else navigator.travelTo(world.focusOnBody(world.bodies.find((body) => body.name === 'Sun')!), bestView, world.aboveSolarSystem());
+    navigator.nearest = nearest;
   };
-  historyPanel.onOpen = () => startHistory();
+  /** Whether the view is where a history can be seen from. */
+  const arrivedAtStory = () => {
+    const { name, nearest } = past.story;
+    if (name === 'universe') return navigator.logDistance > nearest - 0.01;
+    return past.shown > 0 || Math.abs(navigator.logDistance - past.view) < STORY_ARRIVES;
+  };
+  historyPanel.onOpen = (name) => startHistory(name);
   historyPanel.onClose = () => stopHistory();
   historyPanel.onChange = () => (arrived = true);
   const then = readAge(location.search);
@@ -226,7 +248,7 @@ function start(canvas: HTMLCanvasElement): void {
     void asked.then((still) => {
       if (!still) return;
       past.growing = then.growing;
-      startHistory(then.age, false);
+      startHistory(then.story, then.age, false);
     });
   }
 
@@ -370,7 +392,8 @@ function start(canvas: HTMLCanvasElement): void {
     waited += seconds;
     // Now, unless that would be too soon by more than it would be too late the next time.
     const due = since + 0.5 * seconds > pace.every;
-    const { aged, turned } = due ? space.advance(waited) : { aged: 0, turned: false };
+    // A history has a time of its own, and ends with things where they are now.
+    const { aged, turned } = due && !past.open ? space.advance(waited) : { aged: 0, turned: false };
     if (due) waited = 0;
     if (aged > 0) scene.advance(aged);
     if (turned) scene.setTurn();
@@ -384,9 +407,14 @@ function start(canvas: HTMLCanvasElement): void {
       scene.setTime();
       arrived = true;
     }
-    if (past.advance(seconds, navigator.logDistance > HISTORY_NEAREST - 0.01)) {
+    if (past.advance(seconds, arrivedAtStory())) {
       historyPanel.show();
       arrived = true;
+    }
+    // Things get smaller and larger as the story goes on. The view goes along, and keeps whatever somebody has zoomed.
+    if (past.open && past.view !== bestView) {
+      navigator.zoomBy(past.view - bestView);
+      bestView = past.view;
     }
     updateTouch(seconds);
     const pose = ship.update(seconds, navigator.update(seconds));
@@ -415,7 +443,7 @@ function start(canvas: HTMLCanvasElement): void {
         void scene.prepare();
       }
     }
-    motion.show(small ?? space.movement);
+    motion.show(past.open ? null : (small ?? space.movement));
     resized = false;
     requestAnimationFrame(tick);
   };

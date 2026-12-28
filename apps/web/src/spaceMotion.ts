@@ -162,6 +162,16 @@ export class SpaceMotion implements Pick<Flow, 'playing'> {
     if (this.stood.size > 0 && navigator.mode === 'orbit' && !navigator.piloting) navigator.focusOn(navigator.focus);
   }
 
+  /** Everything is again where it was before it moved by itself. Returns whether our galaxy has turned for that. */
+  rewind(): boolean {
+    const { clock, world } = this.options;
+    const { before } = this;
+    this.letGo();
+    this.speed = 0;
+    if (before && !clock.chosen) clock.show(before);
+    return world.turnMilkyWay(0);
+  }
+
   private letGo(): void {
     this.settle();
     this.before = null;

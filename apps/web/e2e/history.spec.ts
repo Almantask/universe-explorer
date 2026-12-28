@@ -25,6 +25,12 @@ const state = (page: Page) =>
     const first = galaxies.group.children[0] as unknown as { material: { uniforms: Record<string, { value: number }> } } | undefined;
     return { open: history.open, shown: history.shown, share: history.share, age: history.age, way: history.direction, growing: history.growing, log: navigator.logDistance, drawn: web.drawnCount, failed: web.failed, lit: first?.material.uniforms.stars!.value };
   });
+/** Waits until the view has come along to where the moment is seen from. */
+const rests = (page: Page) =>
+  page.waitForFunction(() => {
+    const { history, navigator } = window.universe!;
+    return Math.abs(navigator.logDistance - history.view) < 1e-9;
+  });
 /** The picture itself, without anything on top. */
 const picture = async (page: Page) => {
   await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
@@ -163,7 +169,7 @@ test('the slider works with keys, and nobody gets nearer than there is something
   await page.keyboard.press('End');
   expect((await state(page)).share).toBe(1);
   await page.evaluate(() => window.universe!.navigator.zoomBy(-20));
-  await expect.poll(async () => (await state(page)).log).toBeCloseTo(23.976, 2);
+  await expect.poll(async () => (await state(page)).log).toBeCloseTo(23.5, 2);
 
   // A search leaves the history, and goes there as always.
   await page.locator('#search-box').fill('Saturn');
@@ -191,6 +197,88 @@ test('it can be opened from a street, and nothing of today can be clicked in the
   expect(errors).toEqual([]);
 });
 
+const names = (page: Page) => page.locator('#labels > :visible').allTextContents();
+
+test('our galaxy has a history of its own', async ({ page }) => {
+  const errors = await openAt(page, 2.4e9);
+  await page.locator('#history-galaxy').click();
+  await expect(page.locator('#history-galaxy')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#history-universe')).toHaveAttribute('aria-pressed', 'false');
+  // Space growing is not part of it.
+  await expect(page.locator('#history-grow')).toBeHidden();
+  await expect(page.locator('#history-title')).toHaveText('Gas gathers');
+  await arrived(page);
+  await page.evaluate(() => window.universe!.history.run(0));
+
+  await goTo(page, 2.4 * BILLION);
+  await expect(page.locator('#history-title')).toHaveText('The great merger');
+  await expect(page.locator('#history-state')).toHaveText('11.4 billion years ago');
+  await expect.poll(() => names(page)).toEqual(expect.arrayContaining(['Gaia-Enceladus', 'Where the Sun will be']));
+  await rests(page);
+  const first = await picture(page);
+  await goTo(page, 10 * BILLION);
+  await expect.poll(() => names(page)).toEqual(expect.arrayContaining(['Sagittarius Dwarf', 'Sun']));
+  expect((await picture(page)).equals(first)).toBe(false);
+  await goTo(page, 2.4 * BILLION);
+  await rests(page);
+  expect((await picture(page)).equals(first)).toBe(true);
+  await expect(page.locator('#credits')).toContainText('Helmi et al. 2018');
+  expect(errors).toEqual([]);
+});
+
+test('so do the Sun and its planets, which end up where they are today', async ({ page }) => {
+  const errors = await openAt(page, 1e6, '&history=solar-system');
+  await expect(page.locator('#history-title')).toHaveText('Dust becomes rock');
+  await expect(page.locator('#history-after')).toHaveText('after the cloud began to fall together');
+  await rests(page);
+  const log = (await state(page)).log;
+
+  await goTo(page, 1e8 * YEAR);
+  await expect.poll(() => names(page)).toEqual(expect.arrayContaining(['Earth', 'Mars', 'Jupiter']));
+  await rests(page);
+  const first = await picture(page);
+  // The view comes nearer for the small planets, and goes back again.
+  expect((await state(page)).log).toBeLessThan(log - 0.5);
+  await goTo(page, 1e6 * YEAR);
+  await expect.poll(async () => (await state(page)).log).toBeCloseTo(log, 6);
+  await goTo(page, 1e8 * YEAR);
+  await rests(page);
+  expect((await picture(page)).equals(first)).toBe(true);
+
+  await page.evaluate(() => void (window.universe!.history.share = 1));
+  await expect(page.locator('#history-after')).toHaveText('after the cloud began to fall together: today');
+  const places = () =>
+    page.evaluate(() => Object.fromEntries([...document.querySelectorAll<HTMLElement>('#labels > *')].filter((label) => label.checkVisibility()).map((label) => [label.textContent, Math.round(label.getBoundingClientRect().left)])));
+  await rests(page);
+  await page.waitForTimeout(500);
+  const then = await places();
+  await page.keyboard.press('b');
+  await expect.poll(async () => (await state(page)).shown).toBe(0);
+  await page.waitForTimeout(500);
+  const now = await places();
+  for (const planet of ['Uranus', 'Neptune']) expect(Math.abs(now[planet]! - then[planet]!), planet).toBeLessThan(12);
+  expect(errors).toEqual([]);
+});
+
+test('a link leads back to a moment of either', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const errors = await openAt(page, 5e9, '&history=milky-way');
+  await expect(page.locator('#history-title')).toHaveText('A bar in the middle');
+  await page.locator('#history-system').click();
+  await arrived(page);
+  await page.evaluate(() => window.universe!.history.run(0));
+  await goTo(page, 3e7 * YEAR);
+  await page.locator('#copy-link').click();
+  await expect(page.locator('#message')).toHaveText('Link copied');
+  const link = await page.evaluate(() => navigator.clipboard.readText());
+  expect(link).toContain('&age=30000000&history=solar-system#');
+  await page.goto('about:blank');
+  await page.goto(link);
+  await expect(page.locator('#history-title')).toHaveText('Worlds collide');
+  await expect(page.locator('#history-system')).toHaveAttribute('aria-pressed', 'true');
+  expect(errors).toEqual([]);
+});
+
 test('says so when the recording does not load, and tries again', async ({ page }) => {
   await page.route(/\/history\//, (route) => route.abort());
   await page.goto(`/${TIME}&age=6e9`);
@@ -210,23 +298,28 @@ test.describe('on a phone', () => {
     test(`it fits on a ${name} one`, async ({ page }) => {
       await page.setViewportSize(viewport);
       const errors = await openAt(page, 3.5e9);
-      for (const other of ['lietuviškai', 'in English']) {
-        // The longest texts, and those of the first moments, which have the longest ages.
-        for (const share of [0, 0.02, 0.13, 0.2, 0.3, 0.6, 0.76, 1]) {
-          await page.evaluate((at) => void (window.universe!.history.share = at), share);
-          const problems = await page.evaluate(() => {
-            const shown = [...document.querySelectorAll<HTMLElement>('#top, #history, #zoomers, #actions')].filter((part) => part.checkVisibility());
-            const boxes = shown.map((part) => ({ name: part.id, box: part.getBoundingClientRect() }));
-            const overlaps = boxes.flatMap(({ name, box: a }, i) => boxes.slice(i + 1).flatMap(({ name: other, box: b }) => (a.right > b.left + 1 && b.right > a.left + 1 && a.bottom > b.top + 1 && b.bottom > a.top + 1 ? [`${name} and ${other}`] : [])));
-            const outside = boxes.flatMap(({ name, box }) => (box.left < 0 || box.top < 0 || box.right > innerWidth || box.bottom > innerHeight ? [name] : []));
-            const small = [...document.querySelectorAll<HTMLElement>('#history :is(button, input, select)')].filter((part) => part.getBoundingClientRect().height < 43.5 || part.getBoundingClientRect().width < 43.5).map(({ id }) => id);
-            return [...overlaps, ...outside, ...small];
-          });
-          expect(problems, `at ${share}, before ${other}`).toEqual([]);
+      const drawn = (await state(page)).drawn;
+      expect(drawn).toBeGreaterThan(0);
+      for (const story of ['universe', 'galaxy', 'system'] as const) {
+        await page.locator(`#history-${story}`).tap();
+        await page.evaluate(() => window.universe!.history.run(0));
+        for (const other of ['lietuviškai', 'in English']) {
+          // The longest texts, and those of the first moments, which have the longest ages.
+          for (const share of story === 'universe' ? [0, 0.02, 0.13, 0.2, 0.3, 0.6, 0.76, 1] : [0, 0.1, 0.18, 0.3, 0.45, 0.58, 0.7, 0.8, 1]) {
+            await page.evaluate((at) => void (window.universe!.history.share = at), share);
+            const problems = await page.evaluate(() => {
+              const shown = [...document.querySelectorAll<HTMLElement>('#top, #history, #zoomers, #actions')].filter((part) => part.checkVisibility());
+              const boxes = shown.map((part) => ({ name: part.id, box: part.getBoundingClientRect() }));
+              const overlaps = boxes.flatMap(({ name, box: a }, i) => boxes.slice(i + 1).flatMap(({ name: other, box: b }) => (a.right > b.left + 1 && b.right > a.left + 1 && a.bottom > b.top + 1 && b.bottom > a.top + 1 ? [`${name} and ${other}`] : [])));
+              const outside = boxes.flatMap(({ name, box }) => (box.left < 0 || box.top < 0 || box.right > innerWidth || box.bottom > innerHeight ? [name] : []));
+              const small = [...document.querySelectorAll<HTMLElement>('#history :is(button, input, select)')].filter((part) => part.checkVisibility() && (part.getBoundingClientRect().height < 43.5 || part.getBoundingClientRect().width < 43.5)).map(({ id }) => id);
+              return [...overlaps, ...outside, ...small];
+            });
+            expect(problems, `${story} at ${share}, before ${other}`).toEqual([]);
+          }
+          await page.getByRole('button', { name: other }).tap();
         }
-        await page.getByRole('button', { name: other }).tap();
       }
-      expect((await state(page)).drawn).toBeGreaterThan(0);
       expect(errors).toEqual([]);
     });
   }

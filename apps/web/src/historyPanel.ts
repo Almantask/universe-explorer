@@ -1,21 +1,13 @@
-import { EDGE, kelvinAt, sizeAt, TODAY, YEAR } from '@universe/layers';
+import { EDGE, kelvinAt, sizeAt, YEAR } from '@universe/layers';
 import { MEGAPARSEC } from '@universe/engine';
-import { CHAPTERS, chapterAt } from './chapters';
-import { LENGTHS, shareOf, type History } from './history';
+import { chapterAt } from './chapters';
+import { LENGTHS, type History } from './history';
 import { length, number, onLanguage, say } from './language';
+import { STORY_NAMES, type StoryName } from './stories';
 
 /** How far one press of an arrow key goes. */
 const KEY_STEP = 0.01;
 export const LENGTH_NAMES: Record<(typeof LENGTHS)[number], string> = { 30: 'In 30 seconds', 90: 'In 90 seconds', 300: 'In 5 minutes' };
-/** What stands below the slider, and at which age. */
-export const MARKS: readonly [age: number, text: string][] = [
-  [0, 'Big Bang'],
-  [370_000 * YEAR, '370,000 years'],
-  [1e9 * YEAR, '1 billion'],
-  [5e9 * YEAR, '5'],
-  [1e10 * YEAR, '10'],
-  [TODAY, 'today'],
-];
 
 /** The largest first, in seconds. */
 export const TIMES: readonly [seconds: number, text: string][] = [
@@ -32,8 +24,9 @@ export const TIMES: readonly [seconds: number, text: string][] = [
   [0, '{0} {0:trillionth|trillionths} of a second'],
 ];
 
-/** How long after the Big Bang something was. */
+/** How long something is, or how old. */
 export function ageText(age: number): string {
+  if (age <= 0) return say('0 years');
   // Before rounding, so that it is never 1,000 million years or 60 minutes.
   const [seconds, text] = TIMES.find(([least]) => age >= least * 0.9995)!;
   const digits = seconds === 1e9 * YEAR ? 3 : 2;
@@ -53,16 +46,17 @@ export function heatText(kelvin: number): string {
   return say(text, number(Math.round(celsius), kelvin < 1000 ? 3 : 2).replace('-', '−'));
 }
 
-/** What tells the history of the universe, and lets one go through it. */
+/** What tells a history, of the universe, our galaxy or the Solar System, and lets one go through it. */
 export class HistoryPanel {
-  /** Somebody opens it, or closes it. */
-  onOpen: () => void = () => {};
+  /** Somebody opens one, by name or the last one there was, or closes it. */
+  onOpen: (name?: StoryName) => void = () => {};
   onClose: () => void = () => {};
   /** Another moment is to be shown. */
   onChange: () => void = () => {};
   private readonly history: History;
   private chapter = -1;
   private broken = false;
+  private told: StoryName | null = null;
   private wasOpen = false;
 
   constructor(history: History) {
@@ -73,6 +67,11 @@ export class HistoryPanel {
     };
     get('history-open').addEventListener('click', () => (history.open ? this.onClose() : this.onOpen()));
     get('history-close').addEventListener('click', () => this.onClose());
+    for (const name of STORY_NAMES) {
+      get(`history-${name}`).addEventListener('click', () => {
+        if (name !== history.story.name) this.onOpen(name);
+      });
+    }
     for (const [id, way] of [['history-back', -1], ['history-stop', 0], ['history-forward', 1]] as const) get(id).addEventListener('click', () => history.run(way));
     get('history-before').addEventListener('click', () => this.step(-1));
     get('history-next').addEventListener('click', () => this.step(1));
@@ -97,13 +96,14 @@ export class HistoryPanel {
   /** To the chapter before or after. */
   step(way: 1 | -1): void {
     const { history } = this;
-    const now = chapterAt(history.age);
+    const { chapters, shareOf } = history.story;
+    const now = chapterAt(history.age, chapters);
     // First back to where this one began, unless that was only just now.
-    const begun = history.share - shareOf(CHAPTERS[now]!.from) < 0.01;
+    const begun = history.share - shareOf(chapters[now]!.from) < 0.01;
     const next = way > 0 ? now + 1 : begun ? now - 1 : now;
     if (history.direction !== 0) history.run(0);
-    if (next >= CHAPTERS.length) history.share = 1;
-    else history.age = CHAPTERS[Math.max(0, next)]!.from;
+    if (next >= chapters.length) history.share = 1;
+    else history.age = chapters[Math.max(0, next)]!.from;
   }
 
   /** Whether matter did not load, which leaves an empty view. */
@@ -120,23 +120,35 @@ export class HistoryPanel {
   private write(): void {
     const { history } = this;
     get<HTMLSelectElement>('history-pace').replaceChildren(...LENGTHS.map((seconds) => new Option(say(LENGTH_NAMES[seconds]), String(seconds), false, seconds === history.length)));
+    this.told = null;
+    this.showTrouble();
+    this.show();
+  }
+
+  /** What only changes with the story. */
+  private tell(): void {
+    const { story } = this.history;
+    if (this.told === story.name) return;
+    this.told = story.name;
+    this.chapter = -1;
+    for (const name of STORY_NAMES) get(`history-${name}`).setAttribute('aria-pressed', String(name === story.name));
+    get('history').dataset.story = story.name;
+    get('history-grow').hidden = story.name !== 'universe';
+    get('history-slider').setAttribute('aria-label', say(story.name === 'system' ? 'Time since the Sun began to form' : 'Time since the Big Bang'));
     get('history-marks').replaceChildren(
-      ...MARKS.map(([age, text]) => {
+      ...story.marks.map(([age, text]) => {
         const mark = document.createElement('span');
-        mark.style.setProperty('--at', String(age === 0 ? 0 : shareOf(age)));
+        mark.style.setProperty('--at', String(story.shareOf(age)));
         mark.textContent = say(text);
         return mark;
       }),
     );
-    this.chapter = -1;
-    this.showTrouble();
-    this.show();
   }
 
   /** Call it whenever the moment has changed. */
   show(): void {
     const { history } = this;
-    const { open, age, share, direction } = history;
+    const { open, age, share, direction, story } = history;
     if (open !== this.wasOpen) {
       this.wasOpen = open;
       document.body.classList.toggle('history', open);
@@ -144,24 +156,32 @@ export class HistoryPanel {
       get('history-open').setAttribute('aria-pressed', String(open));
     }
     if (!open) return;
-    const today = age >= TODAY * 0.9999;
+    this.tell();
+    const today = age >= story.last * 0.9999;
     const old = ageText(age);
     put('history-age', old);
-    put('history-after', say(today ? 'after the Big Bang: today' : 'after the Big Bang'));
-    const wide = length(2 * EDGE * MEGAPARSEC * sizeAt(age));
-    put('history-state', [heatText(kelvinAt(age)), say(today ? 'all that can be seen is {0} across' : 'all that can be seen today was {0} across', wide)].join(' · '));
+    put('history-after', say(today ? story.sinceToday : story.since));
+    put('history-state', this.state(today));
     const slider = get<HTMLInputElement>('history-slider');
     if (Math.abs(slider.valueAsNumber - share) > 1e-6) slider.value = String(share);
-    slider.setAttribute('aria-valuetext', say('{0} after the Big Bang', old));
-    const chapter = chapterAt(age);
+    slider.setAttribute('aria-valuetext', say(story.told, old));
+    const chapter = chapterAt(age, story.chapters);
     if (chapter !== this.chapter) {
       this.chapter = chapter;
-      put('history-title', say(CHAPTERS[chapter]!.title));
-      put('history-text', say(CHAPTERS[chapter]!.text));
+      put('history-title', say(story.chapters[chapter]!.title));
+      put('history-text', say(story.chapters[chapter]!.text));
     }
     for (const [id, way] of [['history-back', -1], ['history-stop', 0], ['history-forward', 1]] as const) get(id).setAttribute('aria-pressed', String(direction === way));
     get('history-grow').setAttribute('aria-pressed', String(history.growing));
     get<HTMLSelectElement>('history-pace').value = String(history.length);
+  }
+
+  /** What there is to say about the moment in numbers. */
+  private state(today: boolean): string {
+    const { age, story } = this.history;
+    if (story.name !== 'universe') return today ? '' : say('{0} ago', ageText(story.last - age));
+    const wide = length(2 * EDGE * MEGAPARSEC * sizeAt(age));
+    return [heatText(kelvinAt(age)), say(today ? 'all that can be seen is {0} across' : 'all that can be seen today was {0} across', wide)].join(' · ');
   }
 }
 

@@ -53,10 +53,18 @@ export interface GalaxyPast {
   /** From 0 to 1, how much bluer they were than today, and how many times as bright. */
   youth: number;
   bright: number;
+  /** How many times as bright as today the known quasars are drawn, and which share of all other galaxies shines as one. */
+  quasars: number;
+  feeding: number;
+  /** Time, in turns of a galaxy from one such stretch to its next. */
+  flicker: number;
   /** How large to draw the universe: 1 is as large as today. */
   size: number;
   moves: GalaxyMoves | null;
 }
+
+/** How many pixels across a galaxy is drawn that shines as a quasar. */
+const QUASAR_WIDTH = 9;
 
 /** Galaxies go along with matter up to between these distances from the Sun, in megaparsecs. How it moved farther out, nobody knows. */
 const CARRIED = [185, 225] as const;
@@ -235,6 +243,9 @@ export class Galaxies {
     uniforms.stars!.value = past.stars;
     uniforms.youth!.value = past.youth;
     uniforms.bright!.value = past.bright;
+    uniforms.quasars!.value = past.quasars;
+    uniforms.feeding!.value = past.feeding;
+    uniforms.flicker!.value = past.flicker;
     uniforms.eyeFromSun!.value.copy(eye);
     const { moves } = past;
     uniforms.moves!.value.set(...(moves?.shares ?? [0, 0, 0, 0]));
@@ -531,6 +542,9 @@ function galaxyMaterial(): ShaderMaterial {
       stars: { value: 1 },
       youth: { value: 0 },
       bright: { value: 1 },
+      quasars: { value: 1 },
+      feeding: { value: 0 },
+      flicker: { value: 0 },
       eyeFromSun: { value: new Vector3() },
       moves: { value: new Vector4() },
       moved0: { value: null },
@@ -555,6 +569,9 @@ function galaxyMaterial(): ShaderMaterial {
       uniform float stars;
       uniform float youth;
       uniform float bright;
+      uniform float quasars;
+      uniform float feeding;
+      uniform float flicker;
       uniform vec3 eyeFromSun;
       uniform vec4 moves;
       uniform sampler3D moved0;
@@ -615,6 +632,17 @@ function galaxyMaterial(): ShaderMaterial {
           float lit = smoothstep(0.0, 0.25 * stars * (1.0 - stars) + 1e-6, stars * 1.00001 - float(own >> 8) / 16777216.0);
           strength *= mix(1.0, lit * bright, past);
           tint = mix(tint, vec3(0.46, 0.64, 1.0), youth * past);
+          // Now and then, a galaxy feeds the black hole in its middle, and outshines all others.
+          float turn = float(own & 4095u) / 4096.0 + flicker * (0.6 + 0.8 * float(own >> 20) / 4096.0);
+          float mark = abs(fract(turn) - 0.5) / max(1e-6, 0.5 * feeding);
+          float feeds = (source & 7u) == 4u ? 0.0 : lit * past * (1.0 - smoothstep(0.4, 1.0, mark));
+          // From too far away it is one dot among many, so it is drawn larger too.
+          float seen = feeds * (1.0 - smoothstep(500.0, 1100.0, far));
+          strength = mix(strength, 1.0, seen);
+          tint = mix(tint, ${QUASAR}, seen);
+          gl_PointSize = mix(gl_PointSize, max(gl_PointSize, pointScale * ${QUASAR_WIDTH.toFixed(1)}), seen);
+          vDisc *= 1.0 - seen;
+          if ((source & 7u) == 4u) strength *= mix(1.0, quasars, past);
         }
         vLight = tint * strength * shown;
         // However bright, they keep their colour.

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { curveAt, readMoves, Recording, type WebIndex } from '../src/cosmicWebFiles';
 
-const INDEX: WebIndex = { side: 640, step: 0.1, doubling: 4, moments: 5, blocks: 2, few: 8, all: 16, places: 2, move: 0.5 };
+const INDEX: WebIndex = { side: 640, step: 0.1, doubling: 4, moments: 5, blocks: 2, few: 8, all: 16, places: 2, move: 0.5, cleared: [0.08, 0.17], near: { step: 0.05, few: 8, all: 16, each: 2, from: 60, to: 74 } };
 const COUNT = 16 * 8;
 
 /** Where a particle is at a moment: x, y, z and how dense it is there. */

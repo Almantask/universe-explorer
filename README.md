@@ -2,7 +2,7 @@
 
 Zoom from the whole observable universe down to a front door, and on into a grain of salt, a leaf or a hair until a single atom fills the screen, and into that down to its quarks, in the browser, without a cut.
 
-**Status: Phase 22.** It shows how the universe became what it is, from the Big Bang to today, forwards and backwards. It speaks English and Lithuanian, explains what you click, tells facts about wherever you are, and shows how things move. You can also explore it in a spaceship. Everything along the way is real: eleven million galaxies and quasars, sixty million stars (or 257 million, see [below](#rebuild-the-star-and-planet-data)) and 6,127 planets that go round them, our own planets, 15 of their moons, Pluto, Ceres and two asteroids, each where it has been measured to be, and Earth with its terrain, imagery and buildings. All of them have maps put together from what spacecraft saw, and ten worlds besides Earth have their measured mountains and craters. Buildings stand on their real outlines everywhere, as high as the map says, with a roof read from the photo of it. Their windows, doors and balconies are made up, in the way that is usual in that part of the world. Some things are illustrations, and say so: the Milky Way beyond the stars around us, the stars inside other galaxies, what planets of other stars look like, the faces of stars, auroras, the homestead with the things to zoom into, and the inside of atoms. Inside those things are real scans, and atoms that lie where they were measured in something else of the same kind. See [PLAN.md](PLAN.md).
+**Status: Phase 23.** It shows how the universe, the Milky Way and the Solar System became what they are, forwards and backwards. It speaks English and Lithuanian, explains what you click, tells facts about wherever you are, and shows how things move. You can also explore it in a spaceship. Everything along the way is real: eleven million galaxies and quasars, sixty million stars (or 257 million, see [below](#rebuild-the-star-and-planet-data)) and 6,127 planets that go round them, our own planets, 15 of their moons, Pluto, Ceres and two asteroids, each where it has been measured to be, and Earth with its terrain, imagery and buildings. All of them have maps put together from what spacecraft saw, and ten worlds besides Earth have their measured mountains and craters. Buildings stand on their real outlines everywhere, as high as the map says, with a roof read from the photo of it. Their windows, doors and balconies are made up, in the way that is usual in that part of the world. Some things are illustrations, and say so: the Milky Way beyond the stars around us, the stars inside other galaxies, what planets of other stars look like, the faces of stars, auroras, the homestead with the things to zoom into, and the inside of atoms. Inside those things are real scans, and atoms that lie where they were measured in something else of the same kind. See [PLAN.md](PLAN.md).
 
 ## Run it
 
@@ -33,8 +33,8 @@ npm run dev        # http://localhost:5180
 | `C` | Show or hide the constellations |
 | `F` or *Facts* | Show facts about wherever you are, one after the other, or stop that |
 | `M` or ❚❚ beside the pace | Where something moves, stop it or let it go on. The pace itself opens an explanation |
-| `B` or *History* | Go back to the Big Bang and see how the universe came to be, or leave that again |
-| `T` or ▸ at the top | Let time run, or stop it. In *History*, that of the universe |
+| `B` or *History* | See how the universe, the Milky Way or the Solar System came to be, or leave that again |
+| `T` or ▸ at the top | Let time run, or stop it. In *History*, that of what it shows |
 | The time of day at the top | Choose the hour and the day, how fast time runs and which way, and the light near the ground |
 
 With the view focused, `+` and `-` also zoom and the arrow keys turn.
@@ -176,7 +176,7 @@ Near the ground there is day and night too. The colours of the sky are worked ou
 
 ### From the Big Bang to today
 
-*History* beside *Microscope* takes the view of the galaxies back to the first trillionth of a second, and lets time run from there to now. Drag the slider to any moment, play it forwards or backwards in 30 seconds, 90 or 5 minutes, or step from chapter to chapter. Glowing fog cools down, clears after 370,000 years and fades. In the dark, matter gathers into threads and knots. Then galaxies light up and go along with it, until each is where it has been measured. Whichever way you get to a moment, it looks the same.
+*History* beside *Microscope* takes the view of the galaxies back to the first trillionth of a second, and lets time run from there to now. Drag the slider to any moment, play it forwards or backwards in 30 seconds, 90 or 5 minutes, or step from chapter to chapter. Glowing fog cools down, clears after 370,000 years and fades. In the dark, matter gathers into threads and knots. Then galaxies light up, and their light clears the gas between them, bubble by bubble. They go along with the matter, now and then flare up as quasars, and end up where they have been measured. Whichever way you get to a moment, it looks the same.
 
 The view leaves out that space itself has grown, because then you can see what forms. The bar tells how large it all really was at that moment. *Show space growing* puts the growth in, but then there is little to make out in the first 2 billion years.
 
@@ -184,13 +184,41 @@ What is real:
 
 - The age, the heat, the width and the colour of the glow are worked out from the universe that Planck measured.
 - Matter within about 740 million light-years follows gravity from a beginning that leads to the clusters that are there today. That beginning is worked out from [CSiBORG](https://doi.org/10.5281/zenodo.5851241), whose authors reconstructed our neighbourhood from 69,000 galaxies. The Virgo, Coma and Perseus clusters form within 20 million light-years of their places. Lumps smaller than about 25 million light-years are made up.
+- Within about 240 million light-years, matter is recorded 64 times as finely. That shows more of the web when you zoom in, but those smaller lumps are the made-up ones.
+- Where the gas between galaxies cleared first is worked out from how matter was spread ([Battaglia et al. 2013](https://arxiv.org/abs/1211.2821)), and when from what [Planck measured](https://arxiv.org/abs/1807.06209). Nobody has seen it yet.
+- How brightly quasars shone at each time is [measured](https://arxiv.org/abs/1507.07678). Which galaxies flare up, when, and for how long is made up. They are drawn far larger than they would look.
 - Farther out, the matter is made up too, and galaxies light up without moving, because nobody knows how they moved.
 - Which galaxy lit up when is made up, but how many had at each time follows the [measured history of stars](https://doi.org/10.1146/annurev-astro-081811-125615). The very first are drawn brighter than they were, or you would miss them.
 - Nobody can see most of this matter, so its colours are made up: blue where there is little, then violet and orange. The ripples in the fog are made up as well, and far stronger than they were.
 
-It does not show how the Milky Way, the Sun or the planets formed, because the recording is too coarse for that. You cannot zoom in further than to 100 million light-years while it is open.
+You cannot zoom in further than to 33 million light-years while it is open, because the recording is no finer. For what happened inside our galaxy, there are two histories of their own.
 
 A link holds the moment: `?age=3.5e9` is 3.5 billion years after the Big Bang, and `?age=3.5e9&space=growing` shows how space grew.
+
+### How the Milky Way formed
+
+*Milky Way* in *History* shows our own galaxy from 200 million years after the Big Bang on, in 11 chapters. Gas streams in and lights up. Small galaxies fall in and are torn apart, a thick disc forms, then a thin one with a bar and arms. It ends with the picture of the Milky Way that the page always shows. The view comes nearer and goes back by itself, so that you see what matters at each moment, and keeps whatever you zoom.
+
+This is an illustration, not a recording. What is real in it:
+
+- When it happened: the [first thick disc](https://arxiv.org/abs/2203.12110) 13 billion years ago, [Gaia-Enceladus](https://arxiv.org/abs/1806.06038) 11 billion years ago, the [bar](https://arxiv.org/abs/2311.00035) 8 billion years ago, and more new stars than usual [5.7, 1.9 and 1 billion years ago](https://doi.org/10.1038/s41550-020-1097-0). Whether the Sagittarius Dwarf set those off is still debated.
+- How fast stars go round, 229 kilometres a second. The Sun has gone round about 20 times.
+- Where the Sagittarius Dwarf and the Large Magellanic Cloud are today, and [how they move](https://arxiv.org/abs/2009.10726). Their paths are worked back from that with simple gravity, so they are less certain the further back you go.
+
+Made up are the streams of gas, the paths and shapes of all other galaxies that join, when each dot lights up, and what the arms looked like in the past.
+
+### How the Solar System formed
+
+*Solar System* in *History* starts when a cold cloud begins to fall together, a little over 4.567 billion years ago, and has 12 chapters. The Sun lights up in a disc of dust. Jupiter clears a gap, the gas goes, small worlds crash together, one of them hits the Earth and the Moon forms. At the end, each planet is where it is right now.
+
+This is an illustration too. What is real in it:
+
+- The times: the [oldest grains](https://arxiv.org/abs/2404.15715) are 4,567.3 million years old, [Jupiter](https://doi.org/10.1073/pnas.1704461114) was as heavy as 20 Earths within a million years, [Mars](https://www.nature.com/articles/nature10077) had half its size within two million, and the [gas was gone](https://cfa.harvard.edu/news/lifetime-solar-nebula) after about four. A [crystal](https://ui.adsabs.harvard.edu/abs/2001Natur.409..175W/abstract) from Australia tells of water 4.4 billion years ago.
+- The Sun shone [less at first](https://arxiv.org/abs/astro-ph/0010346), with two thirds of today's light.
+
+Not known is when exactly the Moon formed: 50 to 150 million years after the beginning, drawn at 70. The same goes for when the [large planets moved](https://arxiv.org/abs/2404.14982), within the first 100 million years. Which small worlds there were, and all paths, are made up. The planets are drawn far too large, and go round far slower than they would at this pace: the Earth has gone round billions of times. The stars behind are those of today.
+
+Links hold these too: `?age=2.8e9&history=milky-way` is 2.8 billion years after the Big Bang, and `?age=7e7&history=solar-system` is 70 million years after the cloud began to fall together.
 
 ### Use Google's 3D tiles
 
@@ -302,14 +330,15 @@ The files are already in `apps/web/public/galaxies/` (137 MB, or 89 in a built c
 
 ## Rebuild the history of the universe
 
-The files are already in `apps/web/public/history/` (57 MB, only loaded when *History* is opened, and 10 of them on a phone). To rebuild them, use the same Python and run these from `pipeline/`, with 8 GB of memory free. `cosmic_web.py check` needs the galaxies from above:
+The files are already in `apps/web/public/history/` (91 MB, or 14 on a phone. They are only loaded when *History* is opened, and 34 of them only once you zoom in). To rebuild them, use the same Python and run these from `pipeline/`, with 8 GB of memory free. `cosmic_web.py check` needs the galaxies from above:
 
 | Script | Does | Takes |
 |---|---|---|
 | `cosmic_web_fetch.py` | Downloads 275 MB into `data/cosmic-web/`: where the lumps of matter around us are today, in 101 versions by CSiBORG | Depends on your connection |
 | `cosmic_web.py begin` | Works out what our neighbourhood was like at first, by trying again and again until gravity leads to what is there today | About 15 minutes |
 | `cosmic_web.py run` | Lets gravity work from there to today, with 17 million particles, and keeps 12 moments of it | About 8 minutes |
-| `cosmic_web.py check` | Checks where clusters formed, how fast matter became lumpy, and whether 12 moments are enough | About a minute |
+| `cosmic_web.py near` | Does the same for what is near us, 64 times as finely | About 11 minutes |
+| `cosmic_web.py check` | Checks where clusters formed, how fast matter became lumpy, whether 12 moments are enough, and whether both runs agree | About a minute |
 | `cosmic_web.py pack` | Turns it into the files that the app loads | Under a minute |
 
 The times are for four processor cores without a graphics card.

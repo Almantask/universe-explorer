@@ -1,12 +1,13 @@
 """Records how the matter around us gathered into the web that is there today.
 
-Usage: python pipeline/cosmic_web.py begin|run|check|pack, after cosmic_web_fetch.py. Each takes minutes.
+Usage: python pipeline/cosmic_web.py begin|run|near|check|pack, after cosmic_web_fetch.py. Each takes minutes.
 
 begin  finds a beginning that gravity turns into what is there today. It guesses, lets gravity work, compares
        with the lumps of matter that CSiBORG has around us today, and corrects the guess. To correct it well, it
        works out how today changes with every single number of the beginning. Where nothing is known, which is
        beyond 740 million light-years and for all that is small, it stays as random as it was.
 run    lets gravity work on that beginning, eight times as finely, and writes down where matter is at many moments.
+near   does it again for what is within 250 million light-years of us, 64 times as finely.
 check  compares the end with the galaxies and clusters that are really there, and the growth with theory.
 pack   makes the files for the app.
 
@@ -100,9 +101,9 @@ def lumps(k):
 # --- Gravity -------------------------------------------------------------------
 
 
-def waves(cells):
-    k = 2 * np.pi / SIDE * cells * np.fft.fftfreq(cells)
-    half = 2 * np.pi / SIDE * cells * np.fft.rfftfreq(cells)
+def waves(cells, side=SIDE):
+    k = 2 * np.pi / side * cells * np.fft.fftfreq(cells)
+    half = 2 * np.pi / side * cells * np.fft.rfftfreq(cells)
     return [jnp.asarray(part, jnp.float32) for part in (k[:, None, None], k[None, :, None], half[None, None, :])]
 
 
@@ -111,9 +112,9 @@ def squared(k):
     return sum(part * part for part in k).at[0, 0, 0].set(1)
 
 
-def corners(at, cells):
+def corners(at, cells, side=SIDE):
     """The eight cells around each particle, and its share in each."""
-    steps = at / SIDE * cells - 0.5
+    steps = at / side * cells - 0.5
     whole = jnp.floor(steps)
     rest = steps - whole
     whole = whole.astype(jnp.int32)
@@ -287,15 +288,15 @@ def find(cells, rounds, noise, prior, places, masses):
 # --- Letting it run ------------------------------------------------------------
 
 
-def spread():
-    """Places for the particles to show: even, but without the pattern of a lattice. They push each other apart until they are."""
+def spread(count=SHOWN):
+    """Places for the particles to show, so many along each side: even, but without the pattern of a lattice. They push each other apart until they are."""
     random = np.random.default_rng(5)
-    at = lattice(SHOWN) + jnp.asarray(random.uniform(-0.5, 0.5, (SHOWN**3, 3)) * SIDE / SHOWN, jnp.float32)
-    push = jax.jit(lambda at: (at - 0.6 * pulls(at, 2 * SHOWN)[0]) % SIDE)
+    at = lattice(count) + jnp.asarray(random.uniform(-0.5, 0.5, (count**3, 3)) * SIDE / count, jnp.float32)
+    push = jax.jit(lambda at: (at - 0.6 * pulls(at, 2 * count)[0]) % SIDE)
     for _ in range(25):
         at = push(at)
-    counts = np.asarray(density(at, SHOWN // 4))
-    print(f"Spread out: cubes of {4 * SIDE / SHOWN:.0f} Mpc hold the same to within {counts.std():.2%}")
+    counts = np.asarray(density(at, count // 4))
+    print(f"Spread out: cubes of 4 particles along each side hold the same to within {counts.std():.2%}", flush=True)
     return at
 
 
@@ -348,6 +349,131 @@ def spectrum(at, cells=128):
     return np.array([np.average(found[ring], weights=twice[ring]) for low, high in zip(edges[:-1], edges[1:]) for ring in [(k > low) & (k <= high)]])
 
 
+# --- Near us, more finely ------------------------------------------------------
+
+# A cube around the Sun with smaller particles, and a finer grid for how those pull on each other. Farther out,
+# large ones do, because only their pull from afar counts.
+NEAR_SIDE, NEAR_HEAVY, NEAR_CELLS, FAR_HEAVY = 240.0, 256, 512, 128
+# Pulls from farther than about this many megaparsecs come from the grid over everything, and all others from the fine one.
+SPLIT = 1.7
+# The ones to show: so many along each side of a cube of so many megaparsecs. Kept are those that ever come this near to the Sun.
+NEAR_SHOWN, NEAR_SPREAD, NEAR_REACH = 176, 220.0, 78.0
+NEAR_SOFT = 0.8
+NEAR_CORNER = (SIDE - NEAR_SIDE) / 2
+
+
+def near_start(noise):
+    """Large particles far away, small ones near us and light ones to show, each with the way it sets out."""
+    cells = len(noise)
+    k = waves(cells)
+    # The same waves as in the run of everything, on a grid twice as fine, so that reading off in between loses little.
+    field = np.asarray(jnp.fft.rfftn(jnp.asarray(noise)) * strengths(cells) / squared(k))
+    wide = np.zeros((CELLS, CELLS, CELLS // 2 + 1), np.complex64)
+    half = cells // 2
+    low, source = np.r_[0:half, CELLS - half + 1:CELLS], np.r_[0:half, half + 1:cells]
+    wide[np.ix_(low, low, np.arange(half))] = field[np.ix_(source, source, np.arange(half))] * (CELLS / cells) ** 3
+    # And those too short for it, which are made up, in the cube near us only.
+    limit = np.pi * cells / SIDE
+    near_k = [np.asarray(part) for part in waves(NEAR_HEAVY, NEAR_SIDE)]
+    longest = np.maximum(np.maximum(np.abs(near_k[0]), np.abs(near_k[1])), np.abs(near_k[2]))
+    size = np.sqrt(sum(part * part for part in near_k))
+    size[0, 0, 0] = 1
+    strength = np.where(longest >= limit, np.sqrt(lumps(size) / (NEAR_SIDE / NEAR_HEAVY) ** 3), 0).astype(np.float32)
+    short = np.fft.rfftn(np.random.default_rng(10).standard_normal((NEAR_HEAVY,) * 3, dtype=np.float32)).astype(np.complex64) * strength / size**2
+
+    far = np.asarray(lattice(FAR_HEAVY))
+    far = far[np.any(np.abs(far - SIDE / 2) > NEAR_SIDE / 2, axis=1)]
+    small = np.asarray(lattice(NEAR_HEAVY)) * NEAR_SIDE / SIDE + NEAR_CORNER
+    light = np.asarray(spread(NEAR_SHOWN)) * NEAR_SPREAD / SIDE + (SIDE - NEAR_SPREAD) / 2
+    found = [np.zeros_like(at) for at in (far, small, light)]
+    for axis in range(3):
+        along = jnp.fft.irfftn(1j * waves(CELLS)[axis] * jnp.asarray(wide), s=(CELLS,) * 3).ravel()
+        nearby = jnp.fft.irfftn(1j * jnp.asarray(near_k[axis]) * jnp.asarray(short, jnp.complex64), s=(NEAR_HEAVY,) * 3).ravel()
+        for kind, at in enumerate((far, small, light)):
+            found[kind][:, axis] = sum(along[cell] * share for cell, share in corners(jnp.asarray(at), CELLS))
+            if kind > 0:
+                found[kind][:, axis] += np.asarray(sum(nearby[cell] * share for cell, share in corners(jnp.asarray(at - NEAR_CORNER), NEAR_HEAVY, NEAR_SIDE)))
+    return [(jnp.asarray(at, jnp.float32), jnp.asarray(way, jnp.float32)) for at, way in zip((far, small, light), found)]
+
+
+# How much matter each particle adds to a cell of the grid over everything.
+FAR_MASS = (CELLS / FAR_HEAVY) ** 3
+NEAR_MASS = (CELLS * NEAR_SIDE / NEAR_HEAVY / SIDE) ** 3
+FINER = (SIDE / CELLS * NEAR_CELLS / NEAR_SIDE) ** 3
+
+
+def in_near(at):
+    here = at - NEAR_CORNER
+    return here, jnp.all((here > 0) & (here < NEAR_SIDE), axis=1)
+
+
+def near_density(far, small):
+    total = jnp.zeros((NEAR_CELLS,) * 3, jnp.float32)
+    for at, mass in ((far % SIDE, FAR_MASS), (small, NEAR_MASS)):
+        here, inside = in_near(at)
+        for cell, share in corners(here, NEAR_CELLS, NEAR_SIDE):
+            total = total.ravel().at[cell].add(share * inside * mass * FINER).reshape(total.shape)
+    return total
+
+
+def near_pulls(far, small, light):
+    kinds = (far, small, light)
+    found = [[0, 0, 0] for _ in kinds]
+    total = density(far, CELLS, FAR_MASS) + density(small, CELLS, NEAR_MASS)
+    k = waves(CELLS)
+    whole = jnp.fft.rfftn(total - 1) / squared(k)
+    # Those far away only have this grid, so they get all of its pull.
+    for group, field in ((kinds[:1], whole), (kinds[1:], whole * jnp.exp(-squared(k) * SPLIT**2))):
+        for axis, part in enumerate(k):
+            along = jnp.fft.irfftn(1j * part * field, s=(CELLS,) * 3).ravel()
+            for at in group:
+                found[[at is kind for kind in kinds].index(True)][axis] = sum(along[cell] * share for cell, share in corners(at, CELLS))
+    k = waves(NEAR_CELLS, NEAR_SIDE)
+    field = jnp.fft.rfftn(near_density(far, small) - 1) / squared(k) * -jnp.expm1(-squared(k) * SPLIT**2)
+    for axis, part in enumerate(k):
+        along = jnp.fft.irfftn(1j * part * field, s=(NEAR_CELLS,) * 3).ravel()
+        for kind, at in enumerate(kinds[1:], 1):
+            here, inside = in_near(at)
+            found[kind][axis] += inside * sum(along[cell] * share for cell, share in corners(here, NEAR_CELLS, NEAR_SIDE))
+    return [jnp.stack(parts, -1) for parts in found]
+
+
+@jax.jit
+def near_step(state, row):
+    length, middle, held = row
+    state = [(at + speed * length / 2, speed) for at, speed in state]
+    pulled = near_pulls(*(at for at, _ in state))
+    state = [(at, held * speed + (1 - held) * pull / middle) for (at, speed), pull in zip(state, pulled)]
+    return [(at + speed * length / 2, speed) for at, speed in state]
+
+
+def near():
+    state = near_start(finer(np.load(FOLDER / "beginning-128.npy"), HEAVY, 9))
+    rows = schedule((KEPT - 1) * BETWEEN)
+    kept, crowded = [np.asarray(state[2][0])], [np.ones(len(state[2][0]), np.float32)]
+    started = time.time()
+
+    @jax.jit
+    def crowds(far, small, light):
+        k = waves(NEAR_CELLS, NEAR_SIDE)
+        field = jnp.fft.irfftn(jnp.fft.rfftn(near_density(far, small)) * jnp.exp(-sum(part * part for part in k) * NEAR_SOFT**2 / 2), s=(NEAR_CELLS,) * 3).ravel()
+        return sum(field[cell] * share for cell, share in corners(light - NEAR_CORNER, NEAR_CELLS, NEAR_SIDE))
+
+    for number, row in enumerate(rows, 1):
+        state = near_step(state, row)
+        if number % BETWEEN == 0:
+            kept.append(np.asarray(state[2][0]))
+            crowded.append(np.asarray(crowds(*(at for at, _ in state))))
+        if number % 5 == 0 or number == 1:
+            print(f"Step {number} of {len(rows)}, {time.time() - started:.0f} s", flush=True)
+    kept, crowded = np.stack(kept), np.stack(crowded)
+    ever = np.linalg.norm(kept - SIDE / 2, axis=2).min(axis=0) < NEAR_REACH
+    print(f"{ever.sum():,} of {len(ever):,} ever come within {NEAR_REACH:.0f} Mpc")
+    np.save(FOLDER / "near_kept.npy", kept[:, ever])
+    np.save(FOLDER / "near_crowded.npy", crowded[:, ever])
+    np.save(FOLDER / "near_today.npy", np.asarray(near_density(state[0][0], state[1][0])))
+
+
 # --- Checking ------------------------------------------------------------------
 
 
@@ -393,6 +519,7 @@ def heavy_lumps(field, least=1e14):
 
 
 def check():
+    from scipy.ndimage import gaussian_filter, map_coordinates
     today = np.load(FOLDER / "today.npy")
     good = True
 
@@ -427,6 +554,15 @@ def check():
     some = np.array(kept[:, ::61])
     errors = np.concatenate([np.linalg.norm(curve(some, grown) - at, axis=1) for grown, at in zip(tested["grown"], tested["at"])])
     report("between the moments", np.percentile(errors, 99) < 0.5, f"99 of 100 within {np.percentile(errors, 99):.2f} Mpc, half within {np.median(errors):.3f}")
+    # The finer run near us has to lead to the same, except for what is too small for the first one.
+    line = np.arange(-84, 84.1, 2) + SIDE / 2
+    at = np.stack(np.meshgrid(line, line, line, indexing="ij"))
+    here = np.linalg.norm(at - SIDE / 2, axis=0) < 80
+    logs = [np.log(np.maximum(map_coordinates(gaussian_filter(field, 5 / cell), (at - corner) / cell - 0.5, order=1)[here], 1e-3))
+            for field, corner, cell in ((np.load(FOLDER / "near_today.npy"), NEAR_CORNER, NEAR_SIDE / NEAR_CELLS), (today[144:368, 144:368, 144:368], 144 * SIDE / CELLS, SIDE / CELLS))]
+    same = np.corrcoef(*logs)[0, 1]
+    report("the finer run near us", same > 0.95, f"correlation of {same:.3f} with the run of everything, smoothed over 5 Mpc")
+
     moved = np.linalg.norm(some[-1] - some[0], axis=1)
     print(f"Matter moved {np.sqrt((moved**2).mean()):.1f} Mpc")
     if not good:
@@ -489,6 +625,36 @@ def in_blocks():
     return np.lexsort((number, first, block)).reshape(BLOCKS**3, -1)
 
 
+# The finer run is kept more finely too. It takes over from the other one between these distances from the Sun.
+NEAR_STEP, TAKES_OVER = 0.05, (60, 74)
+# When the gas between galaxies cleared, in the middle and as sizes of the universe that a byte can tell.
+CLEARED, CLEARED_FROM, CLEARED_TO = 1 / 8.7, 1 / 12, 1 / 6
+
+
+def near_order():
+    """The finer particles: first a fair sample of one in eight, and how many those are."""
+    first = np.load(FOLDER / "near_kept.npy", mmap_mode="r")[0]
+    wide = 2 * NEAR_SPREAD / NEAR_SHOWN
+    cube = np.ravel_multi_index(np.floor((first - NEAR_CORNER) / wide).astype(int).T, (int(NEAR_SIDE / wide) + 2,) * 3)
+    draw = np.random.default_rng(4).random(len(first))
+    chosen = np.lexsort((draw, cube))[::8]
+    chosen = chosen[: len(chosen) // 8 * 8]
+    return np.concatenate([chosen, np.setdiff1d(np.arange(len(first)), chosen)]), len(chosen)
+
+
+def clearing():
+    """How large the universe was when the gas in each place cleared: earlier where there was more matter (Battaglia et al. 2013), and half of it by the time that Planck measured."""
+    noise = np.load(FOLDER / "beginning-128.npy")
+    k = np.sqrt(np.asarray(squared(waves(len(noise)))))
+    follows = 0.593 / (1 + k / (0.185 * HUBBLE)) ** 0.564
+    ahead = np.fft.irfftn(np.fft.rfftn(noise) * np.asarray(strengths(len(noise))) * follows, s=noise.shape, axes=(0, 1, 2)) * np.interp(CLEARED, _sizes, _growth)
+    ahead = ahead.reshape(PLACES, 2, PLACES, 2, PLACES, 2).mean((1, 3, 5))
+    sizes = CLEARED / (1 + ahead)
+    early, late = np.percentile(sizes, [1, 99])
+    print(f"Gas cleared when the universe was {early:.3f} to {late:.3f} of its size today, redshift {1 / early - 1:.1f} to {1 / late - 1:.1f}")
+    return np.clip(np.round((sizes - CLEARED_FROM) / (CLEARED_TO - CLEARED_FROM) * 255), 0, 255).astype(np.uint8)
+
+
 def packed(values):
     """Numbers of 16 bits, as all low bytes and then all high ones, which can be squeezed better."""
     small = values.astype("<i2")
@@ -498,36 +664,41 @@ def packed(values):
 
 def pack():
     """Two files for each moment, squeezed with gzip: `few` with every eighth particle, for phones and for what is far away, and `rest`.
+    And the same again for the finer run, as `near-few` and `near-rest`.
 
     Each goes through the blocks. It has x of all its particles, then y, then z, as 16-bit numbers, and then a byte for each with
     how crowded it is there. The first moment has places, in steps of STEP from the corner of the cube. The second has how far
     each has moved since. All later ones have how far each is from where it would be, had it gone on as it did between the two
     moments before. The bytes are how much they have changed since the moment before.
     """
-    kept, crowded = (np.load(FOLDER / f"{name}.npy", mmap_mode="r") for name in ("kept", "crowded"))
+    whole, close = ([np.load(FOLDER / f"{before}{name}.npy", mmap_mode="r") for name in ("kept", "crowded")] for before in ("", "near_"))
     order = in_blocks()
     few = order.shape[1] // 8
+    near, near_few = near_order()
     fresh = PUBLIC.with_name("history-new")
     shutil.rmtree(fresh, ignore_errors=True)
     fresh.mkdir(parents=True)
     files = []
-    for name, part in (("few", order[:, :few].ravel()), ("rest", order[:, few:].ravel())):
+    for name, (kept, crowded), step, part in (("few", whole, STEP, order[:, :few].ravel()), ("rest", whole, STEP, order[:, few:].ravel()),
+                                              ("near-few", close, NEAR_STEP, near[:near_few]), ("near-rest", close, NEAR_STEP, near[near_few:])):
         before = older = None
         crowd_before = 0
         for moment in range(len(kept)):
-            now = np.round(np.asarray(kept[moment])[part] / STEP).astype(np.int32)
+            now = np.round(np.asarray(kept[moment])[part] / step).astype(np.int32)
             crowd = np.clip(np.round(DOUBLING * np.log2(np.maximum(np.asarray(crowded[moment])[part], 1e-3))), -20, 60).astype(int)
             guess = 0 if before is None else before if older is None else 2 * before - older
             content = packed((now - guess).T) + (crowd - crowd_before).astype(np.int8).tobytes()
             files.append((fresh / f"{name}-{moment}.bin", content))
             older, before, crowd_before = before, now, crowd
-    moved = moves(kept)
+    moved = moves(whole[0])
     # Each as what has changed since the moment before.
     changed = np.concatenate([moved[:1], np.diff(moved.astype(np.int16), axis=0).astype(np.int8)])
     files.append((fresh / "moves.bin", changed.tobytes()))
+    files.append((fresh / "cleared.bin", clearing().tobytes()))
     with ThreadPoolExecutor() as pool:
         sizes = dict(zip([path.name for path, _ in files], pool.map(lambda file: file[0].write_bytes(gzip.compress(file[1], 7, mtime=0)) / 1e6, files)))
-    index = {"side": SIDE, "step": STEP, "doubling": DOUBLING, "moments": len(kept), "blocks": BLOCKS, "few": few, "all": order.shape[1], "places": PLACES, "move": MOVE}
+    index = {"side": SIDE, "step": STEP, "doubling": DOUBLING, "moments": len(whole[0]), "blocks": BLOCKS, "few": few, "all": order.shape[1], "places": PLACES, "move": MOVE,
+             "cleared": [CLEARED_FROM, CLEARED_TO], "near": {"step": NEAR_STEP, "few": near_few, "all": len(near), "each": (NEAR_SPREAD / NEAR_SHOWN) ** 3, "from": TAKES_OVER[0], "to": TAKES_OVER[1]}}
     (fresh / "index.json").write_text(json.dumps(index) + "\n", encoding="utf-8", newline="\n")
     shutil.rmtree(PUBLIC, ignore_errors=True)
     fresh.rename(PUBLIC)
@@ -535,4 +706,4 @@ def pack():
 
 
 if __name__ == "__main__":
-    {"begin": begin, "run": run, "check": check, "pack": pack}[sys.argv[1]]()
+    {"begin": begin, "run": run, "near": near, "check": check, "pack": pack}[sys.argv[1]]()
