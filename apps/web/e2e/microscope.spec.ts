@@ -27,9 +27,9 @@ test('things to zoom into are only at the homestead, and Microscope under the se
   }
   expect(fetched).toEqual([]);
 
-  // The only place that has a link of its own.
-  await expect(page.getByRole('navigation', { name: 'Places' }).getByRole('link')).toHaveText(['Microscope']);
-  await page.getByRole('navigation', { name: 'Places' }).getByRole('link', { name: 'Microscope' }).click();
+  // One of the places in the menu.
+  await expect(page.getByRole('navigation', { name: 'Places' }).getByRole('button')).toHaveText(['Universe', 'Earth', 'Molecules', 'History']);
+  await page.getByRole('navigation', { name: 'Places' }).getByRole('button', { name: 'Molecules' }).click();
   await expect(focusName(page)).toHaveText('the homestead');
   await expect.poll(() => page.evaluate(() => window.universe!.navigator.logDistance), { timeout: 25_000 }).toBeLessThan(1.6);
   await settled(page);

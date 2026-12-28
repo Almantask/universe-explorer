@@ -8,12 +8,14 @@ export interface SearchBoxOptions {
   prepare: (more: () => void) => Promise<void>;
   /** Go there. Returns what went wrong, if anything. */
   choose: (result: Result) => Promise<string | null>;
+  /** What the box says once it has led there. */
+  keep: (result: Result) => string;
   /** Where the keyboard should go afterwards. */
   after: HTMLElement;
 }
 
 /** The search box: a list of suggestions that follows what is typed, for mouse, touch, keyboard and screen readers. */
-export function attachSearch({ find, prepare, choose, after }: SearchBoxOptions): void {
+export function attachSearch({ find, prepare, choose, keep, after }: SearchBoxOptions): void {
   const box = document.querySelector<HTMLInputElement>('#search-box')!;
   const list = document.querySelector<HTMLUListElement>('#search-results')!;
   const note = document.querySelector<HTMLElement>('#search-note')!;
@@ -83,7 +85,7 @@ export function attachSearch({ find, prepare, choose, after }: SearchBoxOptions)
     if (mine !== choice) return;
     tell(problem ?? '');
     // Leave what was typed if it led nowhere, so that it can be corrected.
-    if (!problem) box.value = '';
+    if (!problem) box.value = keep(result);
   };
 
   const load = () => {
@@ -98,6 +100,8 @@ export function attachSearch({ find, prepare, choose, after }: SearchBoxOptions)
   box.addEventListener('focus', () => {
     load();
     if (box.value) show();
+    // Typing replaces the place that was chosen before.
+    box.select();
   });
   box.addEventListener('input', () => {
     load();

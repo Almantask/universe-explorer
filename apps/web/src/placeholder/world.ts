@@ -147,6 +147,8 @@ export const DWARF = 12_000;
 /** This many parsecs from the middle of the Milky Way, its real stars are all around and other galaxies are left out. */
 const AMONG_STARS = 13_000;
 const PICK_PIXELS = 14;
+/** How far a click looks for something in particular if there is nothing under it, in pixels, one after the other. */
+const WIDER = [30, 60, 120, 240];
 /** How thick the picture of the Milky Way is for its width. */
 const DISC_THICKNESS = 0.12;
 /** Lines are thin, so one has to be nearer than this to be meant. */
@@ -432,12 +434,12 @@ export class PlaceholderWorld implements World {
   // --- Choosing and naming things -----------------------------------------
 
   /** What is under a point on the screen, as something to turn and zoom around. */
-  pick(pose: CameraPose, viewport: Viewport, x: number, y: number): Focus | null {
+  pick(pose: CameraPose, viewport: Viewport, x: number, y: number, reach = PICK_PIXELS): Focus | null {
     const scale = pixelsPerRadian(viewport);
     const ray = new Vector3((x - viewport.width / 2) / scale, (viewport.height / 2 - y) / scale, -1).normalize();
     const near = (frame: Frame, point: Vector3) => {
       const at = projectToScreen(this.tree, pose, viewport, frame, point);
-      return at && Math.hypot(at.x - x, at.y - y) < PICK_PIXELS ? at : null;
+      return at && Math.hypot(at.x - x, at.y - y) < reach ? at : null;
     };
 
     // Solid things first, nearest first.
@@ -446,7 +448,7 @@ export class PlaceholderWorld implements World {
       const garden = this.garden!;
       const direction = ray.clone().applyQuaternion(pose.orientation);
       const inside = garden.around(pose.frame, pose, direction);
-      if (garden.inside && pose.frame.isWithin(garden.inside.around)) return this.focusOnThing(garden.inside.thing, garden.inside.atom, garden.partHit(pose, direction, PICK_PIXELS / scale));
+      if (garden.inside && pose.frame.isWithin(garden.inside.around)) return this.focusOnThing(garden.inside.thing, garden.inside.atom, garden.partHit(pose, direction, reach / scale));
       if (inside) return this.focusOnThing(inside, garden.atomHit(inside, pose, direction));
       for (const thing of garden.things) {
         const metres = garden.reach(thing, pose, direction) - SAME_PLACE;
@@ -467,20 +469,20 @@ export class PlaceholderWorld implements World {
       let focus = body.place ? this.focusOnPlace(body.place) : this.focusOnBody(body);
       const large = (radius / distance) * scale > viewport.height * 0.3;
       if (large && body.frame === this.earthFrame) {
-        const reach = this.earth.raycast(camera.position, direction);
-        if (reach === null) continue;
-        metres = reach;
-        focus = this.focusOn(this.earth.spotHit(camera.position, direction, reach));
+        const far = this.earth.raycast(camera.position, direction);
+        if (far === null) continue;
+        metres = far;
+        focus = this.focusOn(this.earth.spotHit(camera.position, direction, far));
       } else if (large && body.relief) {
-        const reach = body.relief.raycast(camera.position, direction, radius);
-        if (reach === null) continue;
-        metres = reach;
-        focus = this.focusOnGround(body, camera.position.clone().addScaledVector(direction, reach).normalize());
+        const far = body.relief.raycast(camera.position, direction, radius);
+        if (far === null) continue;
+        metres = far;
+        focus = this.focusOnGround(body, camera.position.clone().addScaledVector(direction, far).normalize());
       } else if (along > 0 && inside > 0) {
-        const reach = along - Math.sqrt(inside);
-        metres = reach * unit;
+        const far = along - Math.sqrt(inside);
+        metres = far * unit;
         if (large && body.eyeHeight !== null) {
-          focus = this.focusOnGround(body, camera.position.clone().addScaledVector(direction, reach).normalize());
+          focus = this.focusOnGround(body, camera.position.clone().addScaledVector(direction, far).normalize());
         }
       } else if (body.planet?.around && near(body.around!, new Vector3())) {
         // From this far off a moon is in the same place as its planet, and nobody means the moon.
@@ -499,15 +501,78 @@ export class PlaceholderWorld implements World {
 
     const galaxy = this.galaxyAround(pose.frame);
     if (galaxy === this.milkyWay) {
-      const star = this.stars.pick(rebase(this.tree, pose, galaxy), viewport, x, y, PICK_PIXELS);
+      const star = this.stars.pick(rebase(this.tree, pose, galaxy), viewport, x, y, reach);
       if (star) return this.focusOnStar(star);
     } else if (galaxy && this.metresTo(pose, galaxy) < galaxy.spec.contentRadiusMetres) {
       const index = nearestOnScreen(this.otherGalaxy!.stars, rebase(this.tree, pose, galaxy), viewport, x, y);
       if (index !== null) return this.focusOnImaginedStar(this.otherGalaxy!.galaxy, index);
     }
     if (galaxy !== this.milkyWay && near(this.milkyWay, new Vector3())) return this.focusOnMilkyWay();
-    const found = this.galaxies.pick(rebase(this.tree, pose, this.universe), viewport, x, y, PICK_PIXELS);
+    const found = this.galaxies.pick(rebase(this.tree, pose, this.universe), viewport, x, y, reach);
     return found && this.focusOnGalaxy(found);
+  }
+
+  /**
+   * What a click is about: always one thing in particular, and never the sky, bare ground or the homestead as a whole.
+   * If there is nothing like that under it, this is the nearest one on the screen. Null if there is none near either.
+   */
+  closest(pose: CameraPose, viewport: Viewport, x: number, y: number): Subject | null {
+    const focus = this.pick(pose, viewport, x, y);
+    const place = focus && this.placeOf(focus);
+    const exact = place && this.inParticular(place);
+    if (exact) return exact;
+    if (this.inGarden(pose)) {
+      const thing = this.nearestThing(pose, viewport, x, y);
+      if (thing) return this.placeOf(this.focusOnThing(thing));
+    }
+    if (!focus) {
+      const behind = this.backdrop(pose, viewport, x, y);
+      if (behind?.kind === 'constellation' || behind?.kind === 'milky way') return behind;
+      for (const reach of WIDER) {
+        const found = this.pick(pose, viewport, x, y, reach);
+        const subject = found && this.inParticular(this.placeOf(found));
+        if (subject) return subject;
+      }
+    }
+    if (this.heightOverEarth(pose) < AMONG_BUILDINGS) {
+      for (const away of WIDER) {
+        for (let i = 0; i < 8; i++) {
+          const [across, down] = [x + away * Math.cos((i * Math.PI) / 4), y + away * Math.sin((i * Math.PI) / 4)];
+          if (across < 0 || down < 0 || across > viewport.width || down > viewport.height) continue;
+          const found = this.pick(pose, viewport, across, down);
+          const subject = found && this.inParticular(this.placeOf(found));
+          if (subject) return subject;
+        }
+      }
+    }
+    // Bare ground with no building around.
+    return place ? { kind: 'body', body: this.bodies.find(({ frame }) => frame === this.earthFrame)! } : null;
+  }
+
+  /** A place as one thing with a name of its own, or null for bare ground on Earth and for the homestead. */
+  private inParticular(place: Place): Place | null {
+    switch (place.kind) {
+      case 'spot':
+        return !this.earth.isHomestead(locate(place.spot.position)) && this.earth.buildingAt(place.spot) ? place : null;
+      case 'ground':
+        return { kind: 'body', body: place.body };
+      case 'imagined star':
+        return { kind: 'galaxy', galaxy: place.galaxy };
+      default:
+        return place;
+    }
+  }
+
+  /** The thing at the homestead that is nearest to a place on the screen. */
+  private nearestThing(pose: CameraPose, viewport: Viewport, x: number, y: number): Thing | null {
+    let best = Infinity;
+    let nearest: Thing | null = null;
+    for (const thing of this.garden!.things) {
+      const at = projectToScreen(this.tree, pose, viewport, this.garden!.frame, thing.at);
+      const gap = at ? Math.hypot(at.x - x, at.y - y) : Infinity;
+      if (gap < best) [best, nearest] = [gap, thing];
+    }
+    return nearest;
   }
 
   /** What lies behind everything that `pick` finds, or null in empty space. */

@@ -534,6 +534,22 @@ describe('the things at the homestead', () => {
     }
   });
 
+  it('are what a click beside them is about, instead of the homestead', () => {
+    const view = { width: 1200, height: 800, fovY: Math.PI / 3 };
+    navigator.focusOn(world.focusOn(earth.spotAt(HOMESTEAD.site), HOMESTEAD.name));
+    navigator.jumpTo(HOMESTEAD.distance ? Math.log10(HOMESTEAD.distance) : 1.5);
+    wait(1);
+    let bare = 0;
+    for (let x = 100; x < 1200; x += 200) {
+      for (let y = 300; y < 800; y += 100) {
+        const focus = world.pick(navigator.pose, view, x, y);
+        if (focus && world.placeOf(focus).kind === 'spot') bare++;
+        expect(world.closest(navigator.pose, view, x, y)?.kind, `${x}, ${y}`).toBe('thing');
+      }
+    }
+    expect(bare).toBeGreaterThan(0);
+  });
+
   it('can lie side by side in one drop, and the zoom ends in the one it was meant for', () => {
     const [red, white] = [garden.get('blood')!, garden.get('white')!];
     expect(white.object).toBe(red.object);

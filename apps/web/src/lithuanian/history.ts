@@ -1,6 +1,6 @@
 /** Everything about the histories of the universe, our galaxy, the Solar System and the Earth. */
 export const HISTORY: Record<string, string> = {
-  History: 'Istorija',
+  History: 'Raida',
   'From the Big Bang to today, forwards and backwards (B)': 'Nuo Didžiojo sprogimo iki šiandien, pirmyn ir atgal (B)',
   'History of the universe': 'Visatos istorija',
   'Close (B)': 'Užverti (B)',

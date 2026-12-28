@@ -37,7 +37,7 @@ const layoutOf = (page: Page) =>
     const overlaps = boxes.flatMap(({ name, holds, box: a }, i) => boxes.slice(i + 1).flatMap(({ name: other, holds: inner, box: b }) => (!holds.contains(inner) && a.right > b.left + 1 && b.right > a.left + 1 && a.bottom > b.top + 1 && b.bottom > a.top + 1 ? [`${name} and ${other}`] : [])));
     const outside = boxes.flatMap(({ name, box }) => (box.left < 0 || box.top < 0 || box.right > innerWidth || box.bottom > innerHeight ? [name] : []));
     // Words in a sentence that can be tapped are allowed to be smaller.
-    const small = [...document.querySelectorAll<HTMLElement>('button, input, nav a')]
+    const small = [...document.querySelectorAll<HTMLElement>('button, input')]
       .filter((control) => control.checkVisibility() && !control.closest('footer, #readout'))
       .flatMap((control) => (control.getBoundingClientRect().height < 43.5 || control.getBoundingClientRect().width < 43.5 ? [control.id || control.textContent] : []));
     // How much of the view is left.
@@ -137,17 +137,20 @@ for (const [name, viewport] of Object.entries(SIZES)) {
     }
 
     // The menu may cover other things, but has to be reachable to its end.
-    await expect(page.getByRole('button', { name: 'Constellations' })).toBeHidden();
-    await page.getByRole('button', { name: 'Places and switches' }).tap();
-    await page.getByRole('button', { name: 'Constellations' }).tap();
+    await expect(page.locator('#more')).toBeHidden();
+    await page.getByRole('button', { name: 'Menu' }).tap();
+    await expect(page.getByRole('button', { name: 'Copy link' })).toBeVisible();
+    // All of it is in one row, and no word is cut off.
+    const items = await page.locator('#more button').evaluateAll((all) => all.map((one) => ({ top: Math.round(one.getBoundingClientRect().top), fits: one.scrollWidth <= one.clientWidth })));
+    expect(new Set(items.map(({ top }) => top)).size).toBe(1);
+    expect(items.every(({ fits }) => fits)).toBe(true);
     await page.screenshot({ path: `test-results/stations/phone-${name}-menu.png` });
     expect((await layout()).fits.small).toEqual([]);
-    expect(await page.evaluate(() => window.universe!.stars.showFigures)).toBe(false);
     // Beside the menu, or else below it.
     const menu = (await page.locator('#top').boundingBox())!;
     const [x, y] = [viewport.width * 0.6, viewport.height * 0.55];
     await page.touchscreen.tap(x, x < menu.x + menu.width ? Math.max(y, menu.y + menu.height + 10) : y);
-    await expect(page.getByRole('button', { name: 'Constellations' })).toBeHidden();
+    await expect(page.locator('#more')).toBeHidden();
   });
 }
 
@@ -295,9 +298,9 @@ test('Fly also leads out of an atom, and the menu copies a link', async ({ page 
   await expect(page.locator('#stick')).toBeVisible();
   expect((await pose(page)).mode).not.toBe('orbit');
 
-  await page.getByRole('button', { name: 'Places and switches' }).tap();
+  await page.getByRole('button', { name: 'Menu' }).tap();
   await page.getByRole('button', { name: 'Copy link' }).tap();
-  await expect(page.locator('#switches')).toBeHidden();
+  await expect(page.locator('#more')).toBeHidden();
   await expect(page.locator('#message')).toHaveText(/^(Link copied|The browser did not allow copying)/);
   await expect(page.locator('#message')).toBeInViewport({ ratio: 1 });
   expect(page.url()).toContain('#at=');
@@ -348,9 +351,9 @@ test('Fly brings a stick, buttons get closer and away, Stop turns around what is
   expect(apart(landed.turn, higher.turn)).toBeLessThan(0.15);
   expect(apart(landed.at, higher.at)).toBeLessThan(5);
 
-  await page.getByRole('button', { name: 'Places and switches' }).tap();
-  await page.getByRole('button', { name: 'Back to the start' }).tap();
-  await expect(page.locator('#switches')).toBeHidden();
+  await page.getByRole('button', { name: 'Menu' }).tap();
+  await page.getByRole('button', { name: 'Universe' }).tap();
+  await expect(page.locator('#more')).toBeHidden();
   await expect.poll(async () => (await pose(page)).focus).not.toBe(landed.focus);
 });
 

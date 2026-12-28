@@ -36,7 +36,7 @@ test('one button puts everything into Lithuanian and back, and the page remember
   // The next visit starts in the language that was chosen.
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('lang', 'lt');
-  await expect(page.locator('#copy-link')).toHaveText('Kopijuoti nuorodą');
+  await expect(page.locator('#copy-link')).toHaveAccessibleName('Kopijuoti nuorodą');
   await expect(page.locator('#focus-name')).toHaveText('Marsas');
   await button.click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');

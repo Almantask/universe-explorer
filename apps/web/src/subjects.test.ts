@@ -521,12 +521,16 @@ describe('details', () => {
     const behind = (x = 960, y = 540) => world.backdrop(navigator.pose, VIEWPORT, x, y);
     navigator.jumpTo(1.5);
     expect(behind(960, 5)).toEqual({ kind: 'daytime sky' });
+    expect(world.closest(navigator.pose, VIEWPORT, 960, 5)).not.toEqual({ kind: 'daytime sky' });
     // From above our own galaxy, its picture is in the middle and the oldest light is around it.
     navigator.travelTo(world.focusOnMilkyWay(), 21.8, world.aboveMilkyWay());
     navigator.jumpTo(21.8);
     navigator.update(5);
     expect(behind()).toEqual({ kind: 'milky way' });
     expect(behind(20, 20)).toEqual({ kind: 'oldest light' });
+    // A click there is about a galaxy near it, if there is one, and never about all of the universe.
+    const near = world.closest(navigator.pose, VIEWPORT, 20, 20);
+    expect(near === null || near.kind === 'galaxy' || near.kind === 'cluster').toBe(true);
 
     // Along a line of Orion, as seen from Earth's side.
     navigator.travelTo(world.focusOnBody(body('Earth')), 10, world.lookingPast(stars.directionOf('Orion')!));

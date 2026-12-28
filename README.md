@@ -23,10 +23,10 @@ npm run dev        # http://localhost:5180
 | `Shift` | Go faster |
 | `V` or *Ship* | Get into a spaceship, or out again with *1st person* |
 | `J` or *Lightspeed* | In the ship, go to the end of its course at once, or stop on the way |
-| Click | Ask what something is, how it works, how much of it is real and who measured it |
+| Click | Ask what something is, how it works, how much of it is real and who measured it. Beside everything, it is about whatever is nearest |
 | Double-click | Focus on a planet, star, galaxy, building, spot on the ground, atom or particle |
 | `I` | Ask about the focus. Its name in the panel does the same |
-| `L` or *Copy link* | Copy a link to exactly this view |
+| `L` or the chain at the top | Copy a link to exactly this view |
 | `Esc` | Close the card about something, or else let go of the focus |
 | `H` | Return to the starting view |
 | `N` | Near the ground, make it always night, or always day, whatever the time. Press it again for the light as it is then |
@@ -42,7 +42,7 @@ With the view focused, `+` and `-` also zoom and the arrow keys turn.
 
 On a phone or tablet, drag to turn, pinch or hold `+` or `−` to zoom, tap to ask and double-tap to focus. *Zoom in* and *Zoom out* do the same with one thumb: hold them to go faster and faster. *Fly* brings a stick to move with, and then the two buttons bring you closer to whatever is ahead or away from it, off the ground too. *Stop* goes back to turning around whatever is in the middle.
 
-A phone starts with as much of the view as possible. *Help* shows what the gestures do, what is real in the view and whose data it is, and hides it all again. The ☰ button holds places, time and the other switches, and *Copy link*.
+A phone starts with as much of the view as possible. *Help* shows what the gestures do, what is real in the view and whose data it is, and hides it all again. The ☰ button holds *Universe*, *Earth*, *Molecules* and *History*, and the chain that copies a link.
 
 ### In a spaceship
 
@@ -91,7 +91,7 @@ The scans are still pictures of something that is dead, dried or frozen. They sh
 
 ### Down to an atom, and into it
 
-*Microscope*, the link under the search box, leads to a homestead on a meadow 3 km north of Birštonas, with twenty-one things that open up. The meadow is real, and the homestead is made up. Five of the things are real as a whole: a human brain, heart, lung and kidney, and a rotten apple, each scanned with X-rays and cut open on the computer. It is only there once somebody asks for it: through *Microscope*, by searching for one of its things, or with a link to one.
+*Molecules*, under the search box beside *Universe* and *Earth*, leads to a homestead on a meadow 3 km north of Birštonas, with twenty-one things that open up. The meadow is real, and the homestead is made up. Five of the things are real as a whole: a human brain, heart, lung and kidney, and a rotten apple, each scanned with X-rays and cut open on the computer. It is only there once somebody asks for it: through *Molecules*, by searching for one of its things, or with a link to one.
 
 Each thing has its name above it. Double-click one, or search for it, and keep zooming in, all the way to its atoms:
 
@@ -152,7 +152,7 @@ The bar above the panel shows a round length. The view has depth, so the bar is 
 
 ### Share a view
 
-*Copy link* gives an address that reopens the same view: the same thing from the same angle and distance, at the same moment, with the same settings. It also works while flying or walking. Links name stars by their catalogue number and galaxies by their place, so they should survive an update of the data. A link holds the exact spot you look at, so think before sharing a view of your own home.
+The chain at the top copies a link. That gives an address that reopens the same view: the same thing from the same angle and distance, at the same moment, with the same settings. It also works while flying or walking. Links name stars by their catalogue number and galaxies by their place, so they should survive an update of the data. A link holds the exact spot you look at, so think before sharing a view of your own home.
 
 ### Go anywhere on Earth
 
@@ -177,7 +177,7 @@ Near the ground there is day and night too. The colours of the sky are worked ou
 
 ### From the Big Bang to today
 
-*History* beside *Microscope* takes the view of the galaxies back to the first trillionth of a second, and lets time run from there to now. Drag the slider to any moment, play it forwards or backwards in 30 seconds, 90 or 5 minutes, or step from chapter to chapter. Glowing fog cools down, clears after 370,000 years and fades. In the dark, matter gathers into threads and knots. Then galaxies light up, and their light clears the gas between them, bubble by bubble. They go along with the matter, now and then flare up as quasars, and end up where they have been measured. Whichever way you get to a moment, it looks the same.
+*History* beside *Molecules* takes the view of the galaxies back to the first trillionth of a second, and lets time run from there to now. Drag the slider to any moment, play it forwards or backwards in 30 seconds, 90 or 5 minutes, or step from chapter to chapter. Glowing fog cools down, clears after 370,000 years and fades. In the dark, matter gathers into threads and knots. Then galaxies light up, and their light clears the gas between them, bubble by bubble. They go along with the matter, now and then flare up as quasars, and end up where they have been measured. Whichever way you get to a moment, it looks the same.
 
 The view leaves out that space itself has grown, because then you can see what forms. The bar tells how large it all really was at that moment. *Show space growing* puts the growth in, but then there is little to make out in the first 2 billion years.
 
