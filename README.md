@@ -2,7 +2,7 @@
 
 Zoom from the whole observable universe down to a front door, and on into a grain of salt, a leaf or a hair until a single atom fills the screen, and into that down to its quarks, in the browser, without a cut.
 
-**Status: Phase 21.** It speaks English and Lithuanian, explains what you click, tells facts about wherever you are, and shows how things move. You can also explore it in a spaceship. Everything along the way is real: eleven million galaxies and quasars, sixty million stars (or 257 million, see [below](#rebuild-the-star-and-planet-data)) and 6,127 planets that go round them, our own planets, 15 of their moons, Pluto, Ceres and two asteroids, each where it has been measured to be, and Earth with its terrain, imagery and buildings. All of them have maps put together from what spacecraft saw, and ten worlds besides Earth have their measured mountains and craters. Buildings stand on their real outlines everywhere, as high as the map says, with a roof read from the photo of it. Their windows, doors and balconies are made up, in the way that is usual in that part of the world. Some things are illustrations, and say so: the Milky Way beyond the stars around us, the stars inside other galaxies, what planets of other stars look like, the faces of stars, auroras, the homestead with the things to zoom into, and the inside of atoms. Inside those things are real scans, and atoms that lie where they were measured in something else of the same kind. See [PLAN.md](PLAN.md).
+**Status: Phase 22.** It shows how the universe became what it is, from the Big Bang to today, forwards and backwards. It speaks English and Lithuanian, explains what you click, tells facts about wherever you are, and shows how things move. You can also explore it in a spaceship. Everything along the way is real: eleven million galaxies and quasars, sixty million stars (or 257 million, see [below](#rebuild-the-star-and-planet-data)) and 6,127 planets that go round them, our own planets, 15 of their moons, Pluto, Ceres and two asteroids, each where it has been measured to be, and Earth with its terrain, imagery and buildings. All of them have maps put together from what spacecraft saw, and ten worlds besides Earth have their measured mountains and craters. Buildings stand on their real outlines everywhere, as high as the map says, with a roof read from the photo of it. Their windows, doors and balconies are made up, in the way that is usual in that part of the world. Some things are illustrations, and say so: the Milky Way beyond the stars around us, the stars inside other galaxies, what planets of other stars look like, the faces of stars, auroras, the homestead with the things to zoom into, and the inside of atoms. Inside those things are real scans, and atoms that lie where they were measured in something else of the same kind. See [PLAN.md](PLAN.md).
 
 ## Run it
 
@@ -33,7 +33,8 @@ npm run dev        # http://localhost:5180
 | `C` | Show or hide the constellations |
 | `F` or *Facts* | Show facts about wherever you are, one after the other, or stop that |
 | `M` or ❚❚ beside the pace | Where something moves, stop it or let it go on. The pace itself opens an explanation |
-| `T` or ▸ at the top | Let time run, or stop it |
+| `B` or *History* | Go back to the Big Bang and see how the universe came to be, or leave that again |
+| `T` or ▸ at the top | Let time run, or stop it. In *History*, that of the universe |
 | The time of day at the top | Choose the hour and the day, how fast time runs and which way, and the light near the ground |
 
 With the view focused, `+` and `-` also zoom and the arrow keys turn.
@@ -173,6 +174,24 @@ The Sun, moons, planets and small worlds stand where they are when you open the 
 
 Near the ground there is day and night too. The colours of the sky are worked out from how air scatters the light of the Sun where it stands at that moment: blue by day, yellow and red where it sets, and a last glow while the stars come out. In the evening windows light up one after the other, and most go dark again during the night. A full Moon makes a blue night a little brighter, and an eclipse of the Sun darkens the day. If you would rather have it light all the time, choose *Always day*.
 
+### From the Big Bang to today
+
+*History* beside *Microscope* takes the view of the galaxies back to the first trillionth of a second, and lets time run from there to now. Drag the slider to any moment, play it forwards or backwards in 30 seconds, 90 or 5 minutes, or step from chapter to chapter. Glowing fog cools down, clears after 370,000 years and fades. In the dark, matter gathers into threads and knots. Then galaxies light up and go along with it, until each is where it has been measured. Whichever way you get to a moment, it looks the same.
+
+The view leaves out that space itself has grown, because then you can see what forms. The bar tells how large it all really was at that moment. *Show space growing* puts the growth in, but then there is little to make out in the first 2 billion years.
+
+What is real:
+
+- The age, the heat, the width and the colour of the glow are worked out from the universe that Planck measured.
+- Matter within about 740 million light-years follows gravity from a beginning that leads to the clusters that are there today. That beginning is worked out from [CSiBORG](https://doi.org/10.5281/zenodo.5851241), whose authors reconstructed our neighbourhood from 69,000 galaxies. The Virgo, Coma and Perseus clusters form within 20 million light-years of their places. Lumps smaller than about 25 million light-years are made up.
+- Farther out, the matter is made up too, and galaxies light up without moving, because nobody knows how they moved.
+- Which galaxy lit up when is made up, but how many had at each time follows the [measured history of stars](https://doi.org/10.1146/annurev-astro-081811-125615). The very first are drawn brighter than they were, or you would miss them.
+- Nobody can see most of this matter, so its colours are made up: blue where there is little, then violet and orange. The ripples in the fog are made up as well, and far stronger than they were.
+
+It does not show how the Milky Way, the Sun or the planets formed, because the recording is too coarse for that. You cannot zoom in further than to 100 million light-years while it is open.
+
+A link holds the moment: `?age=3.5e9` is 3.5 billion years after the Big Bang, and `?age=3.5e9&space=growing` shows how space grew.
+
 ### Use Google's 3D tiles
 
 Google has photographed many cities in 3D, trees and all. *Google 3D* at the top right, or behind *Help* on a phone, swaps our own ground for theirs, if you have a key of your own for the [Map Tiles API](https://developers.google.com/maps/documentation/tile/3d-tiles). Google gives no such access to accounts with a billing address in the European Economic Area, and charges for heavy use. The key stays in your browser and is sent only to Google. This was tested with a stand-in for Google's server, not yet with a real key.
@@ -306,7 +325,7 @@ This needs one setting, once: **Settings → Pages → Source → GitHub Actions
 | Folder | Contents |
 |---|---|
 | `packages/engine/` | Nested frames from the universe to a quark, orbiting, flying, walking, steering a ship, layered renderer. No interface code |
-| `packages/layers/` | Real things. Earth: map tiles, terrain, photos, buildings, collisions, sky. Space: planet positions, maps and heights, planets of other stars, star tiles, galaxy tiles, the microwave background. Below a metre: crystals and their atoms |
+| `packages/layers/` | Real things, and how the universe around us came to be. Earth: map tiles, terrain, photos, buildings, collisions, sky. Space: planet positions, maps and heights, planets of other stars, star tiles, galaxy tiles, the microwave background. Below a metre: crystals and their atoms |
 | `apps/web/` | The page, controls, data sources, and the scene with its illustrated galaxies |
 | `pipeline/` | Python scripts that turn open star, galaxy, planet and microscope data into the files the app loads |
 

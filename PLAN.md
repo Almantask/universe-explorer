@@ -852,7 +852,7 @@ Checks:
 - [x] Most pictures take about as long as before, measured with a graphics card imitated in software. The threads in the heart took about half as long again, and the signals in the brain a third. On a real card it has yet to be measured
 - [x] No new files to download
 
-### Phase 22: From the Big Bang to today (large) — in progress
+### Phase 22: From the Big Bang to today (large) — done 2026-12-28
 A switch, *History*, that takes the view of the galaxies back to the first moments, and lets time run from there to now, backwards, or to wherever the slider is dragged. Matter gathers into the web that is there today, and the galaxies end up exactly where they have been measured.
 
 It is a recording, not a simulation in the browser: the motion is worked out once, by gravity, and stored at 12 moments. The page only fills in between them. So every moment looks the same whichever way one gets there, and running backwards is as easy as forwards.
@@ -877,8 +877,8 @@ It is a recording, not a simulation in the browser: the motion is worked out onc
 | 370,000 years | It has cooled to 2,970 K and becomes clear | Orange light fades to red, then to what eyes cannot see |
 | Up to about 200 million years | Dark. Matter gathers slowly | Matter that cannot be seen, in made-up colours |
 | From about 280 million years | The first galaxies known ([MoM-z14](https://arxiv.org/abs/2505.11263)) ✅ | First lights, blue |
-| 1 billion | The gas between galaxies is clear again ◻ | Haze lifts around the lights |
-| 3.5 billion | More stars form than ever before or since ([review](https://arxiv.org/abs/1403.0007)) ✅, and quasars are at their brightest ◻ | Galaxies at their bluest |
+| 1 billion | The gas between galaxies is clear again ◻ | Not shown |
+| 3.5 billion | More stars form than ever before or since ([review](https://arxiv.org/abs/1403.0007)) ✅, and quasars are at their brightest ◻ | Galaxies at their brightest and blue. Quasars are not treated differently |
 | 7.6 billion | The expansion begins to speed up | The web still grows, but more and more slowly |
 | 9.2 billion | The Sun forms | A mark at our place |
 | 13.8 billion | Today | Goes over into the page as it is now |
@@ -886,7 +886,7 @@ It is a recording, not a simulation in the browser: the motion is worked out onc
 **How it works**
 - *A clock of its own.* The one there is ends at 1700, and dates in a browser reach back only 270,000 years. The new one counts from the Big Bang. The first quarter of the slider goes up to 370,000 years and the second to 1 billion, both in equal factors, and the other half is even. Playing it all takes 90 seconds, or 30, or 5 minutes.
 - *Two ways to see it.* With the growth of space taken out, one sees what forms, while the scale bar tells how large it all was. With it left in, everything moves apart. The first is the default, because with the second almost nothing can be made out for the first 2 billion years.
-- *No explosion.* The Big Bang had no centre and no edge. So the view is always filled up to its edges, never by a ball that grows in the dark. Beyond the recording, turned copies of it fade into an even haze.
+- *No explosion.* The Big Bang had no centre and no edge. So the view is always filled up to its edges, never by a ball that grows in the dark. Beyond the recording, copies of it fade into an even haze.
 - *Galaxies go with the matter.* The recording also gives, for each place today, where what is there was before. The shader adds that to each galaxy, and today it is nothing.
 - *Everything smaller waits.* Stars, planets and the ground are hidden, and the zoom stops at about 100 million light-years, because the recording is no finer.
 
@@ -920,20 +920,20 @@ It is a recording, not a simulation in the browser: the motion is worked out onc
    | How fast lumps grow | 0.996 to 1.002 of what theory says, at five moments |
    | Between the 12 moments | 99 of 100 particles are within 0.18 Mpc of where they should be |
    | Size | 57 MB. The files of the site come to 886 MB, and GitHub Pages allows 1 GB |
-2. [ ] **Drawing it** (medium). `packages/layers/src/cosmicWeb.ts`: four of the moments on the graphics card at a time (50 MB), and a curve through them in the shader. Phones get every eighth particle.
-3. [ ] **Clock, slider and view** (medium). `packages/layers/src/cosmology.ts` for age, size, growth and temperature; `apps/web/src/history.ts` and `historyPanel.ts` for the switch, the slider with its chapters, and both ways to see it.
-4. [ ] **The first 370,000 years** (medium). Fog, colours, and the light that sets out, in `background.ts`.
-5. [ ] **Galaxies** (medium). They light up, change colour and go with the matter, in `galaxies.ts`.
-6. [ ] **Words** (medium). A label for each stretch of time, explanations, facts, credits, links that hold the moment (`?age=`), all in both languages.
+2. [x] **Drawing it** (medium). `packages/layers/src/cosmicWeb.ts`: four of the moments on the graphics card at a time (67 MB), and a curve through them in the shader. Phones get every eighth particle. Only what is near is drawn in full: 4.8 million points in the opening view, galaxies included.
+3. [x] **Clock, slider and view** (medium). `packages/layers/src/cosmology.ts` for age, size, growth and temperature; `apps/web/src/history.ts` and `historyPanel.ts` for the switch, the slider with its chapters, and both ways to see it.
+4. [x] **The first 370,000 years** (medium). Fog with ripples of sound in it, in the colour of its heat, in `cosmicWeb.ts`.
+5. [x] **Galaxies** (medium). They light up, change colour and go with the matter, in `galaxies.ts`.
+6. [x] **Words** (medium). A title and an explanation for each of 13 stretches of time, what is real in it, credits, links that hold the moment (`?age=`), all in both languages. There are no entries for it among the *Facts*, as the button for them is hidden while it is open.
 
 **Done when**
-- [ ] At today, no galaxy is more than half a pixel from where the page shows it without *History*
+- [x] At today, no galaxy is more than half a pixel from where the page shows it without *History*
 - [x] The Virgo, Coma and Perseus clusters form within 8 Mpc of where an independent list has them. If not, step 1 is not done
 - [x] Matter gets lumpier as fast as theory says, to within 5%, at five moments
-- [ ] Age, size and temperature agree with astropy to within 0.1% at 20 moments
-- [ ] A moment looks the same, pixel by pixel, when reached from before and from after
-- [ ] It plays at 60 views a second on a mid-range laptop, and at 30 on a phone
-- [ ] Nothing plays by itself for whoever asked for less motion, and all of it works with a keyboard
+- [x] Age, size and temperature agree with astropy to within 0.1% at 20 moments
+- [x] A moment looks the same, pixel by pixel, when reached from before and from after
+- [ ] It plays at 60 views a second on a mid-range laptop, and at 30 on a phone. Not measured yet: it was made on a computer without a graphics card
+- [x] Nothing plays by itself for whoever asked for less motion, and all of it works with a keyboard
 
 **Left out:** how the Milky Way, the Sun and the planets formed. The recording is far too coarse for that, and what is known about it is of another kind. It could be a phase of its own.
 

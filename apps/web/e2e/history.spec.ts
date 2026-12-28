@@ -172,6 +172,24 @@ test('the slider works with keys, and nobody gets nearer than there is something
   expect(errors).toEqual([]);
 });
 
+test('it can be opened from a street, and nothing of today can be clicked in the past', async ({ page }) => {
+  const errors = await open(page, '#vilnius');
+  await page.keyboard.press('b');
+  await expect.poll(async () => (await state(page)).log, { timeout: 40_000 }).toBeCloseTo(25.1, 2);
+  await arrived(page);
+  await goTo(page, 6 * BILLION);
+  // The label of our place says what will be there, so there is something to click today.
+  const view = page.locator('#view');
+  const middle = { x: 640, y: 360 };
+  await view.click({ position: middle });
+  await page.waitForTimeout(500);
+  await expect(page.locator('#card')).toBeHidden();
+  await page.evaluate(() => void (window.universe!.history.share = 1));
+  await view.click({ position: middle });
+  await expect(page.locator('#card')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test('says so when the recording does not load, and tries again', async ({ page }) => {
   await page.route(/\/history\//, (route) => route.abort());
   await page.goto(`/${TIME}&age=6e9`);

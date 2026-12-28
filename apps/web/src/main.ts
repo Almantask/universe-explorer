@@ -185,9 +185,12 @@ function start(canvas: HTMLCanvasElement): void {
   });
   attachCredits();
   const historyPanel = new HistoryPanel(past);
-  const pick = (x: number, y: number) => world.pick(navigator.pose, renderer.view, x, y);
+  /** Whether the past is shown, where nothing has a name yet and galaxies are not where they are today. */
+  const longAgo = () => past.shown > 0 && past.share < 1;
+  const pick = (x: number, y: number) => (longAgo() ? null : world.pick(navigator.pose, renderer.view, x, y));
   /** What is at a place on the screen: something to go to, or else what lies behind it. */
   const ask = (x: number, y: number): Subject | null => {
+    if (longAgo()) return null;
     const focus = pick(x, y);
     if (focus) return world.placeOf(focus);
     const path = scene.pathAt(navigator.pose, x, y);
@@ -208,8 +211,11 @@ function start(canvas: HTMLCanvasElement): void {
     card.hide();
     void scene.web.load().then(() => (historyPanel.failed = scene.web.failed));
     navigator.disembark();
-    if (navigator.mode !== 'orbit' || navigator.logDistance < HISTORY_NEAREST) navigator.goHome();
+    const near = navigator.mode !== 'orbit' || navigator.logDistance < HISTORY_NEAREST;
+    if (near) navigator.goHome();
     navigator.nearest = HISTORY_NEAREST;
+    // Home may be a street that the address asked for.
+    if (near) navigator.zoomTo(OPENING_LOG);
     past.begin(plays, age);
   };
   historyPanel.onOpen = () => startHistory();
