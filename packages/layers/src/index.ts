@@ -1,4 +1,4 @@
-export { alive, beat, breath, lives, pores, rot, type Act, type Alive, type Life } from './alive';
+export { alive, beat, breath, lives, pores, rot, STILL_FROM, type Act, type Alive, type Life } from './alive';
 export * from './atoms';
 export * from './bonds';
 export { Aurora } from './aurora';

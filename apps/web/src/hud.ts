@@ -13,6 +13,7 @@ import {
   type Navigator,
   type Site,
 } from '@universe/engine';
+import { STILL_FROM } from '@universe/layers';
 import { creditsInView, SOURCES, type SourceKey } from './credits';
 import { TRUTHS, type Truth, waveName } from './details';
 import { NEAREST_LOG, type Thing, opensFrom } from './garden';
@@ -198,7 +199,7 @@ export class Hud {
     const always = { sun: '', day: 'You have chosen that it is always day here.', night: 'You have chosen that it is always night here.' }[this.world.earth.light];
     const more = low ? always : this.world.nightBelow(pose) ? 'It is night here now. Move the clock on to see it by day.' : '';
     const aboard = navigator.piloting ? 'Obstacles and aliens are made up.' : '';
-    setText(this.note, [note, step?.still ?? '', more, aboard].filter(Boolean).map((text) => say(text)).join(' '));
+    setText(this.note, [note, step ? this.whyStill(step, 10 ** log) : '', more, aboard].filter(Boolean).map((text) => say(text)).join(' '));
     this.placeScale(pose);
     this.placeRing(pose);
     this.showCredits(pose, day, site, buildings);
@@ -224,6 +225,13 @@ export class Hud {
     const place = this.world.placeOf(this.navigator.focus);
     if (place.kind !== 'thing') return null;
     return this.world.garden!.stepAt({ thing: place.thing, atom: place.atom, part: place.part ?? null }, 10 ** log);
+  }
+
+  /** Why nothing moves at a step, if that is so. What was scanned as a whole only starts to move when the view is close enough. */
+  private whyStill({ still, motion }: Step, metres: number): string {
+    const place = this.world.placeOf(this.navigator.focus);
+    const waits = motion && place.kind === 'thing' && place.thing.life && metres >= STILL_FROM;
+    return (waits ? place.thing.steps[0]!.still : still) ?? '';
   }
 
   /** Marks something on the screen, or nothing. */

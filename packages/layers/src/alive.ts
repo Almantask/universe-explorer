@@ -56,7 +56,7 @@ export interface Alive {
 }
 
 /** Seen from as far as this it lies still, and is one of many things on a bench. From here on only what is right in front of the camera has to be drawn anew. */
-const STILL_FROM = 0.238;
+export const STILL_FROM = 0.238;
 const MOVES_FROM = 0.18;
 /** Whether all of something moves, seen from so many metres. */
 export function lives(life: Life, metres: number): boolean {
