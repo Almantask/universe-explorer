@@ -1,4 +1,4 @@
-import { FIRST_SOLIDS, YEAR } from '@universe/layers';
+import { DINOSAURS_ENDED, EARTH_BEGAN, FIRST_SOLIDS, MOON_CAME, YEAR } from '@universe/layers';
 import type { Truth } from './details';
 import { CLEAR, FIRST } from './timeline';
 
@@ -106,6 +106,52 @@ export const SYSTEM_CHAPTERS: readonly Chapter[] = [
   { from: 163 * MILLION, title: 'Oceans', text: 'The Earth has cooled down, and it rains. A tiny crystal from Australia, 4.4 billion years old, seems to have formed where there was water.', ...WORLDS },
   { from: 300 * MILLION, title: 'A long calm', text: 'What was left over has hit something, or is far away. The planets keep to their paths, and the Sun slowly gets brighter: by almost half until today.', ...WORLDS },
   { from: 4.45 * BILLION, title: 'Today', text: 'Eight planets, and belts of what was never used. Each planet is where it is right now. Close this to go on from here, down to the street you live in.', ...WORLDS },
+];
+
+const MELTED = {
+  truth: 'illustration',
+  note: 'This is an illustration. When it happened is measured from rocks of the Moon and from meteorites, to within some ten million years. What it looked like is worked out from how rock melts and cools.',
+} as const;
+const EARLY = {
+  truth: 'illustration',
+  note: 'This is an illustration. Only a few rocks are left from this time, so the shapes of land and where it was are made up. The dates are measured from the rocks. Clouds are made up in every chapter.',
+} as const;
+const DRIFT = {
+  truth: 'partly',
+  note: 'Where the continents were is worked out from the magnetism in old rocks (Cao et al. 2024). Their coasts and hills are made up, and nobody knows how far east or west they were. The clouds are made up as well.',
+} as const;
+const MAPPED = {
+  truth: 'partly',
+  note: 'Land and sea are from maps that geologists made for every 5 million years (Scotese and Wright 2018). Between two maps, land is carried along with its plate. Colours, ice and clouds are roughly drawn. The light always comes from behind you.',
+} as const;
+const ago = (years: number) => (EARTH_BEGAN - years) * MILLION;
+
+/** How the Earth came to look as it does. */
+export const EARTH_CHAPTERS: readonly Chapter[] = [
+  { from: 0, title: 'A ball of molten rock', text: 'The Earth has nearly all of its size. Rocks from space keep crashing into it, and that heat melts it. There is no sea, no land and no air that one could breathe.', ...MELTED },
+  { from: ago(MOON_CAME + 1.4), title: 'The blow that made the Moon', text: 'A world as large as Mars, called Theia, hits the Earth. All of it melts. What is thrown up goes round it, and comes together as the Moon: at first more than ten times as near as today.', ...MELTED },
+  { from: ago(4478), title: 'Rain for ages', text: 'The rock cools and gets a crust. The air is thick with hot steam. Once it is cool enough, that comes down as rain, and fills the first sea. By 4.4 billion years ago, there was water.', ...MELTED },
+  { from: ago(4300), title: 'A world of water', text: 'Sea covers nearly everything. The first small pieces of continents form below it. The oldest rock still to be found is 4 billion years old, and is in Canada.', ...EARLY },
+  { from: ago(3480), title: 'Life in the sea', text: 'Tiny living things build mats of slime in shallow water, layer upon layer. These have turned to stone, and are among the oldest traces of life. For most of the time since, all life was this small.', ...EARLY },
+  { from: ago(3200), title: 'Land rises, under a green sea', text: 'Continents get so thick that they rise out of the water. They are bare and grey. The sea may have been green, because of all the iron in it.', ...EARLY },
+  { from: ago(2655), title: 'An orange sky', text: 'Tiny living things give off so much methane that, again and again, a haze wraps the whole Earth. It looks like Titan, the moon of Saturn, does today.', ...EARLY },
+  { from: ago(2460), title: 'Oxygen, and then ice', text: 'Living things that use sunlight fill the air with oxygen. The haze clears, iron rusts, and land turns red. It gets so cold that ice comes near the equator, more than once.', ...EARLY },
+  { from: ago(2210), title: 'Pieces come together', text: 'The ice is gone for more than a billion years. Small pieces of land drift about, collide, and grow into real continents.', ...EARLY },
+  { from: ago(1800), title: 'Nuna, a land of all lands', text: 'From here on, rocks tell where the continents were. Around 1.6 billion years ago most of them were joined in one, called Nuna. Lithuania is part of one of them, called Baltica.', ...DRIFT },
+  { from: ago(1300), title: 'Rodinia', text: 'Nuna breaks up, and its pieces meet again in another way. By 900 million years ago they are one again: Rodinia. Nothing grows on it yet. It is bare rock from coast to coast.', ...DRIFT },
+  { from: ago(718.5), title: 'Snowball Earth', text: 'Ice covers land and sea, all the way to the equator, for 57 million years. Volcanoes slowly fill the air with carbon dioxide until it melts. Then it happens once more.', ...DRIFT },
+  { from: ago(634.5), title: 'The first animals', text: 'The ice is gone, and there is more oxygen. Soft animals live on the floor of the sea. Here one study ends and another begins. They do not agree on where land was, so it seems to rush.', ...DRIFT },
+  { from: ago(539), title: 'The sea fills with animals', text: 'Within some 20 million years, nearly all kinds of animals appear: with shells, legs and eyes. Most land lies in the south, as one large continent called Gondwana.', ...MAPPED },
+  { from: ago(470), title: 'Land turns green', text: 'Moss spreads along the shores, and by 385 million years ago there are forests. Animals follow the plants out of the water. Lithuania is south of the equator, and slowly moves north.', ...MAPPED },
+  { from: ago(335), title: 'Pangaea', text: 'The continents collide once more, and push up mountains where they meet. One land reaches from pole to pole. In the south, ice covers much of it for tens of millions of years.', ...MAPPED },
+  { from: ago(252.3), title: 'The worst of all', text: 'Lava flows over much of Siberia, and gases from it heat the air and sour the sea. More than nine in ten kinds of animals in the sea die out. The first dinosaurs come some 20 million years later.', ...MAPPED },
+  { from: ago(195), title: 'The Atlantic opens', text: 'Pangaea tears apart. North America leaves Africa first, and South America follows much later. It is warm, there is no ice at the poles, and dinosaurs live on every continent.', ...MAPPED },
+  { from: ago(120), title: 'India on its way', text: 'India has broken away from Africa and Antarctica and heads north, at times faster than any continent today. The sea stands high and floods much of Europe and North America.', ...MAPPED },
+  { from: ago(DINOSAURS_ENDED), title: 'A rock from space', text: 'A rock some 10 kilometres wide hits what is now Mexico. Dust hides the Sun for years, and three in four kinds of living things die out. Of the dinosaurs, only birds are left. All this is drawn far too slow.', ...MAPPED },
+  { from: ago(63), title: 'The Himalayas rise', text: 'India runs into Asia about 50 million years ago, and pushes up the highest mountains there are. Mammals take the place of the dinosaurs. It is so warm that palms grow far in the north.', ...MAPPED },
+  { from: ago(34.3), title: 'Ice comes back', text: 'Antarctica is alone at the pole, with cold water all around it, and ice covers it. Grass spreads over dry land. Continents are now nearly where they are today.', ...MAPPED },
+  { from: ago(2.7), title: 'Ice ages', text: 'Ice comes down from the north and goes again, lately about every 100,000 years. So much water is in it that the sea stands 120 metres lower. Only the last of these are shown one by one.', ...MAPPED },
+  { from: ago(0.0117), title: 'Today', text: 'The ice has gone back, and there are people everywhere. The land keeps moving, about as fast as a fingernail grows. Close this to go on from here, down to the street you live in.', ...MAPPED },
 ];
 
 /** Which chapter an age is in. */

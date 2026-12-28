@@ -8,7 +8,7 @@ import {
   type Focus,
   type Frame,
 } from '@universe/engine';
-import { Earth, Ephemeris, Exoplanets, Galaxies, Relief, RequestQueue, Stars, type CosmicWeb } from '@universe/layers';
+import { Earth, EarthPast, Ephemeris, Exoplanets, Galaxies, Relief, RequestQueue, Stars, type CosmicWeb } from '@universe/layers';
 import { Clock } from './clock';
 import { attachCredits } from './creditsWindow';
 import { FactPanel } from './factPanel';
@@ -208,7 +208,7 @@ function start(canvas: HTMLCanvasElement): void {
 
   /** From how far away the moment shown was best seen, to come along when that changes. */
   let bestView = OPENING_LOG;
-  /** Goes back to the beginning of the universe, of our galaxy or of the Solar System, or to a moment of their history. */
+  /** Goes back to the beginning of the universe, of our galaxy, of the Solar System or of the Earth, or to a moment of their history. */
   const startHistory = (name: StoryName = past.story.name, age?: number, plays = !matchMedia('(prefers-reduced-motion: reduce)').matches) => {
     sharing.interrupt();
     card.hide();
@@ -230,7 +230,9 @@ function start(canvas: HTMLCanvasElement): void {
       return;
     }
     historyPanel.failed = false;
+    if (name === 'earth') void scene.loadEarthPast().then((failed) => (historyPanel.failed = failed));
     if (name === 'galaxy') navigator.travelTo(world.focusOnMilkyWay(), bestView, world.aboveMilkyWay());
+    else if (name === 'earth') navigator.travelTo(world.focusOnBody(world.bodies.find((body) => body.name === 'Earth')!), bestView, world.aboveEarth(EarthPast.SIDE));
     else navigator.travelTo(world.focusOnBody(world.bodies.find((body) => body.name === 'Sun')!), bestView, world.aboveSolarSystem());
     navigator.nearest = nearest;
   };
@@ -339,6 +341,16 @@ function start(canvas: HTMLCanvasElement): void {
     garden.settle();
   };
   new ResizeObserver(() => (resized = true)).observe(canvas);
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  /** The share of the view's height that is covered by what tells a history. */
+  let covered = 0;
+  const teller = document.querySelector('#history')!;
+  new ResizeObserver(() => {
+    const { top, height } = teller.getBoundingClientRect();
+    // On a phone, there is also something along the top.
+    covered = height > 0 ? Math.min(0.6, Math.max(0, 1 - (top + (innerWidth < 700 ? 60 : 0)) / innerHeight)) : 0;
+    arrived = true;
+  }).observe(teller);
 
   const pace = new Pace(pixelRatio);
   // Tests compare views with each other, on computers without a graphics card.
@@ -416,6 +428,12 @@ function start(canvas: HTMLCanvasElement): void {
     if (past.open && past.view !== bestView) {
       navigator.zoomBy(past.view - bestView);
       bestView = past.view;
+    }
+    // The ancient Earth moves up, out of the way of what covers the view.
+    if (past.shows('earth') > 0 && scene.lift !== covered) {
+      const gap = covered - scene.lift;
+      scene.lift = calm.matches || Math.abs(gap) < 1e-3 ? covered : scene.lift + gap * (1 - Math.exp(-6 * seconds));
+      arrived = true;
     }
     updateTouch(seconds);
     const pose = ship.update(seconds, navigator.update(seconds));

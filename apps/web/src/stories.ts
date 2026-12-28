@@ -1,9 +1,9 @@
-import { FALL_BEGAN, SYSTEM_TODAY, TODAY, YEAR } from '@universe/layers';
-import { CHAPTERS, GALAXY_CHAPTERS, SYSTEM_CHAPTERS, type Chapter } from './chapters';
+import { DINOSAURS_ENDED, EARTH_BEGAN, EARTH_ZERO, FALL_BEGAN, MOON_CAME, SYSTEM_TODAY, TODAY, YEAR } from '@universe/layers';
+import { CHAPTERS, EARTH_CHAPTERS, GALAXY_CHAPTERS, SYSTEM_CHAPTERS, type Chapter } from './chapters';
 import { ageOf, shareOf } from './timeline';
 
-/** What can be told from its beginning until today: of everything, of our galaxy, or of the Sun and its planets. */
-export const STORY_NAMES = ['universe', 'galaxy', 'system'] as const;
+/** What can be told from its beginning until today: of everything, of our galaxy, of the Sun and its planets, or of the Earth. */
+export const STORY_NAMES = ['universe', 'galaxy', 'system', 'earth'] as const;
 export type StoryName = (typeof STORY_NAMES)[number];
 
 const MILLION = 1e6 * YEAR;
@@ -21,6 +21,8 @@ export interface Story {
   chapters: readonly Chapter[];
   /** What stands below the slider, and at which age. */
   marks: readonly (readonly [age: number, text: string])[];
+  /** Whether its moments are told by how long ago they were, rather than by its age. */
+  ago?: boolean;
   /** What its age counts from. */
   since: string;
   sinceToday: string;
@@ -61,6 +63,13 @@ function inStretches(stretches: readonly (readonly [share: number, age: number, 
 
 const galaxy = inStretches([[0, 0.2 * BILLION], [0.12, BILLION, 'even'], [1, TODAY, 'even']]);
 const system = inStretches([[0, 0], [0.2, 0.4 * MILLION, 'even'], [0.86, 300 * MILLION], [1, SYSTEM_TODAY, 'even']]);
+/** Where on the slider the Earth was so many million years ago. It lingers where much happened. */
+const EARTH_STRETCHES = [
+  [0, EARTH_BEGAN], [0.037, MOON_CAME + 1.5], [0.05, MOON_CAME], [0.1, 4480], [0.138, 4300], [0.176, 3480], [0.213, 3200], [0.253, 2655], [0.293, 2460], [0.333, 2210], [0.371, 1800], [0.411, 1300], [0.449, 720], [0.489, 634.5], [0.527, 539],
+  [0.567, 470], [0.629, 335], [0.673, 252.3], [0.711, 195], [0.751, 120], [0.788, DINOSAURS_ENDED + 0.05], [0.817, DINOSAURS_ENDED - 0.6], [0.827, 63], [0.871, 34.3], [0.92, 2.7], [0.938, 0.45], [1, 0],
+] as const;
+const earth = inStretches(EARTH_STRETCHES.map(([share, ago]) => [share, (EARTH_BEGAN - ago) * MILLION, 'even']));
+const earthAgo = (million: number) => (EARTH_BEGAN - million) * MILLION;
 
 /** The view of the universe is always from as far away. */
 const FAR = 25.1;
@@ -104,6 +113,19 @@ export const STORIES: Readonly<Record<StoryName, Story>> = {
     told: '{0} after the cloud began to fall together',
     nearest: 11.3,
     views: [[0, 15.5], [0.08, 15.35], [0.17, 13.95], [0.3, 13.5], [0.44, 13.2], [0.5, 13.25], [0.575, 13.3], [0.63, 12.05], [0.78, 12.0], [0.86, 12.15], [1, 13.15]],
+  },
+  earth: {
+    name: 'earth',
+    zero: EARTH_ZERO,
+    ...earth,
+    chapters: EARTH_CHAPTERS,
+    marks: [[0, '4.54 billion'], [earthAgo(2500), '2.5 billion'], [earthAgo(541), '541 million'], [earthAgo(252), '252'], [earthAgo(66), '66'], [earthAgo(0), 'today']],
+    ago: true,
+    since: '',
+    sinceToday: '',
+    told: '{0} ago',
+    nearest: 7.0,
+    views: [[0, 7.62], [0.03, 7.95], [0.07, 7.95], [0.13, 7.46], [1, 7.4]],
   },
 };
 

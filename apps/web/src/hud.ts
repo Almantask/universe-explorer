@@ -123,7 +123,7 @@ export interface HudOptions {
   renderer: LayeredRenderer;
   world: PlaceholderWorld;
   history: History;
-  /** What has a name in the history of our galaxy or of the Solar System. */
+  /** What has a name in the history of our galaxy, of the Solar System or of the Earth. */
   pastNames: () => { name: string; frame: Frame; position: Vector3 }[];
   rings: ScaleRing[];
 }
@@ -320,6 +320,7 @@ export class Hud {
       galaxies: !day && world.galaxiesShown(pose) > 0.01 && !(past && this.history.moment.fog > 0.99),
       galaxyPast: this.history.shows('galaxy') > 0.5,
       solarPast: this.history.shows('system') > 0.5,
+      earthPast: this.history.shows('earth') > 0.5 ? this.history.earthKnown : null,
       matter: past && this.history.moment.fog < 0.99,
       clearing: past && CLEARING.from < this.history.age && this.history.age < CLEARING.to,
       flares: past && CLEARING.to < this.history.age && this.history.age < TODAY * 0.95,

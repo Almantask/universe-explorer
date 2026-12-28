@@ -260,7 +260,7 @@ test('so do the Sun and its planets, which end up where they are today', async (
   expect(errors).toEqual([]);
 });
 
-test('a link leads back to a moment of either', async ({ page, context }) => {
+test('a link leads back to a moment of any of them', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   const errors = await openAt(page, 5e9, '&history=milky-way');
   await expect(page.locator('#history-title')).toHaveText('A bar in the middle');
@@ -276,7 +276,77 @@ test('a link leads back to a moment of either', async ({ page, context }) => {
   await page.goto(link);
   await expect(page.locator('#history-title')).toHaveText('Worlds collide');
   await expect(page.locator('#history-system')).toHaveAttribute('aria-pressed', 'true');
+
+  // That of the Earth is told by how long ago it was.
+  await page.goto('about:blank');
+  await page.goto(`/${TIME}&ago=21000&history=earth`);
+  await expect(page.locator('#history-title')).toHaveText('Ice ages');
+  await expect(page.locator('#history-age')).toHaveText('21,000 years ago');
+  await page.waitForFunction(() => window.universe!.history.shown === 1);
+  await page.locator('#copy-link').click();
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('&ago=21000&history=earth#');
   expect(errors).toEqual([]);
+});
+
+/** Goes to a moment of the Earth's history, in years ago. */
+const backTo = (page: Page, years: number) =>
+  page.evaluate((seconds) => {
+    const { history } = window.universe!;
+    history.age = history.story.last - seconds;
+  }, years * YEAR);
+
+test('the Earth has one too, from molten rock to the land and sea of today', async ({ page }) => {
+  const errors = await open(page, '&ago=300e6&history=earth');
+  await arrived(page);
+  await expect(page.locator('#history-title')).toHaveText('Pangaea');
+  await expect(page.locator('#history-age')).toHaveText('300 million years ago');
+  await expect(page.locator('#history-state')).toHaveText('a day had 22.7 hours');
+  await expect(page.locator('#history-slider')).toHaveAttribute('aria-valuetext', '300 million years ago');
+  await rests(page);
+  expect(await names(page)).toEqual(expect.arrayContaining(['Africa', 'South America', 'North America', 'Vilnius']));
+  const pangaea = await picture(page);
+
+  // Other times look different, and this one looks the same from both sides.
+  await backTo(page, 690e6);
+  await expect(page.locator('#history-title')).toHaveText('Snowball Earth');
+  await rests(page);
+  const snowball = await light(page, await picture(page));
+  expect(snowball.mean).toBeGreaterThan((await light(page, pangaea)).mean * 1.3);
+  await backTo(page, 300e6);
+  await rests(page);
+  expect((await picture(page)).equals(pangaea)).toBe(true);
+  await backTo(page, 20e6);
+  await rests(page);
+  expect((await picture(page)).equals(pangaea)).toBe(false);
+  await backTo(page, 300e6);
+  await rests(page);
+  expect((await picture(page)).equals(pangaea)).toBe(true);
+
+  // Before there was land, no place has a name. The world that hits the Earth has one, and so has the Moon after that.
+  await backTo(page, 4.499e9);
+  await expect.poll(() => names(page)).toEqual(['Theia']);
+  await backTo(page, 4.488e9);
+  await expect(page.locator('#history-title')).toHaveText('The blow that made the Moon');
+  await expect.poll(() => names(page)).toEqual(expect.not.arrayContaining(['Theia', 'Africa']));
+
+  // At the end, Vilnius is where the page itself puts it.
+  await page.evaluate(() => void (window.universe!.history.share = 1));
+  await expect(page.locator('#history-age')).toHaveText('Today');
+  await rests(page);
+  expect(await names(page)).toEqual(expect.arrayContaining(['Africa', 'Vilnius']));
+  expect(errors).toEqual([]);
+});
+
+test('says so when the maps of the ancient Earth do not load, and tries again', async ({ page }) => {
+  await page.route(/\/earth-past\//, (route) => route.abort());
+  await page.goto(`/${TIME}&ago=1e8&history=earth`);
+  await expect(page.locator('#history-trouble')).toHaveText(/could not be loaded/);
+  await page.unroute(/\/earth-past\//);
+  await page.locator('#history-close').click();
+  await page.keyboard.press('b');
+  await expect(page.locator('#history-trouble')).toBeHidden();
+  await arrived(page);
+  await expect(page.locator('#history-trouble')).toBeHidden();
 });
 
 test('says so when the recording does not load, and tries again', async ({ page }) => {
@@ -345,7 +415,7 @@ test.describe('on a phone', () => {
       const errors = await openAt(page, 3.5e9);
       const drawn = (await state(page)).drawn;
       expect(drawn).toBeGreaterThan(0);
-      for (const story of ['universe', 'galaxy', 'system'] as const) {
+      for (const story of ['universe', 'galaxy', 'system', 'earth'] as const) {
         await page.locator(`#history-${story}`).tap();
         await page.evaluate(() => window.universe!.history.run(0));
         for (const other of ['lietuviškai', 'in English']) {

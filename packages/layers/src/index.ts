@@ -35,6 +35,8 @@ export * from './scanned';
 export * from './seaLevel';
 export * from './skin';
 export { lookout } from './skyline';
+export { DINOSAURS_ENDED, dayLength, EARTH_BEGAN, EARTH_PLACES, EARTH_ZERO, EarthPast, looksAt, MOON_CAME } from './earthPast';
+export type { EarthPastSource } from './earthPastFiles';
 export { FALL_BEGAN, FIRST_SOLIDS, MOON_IMPACT, SolarBirth, SYSTEM_TODAY } from './solarBirth';
 export { Sky, bentBy, type Daylight, type LightChoice, type Lighting } from './sky';
 export { moonOver, sunOver, sunTimes } from './sunTimes';

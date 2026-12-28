@@ -1,10 +1,17 @@
-import { EDGE, kelvinAt, sizeAt, YEAR } from '@universe/layers';
+import { dayLength, EDGE, kelvinAt, sizeAt, YEAR } from '@universe/layers';
 import { MEGAPARSEC } from '@universe/engine';
 import { chapterAt } from './chapters';
 import { LENGTHS, type History } from './history';
 import { length, number, onLanguage, say } from './language';
 import { STORY_NAMES, type StoryName } from './stories';
 
+/** What to read out for the slider. */
+export const SLIDER_NAMES: Record<StoryName, string> = {
+  universe: 'Time since the Big Bang',
+  galaxy: 'Time since the Big Bang',
+  system: 'Time since the Sun began to form',
+  earth: 'How long ago',
+};
 /** How far one press of an arrow key goes. */
 const KEY_STEP = 0.01;
 export const LENGTH_NAMES: Record<(typeof LENGTHS)[number], string> = { 30: 'In 30 seconds', 90: 'In 90 seconds', 300: 'In 5 minutes' };
@@ -24,12 +31,12 @@ export const TIMES: readonly [seconds: number, text: string][] = [
   [0, '{0} {0:trillionth|trillionths} of a second'],
 ];
 
-/** How long something is, or how old. */
-export function ageText(age: number): string {
+/** How long something is, or how old, with so many digits unless it is billions of years. */
+export function ageText(age: number, exact = 2): string {
   if (age <= 0) return say('0 years');
   // Before rounding, so that it is never 1,000 million years or 60 minutes.
   const [seconds, text] = TIMES.find(([least]) => age >= least * 0.9995)!;
-  const digits = seconds === 1e9 * YEAR ? 3 : 2;
+  const digits = seconds === 1e9 * YEAR ? 3 : exact;
   return say(text, number(age / (seconds || 1e-12), digits));
 }
 
@@ -46,7 +53,7 @@ export function heatText(kelvin: number): string {
   return say(text, number(Math.round(celsius), kelvin < 1000 ? 3 : 2).replace('-', '−'));
 }
 
-/** What tells a history, of the universe, our galaxy or the Solar System, and lets one go through it. */
+/** What tells a history, of the universe, our galaxy, the Solar System or the Earth, and lets one go through it. */
 export class HistoryPanel {
   /** Somebody opens one, by name or the last one there was, or closes it. */
   onOpen: (name?: StoryName) => void = () => {};
@@ -135,7 +142,7 @@ export class HistoryPanel {
   private showTrouble(): void {
     get('history-trouble').hidden = !this.broken;
     if (this.broken) this.fold(false);
-    put('history-trouble', this.broken ? say('The history of the universe could not be loaded. Close it and open it again to try once more.') : '');
+    put('history-trouble', this.broken ? say('This history could not be loaded. Close it and open it again to try once more.') : '');
   }
 
   private write(): void {
@@ -155,7 +162,7 @@ export class HistoryPanel {
     for (const name of STORY_NAMES) get(`history-${name}`).setAttribute('aria-pressed', String(name === story.name));
     get('history').dataset.story = story.name;
     get('history-grow').hidden = story.name !== 'universe';
-    get('history-slider').setAttribute('aria-label', say(story.name === 'system' ? 'Time since the Sun began to form' : 'Time since the Big Bang'));
+    get('history-slider').setAttribute('aria-label', say(SLIDER_NAMES[story.name]));
     get('history-marks').replaceChildren(
       ...story.marks.map(([age, text]) => {
         const mark = document.createElement('span');
@@ -178,14 +185,16 @@ export class HistoryPanel {
     }
     if (!open) return void this.fold(false);
     this.tell();
-    const today = age >= story.last * 0.9999;
-    const old = ageText(age);
-    put('history-age', old);
-    put('history-after', say(today ? story.sinceToday : story.since));
+    // Ice ages were less than that ago.
+    const today = story.ago ? story.last - age < 1000 * YEAR : age >= story.last * 0.9999;
+    const old = story.ago ? ageText(story.last - age, 3) : ageText(age);
+    const told = story.ago ? (today ? say('Today') : say('{0} ago', old)) : old;
+    put('history-age', told);
+    put('history-after', story.ago ? '' : say(today ? story.sinceToday : story.since));
     put('history-state', this.state(today));
     const slider = get<HTMLInputElement>('history-slider');
     if (Math.abs(slider.valueAsNumber - share) > 1e-6) slider.value = String(share);
-    slider.setAttribute('aria-valuetext', say(story.told, old));
+    slider.setAttribute('aria-valuetext', story.ago ? told : say(story.told, old));
     const chapter = chapterAt(age, story.chapters);
     if (chapter !== this.chapter) {
       this.chapter = chapter;
@@ -194,7 +203,7 @@ export class HistoryPanel {
     }
     for (const [id, way] of [['history-back', -1], ['history-stop', 0], ['history-forward', 1]] as const) get(id).setAttribute('aria-pressed', String(direction === way));
     get('history-grow').setAttribute('aria-pressed', String(history.growing));
-    put('history-small-age', today ? say('today') : old);
+    put('history-small-age', today ? say('today') : told);
     const toggle = get('history-toggle');
     toggle.classList.toggle('still', direction === 0);
     toggle.setAttribute('aria-label', say(direction === 0 ? 'Let time run' : 'Stop time'));
@@ -205,6 +214,10 @@ export class HistoryPanel {
   /** What there is to say about the moment in numbers. */
   private state(today: boolean): string {
     const { age, story } = this.history;
+    if (story.name === 'earth') {
+      const hours = dayLength(this.history.million);
+      return hours === null || today ? '' : say('a day had {0} {0:hour|hours}', number(Math.round(hours * 10) / 10, 3));
+    }
     if (story.name !== 'universe') return today ? '' : say('{0} ago', ageText(story.last - age));
     const wide = length(2 * EDGE * MEGAPARSEC * sizeAt(age));
     return [heatText(kelvinAt(age)), say(today ? 'all that can be seen is {0} across' : 'all that can be seen today was {0} across', wide)].join(' · ');

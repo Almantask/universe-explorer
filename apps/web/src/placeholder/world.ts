@@ -24,6 +24,7 @@ import {
   type Viewport,
   type World,
   locate,
+  surfaceNormal,
   type Site,
 } from '@universe/engine';
 import {
@@ -690,6 +691,11 @@ export class PlaceholderWorld implements World {
   /** A way to look at the Solar System from that shows how flat it is. Along the root frame's axes. */
   aboveSolarSystem(): Vector3 {
     return new Vector3(0.35, -0.82, 0.46).applyQuaternion(this.tree.rotation(this.system, this.tree.root));
+  }
+
+  /** A way to look at the Earth from straight above a place. Along the root frame's axes. */
+  aboveEarth(site: Site): Vector3 {
+    return surfaceNormal(site).applyQuaternion(this.tree.rotation(this.earthFrame, this.tree.root));
   }
 
   /** A way to look past a body at something far beyond, in a direction in galactic axes, which then stands a little above it. */

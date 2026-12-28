@@ -28,6 +28,10 @@ const list = {
   galaxyPast: { name: 'Xiang and Rix 2022, Helmi et al. 2018, Ruiz-Lara et al. 2020 and Sanders et al. 2024', use: 'When our galaxy got its parts, and what joined it', url: 'https://arxiv.org/abs/2203.12110', credit: 'Xiang & Rix 2022, Helmi et al. 2018', licence: FACTS },
   guests: { name: 'Vasiliev et al. 2021', use: 'Where the Sagittarius Dwarf and the Large Magellanic Cloud are, and how they move', url: 'https://arxiv.org/abs/2009.10726', credit: 'Vasiliev et al. 2021', licence: FACTS },
   solarPast: { name: 'Connelly et al. 2012, Kruijer et al. 2017 and 6 other studies', use: 'When the Sun and its planets formed', url: 'https://doi.org/10.1073/pnas.1704461114', credit: 'Connelly et al. 2012, Kruijer et al. 2017', licence: FACTS },
+  earthMaps: { name: 'PaleoDEMs of Scotese and Wright 2018', use: 'Land and sea of the last 540 million years', url: 'https://doi.org/10.5281/zenodo.5460860', credit: 'Scotese & Wright 2018', licence: CC_BY },
+  earthPlates: { name: 'PALEOMAP plates, Scotese 2016', use: 'How continents moved in the last 540 million years', url: 'https://doi.org/10.5281/zenodo.7994000', credit: 'Kocsis & Scotese 2021', licence: CC_BY },
+  olderPlates: { name: 'Cao et al. 2024', use: 'Where continents were from 1.8 billion until 540 million years ago', url: 'https://doi.org/10.5281/zenodo.13628813', credit: 'Cao et al. 2024', licence: CC_BY },
+  earthPast: { name: 'Hoffman et al. 2017, Poulton et al. 2021, Lantink et al. 2022 and 8 other studies', use: 'When the Earth got its air, its ice and its days', url: 'https://doi.org/10.1126/sciadv.1600983', credit: 'Hoffman et al. 2017, Poulton et al. 2021', licence: FACTS },
   arms: { name: 'Reid et al. 2019', use: 'Shapes of the spiral arms of the Milky Way', url: 'https://doi.org/10.3847/1538-4357/ab4a11', credit: 'Reid et al. 2019', licence: FACTS },
   gaia: { name: 'Gaia DR4', use: 'Stars', url: 'https://www.cosmos.esa.int/web/gaia/dr4', credit: 'ESA/Gaia/DPAC', licence: NO_SELLING },
   hipparcos: { name: 'Hipparcos', use: 'Bright stars that Gaia lacks', url: 'https://www.cosmos.esa.int/web/hipparcos', credit: 'ESA Hipparcos', licence: null },
@@ -165,17 +169,22 @@ export interface InView {
   /** The history of our galaxy, or of the Solar System. */
   galaxyPast: boolean;
   solarPast: boolean;
+  /** That of the Earth: from maps, only from its plates, or neither. */
+  earthPast: 'maps' | 'plates' | 'older' | null;
   /** The glowing fog before that. How hot it was, and when, follows from what Planck measured. */
   fog: boolean;
 }
 
 /** Whom to credit for the current view, nearest things first. */
-export function creditsInView({ ground, stars, figures, milkyWay, galaxies, matter, clearing, flares, galaxyPast, solarPast, fog }: InView): Source[] {
+export function creditsInView({ ground, stars, figures, milkyWay, galaxies, matter, clearing, flares, galaxyPast, solarPast, earthPast, fog }: InView): Source[] {
   const keys: (SourceKey | false)[] = [
     ...ground,
     ...(stars ? (['gaia', 'hipparcos'] as const) : []),
     figures && 'constellations',
     solarPast && 'solarPast',
+    ...(earthPast === 'maps' ? (['earthMaps', 'earthPlates'] as const) : []),
+    earthPast === 'plates' && 'olderPlates',
+    earthPast !== null && 'earthPast',
     ...(galaxyPast ? (['galaxyPast', 'guests', 'arms'] as const) : []),
     milkyWay && 'arms',
     ...(matter ? (['csiborg', 'starHistory'] as const) : []),

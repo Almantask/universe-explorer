@@ -1,5 +1,5 @@
 import { Color } from 'three';
-import { growthAt, kelvinAt, sizeAt, starColor, TODAY, YEAR, type GalaxyPast, type WebMoment } from '@universe/layers';
+import { EARTH_BEGAN, growthAt, kelvinAt, sizeAt, starColor, TODAY, YEAR, type GalaxyPast, type WebMoment } from '@universe/layers';
 import { STORIES, viewAt, type Story, type StoryName } from './stories';
 import { ageOf, CLEAR, FIRST, shareOf } from './timeline';
 
@@ -71,7 +71,7 @@ const FIRST_LIGHTS = 6;
 /** From 0 to 1, how much bluer galaxies were than today: the more of their stars were new, the bluer. */
 export const youthAt = (age: number): number => (age <= 0 ? 1 : 1 - Math.exp(-0.6 * Math.max(0, busyAt(age) / Math.max(1e-9, starsAt(age)) - busyAt(TODAY))));
 
-/** A history, of the universe, our galaxy or the Solar System: whether it is shown, which moment of it, and how that goes on. It has a clock of its own, because dates reach back only 270,000 years. */
+/** A history, of the universe, our galaxy, the Solar System or the Earth: whether it is shown, which moment of it, and how that goes on. It has a clock of its own, because dates reach back only 270,000 years. */
 export class History {
   /** Somebody has changed something. */
   onChange: () => void = () => {};
@@ -114,6 +114,16 @@ export class History {
   /** Seconds since the Big Bang. */
   get cosmicAge(): number {
     return this.story.zero + this.age;
+  }
+
+  /** For the story of the Earth, how many million years ago this moment was. */
+  get million(): number {
+    return EARTH_BEGAN - this.age / (1e6 * YEAR);
+  }
+
+  /** What is known about where land was at this moment: from maps, only from plates, or nothing. */
+  get earthKnown(): 'maps' | 'plates' | 'older' {
+    return this.million <= 540 ? 'maps' : this.million <= 1800 ? 'plates' : 'older';
   }
 
   /** From how far away this moment is best seen, as a log distance in metres. */
