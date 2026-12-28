@@ -21,6 +21,8 @@ const list = {
   openngc: { name: 'OpenNGC', use: 'Names, shapes and tilts of galaxies', url: 'https://github.com/mattiaverga/OpenNGC', credit: 'OpenNGC by Mattia Verga', licence: 'CC BY-SA 4.0' },
   dwarfs: { name: 'McConnachie 2012 and Tully et al. 2009', use: 'Distances of nine galaxies that the lists lack', url: 'https://doi.org/10.1088/0004-6256/144/1/4', credit: 'McConnachie 2012, Tully et al. 2009', licence: FACTS },
   planck: { name: 'Planck 2018 SMICA map', use: 'The oldest light', url: 'https://www.cosmos.esa.int/web/planck/planck-data-use', credit: 'ESA/Planck', licence: NO_SELLING },
+  csiborg: { name: 'CSiBORG', use: 'Where matter is around us, from which the history of the universe is worked out', url: 'https://doi.org/10.5281/zenodo.5851241', credit: 'Hutt et al. 2022, CSiBORG', licence: CC_BY },
+  starHistory: { name: 'Madau and Dickinson 2014', use: 'How many stars formed at which time', url: 'https://doi.org/10.1146/annurev-astro-081811-125615', credit: 'Madau & Dickinson 2014', licence: FACTS },
   arms: { name: 'Reid et al. 2019', use: 'Shapes of the spiral arms of the Milky Way', url: 'https://doi.org/10.3847/1538-4357/ab4a11', credit: 'Reid et al. 2019', licence: FACTS },
   gaia: { name: 'Gaia DR4', use: 'Stars', url: 'https://www.cosmos.esa.int/web/gaia/dr4', credit: 'ESA/Gaia/DPAC', licence: NO_SELLING },
   hipparcos: { name: 'Hipparcos', use: 'Bright stars that Gaia lacks', url: 'https://www.cosmos.esa.int/web/hipparcos', credit: 'ESA Hipparcos', licence: null },
@@ -150,15 +152,18 @@ export interface InView {
   figures: boolean;
   milkyWay: boolean;
   galaxies: boolean;
+  /** Matter in the history of the universe. */
+  matter: boolean;
 }
 
 /** Whom to credit for the current view, nearest things first. */
-export function creditsInView({ ground, stars, figures, milkyWay, galaxies }: InView): Source[] {
+export function creditsInView({ ground, stars, figures, milkyWay, galaxies, matter }: InView): Source[] {
   const keys: (SourceKey | false)[] = [
     ...ground,
     ...(stars ? (['gaia', 'hipparcos'] as const) : []),
     figures && 'constellations',
     milkyWay && 'arms',
+    ...(matter ? (['csiborg', 'starHistory'] as const) : []),
     ...(galaxies ? (['desi', 'cosmicflows', 'openngc', 'planck'] as const) : []),
   ];
   return [...new Set(keys)].flatMap((key) => (key ? [SOURCES[key]] : []));

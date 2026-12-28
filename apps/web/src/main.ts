@@ -8,11 +8,13 @@ import {
   type Focus,
   type Frame,
 } from '@universe/engine';
-import { Earth, Ephemeris, Exoplanets, Galaxies, Relief, RequestQueue, Stars } from '@universe/layers';
+import { Earth, Ephemeris, Exoplanets, Galaxies, Relief, RequestQueue, Stars, type CosmicWeb } from '@universe/layers';
 import { Clock } from './clock';
 import { attachCredits } from './creditsWindow';
 import { FactPanel } from './factPanel';
 import { attachGoogle } from './google';
+import { History } from './history';
+import { HistoryPanel } from './historyPanel';
 import { Hud } from './hud';
 import { InfoCard } from './infoCard';
 import { attachInput } from './input';
@@ -25,7 +27,7 @@ import { buildPlaceholderScene } from './placeholder/scene';
 import { MotionPanel } from './motionPanel';
 import type { Movement } from './movements';
 import { PlaceholderWorld } from './placeholder/world';
-import { readPlace, readTime, type Place } from './place';
+import { readAge, readPlace, readTime, writeAge, type Place } from './place';
 import { Catalogue } from './search';
 import { attachSearch } from './searchBox';
 import { TimePanel } from './timePanel';
@@ -44,6 +46,8 @@ const NAMES_DRIFT_BELOW = -14;
 const FOV = Math.PI / 3;
 /** The first view is from 1.3 billion light-years away, where the web that the galaxies form shows best. */
 const OPENING_LOG = 25.1;
+/** How near one can get while the history of the universe is shown: 100 million light-years. What is recorded of it is no finer. */
+const HISTORY_NEAREST = 23.976;
 /** Where to stop when sent to a place without a distance: near enough to see the building and its street. */
 const ARRIVAL_LOG = Math.log10(STREET_VIEW);
 /** Where to look for something to turn around after flying, as shares of the screen from its middle. Below it first, because there the ground is. */
@@ -68,7 +72,9 @@ function start(canvas: HTMLCanvasElement): void {
   const world = new PlaceholderWorld({ tree, earth, stars, galaxies, ephemeris, reliefs, exoplanets, pointScale: pixelRatio });
   const renderer = new LayeredRenderer({ canvas, tree, sun: (frame) => ({ frame: world.lightOf(frame), position: new Vector3() }) });
   let arrived = false;
-  const scene = buildPlaceholderScene({ world, renderer, ephemeris, queue, pointScale: pixelRatio, onChange: () => (arrived = true) });
+  /** Not `history`, which is what browsers call the pages from before. */
+  const past = new History();
+  const scene = buildPlaceholderScene({ world, renderer, ephemeris, queue, pointScale: pixelRatio, history: past, sparing: isPhone(), onChange: () => (arrived = true) });
   stars.onChange = galaxies.onChange = () => (arrived = true);
   // The first view needs these most.
   const galaxiesLoaded = galaxies.load();
@@ -89,16 +95,18 @@ function start(canvas: HTMLCanvasElement): void {
   garden.shift = (move) => navigator.stayIn(tree.get('planet'), move);
   if (place.metres !== null) navigator.jumpTo(Math.log10(place.metres));
   earth.preload(place.site);
-  const sharing = new Sharing({ world, navigator, ready: { stars: starsLoaded, galaxies: galaxiesLoaded } }, () => clock.date);
+  const sharing = new Sharing({ world, navigator, ready: { stars: starsLoaded, galaxies: galaxiesLoaded } }, () => `time=${clock.date.toISOString()}${past.open ? `&${writeAge(past)}` : ''}`);
   const visit = (next: Place) => {
     sharing.interrupt();
+    stopHistory();
     place = next;
     if (place.microscope) garden.open();
     navigator.moveHome(homeFocus(), place.metres === null ? ARRIVAL_LOG : Math.log10(place.metres));
     earth.preload(place.site);
   };
-  if (holdsView(location.hash)) void sharing.open(location.hash, false);
+  const asked = holdsView(location.hash) ? sharing.open(location.hash, false) : Promise.resolve(true);
   window.addEventListener('hashchange', () => {
+    stopHistory();
     if (holdsView(location.hash)) void sharing.open(location.hash, true);
     else visit(readPlace(location.hash));
   });
@@ -149,6 +157,7 @@ function start(canvas: HTMLCanvasElement): void {
     },
     choose: (result) => {
       sharing.interrupt();
+      stopHistory();
       return search(result);
     },
     after: canvas,
@@ -157,12 +166,13 @@ function start(canvas: HTMLCanvasElement): void {
   // The homestead stands on our own ground.
   earth.keepsOwn = (position) => garden.covers(position);
   const google = attachGoogle(earth);
-  const hud = new Hud({ navigator, renderer, world, rings: [...scene.rings, ...gardenScene.rings], makers: () => google.credits });
+  const hud = new Hud({ navigator, renderer, world, history: past, rings: [...scene.rings, ...gardenScene.rings], makers: () => google.credits });
   const time = new TimePanel(clock, earth);
   const card = new InfoCard({
     world,
     go: (somewhere) => {
       sharing.interrupt();
+      stopHistory();
       goTo(navigator, world, somewhere);
       // Out of the way of the window, to see where that is.
       if (navigator.piloting) card.hide();
@@ -174,6 +184,7 @@ function start(canvas: HTMLCanvasElement): void {
     after: canvas,
   });
   attachCredits();
+  const historyPanel = new HistoryPanel(past);
   const pick = (x: number, y: number) => world.pick(navigator.pose, renderer.view, x, y);
   /** What is at a place on the screen: something to go to, or else what lies behind it. */
   const ask = (x: number, y: number): Subject | null => {
@@ -191,6 +202,28 @@ function start(canvas: HTMLCanvasElement): void {
   document.querySelector('#focus-name')!.addEventListener('click', askAboutFocus);
   document.querySelector('#zoom')!.addEventListener('input', () => sharing.interrupt());
 
+  /** Goes back to the beginning of the universe, or to a moment of its history. */
+  const startHistory = (age?: number, plays = !matchMedia('(prefers-reduced-motion: reduce)').matches) => {
+    sharing.interrupt();
+    card.hide();
+    void scene.web.load().then(() => (historyPanel.failed = scene.web.failed));
+    navigator.disembark();
+    if (navigator.mode !== 'orbit' || navigator.logDistance < HISTORY_NEAREST) navigator.goHome();
+    navigator.nearest = HISTORY_NEAREST;
+    past.begin(plays, age);
+  };
+  historyPanel.onOpen = () => startHistory();
+  historyPanel.onClose = () => stopHistory();
+  historyPanel.onChange = () => (arrived = true);
+  const then = readAge(location.search);
+  if (then) {
+    void asked.then((still) => {
+      if (!still) return;
+      past.growing = then.growing;
+      startHistory(then.age, false);
+    });
+  }
+
   const showFigures = () => {
     stars.showFigures = !stars.showFigures;
     arrived = true;
@@ -201,8 +234,14 @@ function start(canvas: HTMLCanvasElement): void {
   const follow = () => {
     if (card.subject) card.show(world.placeOf(navigator.focus));
   };
+  const stopHistory = () => {
+    if (!past.open) return;
+    past.end();
+    navigator.nearest = null;
+  };
   const home = () => {
     sharing.interrupt();
+    stopHistory();
     navigator.disembark();
     navigator.goHome();
   };
@@ -251,7 +290,8 @@ function start(canvas: HTMLCanvasElement): void {
     onMove: () => sharing.interrupt(),
     keys: {
       KeyI: askAboutFocus,
-      KeyT: () => clock.toggle(),
+      KeyT: () => (past.open ? past.toggle() : clock.toggle()),
+      KeyB: () => (past.open ? stopHistory() : startHistory()),
       KeyL: copy,
       KeyN: showNight,
       KeyC: showFigures,
@@ -338,6 +378,10 @@ function start(canvas: HTMLCanvasElement): void {
       scene.setTime();
       arrived = true;
     }
+    if (past.advance(seconds, navigator.logDistance > HISTORY_NEAREST - 0.01)) {
+      historyPanel.show();
+      arrived = true;
+    }
     updateTouch(seconds);
     const pose = ship.update(seconds, navigator.update(seconds));
     facts.update(seconds, pose);
@@ -372,7 +416,7 @@ function start(canvas: HTMLCanvasElement): void {
   requestAnimationFrame(tick);
 
   if (import.meta.env.MODE !== 'production') {
-    window.universe = { tree, clock, world, earth, stars, galaxies, ephemeris, renderer, navigator, ship, facts, space, garden: gardenScene, pace, draw, isBusy: () => earth.busy || stars.busy || galaxies.busy || scene.busy || garden.busy };
+    window.universe = { tree, clock, world, earth, stars, galaxies, ephemeris, renderer, navigator, ship, facts, space, garden: gardenScene, history: past, web: scene.web, pace, draw, isBusy: () => earth.busy || stars.busy || galaxies.busy || scene.busy || garden.busy };
   }
 }
 
@@ -393,6 +437,8 @@ declare global {
       facts: FactPanel;
       space: SpaceMotion;
       garden: GardenScene;
+      history: History;
+      web: CosmicWeb;
       pace: Pace;
       draw: (pose: CameraPose, same?: boolean) => void;
       /** Whether anything is still loading. */

@@ -3,6 +3,7 @@ import { TEXTS } from './lithuanian/texts';
 import { THINGS } from './lithuanian/things';
 import { MOVEMENTS } from './lithuanian/movements';
 import { CREDITS } from './lithuanian/credits';
+import { HISTORY } from './lithuanian/history';
 import type { Words } from './language';
 
 /** Everything in Lithuanian, apart from the explanations. Only loaded for people who read it. */
@@ -23,7 +24,7 @@ function length(english: string): string {
 }
 
 export const LITHUANIAN: Words = {
-  texts: { ...CREDITS, ...THINGS, ...MOVEMENTS, ...TEXTS },
+  texts: { ...CREDITS, ...THINGS, ...MOVEMENTS, ...TEXTS, ...HISTORY },
   sky: SKY,
   ground: GROUND,
   figures: FIGURES,

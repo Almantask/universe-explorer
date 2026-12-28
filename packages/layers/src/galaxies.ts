@@ -1,4 +1,4 @@
-import { AdditiveBlending, BufferAttribute, BufferGeometry, Group, Points, ShaderMaterial, Vector3 } from 'three';
+import { AdditiveBlending, BufferAttribute, BufferGeometry, Group, Points, ShaderMaterial, Vector3, Vector4, type Data3DTexture } from 'three';
 import { pixelsPerRadian, smoothstep, type CameraPose, type ViewState, type Viewport } from '@universe/engine';
 import { AXIS_TURN, DISTANCE_ORIGINS, GALAXY_TINTS, galaxyId, galaxyLooks, GalaxyNode, type DistanceOrigin, type Galaxy, type GalaxyRow, type GalaxySource } from './galaxyTiles';
 import { nearestPoint, STEPS, type PointRef } from './octree';
@@ -33,6 +33,33 @@ export interface NamedGalaxy {
   constellation: string;
   origin: DistanceOrigin;
 }
+
+/** How far matter had moved from where it is today, for the galaxies to go along. */
+export interface GalaxyMoves {
+  /** Four moments, and the share of each. */
+  from: Data3DTexture[];
+  shares: [number, number, number, number];
+  /** Megaparsecs along each side of the cube around the Sun that they are for, and that the longest way stands for. */
+  side: number;
+  longest: number;
+}
+
+/** What galaxies were like at some time in the past. */
+export interface GalaxyPast {
+  /** From 0 to 1, how much of this to show rather than how they are today. */
+  shown: number;
+  /** The share of today's stars that there were. That many galaxies have lit up. */
+  stars: number;
+  /** From 0 to 1, how much bluer they were than today, and how many times as bright. */
+  youth: number;
+  bright: number;
+  /** How large to draw the universe: 1 is as large as today. */
+  size: number;
+  moves: GalaxyMoves | null;
+}
+
+/** Galaxies go along with matter up to between these distances from the Sun, in megaparsecs. How it moved farther out, nobody knows. */
+const CARRIED = [185, 225] as const;
 
 /** A named place among the galaxies, in megaparsecs. */
 export interface GalaxyMark {
@@ -152,7 +179,7 @@ export class Galaxies {
   // --- Drawing ---------------------------------------------------------------
 
   /** Call before drawing the universe's frame. `shown` dims all galaxies, from 1 to 0, at which nothing is loaded either. */
-  update({ local, viewport, pixelsPerRadian: scale }: ViewState, shown = 1): void {
+  update({ local, viewport, pixelsPerRadian: scale }: ViewState, shown = 1, past: GalaxyPast | null = null): void {
     this.group.visible = shown > 0;
     this.drawn = [];
     if (!this.root || shown === 0) {
@@ -160,7 +187,8 @@ export class Galaxies {
       return;
     }
     const now = performance.now();
-    const eye = local.position.clone().sub(this.sun);
+    const eye = local.position.clone().sub(this.sun).divideScalar(past?.size ?? 1);
+    this.goBack(past, eye);
     const ahead = new Vector3(0, 0, -1).applyQuaternion(local.orientation);
     const corner = Math.atan(Math.hypot(viewport.width, viewport.height) / 2 / scale);
     const inView = (node: GalaxyNode) => node.inView(eye, ahead, corner);
@@ -197,6 +225,23 @@ export class Galaxies {
     }
     this.queue.flush();
     if (appearing) this.onChange();
+  }
+
+  /** Tells the graphics card what galaxies were like. */
+  private goBack(past: GalaxyPast | null, eye: Vector3): void {
+    const { uniforms } = this.material;
+    uniforms.past!.value = past?.shown ?? 0;
+    if (!past) return;
+    uniforms.stars!.value = past.stars;
+    uniforms.youth!.value = past.youth;
+    uniforms.bright!.value = past.bright;
+    uniforms.eyeFromSun!.value.copy(eye);
+    const { moves } = past;
+    uniforms.moves!.value.set(...(moves?.shares ?? [0, 0, 0, 0]));
+    if (!moves) return;
+    moves.from.forEach((texture, i) => (uniforms[`moved${i}`]!.value = texture));
+    uniforms.side!.value = moves.side;
+    uniforms.longest!.value = moves.longest;
   }
 
   /**
@@ -482,6 +527,18 @@ function galaxyMaterial(): ShaderMaterial {
       pointScale: { value: 1 },
       replaced: { value: -1 },
       replacedShare: { value: 0 },
+      past: { value: 0 },
+      stars: { value: 1 },
+      youth: { value: 0 },
+      bright: { value: 1 },
+      eyeFromSun: { value: new Vector3() },
+      moves: { value: new Vector4() },
+      moved0: { value: null },
+      moved1: { value: null },
+      moved2: { value: null },
+      moved3: { value: null },
+      side: { value: 1 },
+      longest: { value: 0 },
     },
     vertexShader: /* glsl */ `
       attribute uvec3 galaxy;
@@ -494,6 +551,18 @@ function galaxyMaterial(): ShaderMaterial {
       uniform float pointScale;
       uniform int replaced;
       uniform float replacedShare;
+      uniform float past;
+      uniform float stars;
+      uniform float youth;
+      uniform float bright;
+      uniform vec3 eyeFromSun;
+      uniform vec4 moves;
+      uniform sampler3D moved0;
+      uniform sampler3D moved1;
+      uniform sampler3D moved2;
+      uniform sampler3D moved3;
+      uniform float side;
+      uniform float longest;
       varying vec3 vLight;
       varying vec3 vAxis;
       varying float vThick;
@@ -501,6 +570,16 @@ function galaxyMaterial(): ShaderMaterial {
 
       void main() {
         vec3 away = ((vec3(galaxy & uvec3(${STEPS - 1}u)) - eyeWhole) + (0.5 - eyePart)) * stepSize;
+        if (past > 0.0) {
+          vec3 fromSun = away + eyeFromSun;
+          float carried = past * (1.0 - smoothstep(${CARRIED[0].toFixed(1)}, ${CARRIED[1].toFixed(1)}, length(fromSun)));
+          if (carried > 0.0) {
+            // The files go through z first, then y, then x.
+            vec3 place = fromSun.zyx / side + 0.5;
+            vec3 way = texture(moved0, place).xyz * moves.x + texture(moved1, place).xyz * moves.y + texture(moved2, place).xyz * moves.z + texture(moved3, place).xyz * moves.w;
+            away += way * longest * carried;
+          }
+        }
         float far = max(length(away), 1e-9);
         gl_Position = projectionMatrix * vec4(mat3(modelViewMatrix) * away, 1.0);
 
@@ -528,7 +607,18 @@ function galaxyMaterial(): ShaderMaterial {
           ? mix(${BLUE}, ${MIDDLE}, red * 2.0)
           : mix(${MIDDLE}, ${RED}, red * 2.0 - 1.0);
         if ((source & 7u) == 4u) tint = ${QUASAR};
+        if (past > 0.0) {
+          // A number of its own for each galaxy says when it lit up.
+          uint own = galaxy.x * 73856093u ^ galaxy.y * 19349663u ^ galaxy.z * 83492791u;
+          own = (own ^ (own >> 13)) * 1540483477u;
+          own ^= own >> 15;
+          float lit = smoothstep(0.0, 0.25 * stars * (1.0 - stars) + 1e-6, stars * 1.00001 - float(own >> 8) / 16777216.0);
+          strength *= mix(1.0, lit * bright, past);
+          tint = mix(tint, vec3(0.46, 0.64, 1.0), youth * past);
+        }
         vLight = tint * strength * shown;
+        // However bright, they keep their colour.
+        if (past > 0.0) vLight /= max(1.0, mix(1.0, max(vLight.r, max(vLight.g, vLight.b)), past));
       }`,
     fragmentShader: /* glsl */ `
       varying vec3 vLight;

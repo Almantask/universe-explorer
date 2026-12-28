@@ -1,7 +1,8 @@
 import { BufferAttribute, BufferGeometry, Color, LineBasicMaterial, LineLoop, Vector3 } from 'three';
 import { PARSEC, pixelsPerRadian, PointField, rebase, smoothstep, type CameraPose, type Frame, type LayeredRenderer } from '@universe/engine';
-import { AROUND_SUN, Aurora, Background, Globe, PLANETS, Rings, StarBall, sunNature, type Ephemeris, type RequestQueue, type StarNature } from '@universe/layers';
-import { BACKGROUND_URL, PLANET_MAPS, SATURN_RINGS } from '../sources';
+import { AROUND_SUN, Aurora, Background, CosmicWeb, Globe, PLANETS, Rings, StarBall, sunNature, type Ephemeris, type RequestQueue, type StarNature } from '@universe/layers';
+import type { History } from '../history';
+import { BACKGROUND_URL, PLANET_MAPS, SATURN_RINGS, WEB_SOURCE } from '../sources';
 import type { Subject } from '../subjects';
 import { FarPlanetScene, nearestLine } from './farPlanets';
 import { addScaleRings, ringOpacity, type ScaleRing } from './rings';
@@ -29,6 +30,8 @@ const DOT_SIZE = 1.5;
 
 export interface PlaceholderScene {
   rings: ScaleRing[];
+  /** Where matter was at any time since the Big Bang. */
+  readonly web: CosmicWeb;
   /** Whether pictures of the planets or the sky are still on their way. */
   readonly busy: boolean;
   /** Adjust anything that depends on the moment being shown. Call after moving the planets. */
@@ -56,24 +59,32 @@ export interface SceneOptions {
   /** Fetches everything about the planets. */
   queue: RequestQueue;
   pointScale: number;
+  history: History;
+  /** Whether to do with less, as on a phone. */
+  sparing: boolean;
   /** Something has arrived, so the view needs drawing again. */
   onChange: () => void;
 }
 
 /** Draws everything. All of it is measured, except the far side of the Milky Way and the insides of other galaxies. */
-export function buildPlaceholderScene({ world, renderer, ephemeris, queue, pointScale, onChange }: SceneOptions): PlaceholderScene {
+export function buildPlaceholderScene({ world, renderer, ephemeris, queue, pointScale, history, sparing, onChange }: SceneOptions): PlaceholderScene {
   const { tree } = world;
   const root = (id: string) => renderer.rootOf(tree.get(id));
   queue.onDone = onChange;
 
   const background = new Background(BACKGROUND_URL, onChange);
   const home = new PointField([0, 0, 0], [1, 0.93, 0.8], { size: 4 * pointScale, opacity: 1 });
-  root('universe').add(background.mesh, world.galaxies.group, home.points);
+  const web = new CosmicWeb(WEB_SOURCE, tree.transformPoint(tree.get('system'), tree.get('universe'), new Vector3()), sparing);
+  web.onChange = onChange;
+  root('universe').add(background.mesh, web.mesh, world.galaxies.group, home.points);
   /** How clearly the other galaxies show, from 0 to 1. */
   let distant = 1;
   renderer.onBeforeRender(tree.get('universe'), (view) => {
     home.follow(view.local.position);
-    world.galaxies.update(view, distant);
+    const moment = history.shown > 0 ? history.moment : null;
+    web.update(view, renderer.gl, moment, history.shown);
+    // None can be seen through fog, and none were there.
+    world.galaxies.update(view, moment ? distant * (1 - history.shown * moment.fog) : distant, moment && { ...history.galaxies, moves: web.movesAt(moment.grown) });
   });
 
   root('galaxy').add(world.spiral.points, world.stars.group);
@@ -178,8 +189,9 @@ export function buildPlaceholderScene({ world, renderer, ephemeris, queue, point
 
   return {
     rings: scale,
+    web,
     get busy() {
-      return queue.busy || background.busy;
+      return queue.busy || background.busy || web.busy;
     },
     setTime() {
       world.bodies.filter(isMarked).forEach(({ frame }, i) => markers.move(i, tree.transformPoint(frame, tree.get('system'), new Vector3())));
@@ -203,17 +215,21 @@ export function buildPlaceholderScene({ world, renderer, ephemeris, queue, point
     update(pose) {
       const height = world.ringsFrom(pose);
       for (const ring of scale) {
-        ring.material.opacity = this.circling && ring.frame.id === 'system' ? 0 : ringOpacity(ring.radiusMetres, height);
+        ring.material.opacity = this.circling && ring.frame.id === 'system' ? 0 : ringOpacity(ring.radiusMetres, height) * (1 - history.shown);
         ring.material.visible = ring.material.opacity > 0.01;
       }
 
+      // Nothing in our galaxy was there for most of the time, and all of it is far too small to be seen.
+      root('galaxy').visible = history.shown < 0.5;
       distant = world.galaxiesShown(pose);
       // It is the backdrop to everything, but too busy to look at anything small in front of.
-      background.shown = distant * (BACKDROP + (1 - BACKDROP) * smoothstep((Math.log10(world.metresTo(pose, tree.get('system'))) - 25.7) / 0.9));
+      // It is as it looks from here and now, so in the history of the universe it only comes up at the end.
+      const now = 1 - history.shown * (1 - smoothstep((history.share - 0.96) / 0.04));
+      background.shown = now * distant * (BACKDROP + (1 - BACKDROP) * smoothstep((Math.log10(world.metresTo(pose, tree.get('system'))) - 25.7) / 0.9));
       const milkyWay = tree.get('galaxy');
       const metres = world.metresTo(pose, milkyWay);
       const across = (2 * GALAXY_RADIUS * pixelsPerRadian(renderer.view)) / metres;
-      home.points.material.opacity = 0.9 * distant * smoothstep((MARK_BELOW - across) / MARK_BELOW);
+      home.points.material.opacity = 0.9 * distant * (1 - history.shown * history.moment.fog) * smoothstep((MARK_BELOW - across) / MARK_BELOW);
       home.points.material.visible = home.points.material.opacity > 0.01;
 
       // The picture of the Milky Way stays hidden until most of the real stars are behind you.

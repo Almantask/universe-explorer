@@ -1,5 +1,6 @@
 import type { Site } from '@universe/engine';
-import { HOMESTEAD } from '@universe/layers';
+import { HOMESTEAD, TODAY, YEAR } from '@universe/layers';
+import { FIRST } from './history';
 import { CITIES } from './sources';
 
 /** What the address calls the place with everything that opens up. */
@@ -45,6 +46,24 @@ export function readTime(search: string): Date | null {
   const time = new Date(new URLSearchParams(search).get('time') ?? NaN);
   return valid(time.getTime(), FIRST_MOMENT, LAST_MOMENT) ? time : null;
 }
+
+/** A moment in the history of the universe, and whether to show how space grew. */
+export interface Moment {
+  /** Seconds since the Big Bang. */
+  age: number;
+  growing: boolean;
+}
+
+/** The moment that "?age=3.5e9" in the address asks for, in years since the Big Bang. "&space=growing" shows how space grew too. */
+export function readAge(search: string): Moment | null {
+  const asked = new URLSearchParams(search);
+  const text = asked.get('age')?.trim();
+  if (!text || !(Number(text) >= 0)) return null;
+  return { age: Math.min(TODAY, Math.max(FIRST, Number(text) * YEAR)), growing: asked.get('space') === 'growing' };
+}
+
+/** The same the other way round. */
+export const writeAge = ({ age, growing }: Moment): string => `age=${Number((age / YEAR).toPrecision(6))}${growing ? '&space=growing' : ''}`;
 
 function valid(value: number | undefined, low: number, high: number): boolean {
   return value !== undefined && value >= low && value <= high;

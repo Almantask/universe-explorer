@@ -1,0 +1,214 @@
+import { devices, expect, test, type Page } from '@playwright/test';
+import { open, settled, TIME } from './helpers';
+
+const YEAR = 31_557_600;
+const BILLION = 1e9 * YEAR;
+
+/** Opens the app at an age of the universe, in years, and waits until all of it is there. */
+async function openAt(page: Page, years: number, rest = ''): Promise<string[]> {
+  const errors = await open(page, `&age=${years}${rest}`);
+  await arrived(page);
+  return errors;
+}
+
+async function arrived(page: Page): Promise<void> {
+  await page.waitForFunction(() => window.universe!.history.shown === 1 && !window.universe!.web.busy);
+  await settled(page);
+  // What has loaded still has to appear.
+  await page.waitForTimeout(1500);
+}
+
+const goTo = (page: Page, age: number) => page.evaluate((seconds) => void (window.universe!.history.age = seconds), age);
+const state = (page: Page) =>
+  page.evaluate(() => {
+    const { history, navigator, web, galaxies } = window.universe!;
+    const first = galaxies.group.children[0] as unknown as { material: { uniforms: Record<string, { value: number }> } } | undefined;
+    return { open: history.open, shown: history.shown, share: history.share, age: history.age, way: history.direction, growing: history.growing, log: navigator.logDistance, drawn: web.drawnCount, failed: web.failed, lit: first?.material.uniforms.stars!.value };
+  });
+/** The picture itself, without anything on top. */
+const picture = async (page: Page) => {
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  return page.screenshot({ style: 'body > :not(#view), main > :not(#view), #labels, #panel { visibility: hidden !important }' });
+};
+/** How bright a picture is on average, and how much that differs from place to place. */
+const light = (page: Page, png: Buffer) =>
+  page.evaluate(async (data) => {
+    const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
+    const canvas = new OffscreenCanvas(image.width, image.height).getContext('2d')!;
+    canvas.drawImage(image, 0, 0);
+    const { data: bytes } = canvas.getImageData(0, 0, image.width, image.height);
+    const values = Array.from({ length: bytes.length / 4 }, (_, i) => (bytes[i * 4]! + bytes[i * 4 + 1]! + bytes[i * 4 + 2]!) / 3);
+    const mean = values.reduce((sum, value) => sum + value, 0) / values.length;
+    return { mean, spread: Math.sqrt(values.reduce((sum, value) => sum + (value - mean) ** 2, 0) / values.length) };
+  }, png.toString('base64'));
+
+test('the history of the universe runs from the Big Bang, forwards and backwards', async ({ page }) => {
+  const errors = await open(page);
+  const history = page.locator('#history');
+  await expect(history).toBeHidden();
+  await page.getByRole('button', { name: 'History', exact: true }).click();
+  await expect(history).toBeVisible();
+  await expect(page.locator('#history-title')).toHaveText('Too hot for anything');
+  await arrived(page);
+  // It has started by itself.
+  await expect.poll(async () => (await state(page)).share).toBeGreaterThan(0.005);
+  expect((await state(page)).way).toBe(1);
+
+  await page.keyboard.press('t');
+  const stopped = await state(page);
+  expect(stopped.way).toBe(0);
+  await page.waitForTimeout(300);
+  expect((await state(page)).share).toBe(stopped.share);
+
+  await goTo(page, 5 * BILLION);
+  await expect(page.locator('#history-age')).toHaveText('5 billion years');
+  await expect(page.locator('#history-title')).toHaveText('Clusters gather');
+  await page.getByRole('button', { name: 'Backwards' }).last().click();
+  const before = (await state(page)).share;
+  await expect.poll(async () => (await state(page)).share).toBeLessThan(before - 0.003);
+  await page.getByRole('button', { name: 'Previous chapter' }).click();
+  expect((await state(page)).way).toBe(0);
+
+  // At the end it stands still, and all galaxies have lit up.
+  await page.evaluate(() => {
+    window.universe!.history.share = 0.999;
+    window.universe!.history.run(1);
+  });
+  await expect(page.locator('#history-after')).toHaveText('after the Big Bang: today');
+  await expect.poll(async () => (await state(page)).lit).toBe(1);
+  expect(await state(page)).toMatchObject({ share: 1, way: 0, failed: false });
+
+  await page.keyboard.press('b');
+  await expect(history).toBeHidden();
+  await expect.poll(async () => (await state(page)).shown).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+test('a moment looks the same whichever way one gets there', async ({ page }) => {
+  const errors = await openAt(page, 6e9);
+  const first = await picture(page);
+  await goTo(page, 1 * BILLION);
+  const early = await picture(page);
+  expect(early.equals(first)).toBe(false);
+  await goTo(page, 6 * BILLION);
+  expect((await picture(page)).equals(first)).toBe(true);
+  await goTo(page, 13 * BILLION);
+  await picture(page);
+  await goTo(page, 6 * BILLION);
+  expect((await picture(page)).equals(first)).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('a glowing fog clears, it gets dark, and lights come up', async ({ page }) => {
+  const errors = await openAt(page, 100);
+  const at = async (years: number) => {
+    await goTo(page, years * YEAR);
+    return light(page, await picture(page));
+  };
+  const fog = await at(100_000);
+  const dark = await at(50e6);
+  const first = await at(400e6);
+  const late = await at(6e9);
+  expect(fog.mean).toBeGreaterThan(90);
+  expect(dark.mean).toBeLessThan(fog.mean / 2);
+  // Matter gathers, so it becomes ever more uneven.
+  expect(first.spread).toBeGreaterThan(dark.spread);
+  expect(late.spread).toBeGreaterThan(first.spread * 1.5);
+  expect(errors).toEqual([]);
+});
+
+test('galaxies end up where they were measured', async ({ page }) => {
+  const errors = await openAt(page, 13.787e9);
+  const moves = await page.evaluate(() => {
+    const { web } = window.universe!;
+    return [1, 0.5].map((grown) => web.movesAt(grown)!.shares);
+  });
+  expect(moves[0]).toEqual([0, 0, 0, 0]);
+  expect(Math.max(...moves[1]!)).toBeGreaterThan(0.3);
+  expect(errors).toEqual([]);
+});
+
+test('a link leads back to the same moment', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const errors = await openAt(page, 3.5e9, '&space=growing');
+  expect(await state(page)).toMatchObject({ open: true, growing: true, way: 0 });
+  await expect(page.locator('#history-age')).toHaveText('3.5 billion years');
+  await expect(page.locator('#history-grow')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#copy-link').click();
+  await expect(page.locator('#message')).toHaveText('Link copied');
+  const link = await page.evaluate(() => navigator.clipboard.readText());
+  expect(link).toContain('&age=3500000000&space=growing#');
+  await page.goto('about:blank');
+  await page.goto(link);
+  await page.waitForFunction(() => window.universe?.history.open);
+  const again = await state(page);
+  expect(again.age / BILLION).toBeCloseTo(3.5, 4);
+  expect(again.growing).toBe(true);
+
+  await page.getByRole('button', { name: 'Close' }).first().click();
+  await page.locator('#copy-link').click();
+  await expect(page.locator('#message')).toHaveText('Link copied');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).not.toContain('age=');
+  expect(errors).toEqual([]);
+});
+
+test('the slider works with keys, and nobody gets nearer than there is something to see', async ({ page }) => {
+  const errors = await openAt(page, 5e9);
+  const slider = page.getByRole('slider', { name: 'Time since the Big Bang' });
+  await expect(slider).toHaveAttribute('aria-valuetext', '5 billion years after the Big Bang');
+  await slider.focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect(slider).toHaveAttribute('aria-valuetext', '4.74 billion years after the Big Bang');
+  await page.keyboard.press('End');
+  expect((await state(page)).share).toBe(1);
+  await page.evaluate(() => window.universe!.navigator.zoomBy(-20));
+  await expect.poll(async () => (await state(page)).log).toBeCloseTo(23.976, 2);
+
+  // A search leaves the history, and goes there as always.
+  await page.locator('#search-box').fill('Saturn');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#history')).toBeHidden();
+  await expect.poll(async () => (await state(page)).log).toBeLessThan(13);
+  expect(errors).toEqual([]);
+});
+
+test('says so when the recording does not load, and tries again', async ({ page }) => {
+  await page.route(/\/history\//, (route) => route.abort());
+  await page.goto(`/${TIME}&age=6e9`);
+  await expect(page.locator('#history-trouble')).toHaveText(/could not be loaded/);
+  await page.unroute(/\/history\//);
+  await page.getByRole('button', { name: 'Close' }).first().click();
+  await page.keyboard.press('b');
+  await expect(page.locator('#history-trouble')).toBeHidden();
+  await arrived(page);
+  expect((await state(page)).failed).toBe(false);
+});
+
+const { defaultBrowserType: _, ...phone } = devices['Pixel 7'];
+test.describe('on a phone', () => {
+  test.use(phone);
+  for (const [name, viewport] of Object.entries({ small: { width: 320, height: 568 }, tall: { width: 412, height: 839 }, sideways: { width: 863, height: 360 } })) {
+    test(`it fits on a ${name} one`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      const errors = await openAt(page, 3.5e9);
+      for (const other of ['lietuviškai', 'in English']) {
+        // The longest texts, and those of the first moments, which have the longest ages.
+        for (const share of [0, 0.02, 0.13, 0.2, 0.3, 0.6, 0.76, 1]) {
+          await page.evaluate((at) => void (window.universe!.history.share = at), share);
+          const problems = await page.evaluate(() => {
+            const shown = [...document.querySelectorAll<HTMLElement>('#top, #history, #zoomers, #actions')].filter((part) => part.checkVisibility());
+            const boxes = shown.map((part) => ({ name: part.id, box: part.getBoundingClientRect() }));
+            const overlaps = boxes.flatMap(({ name, box: a }, i) => boxes.slice(i + 1).flatMap(({ name: other, box: b }) => (a.right > b.left + 1 && b.right > a.left + 1 && a.bottom > b.top + 1 && b.bottom > a.top + 1 ? [`${name} and ${other}`] : [])));
+            const outside = boxes.flatMap(({ name, box }) => (box.left < 0 || box.top < 0 || box.right > innerWidth || box.bottom > innerHeight ? [name] : []));
+            const small = [...document.querySelectorAll<HTMLElement>('#history :is(button, input, select)')].filter((part) => part.getBoundingClientRect().height < 43.5 || part.getBoundingClientRect().width < 43.5).map(({ id }) => id);
+            return [...overlaps, ...outside, ...small];
+          });
+          expect(problems, `at ${share}, before ${other}`).toEqual([]);
+        }
+        await page.getByRole('button', { name: other }).tap();
+      }
+      expect((await state(page)).drawn).toBeGreaterThan(0);
+      expect(errors).toEqual([]);
+    });
+  }
+});

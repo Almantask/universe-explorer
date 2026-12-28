@@ -1,0 +1,93 @@
+import { TODAY, YEAR } from '@universe/layers';
+import { describe, expect, it } from 'vitest';
+import { ageOf, busyAt, CLEAR, FIRST, glowOf, History, shareOf, starsAt } from './history';
+
+const BILLION = 1e9 * YEAR;
+
+describe('The slider', () => {
+  it('goes from the first moments to today, in three parts', () => {
+    for (const [share, age] of [[0, FIRST], [0.25, CLEAR], [0.5, BILLION], [1, TODAY]] as const) {
+      expect(ageOf(share) / age).toBeCloseTo(1, 9);
+      expect(shareOf(age)).toBeCloseTo(share, 9);
+    }
+    // The second half is even.
+    expect(ageOf(0.75) / BILLION).toBeCloseTo((1 + TODAY / BILLION) / 2, 6);
+    for (let share = 0; share <= 1; share += 0.013) expect(shareOf(ageOf(share))).toBeCloseTo(share, 9);
+  });
+});
+
+describe('The light', () => {
+  it('goes from white to orange to red, and then nobody could see it', () => {
+    const [hot, clear, later, dark] = [20_000, 2970, 2000, 1000].map((kelvin) => glowOf(kelvin)) as [ReturnType<typeof glowOf>, ReturnType<typeof glowOf>, ReturnType<typeof glowOf>, ReturnType<typeof glowOf>];
+    expect(hot.b).toBeGreaterThan(hot.r);
+    expect(clear.r).toBeGreaterThan(1.5 * clear.b);
+    expect(later.r).toBeGreaterThan(5 * later.b);
+    expect(later.r).toBeLessThan(0.5 * clear.r);
+    expect(dark.r).toBeLessThan(0.002);
+  });
+});
+
+describe('Stars', () => {
+  it('formed fastest 3.5 billion years after the Big Bang', () => {
+    let best = 0;
+    for (let age = 0.1; age < 13.7; age += 0.1) if (busyAt(age * BILLION) > busyAt(best * BILLION)) best = age;
+    expect(best).toBeGreaterThan(3);
+    expect(best).toBeLessThan(4);
+    expect(starsAt(0)).toBe(0);
+    expect(starsAt(TODAY)).toBe(1);
+    // A quarter of today's stars were there before that busiest time was over, and half of them before the universe was 7 billion years old.
+    expect(starsAt(3.5 * BILLION)).toBeGreaterThan(0.2);
+    expect(starsAt(3.5 * BILLION)).toBeLessThan(0.35);
+    expect(starsAt(0.28 * BILLION)).toBeLessThan(0.002);
+  });
+});
+
+describe('The history of the universe', () => {
+  it('starts once the view has arrived, unless nobody wants that', () => {
+    const history = new History();
+    history.begin(true);
+    expect(history.advance(1, false)).toBe(false);
+    expect(history.direction).toBe(0);
+    for (let i = 0; i < 20; i++) history.advance(0.1, true);
+    expect(history.shown).toBe(1);
+    expect(history.direction).toBe(1);
+    history.begin(false);
+    for (let i = 0; i < 20; i++) history.advance(0.1, true);
+    expect(history.direction).toBe(0);
+    expect(history.age).toBe(FIRST);
+  });
+
+  it('runs both ways, stops at both ends, and begins again from there', () => {
+    const history = new History();
+    history.begin(false);
+    history.run(1);
+    for (let i = 0; i < 901; i++) history.advance(0.1, true);
+    expect(history.age).toBe(TODAY);
+    expect(history.direction).toBe(0);
+    history.run(-1);
+    history.length = 30;
+    for (let i = 0; i < 150; i++) history.advance(0.1, true);
+    expect(history.share).toBeCloseTo(0.5, 6);
+    for (let i = 0; i < 151; i++) history.advance(0.1, true);
+    expect(history.age).toBe(FIRST);
+    expect(history.direction).toBe(0);
+    history.run(-1);
+    expect(history.share).toBe(1);
+  });
+
+  it('looks the same whichever way one gets to a moment', () => {
+    const [before, after] = [new History(), new History()];
+    before.begin(false);
+    after.begin(false, TODAY);
+    before.age = after.age = 5 * BILLION;
+    expect(before.moment).toEqual(after.moment);
+  });
+
+  it('only shows how space grows if somebody wants that', () => {
+    const history = new History();
+    history.begin(false, 5 * BILLION);
+    expect(history.moment.size).toBe(1);
+    history.growing = true;
+    expect(history.moment.size).toBeCloseTo(0.44, 1);
+  });
+});

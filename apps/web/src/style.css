@@ -502,7 +502,8 @@ nav {
 }
 
 /* The day from midnight to midnight, in the colours that the sky has. */
-#time-hour {
+#time-hour,
+#history-slider {
   --thumb: 22px;
   appearance: none;
   display: block;
@@ -516,12 +517,14 @@ nav {
   cursor: pointer;
 }
 
-#time-hour:focus-visible {
+#time-hour:focus-visible,
+#history-slider:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
-#time-hour::-webkit-slider-runnable-track {
+#time-hour::-webkit-slider-runnable-track,
+#history-slider::-webkit-slider-runnable-track {
   box-sizing: border-box;
   block-size: 16px;
   border: 1px solid #8796a5;
@@ -529,7 +532,8 @@ nav {
   background: var(--track, #4a5866);
 }
 
-#time-hour::-moz-range-track {
+#time-hour::-moz-range-track,
+#history-slider::-moz-range-track {
   box-sizing: border-box;
   block-size: 16px;
   border: 1px solid #8796a5;
@@ -537,7 +541,8 @@ nav {
   background: var(--track, #4a5866);
 }
 
-#time-hour::-webkit-slider-thumb {
+#time-hour::-webkit-slider-thumb,
+#history-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
   box-sizing: border-box;
@@ -551,7 +556,8 @@ nav {
   box-shadow: 0 0 0 1.5px #fff;
 }
 
-#time-hour::-moz-range-thumb {
+#time-hour::-moz-range-thumb,
+#history-slider::-moz-range-thumb {
   box-sizing: border-box;
   inline-size: var(--thumb);
   block-size: var(--thumb);
@@ -715,11 +721,21 @@ search {
   margin: 6px 0 2px;
 }
 
-nav a {
+nav a,
+#history-open {
   display: inline-flex;
   align-items: center;
   min-block-size: 28px;
   color: var(--accent);
+}
+
+#history-open {
+  padding: 0;
+  text-decoration: underline;
+}
+
+#history-open[aria-pressed='true'] {
+  font-weight: 600;
 }
 
 /* The credits, and below them the card about whatever was clicked. */
@@ -860,6 +876,181 @@ footer p {
 
 #motion #motion-text[hidden] {
   display: none;
+}
+
+/* The history of the universe. While it is open, nothing else has a time or a distance to show. */
+.history :is(#clock, #readout, #fly, #ship, #motion, #facts, #controls) {
+  display: none;
+}
+
+#history {
+  position: relative;
+  display: grid;
+  gap: 2px 20px;
+  margin-block-end: 6px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: var(--panel);
+}
+
+.history #hint {
+  grid-column: 1 / -1;
+}
+
+#history-when {
+  font-variant-numeric: tabular-nums;
+}
+
+#history-age {
+  font-size: 1.375rem;
+  line-height: 1.3;
+}
+
+#history-after,
+#history-state,
+#history-marks {
+  color: var(--muted);
+}
+
+#history-state {
+  display: block;
+  font-size: 0.8125rem;
+}
+
+#history-told {
+  /* As high as the longest text, so that the slider stays under the finger. */
+  min-block-size: 4.2em;
+  padding-inline-end: 34px;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+#history-title {
+  display: block;
+}
+
+#history-trouble {
+  color: #ffb4a0;
+}
+
+@container panel (inline-size > 760px) {
+  #history {
+    grid-template-columns: 270px 1fr;
+  }
+
+  #history > :is(#history-slider, #history-marks, #history-tools, #history-trouble) {
+    grid-column: 1 / -1;
+  }
+
+  #history-after {
+    display: block;
+  }
+}
+
+#history button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 40px;
+  min-block-size: 34px;
+  border: 1px solid #4a5866;
+  border-radius: 8px;
+}
+
+#history button:hover {
+  background: #26394a;
+}
+
+#history button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: #34506a;
+}
+
+#history #history-close {
+  position: absolute;
+  inset: 4px 4px auto auto;
+  border: 0;
+  font-size: 1.25rem;
+}
+
+#history svg {
+  inline-size: 18px;
+  block-size: 18px;
+  fill: #f2c14e;
+}
+
+/* From the glowing fog through the dark to the light of galaxies. */
+#history-slider {
+  --track: linear-gradient(to right, #c9d8ff, #fff3e0 14%, #ff9a52 24%, #8c2413 27%, #151a3a 32%, #1d2452 44%, #6f8fe6 58%, #c9c4f0 72%, #f3dcc0);
+}
+
+#history-marks {
+  position: relative;
+  block-size: 1.3em;
+  margin-inline: 11px;
+  font-size: 0.75rem;
+}
+
+#history-marks span {
+  position: absolute;
+  inset-inline-start: calc(var(--at) * 100%);
+  translate: -50%;
+  white-space: nowrap;
+}
+
+#history-marks span:first-child {
+  translate: -11px;
+}
+
+#history-marks span:last-child {
+  translate: calc(11px - 100%);
+}
+
+#history-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+#history-tools > div {
+  display: flex;
+  gap: 4px;
+}
+
+#history-pace {
+  min-block-size: 36px;
+}
+
+#history #history-grow {
+  padding-inline: 12px;
+}
+
+@media (pointer: coarse) {
+  #history button,
+  #history-pace,
+  #history-open {
+    min-inline-size: 44px;
+    min-block-size: 44px;
+  }
+
+  #history-slider {
+    --thumb: 28px;
+    block-size: 44px;
+  }
+
+  #history-marks {
+    margin-block-start: -8px;
+    margin-inline: 14px;
+  }
+
+  #history-marks span:first-child {
+    translate: -14px;
+  }
+
+  #history-marks span:last-child {
+    translate: calc(14px - 100%);
+  }
 }
 
 /* A small button until it is switched on, and then a fact in its place with what turns it over beside it. */
@@ -2453,5 +2644,108 @@ body.leaping #leap .start {
 
   #time-marks {
     margin-block-start: -9px;
+  }
+}
+
+/* On a phone, the history of the universe takes the lower edge, and the buttons to zoom stand on top of it. */
+@media (width < 760px), (height < 500px) {
+  .history #panel {
+    grid-template:
+      'tools tools tools' auto
+      'hint actions side' auto
+      'history history history' auto / 1fr auto auto;
+  }
+
+  .history #hint {
+    grid-area: hint;
+  }
+
+  #history {
+    grid-area: history;
+    /* Its text may be wider than the screen otherwise. */
+    min-inline-size: 0;
+    margin: 0;
+    padding: 6px 12px 8px;
+    pointer-events: auto;
+  }
+
+  #history-age {
+    font-size: 1.25rem;
+  }
+
+  #history-told {
+    min-block-size: 5lh;
+    padding: 0;
+    font-size: 0.875rem;
+  }
+
+  #history-when {
+    padding-inline-end: 40px;
+  }
+
+  #history-marks {
+    font-size: 0.6875rem;
+  }
+
+  #history-tools {
+    justify-content: space-between;
+    gap: 6px;
+    margin-block-start: 4px;
+  }
+
+  #history :is(select, #history-grow) {
+    padding-inline: 8px;
+    font-size: 0.8125rem;
+  }
+}
+
+/* The smallest ones have no room to tell how hot it was, nor for the help beside it. */
+@media (width < 760px) and (height < 640px) {
+  #history-state {
+    display: none;
+  }
+}
+
+@media (width < 760px) and (height < 700px), (height < 500px) {
+  .help #history {
+    display: none;
+  }
+}
+
+@media (width < 360px) {
+  #history-marks span:nth-child(2) {
+    display: none;
+  }
+}
+
+/* On its side, a phone has room for the text beside the age. */
+@media (height < 500px) {
+  .history #zoomers {
+    grid-auto-flow: column;
+  }
+
+  #history {
+    grid-template-columns: minmax(180px, 34%) 1fr;
+  }
+
+  #history > :is(#history-slider, #history-marks, #history-tools, #history-trouble) {
+    grid-column: 1 / -1;
+  }
+
+  #history-when {
+    padding: 0;
+  }
+
+  #history-told {
+    min-block-size: 3lh;
+    padding-inline-end: 40px;
+  }
+
+  #history-title {
+    display: inline;
+  }
+
+  #history-tools {
+    justify-content: start;
   }
 }

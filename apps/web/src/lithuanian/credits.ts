@@ -1,6 +1,8 @@
 /** What each source supplies, and those terms and names that can be translated. */
 export const CREDITS: Record<string, string> = {
   'Far galaxies and quasars': 'Tolimos galaktikos ir kvazarai',
+  'Where matter is around us, from which the history of the universe is worked out': 'Medžiagos išsidėstymas aplink mus, pagal kurį apskaičiuota visatos istorija',
+  'How many stars formed at which time': 'Kiek žvaigždžių kada susidarė',
   'Distances of near galaxies': 'Artimų galaktikų atstumai',
   'Names, shapes and tilts of galaxies': 'Galaktikų pavadinimai, formos ir posvyriai',
   'Distances of nine galaxies that the lists lack': 'Devynių galaktikų, kurių sąrašuose trūksta, atstumai',

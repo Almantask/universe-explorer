@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { readPlace, readTime } from './place';
+import { TODAY, YEAR } from '@universe/layers';
+import { ageOf, FIRST } from './history';
+import { readAge, readPlace, readTime, writeAge } from './place';
 
 describe('places in the address', () => {
   it('starts in Amsterdam unless told otherwise', () => {
@@ -45,6 +47,26 @@ describe('the time in the address', () => {
   it('is left open otherwise', () => {
     for (const search of ['', '?time=', '?time=soon', '?time=0900-01-01T00:00Z', '?other=1']) {
       expect(readTime(search), search).toBeNull();
+    }
+  });
+});
+
+describe('the age of the universe in the address', () => {
+  it('is used when it makes sense, and kept between the beginning and today', () => {
+    expect(readAge('?age=3.5e9')).toEqual({ age: 3.5e9 * YEAR, growing: false });
+    expect(readAge('?time=2027-01-01T00:00Z&age=370000&space=growing')).toEqual({ age: 370_000 * YEAR, growing: true });
+    expect(readAge('?age=0')!.age).toBe(FIRST);
+    expect(readAge('?age=99e9')!.age).toBe(TODAY);
+    for (const search of ['', '?age=', '?age=old', '?age=-5', '?age=NaN']) expect(readAge(search), search).toBeNull();
+  });
+
+  it('comes back as it was written', () => {
+    for (const growing of [true, false]) {
+      for (const share of [0, 0.1, 0.3, 0.77, 1]) {
+        const back = readAge(`?${writeAge({ age: ageOf(share), growing })}`)!;
+        expect(back.age / ageOf(share)).toBeCloseTo(1, 4);
+        expect(back.growing).toBe(growing);
+      }
     }
   });
 });

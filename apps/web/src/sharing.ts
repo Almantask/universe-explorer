@@ -8,17 +8,17 @@ const LONG = 10;
 /** Makes links to the current view, and opens the one in the address. */
 export class Sharing {
   private readonly tools: LinkTools;
-  /** Tells which moment is being shown. The sky and the planets depend on it, so every link holds it. */
-  private readonly time: () => Date;
+  /** Tells which moment is being shown, as it is written in an address. The sky and the planets depend on it, so every link holds it. */
+  private readonly moment: () => string;
   private readonly message = document.querySelector<HTMLElement>('#message')!;
   private timer = 0;
   /** Counts journeys, so that a link that took long to look up does not undo a later one. */
   private journey = 0;
   private opening = false;
 
-  constructor(tools: LinkTools, time: () => Date) {
+  constructor(tools: LinkTools, moment: () => string) {
     this.tools = tools;
-    this.time = time;
+    this.moment = moment;
     document.querySelector('#copy-link')!.addEventListener('click', () => void this.copy());
   }
 
@@ -27,7 +27,7 @@ export class Sharing {
     let url: string;
     try {
       const link = writeLink(await linkTo(this.tools));
-      url = `${location.origin}${location.pathname}?time=${this.time().toISOString()}#${link}`;
+      url = `${location.origin}${location.pathname}?${this.moment()}#${link}`;
       history.replaceState(null, '', url);
     } catch (error) {
       console.warn('Could not make a link', error);
@@ -42,13 +42,13 @@ export class Sharing {
     }
   }
 
-  /** Goes to the view in an address: at once, or by flying there. */
-  async open(hash: string, fly: boolean): Promise<void> {
+  /** Goes to the view in an address: at once, or by flying there. Says whether nobody went elsewhere in the meantime. */
+  async open(hash: string, fly: boolean): Promise<boolean> {
     const mine = ++this.journey;
     const link = readLink(hash);
     if (!link) {
       this.say('This link is damaged, so its view cannot be shown.', LONG);
-      return;
+      return true;
     }
     this.opening = true;
     this.say('Opening the link…');
@@ -60,9 +60,10 @@ export class Sharing {
       console.warn('The link did not open', error);
       problem = error instanceof NotHere ? error.message : 'The link could not be opened. Check the connection and try again.';
     }
-    if (mine !== this.journey) return;
+    if (mine !== this.journey) return false;
     this.opening = false;
     this.say(problem, LONG);
+    return true;
   }
 
   /** Somebody has taken the controls, so forget a link that is still being looked up. */
