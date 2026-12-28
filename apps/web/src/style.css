@@ -357,6 +357,7 @@ nav {
 #clock {
   grid-column: 1 / -1;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 2px 6px;
   margin-inline-start: -6px;
@@ -445,10 +446,9 @@ nav {
   white-space: nowrap;
 }
 
+/* On a line of its own if there is no room beside the date. */
 #time-speed {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  padding-inline-start: 6px;
 }
 
 #time-panel {
