@@ -852,6 +852,79 @@ Checks:
 - [x] Most pictures take about as long as before, measured with a graphics card imitated in software. The threads in the heart took about half as long again, and the signals in the brain a third. On a real card it has yet to be measured
 - [x] No new files to download
 
+### Phase 22: From the Big Bang to today (large) — planned
+A switch, *History*, that takes the view of the galaxies back to the first moments, and lets time run from there to now, backwards, or to wherever the slider is dragged. Matter gathers into the web that is there today, and the galaxies end up exactly where they have been measured.
+
+It is a recording, not a simulation in the browser: the motion is worked out once, by gravity, and stored at 12 moments. The page only fills in between them. So every moment looks the same whichever way one gets there, and running backwards is as easy as forwards.
+
+**What is real**
+
+| Part | Where it comes from | Label |
+|---|---|---|
+| Age, size, temperature and colour at each moment | Worked out from the universe that Planck measured | Real |
+| Where the galaxies are at the end | The 11.3 million that are already here | Real |
+| How matter moved, within about 650 million light-years | A simulation that starts from what our own neighbourhood must have looked like at first, so that the Virgo, Coma and Perseus clusters form where they are | Partly |
+| How it moved farther out | Not known, so galaxies there only light up and keep their places. They would typically move by 16 Mpc: 8% of their distance where the recording ends, and under 1% from 5 billion light-years on | Partly |
+| When each single galaxy lit up | Made up, but as many at each time as the measured history of star formation says | Illustration |
+| Ripples in the glowing fog before 370,000 years | Made up, with sizes as measured. Planck's map only shows what can be seen from here and now, so it only comes up at the end | Illustration |
+| Before a trillionth of a second | Nobody knows. The slider begins there, and a text says what is thought to have come before | None |
+
+**What there is to see**
+
+| Time | What happens | How it is drawn |
+|---|---|---|
+| From 10⁻¹² seconds | All that can be seen today, 93 billion light-years across, is about as wide as from the Earth to the Sun. Quarks, then protons, then the first nuclei | Glowing fog that fills the view, in the colour of its temperature |
+| 370,000 years | It has cooled to 2,970 K and becomes clear | Orange light fades to red, then to what eyes cannot see |
+| Up to about 200 million years | Dark. Matter gathers slowly | Matter that cannot be seen, in made-up colours |
+| From about 280 million years | The first galaxies known ([MoM-z14](https://arxiv.org/abs/2505.11263)) ✅ | First lights, blue |
+| 1 billion | The gas between galaxies is clear again ◻ | Haze lifts around the lights |
+| 3.5 billion | More stars form than ever before or since ([review](https://arxiv.org/abs/1403.0007)) ✅, and quasars are at their brightest ◻ | Galaxies at their bluest |
+| 7.6 billion | The expansion begins to speed up | The web still grows, but more and more slowly |
+| 9.2 billion | The Sun forms | A mark at our place |
+| 13.8 billion | Today | Goes over into the page as it is now |
+
+**How it works**
+- *A clock of its own.* The one there is ends at 1700, and dates in a browser reach back only 270,000 years. The new one counts from the Big Bang. The first quarter of the slider goes up to 370,000 years and the second to 1 billion, both in equal factors, and the other half is even. Playing it all takes 90 seconds, or 30, or 5 minutes.
+- *Two ways to see it.* With the growth of space taken out, one sees what forms, while the scale bar tells how large it all was. With it left in, everything moves apart. The first is the default, because with the second almost nothing can be made out for the first 2 billion years.
+- *No explosion.* The Big Bang had no centre and no edge. So the view is always filled up to its edges, never by a ball that grows in the dark. Beyond the recording, turned copies of it fade into an even haze.
+- *Galaxies go with the matter.* The recording also gives, for each place today, where what is there was before. The shader adds that to each galaxy, and today it is nothing.
+- *Everything smaller waits.* Stars, planets and the ground are hidden, and the zoom stops at about 100 million light-years, because the recording is no finer.
+
+**Tried out on 2026-12-28** with a made-up universe of 2.1 million particles in a cube of 1.6 billion light-years, which is as many as would be shown:
+
+| Question | Answer |
+|---|---|
+| How long to work out | Under 3 minutes on four processor cores. The real one also needs what lies around that cube, and is 8 times as large |
+| How many moments to store | 12. In between, 99 of 100 particles are within 0.10 Mpc of where they should be, a quarter of a pixel in the opening view. A sharper simulation may need more |
+| How large | 38 MB, only loaded when *History* is opened. The files of the site go from 830 to about 870 MB, and GitHub Pages allows 1 GB |
+| How far matter moves | Typically 16 Mpc, 3% of the width of that cube. What one sees is less a journey than a gathering |
+| What went wrong | Particles that start on a grid show it as a pattern for billions of years, so they have to start from an irregular, even spread. Plain copies side by side are easily noticed |
+
+**Steps**, the riskiest first. After the third it can be used.
+
+1. [ ] **The recording** (large). `pipeline/cosmic_web_fetch.py` and `cosmic_web.py`: get the beginnings, let gravity work, check, pack. In order of preference:
+   - a. The beginnings of one of the 80 universes of [Manticore-Local](https://arxiv.org/abs/2505.10682), worked out from 69,000 galaxies around us, on a grid with steps of 3.9 Mpc ✅. Their [Python package](https://pypi.org/project/manticore-data/) has a field for them in files of about 400 MB ✅. Whether those are open to everyone has not been tried ◻. They measure along the same axes as we do, with us in the middle ✅.
+   - b. Today's density and speeds from [the same project](https://digitaltwin.fysik.su.se/data-access.html), which it does offer to everyone ✅, run back to an even spread. In the trial this found where half of the particles had started to within 5 Mpc, out of the 16 that they typically went. The large clusters would be right, and small ones not.
+   - c. A made-up universe with the right statistics, as in the trial. All of it would be an illustration, so this is only used if you agree.
+
+   The project says "freely available for scientific use" but names no licence for the data. So before anything made from it is published, its authors have to be asked ◻.
+2. [ ] **Drawing it** (medium). `packages/layers/src/cosmicWeb.ts`: four of the moments on the graphics card at a time (50 MB), and a curve through them in the shader. Phones get every eighth particle.
+3. [ ] **Clock, slider and view** (medium). `packages/layers/src/cosmology.ts` for age, size, growth and temperature; `apps/web/src/history.ts` and `historyPanel.ts` for the switch, the slider with its chapters, and both ways to see it.
+4. [ ] **The first 370,000 years** (medium). Fog, colours, and the light that sets out, in `background.ts`.
+5. [ ] **Galaxies** (medium). They light up, change colour and go with the matter, in `galaxies.ts`.
+6. [ ] **Words** (medium). A label for each stretch of time, explanations, facts, credits, links that hold the moment (`?age=`), all in both languages.
+
+**Done when**
+- [ ] At today, no galaxy is more than half a pixel from where the page shows it without *History*
+- [ ] The Virgo, Coma and Perseus clusters form within 8 Mpc of where they are, which is two steps of the grid that the beginnings are known on. If not, step 1 is not done
+- [ ] Matter gets lumpier as fast as theory says, to within 5%, at five moments
+- [ ] Age, size and temperature agree with astropy to within 0.1% at 20 moments
+- [ ] A moment looks the same, pixel by pixel, when reached from before and from after
+- [ ] It plays at 60 views a second on a mid-range laptop, and at 30 on a phone
+- [ ] Nothing plays by itself for whoever asked for less motion, and all of it works with a keyboard
+
+**Left out:** how the Milky Way, the Sun and the planets formed. The recording is far too coarse for that, and what is known about it is of another kind. It could be a phase of its own.
+
 ## 7. Targets and tests
 
 - **Performance:** 60 fps on a mid-range laptop GPU, and a steady 30 inside the small things on much less than that. Under 20 MB before the first view, under 1.5 GB GPU memory, at most 5M points drawn.
@@ -888,3 +961,5 @@ The defaults apply unless you say otherwise.
 6. **Where do the things to zoom into belong?** Answered: not in the cities, but in a place of their own that appears only when it is asked for (Phase 11).
 7. **Which object matters most to you?** Answered: after salt and the leaf, hair, concrete, grass, a flower petal, rock and glass. All are in Phase 8. The rest of the list followed in Phase 9.
 8. **Where should all 257 million stars live?** They are 5 GB, five times what GitHub Pages allows for a whole site. Default: only on your own machine, while the published page has 60 million. Any host for static files works, and the address goes into `VITE_STARS_URL`.
+9. **How should *History* begin: with the growth of space taken out, or left in?** Default: taken out, with a switch for the other. One sees the web form, and the scale bar tells how small it all was.
+10. **If the real beginnings of our neighbourhood cannot be used, is a made-up universe good enough?** Default: no. Then today's density and speeds are run back instead, which is coarser but real.
