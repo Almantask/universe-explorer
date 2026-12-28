@@ -281,6 +281,20 @@ The files are already in `apps/web/public/galaxies/` (137 MB, or 89 in a built c
 | `galaxies.py` | Turns the galaxies into tiles, after checking 12 known distances. Stop the development server first | About 80 seconds |
 | `background.py` | Turns Planck's map of the oldest light into one picture | Under a minute |
 
+## Rebuild the history of the universe
+
+The files are already in `apps/web/public/history/` (57 MB, only loaded when *History* is opened, and 10 of them on a phone). To rebuild them, use the same Python and run these from `pipeline/`, with 8 GB of memory free. `cosmic_web.py check` needs the galaxies from above:
+
+| Script | Does | Takes |
+|---|---|---|
+| `cosmic_web_fetch.py` | Downloads 275 MB into `data/cosmic-web/`: where the lumps of matter around us are today, in 101 versions by CSiBORG | Depends on your connection |
+| `cosmic_web.py begin` | Works out what our neighbourhood was like at first, by trying again and again until gravity leads to what is there today | About 15 minutes |
+| `cosmic_web.py run` | Lets gravity work from there to today, with 17 million particles, and keeps 12 moments of it | About 8 minutes |
+| `cosmic_web.py check` | Checks where clusters formed, how fast matter became lumpy, and whether 12 moments are enough | About a minute |
+| `cosmic_web.py pack` | Turns it into the files that the app loads | Under a minute |
+
+The times are for four processor cores without a graphics card.
+
 ## Deploy
 
 Every push to `main` is type checked, unit tested, built and published to <https://almantask.github.io/universe-explorer/> by [pages.yml](.github/workflows/pages.yml). Pull requests get the same checks without publishing. The browser tests run only on your own machine, because GitHub's runners have no graphics card.

@@ -852,7 +852,7 @@ Checks:
 - [x] Most pictures take about as long as before, measured with a graphics card imitated in software. The threads in the heart took about half as long again, and the signals in the brain a third. On a real card it has yet to be measured
 - [x] No new files to download
 
-### Phase 22: From the Big Bang to today (large) — planned
+### Phase 22: From the Big Bang to today (large) — in progress
 A switch, *History*, that takes the view of the galaxies back to the first moments, and lets time run from there to now, backwards, or to wherever the slider is dragged. Matter gathers into the web that is there today, and the galaxies end up exactly where they have been measured.
 
 It is a recording, not a simulation in the browser: the motion is worked out once, by gravity, and stored at 12 moments. The page only fills in between them. So every moment looks the same whichever way one gets there, and running backwards is as easy as forwards.
@@ -902,12 +902,24 @@ It is a recording, not a simulation in the browser: the motion is worked out onc
 
 **Steps**, the riskiest first. After the third it can be used.
 
-1. [ ] **The recording** (large). `pipeline/cosmic_web_fetch.py` and `cosmic_web.py`: get the beginnings, let gravity work, check, pack. In order of preference:
+1. [x] **The recording** (large). `pipeline/cosmic_web_fetch.py` and `cosmic_web.py`: get the beginnings, let gravity work, check, pack. In order of preference:
    - a. The beginnings of one of the 80 universes of [Manticore-Local](https://arxiv.org/abs/2505.10682), worked out from 69,000 galaxies around us, on a grid with steps of 3.9 Mpc ✅. Their [Python package](https://pypi.org/project/manticore-data/) has a field for them in files of about 400 MB ✅. Its servers cut every connection from the cloud session on 2026-12-28, so whether the files are open to everyone is still not known ◻. The project says "freely available for scientific use" but names no licence for the data, so its authors have to be asked before anything made from it is published ◻.
-   - b. The [halos of CSiBORG](https://zenodo.org/records/5851241), 101 versions of our neighbourhood out to 750 million light-years, worked out from the same kind of galaxies. CC BY 4.0, 275 MB ✅. They say where matter is today, which is run back to an even spread, with made-up detail below about 8 Mpc. In the trial, the simplest way of doing that was still 10 Mpc off, out of the 16 that matter typically moves, so it has to be repeated and corrected until today comes out right.
+   - b. **Chosen.** The [halos of CSiBORG](https://zenodo.org/records/5851241), 101 versions of our neighbourhood out to 750 million light-years, worked out from the same kind of galaxies. CC BY 4.0, 275 MB ✅. They say where matter is today, which is run back to an even spread, with made-up detail below about 8 Mpc. In the trial, the simplest way of doing that was still 10 Mpc off, out of the 16 that matter typically moves, so it has been repeated and corrected until today comes out right.
    - c. A made-up universe with the right statistics, as in the trial. All of it would be an illustration.
 
-   Checked for b on 2026-12-28: our galaxies lie where 21 of its versions together are 4.0 times as dense as on average. Turned at random, the same galaxies get 0.99 ± 0.07. In 21 of the 101 versions, a halo of over 10¹⁴ Suns lies within 8 Mpc of each of Virgo, Coma and Perseus. Version 7780 is one of them: 4.4, 6.9 and 3.9 Mpc.
+   Checked for b on 2026-12-28: our galaxies lie where 21 of its versions together are 4.0 times as dense as on average. Turned at random, the same galaxies get 0.99 ± 0.07.
+
+   *Corrected since.* An earlier note here said that 21 of the 101 versions have Virgo, Coma and Perseus where they are, and named version 7780. That compared distances on two different scales. On the scale of the app, none of them has all three within 8 Mpc of the app's own labels, whose distances are uncertain by about as much. Compared with the [list of clusters](https://digitaltwin.fysik.su.se/data-access.html) of Manticore, which was worked out separately, 95 of the 101 have. Version 9652 is the nearest: 3.2 Mpc off on average, over 14 clusters.
+
+   *How it went.* The beginnings were found by letting gravity work on a guess, comparing today with the halos, and correcting the guess, first on a grid of 64³ and then of 128³. What came out agrees with the halos to 0.95 (1 would be perfect) in lumps of 10 to 20 Mpc, and to 0.92 at 5 to 8 Mpc. Everything smaller is made up. The real run then had 17 million particles, in a cube of 640 Mpc.
+
+   | Check | Result |
+   |---|---|
+   | Clusters, compared with Manticore's list | Virgo 4.0, Coma 4.8 and Perseus 5.5 Mpc off. The limit is 8. The others are between 2.9 and 13.4 Mpc off: Hercules (A2063), Abell 119 and Centaurus are off by more than 8 |
+   | Matter at 29,723 real galaxies | 2.48 times the average. Turned at random: 0.99 ± 0.04 |
+   | How fast lumps grow | 0.996 to 1.002 of what theory says, at five moments |
+   | Between the 12 moments | 99 of 100 particles are within 0.18 Mpc of where they should be |
+   | Size | 57 MB. The files of the site come to 886 MB, and GitHub Pages allows 1 GB |
 2. [ ] **Drawing it** (medium). `packages/layers/src/cosmicWeb.ts`: four of the moments on the graphics card at a time (50 MB), and a curve through them in the shader. Phones get every eighth particle.
 3. [ ] **Clock, slider and view** (medium). `packages/layers/src/cosmology.ts` for age, size, growth and temperature; `apps/web/src/history.ts` and `historyPanel.ts` for the switch, the slider with its chapters, and both ways to see it.
 4. [ ] **The first 370,000 years** (medium). Fog, colours, and the light that sets out, in `background.ts`.
@@ -916,8 +928,8 @@ It is a recording, not a simulation in the browser: the motion is worked out onc
 
 **Done when**
 - [ ] At today, no galaxy is more than half a pixel from where the page shows it without *History*
-- [ ] The Virgo, Coma and Perseus clusters form within 8 Mpc of where they are, which is two steps of the grid that the beginnings are known on. If not, step 1 is not done
-- [ ] Matter gets lumpier as fast as theory says, to within 5%, at five moments
+- [x] The Virgo, Coma and Perseus clusters form within 8 Mpc of where an independent list has them. If not, step 1 is not done
+- [x] Matter gets lumpier as fast as theory says, to within 5%, at five moments
 - [ ] Age, size and temperature agree with astropy to within 0.1% at 20 moments
 - [ ] A moment looks the same, pixel by pixel, when reached from before and from after
 - [ ] It plays at 60 views a second on a mid-range laptop, and at 30 on a phone
@@ -962,4 +974,4 @@ The defaults apply unless you say otherwise.
 7. **Which object matters most to you?** Answered: after salt and the leaf, hair, concrete, grass, a flower petal, rock and glass. All are in Phase 8. The rest of the list followed in Phase 9.
 8. **Where should all 257 million stars live?** They are 5 GB, five times what GitHub Pages allows for a whole site. Default: only on your own machine, while the published page has 60 million. Any host for static files works, and the address goes into `VITE_STARS_URL`.
 9. **How should *History* begin: with the growth of space taken out, or left in?** Answered: taken out, with a switch for the other. One sees the web form, and the scale bar tells how small it all was.
-10. **What should the recording of *History* start from?** The options are a, b and c in step 1 of Phase 22. Default: b, as it is real, may be published and is here already. If a can be had later, only the recording has to be made again.
+10. **What should the recording of *History* start from?** The options are a, b and c in step 1 of Phase 22. Answered: b, as it is real, may be published and is here already. If a can be had later, only the recording has to be made again.
