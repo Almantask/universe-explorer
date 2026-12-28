@@ -919,7 +919,7 @@ It is a recording, not a simulation in the browser: the motion is worked out onc
    | Matter at 29,723 real galaxies | 2.48 times the average. Turned at random: 0.99 ± 0.04 |
    | How fast lumps grow | 0.996 to 1.002 of what theory says, at five moments |
    | Between the 12 moments | 99 of 100 particles are within 0.18 Mpc of where they should be |
-   | Size | 57 MB. The files of the site come to 886 MB, and GitHub Pages allows 1 GB |
+   | Size | 57 MB, or 10 on a phone. The site comes to 739 MB once built, and GitHub Pages allows 1 GB |
 2. [x] **Drawing it** (medium). `packages/layers/src/cosmicWeb.ts`: four of the moments on the graphics card at a time (67 MB), and a curve through them in the shader. Phones get every eighth particle. Only what is near is drawn in full: 4.8 million points in the opening view, galaxies included.
 3. [x] **Clock, slider and view** (medium). `packages/layers/src/cosmology.ts` for age, size, growth and temperature; `apps/web/src/history.ts` and `historyPanel.ts` for the switch, the slider with its chapters, and both ways to see it.
 4. [x] **The first 370,000 years** (medium). Fog with ripples of sound in it, in the colour of its heat, in `cosmicWeb.ts`.
