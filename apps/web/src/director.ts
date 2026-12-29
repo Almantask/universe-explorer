@@ -232,7 +232,7 @@ export class Director {
     // Along the way that is up in the history, unless the view has gone far from that.
     const level = new Vector3(0, 0, 1).applyQuaternion(this.focus!.horizons[0]!.axes!);
     const pitch = Math.asin(Math.min(1, Math.max(-1, side.dot(level))));
-    return { at: eye.addScaledVector(side, -(10 ** logDistance) / metresPerUnit), facing, pitch, log: logDistance, light: this.goal?.view.light ?? new Vector3(...LIGHT), known: true, low: this.goal?.view.low ?? false };
+    return { at: eye.addScaledVector(side, -(10 ** logDistance) / metresPerUnit), facing, pitch, log: logDistance, light: this.goal?.view.light ?? new Vector3(...LIGHT), known: true, low: this.goal?.view.low ?? 0 };
   }
 
   /** Whoever has the view keeps what it is about in the middle, even if that moves. */

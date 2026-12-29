@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, Color, DoubleSide, InstancedMesh, MeshPhysicalMaterial, MeshStandardMaterial, Object3D, Vector3, type DataTexture } from 'three';
+import { BufferAttribute, BufferGeometry, Color, DoubleSide, InstancedMesh, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, Object3D, Vector3, type DataTexture } from 'three';
 import { GRAIN } from '../grainTexture';
 import { inAir, UNEVEN, type AirUniforms } from './air';
 import { chance } from './chance';
@@ -160,10 +160,10 @@ export const tuft = (leaf: Leaf, high: number, wide: number, cards = 3): BufferG
 export const litter = (): BufferGeometry => plant(12, (shape) => void bough(shape, { from: new Vector3(-0.8, 0, 0.03), round: 0, steep: [0.02, -0.02], long: 1.6, wide: 0.9, parts: 1, leaf: 'litter', dark: [1, 1], soft: 0 }));
 
 /** A tree fern, whose trunk is what is left of its old fronds. */
-export const treeFern = (high: number, parts = 7): { leaves: BufferGeometry; wood: BufferGeometry } => ({
+export const treeFern = (high: number, parts = 7, leaf: Leaf = 'fern'): { leaves: BufferGeometry; wood: BufferGeometry } => ({
   leaves: plant(13, (shape, random) => {
     const at = new Vector3(0.12, 0, high);
-    rosette(shape, { leaf: 'fern', count: 17, long: 2.7, wide: 0.86, parts, steep: [0.95, -0.75], fold: 0.16, at, gives: 0.06, dark: [0.5, 1] }, random);
+    rosette(shape, { leaf, count: 17, long: 2.7, wide: 0.86, parts, steep: [0.95, -0.75], fold: 0.16, at, gives: 0.06, dark: [0.5, 1] }, random);
     rosette(shape, { leaf: 'deadFern', count: 6, long: 1.7, wide: 0.5, parts: 3, steep: [-0.5, -1.45], at, gives: 0.04 }, random);
   }),
   wood: plant(14, (shape) => trunk(shape, [[0, 0.3], [0.3, 0.2], [0.5, 0.15], [0.9, 0.13], [1, 0.16]].map(([share, thick]) => ({ at: [0.12 * share! ** 2, 0, share! * high], thick: thick! })), 9, { dark: 0.55, gives: 0.05 })),
@@ -263,6 +263,51 @@ export function plantLooks(sheet: DataTexture, air: AirUniforms): PlantLooks {
   return { leaves, wood };
 }
 
+/** Wood that has lain in water and on the shore for years: grey, with cracks along it, and moss on top. */
+export function driftwood(shape: Shape, air: AirUniforms): Mesh {
+  const wood = shape.geometry();
+  // Which way its fibres run.
+  const { places, spots: uvs, faces } = shape;
+  const along = new Float32Array(places.length);
+  for (let i = 0; i < faces.length; i++) {
+    const [a, b] = [faces[i]!, faces[i % 3 === 2 ? i - 2 : i + 1]!];
+    if (Math.abs(uvs[2 * a]! - uvs[2 * b]!) > 1e-6) continue;
+    const way = Math.sign(uvs[2 * b + 1]! - uvs[2 * a + 1]!);
+    for (let k = 0; k < 3; k++) for (const corner of [a, b]) along[3 * corner + k]! += way * (places[3 * b + k]! - places[3 * a + k]!);
+  }
+  wood.setAttribute('along', new BufferAttribute(along, 3));
+  const look = inAir(new MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), air, {
+    shared: 'varying vec2 vRound; varying vec3 vOut; varying vec3 vAlong;',
+    vertexTop: 'attribute vec3 along;',
+    bend: 'vRound = uv; vOut = normal; vAlong = along;',
+    fragmentTop: UNEVEN,
+    colour: /* glsl */ `
+      float round = vRound.x * 6.2832;
+      vec3 bark = vec3(cos(round), sin(round), 0.0);
+      vec4 broad = grainAt(vec3(bark.xy * 0.13, vRound.y * 0.12));
+      vec4 cracks = grainAt(vec3(bark.xy * 0.42, vRound.y * 0.17 + 0.1 * broad.x));
+      vec4 fibres = grainAt(vec3(bark.xy * 1.5, vRound.y * 0.45));
+      vec4 crumbs = grainAt(vStage * 2.3);
+      vec4 dust = grainAt(vStage * 14.0) * exp(-length(vStage - eye) / 1.5);
+      float deep = smoothstep(-0.1, -0.42, cracks.x);
+      diffuseColor.rgb *= mix(vec3(0.1, 0.07, 0.046), vec3(0.3, 0.245, 0.18), clamp(0.5 + 0.6 * cracks.x + 0.7 * fibres.x + 0.5 * broad.x, 0.0, 1.0));
+      diffuseColor.rgb *= 1.0 - 0.75 * deep;
+      float mossy = smoothstep(0.2, 0.75, vOut.z + 1.1 * broad.x + 0.7 * crumbs.x + 0.5 * dust.x - 0.45);
+      diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.035, 0.05, 0.012), vec3(0.11, 0.13, 0.035), clamp(0.5 + 1.2 * crumbs.x + 1.1 * dust.x, 0.0, 1.0)), 0.85 * mossy);
+      diffuseColor.rgb *= 1.0 + 0.5 * dust.x;
+      diffuseColor.rgb *= mix(0.45, 1.0, smoothstep(-0.02, 0.09, vStage.z + 0.05 * broad.x));`,
+    rough: 'roughnessFactor = mix(0.4, 0.95, smoothstep(-0.02, 0.09, vStage.z));',
+    normal: /* glsl */ `
+      vec3 lie = normalize(vAlong);
+      vec3 across = normalize(cross(lie, normalize(vOut)));
+      vec2 lines = vec2(dot(cracks.yz, vec2(-bark.y, bark.x)) * 0.16 + dot(fibres.yz, vec2(-bark.y, bark.x)) * 0.05, cracks.w * 0.03 + fibres.w * 0.012);
+      normal = uneven(normal, (across * lines.x + lie * lines.y) * (1.0 - 0.7 * mossy) + crumbs.yzw * 0.03 * mossy + dust.yzw * mix(0.012, 0.03, mossy));`,
+  });
+  const mesh = new Mesh(wood, look);
+  mesh.castShadow = mesh.receiveShadow = true;
+  return mesh;
+}
+
 export interface Standing {
   at: Point;
   size: number;
@@ -359,6 +404,38 @@ export function redwood(seed: number, high: number, { whorls, each, parts }: { w
       const tip = bough(leaves, { from: from.clone().add(new Vector3(0.12 * long * Math.cos(round), 0.12 * long * Math.sin(round), 0)), round, steep: [steep, steep - 0.5], long, wide: 0.42 * long + 0.5, parts, leaf: 'conifer', roll: 0.7 * (random() - 0.5), dark: [0.32, 0.6 + 0.4 * up], gives: 0.08, soft: 0.45 });
       if (parts > 1) for (const side of [-1, 1]) bough(leaves, { from: from.clone().lerp(tip, 0.35 + 0.2 * random()), round: round + side * 0.65, steep: [steep - 0.1, steep - 0.6], long: 0.6 * long, wide: 0.27 * long + 0.3, parts: parts - 1, leaf: 'conifer', roll: side * 0.5, dark: [0.35, 0.65 + 0.35 * up], gives: 0.1, soft: 0.45 });
       if (w % 2 === 0) trunk(wood, [{ at: from.toArray(), thick: 0.0022 * high }, { at: from.clone().lerp(tip, 0.8).toArray(), thick: 0.0006 * high }], 4, { dark: 0.7, gives: 0.09 });
+    }
+  }
+  return { leaves: leaves.geometry(), wood: wood.geometry() };
+}
+
+/** Archaeopteris, one of the first trees: the trunk of a conifer, and flat sprays of small leaves like those of a fern. */
+export function archaeopteris(seed: number, high: number, { whorls, each, sprays }: { whorls: number; each: number; sprays: number }): Tree {
+  const [leaves, wood] = [new Shape(), new Shape()];
+  const random = chance(seed);
+  const lean = 0.5 * (random() - 0.5);
+  const middle = (share: number) => new Vector3(lean * share * share * 2, 0.3 * Math.sin(2.6 * share), share * high - 0.1);
+  const thick = (share: number) => high * (0.014 * (1 - share) + 0.016 * Math.exp(-share * 32) + 0.0008);
+  trunk(wood, [0, 0.012, 0.03, 0.07, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1].map((share) => ({ at: middle(share).toArray(), thick: thick(share) })), 12, { gives: 0.08 });
+  for (let w = 0; w < whorls; w++) {
+    const up = (w + 0.6 * random()) / whorls;
+    const share = 0.36 + 0.63 * up;
+    const reach = high * 0.21 * (1 - 0.9 * up) ** 0.8 * (0.55 + 0.45 * Math.min(1, 4 * up)) + 0.35;
+    for (let k = 0; k < each; k++) {
+      const round = (6.283 * (k + 0.61 * w + 0.5 * random())) / each;
+      const long = reach * (0.75 + 0.45 * random());
+      const from = middle(share);
+      const steep = 0.12 + 0.75 * up + 0.2 * (random() - 0.5);
+      const out = new Vector3(Math.cos(round) * Math.cos(steep), Math.sin(round) * Math.cos(steep), Math.sin(steep));
+      const at = (t: number) => from.clone().addScaledVector(out, long * t).add(new Vector3(0, 0, -0.2 * long * t * t));
+      trunk(wood, [0, 0.5, 1].map((t) => ({ at: at(0.92 * t).toArray(), thick: 0.0042 * high * (1 - 0.75 * t) * (1 - 0.5 * up) })), 4, { dark: 0.8, gives: 0.08 });
+      const dark = [0.36, 0.62 + 0.38 * up] as const;
+      for (let i = 0; i < sprays; i++) {
+        const t = 0.3 + (0.7 * i) / sprays;
+        const side = i % 2 ? 1 : -1;
+        bough(leaves, { from: at(t), round: round + side * (0.75 + 0.3 * random()), steep: [steep - 0.3 * t + 0.1, steep - 0.75], long: (0.62 - 0.22 * t) * long + 0.45, wide: 0.3 * long + 0.3, parts: 2, leaf: 'fan', roll: side * 0.25 + 0.4 * (random() - 0.5), dark, gives: 0.09, soft: 0.5 });
+      }
+      bough(leaves, { from: at(0.75), round, steep: [steep - 0.35, steep - 0.9], long: 0.5 * long + 0.5, wide: 0.3 * long + 0.3, parts: 2, leaf: 'fan', roll: 0.4 * (random() - 0.5), dark, gives: 0.1, soft: 0.5 });
     }
   }
   return { leaves: leaves.geometry(), wood: wood.geometry() };

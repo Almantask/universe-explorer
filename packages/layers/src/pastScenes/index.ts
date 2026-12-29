@@ -1,3 +1,4 @@
+export { Ashore } from './ashore';
 export { Giants } from './giants';
 export { LastHunter } from './lastHunter';
 export { Mountains } from './mountains';

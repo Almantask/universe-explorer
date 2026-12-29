@@ -229,6 +229,8 @@ export const HISTORY: Record<string, string> = {
     'Tai iliustracija. Gyvūnai – pagal fosilijas, tokias kaip Burgeso skalūnuose Kanadoje. Kai kuriuos skyrė milijonai metų, o gyveno jie giliau nei čia. Spalvos ir elgesys išgalvoti.',
   'This is an illustration. Both lived at the same place, and a horn with healed tooth marks shows that one Triceratops survived an attack. This fight is made up, and so are the colours. The flying reptiles follow Quetzalcoatlus from Texas.':
     'Tai iliustracija. Abu gyveno toje pačioje vietoje, o ragas su užgijusiomis dantų žymėmis rodo, kad vienas triceratopsas užpuolimą išgyveno. Ši kova ir spalvos išgalvotos. Skraidantys ropliai sukurti pagal kecalkoatlį iš Teksaso.',
+  'This is an illustration. The fish follows Tiktaalik from the north of Canada, whose bones show its neck, its elbows and its wrists. Nobody has seen its skin, and what it does here is made up. Others like it may have come out earlier.':
+    'Tai iliustracija. Žuvis – pagal tiktaaliką iš Kanados šiaurės: jo kaulai rodo, kad jis turėjo kaklą, alkūnes ir riešus. Odos niekas nematė, o jos elgesys čia išgalvotas. Panašios žuvys galėjo išlipti ir anksčiau.',
   'This is an illustration. How large they were and how they were built follows from skeletons, such as that of Brachiosaurus from Colorado. Their skin, their colours and what they do are made up, and so is this valley. Plants like these grew there.':
     'Tai iliustracija. Jų dydis ir sandara – pagal skeletus, tokius kaip brachiozauro iš Kolorado. Oda, spalvos ir elgesys išgalvoti, kaip ir pats slėnis. Tokie augalai ten iš tiesų augo.',
   'This is an illustration. A simple simulation folds and breaks the rock, and has rivers and ice wear it down. The layers and the cut are made up, and hundreds of kilometres are squeezed into a few. The mountains around Everest stand about where they do today.':
@@ -279,8 +281,11 @@ export const HISTORY: Record<string, string> = {
   'Within some 20 million years, nearly all kinds of animals appear. Reefs of sponges grow in shallow seas. Trilobites plough the mud, until Anomalocaris comes: half a metre long, the largest hunter of its time.':
     'Maždaug per 20 mln. metų atsiranda beveik visos gyvūnų grupės. Seklumose auga pinčių rifai. Trilobitai raško dumblą, kol atplaukia anomalokaris – pusės metro ilgio, didžiausias to meto medžiotojas.',
   'Land turns green': 'Sausuma sužaliuoja',
-  'Moss spreads along the shores, and by 385 million years ago there are forests. Animals follow the plants out of the water. Lithuania is south of the equator, and slowly moves north.':
-    'Pakrantėmis plinta samanos, o prieš 385 mln. metų jau yra miškų. Paskui augalus iš vandens išlipa gyvūnai. Lietuva yra į pietus nuo pusiaujo ir pamažu slenka į šiaurę.',
+  'Moss spreads along the shores, and by 385 million years ago there are forests. Millipedes and their kin follow the plants out of the water. Lithuania is south of the equator, and slowly moves north.':
+    'Pakrantėmis plinta samanos, o prieš 385 mln. metų jau yra miškų. Paskui augalus iš vandens išlipa šimtakojai ir jų giminaičiai. Lietuva yra į pietus nuo pusiaujo ir pamažu slenka į šiaurę.',
+  'Out of the water': 'Iš vandens į krantą',
+  'A fish two metres long pushes itself up on fins that have elbows and wrists. It gulps air and crawls onto the mud. All animals with four legs come from fish like this one, and so do we.':
+    'Dviejų metrų ilgio žuvis pasikelia ant pelekų, kurie turi alkūnes ir riešus. Ji įkvepia oro ir išropoja ant dumblo. Iš tokių žuvų kilo visi keturkojai gyvūnai, taip pat ir mes.',
   Pangaea: 'Pangėja',
   'The continents collide once more, and push up mountains where they meet. One land reaches from pole to pole. In the south, ice covers much of it for tens of millions of years.':
     'Žemynai vėl susiduria, ir ten, kur jie susitinka, iškyla kalnai. Viena sausuma driekiasi nuo ašigalio iki ašigalio. Pietuose didelę jos dalį dešimtis milijonų metų dengia ledas.',
@@ -435,6 +440,8 @@ export const HISTORY: Record<string, string> = {
     'Deguonies jau pakanka greitai judėti. O kai vieni gyvūnai ėda kitus, praverčia kiautas, kojos pabėgti ir akys pamatyti. Kiekviena nauja gudrybė reikalauja kitos.',
   'On land there is more light than anywhere, and nobody to share it with. First, plants needed a skin that keeps water in, and fungi that help them get food out of bare stone.':
     'Sausumoje šviesos daugiau nei bet kur kitur, ir ja nereikia dalytis. Bet pirma augalams reikėjo odos, kuri sulaiko vandenį, ir grybų, padedančių iš plikos uolos pasiimti maisto.',
+  'Warm, shallow water full of rotting plants holds little oxygen, so it pays to breathe air. Fins that can push help between roots. And on land there is food, such as millipedes, and no large hunter yet.':
+    'Šiltame sekliame vandenyje, pilname pūvančių augalų, deguonies mažai, tad verta kvėpuoti oru. Tarp šaknų padeda pelekai, kuriais galima atsispirti. O krante yra maisto, pavyzdžiui, šimtakojų, ir dar nėra didelių plėšrūnų.',
   'The seas between the continents have been swallowed one by one. And forests that turn into coal take carbon dioxide out of the air. That makes it cold enough for ice.':
     'Jūros tarp žemynų viena po kitos buvo prarytos. O į anglį virstantys miškai iš oro ištraukia anglies dioksidą. Todėl atšąla tiek, kad susidaro ledas.',
   'The lava burns its way through coal and salt, and that gives off huge amounts of carbon dioxide. Warm water holds less oxygen, so most animals in the sea suffocate.':

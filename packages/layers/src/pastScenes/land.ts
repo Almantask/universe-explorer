@@ -41,11 +41,10 @@ const SILT: Painted = {
 };
 
 /** Ground in rings around a place, finer the nearer to it, all the way to the horizon. */
-export function groundMesh(land: Land, air: AirUniforms, { rings, sectors, middle, far, painted = SILT }: { rings: number; sectors: number; middle: readonly [number, number]; far: number; painted?: Painted }): Mesh {
+export function groundMesh(land: Land, air: AirUniforms, { rings, sectors, middle, far, painted = SILT, steep = 7.4 }: { rings: number; sectors: number; middle: readonly [number, number]; far: number; painted?: Painted; steep?: number }): Mesh {
   const count = (rings + 1) * sectors;
   const [places, looks] = [new Float32Array(3 * count), new Float32Array(2 * count)];
-  // Even steps near the middle, and ever longer ones after that.
-  const steep = 7.4;
+  // Even steps near the middle, and ever longer ones after that. The steeper, the finer near the middle.
   const at = (ring: number) => (far * (Math.exp((steep * ring) / rings) - 1)) / (Math.exp(steep) - 1);
   for (let ring = 0, i = 0; ring <= rings; ring++) {
     for (let sector = 0; sector < sectors; sector++, i++) {
@@ -77,7 +76,7 @@ export function groundMesh(land: Land, air: AirUniforms, { rings, sectors, middl
 }
 
 /** Clouds as they look from below, lit by a low Sun. `at` is where one looks from. */
-const CLOUDED = /* glsl */ `
+export const CLOUDED = /* glsl */ `
   float puffs(vec2 at, float fine) {
     vec3 p = vec3(at * 0.00011, 0.37 + breeze * 0.00016);
     float d = grainAt(p).x + 0.5 * grainAt(p * 2.7 + 0.21).x + 0.27 * grainAt(p * 6.1 + 0.53).x;

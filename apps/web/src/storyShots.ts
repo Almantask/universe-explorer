@@ -81,7 +81,16 @@ export const SHOTS: Readonly<Record<StoryName, Readonly<Record<string, readonly 
       { at: 0.715, of: 'sea/hunter', from: [82, 4], log: -0.22, turn: 110 },
     ],
     'Land turns green': [{ of: 'North America', from: [190, 40], log: 6.7, turn: 14 }, { at: 0.55, of: 'Vilnius', from: [150, 44], log: 6.75, turn: 14 }],
-    Pangaea: [{ of: 'middle', from: [20, 15], log: 7.2, turn: 10 }, { at: 0.5, of: 'middle', from: [35, -40], log: 7.05, turn: 14 }],
+    'Out of the water': [
+      { of: 'ashore/lagoon', from: [158, 10], log: 1.1, turn: -16, closer: 0.24 },
+      { at: 0.18, of: 'ashore/body', from: [88, 5], log: 0.38, turn: -14, closer: 0.08 },
+      { at: 0.33, of: 'ashore/face', from: [60, 11], log: -0.02, turn: -14, closer: 0.06 },
+      { at: 0.485, of: 'ashore/fin', from: [62, 12], log: -0.02, turn: 10, closer: 0.06 },
+      { at: 0.595, of: 'ashore/body', from: [46, 8], log: 0.42, turn: -28 },
+      { at: 0.72, of: 'ashore/crawler', from: [343, 13], log: -0.56, turn: -26, closer: 0.05 },
+      { at: 0.823, of: 'ashore/wide', from: [280, 14], log: 0.7, turn: -20, closer: -0.2 },
+    ],
+    Pangaea: [{ of: 'North America', from: [236, 40], log: 7.12, turn: 10 }, { at: 0.5, of: 'middle', from: [35, -40], log: 7.05, turn: 14 }],
     'The worst of all': [{ of: 'Siberian Traps', from: [186, 34], log: 6.55, turn: 20, light: [-0.75, 0.4, 0.2] }, { at: 0.55, of: 'South America', from: [110, 30], log: 6.7, turn: 14 }],
     'The Atlantic opens': [{ of: 'Chicxulub', from: [120, 50], log: 6.8, turn: 14 }],
     Giants: [

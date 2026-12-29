@@ -1,7 +1,7 @@
 import { Group, Matrix4, Quaternion, Vector3, type Data3DTexture } from 'three';
 import type { CameraPose, Frame, FrameTree, LayeredRenderer, ViewState } from '@universe/engine';
 import type { PastScene, PastSceneOptions, Veil } from '@universe/layers/past';
-import { CLOSE_UPS, placeOfSpot, spotOf, type CloseUpName } from '../closeUps';
+import { CLOSE_UPS, eyesIn, placeOfSpot, spotOf, type CloseUpName } from '../closeUps';
 import type { History } from '../history';
 import type { Ground, Of } from '../shots';
 
@@ -11,6 +11,7 @@ type Past = typeof import('@universe/layers/past');
 const MAKERS: Readonly<Record<CloseUpName, (past: Past, options: PastSceneOptions) => Promise<PastScene>>> = {
   sea: ({ Sea }, options) => Sea.make(options),
   giants: ({ Giants }, options) => Giants.make(options),
+  ashore: ({ Ashore }, options) => Ashore.make(options),
   fight: ({ LastHunter }, options) => LastHunter.make(options),
   mountains: ({ Mountains }, options) => Mountains.make(options),
 };
@@ -84,13 +85,13 @@ export class CloseUpScenes {
   }
 
   /** Where something in a close-up is just then, in the Earth's frame and in metres. For as long as today's Earth is still to be seen, nobody goes down to it. */
-  where(of: Of): { at: Vector3; up: Vector3; low: true } | null {
+  where(of: Of): { at: Vector3; up: Vector3; low: number } | null {
     const { history } = this.options;
     if (history.shows('earth') < 1) return null;
     const found = spotOf(of);
     const middle = found && this.options.placeOf(CLOSE_UPS[found.name].place);
     if (!found || !middle) return null;
-    return { at: new Vector3(...placeOfSpot(found.spot, onOf(history, found.name))).applyQuaternion(groundAt(middle)).add(middle), up: middle.clone().normalize(), low: true };
+    return { at: new Vector3(...placeOfSpot(found.spot, onOf(history, found.name))).applyQuaternion(groundAt(middle)).add(middle), up: middle.clone().normalize(), low: eyesIn(found.name) };
   }
 
   /** The ground of the one that the moment belongs to, in the Earth's frame and in metres. */

@@ -33,14 +33,14 @@ export interface View {
   light: Vector3;
   /** Whether it is known where that is. If not, this is a view of all of it. */
   known: boolean;
-  /** Whether it is of a close-up on the ground, or on its way to or from one. */
-  low: boolean;
+  /** If it is of a close-up on the ground, or on its way to or from one: how many metres above the water it stays at least. Otherwise 0. */
+  low: number;
 }
 
 /** Where things of a history are at its moment. */
 export interface Stage {
-  /** The place, and which way is up there if it is on the ground. Null if it is not there. `low` is for what is in a close-up. */
-  where(of: Of): { at: Vector3; up: Vector3 | null; low?: boolean } | null;
+  /** The place, and which way is up there if it is on the ground. Null if it is not there. `low` is for what is in a close-up: how many metres above the water one may go down there. */
+  where(of: Of): { at: Vector3; up: Vector3 | null; low?: number } | null;
   /** Turns level axes, with z up, into those of the frame. */
   level: Quaternion;
   metresPerUnit: number;
@@ -121,7 +121,7 @@ function still({ of, from: [round, high], log, turn = 0, closer = 0, light = LIG
     side.addScaledVector(east, flat * Math.sin(about)).addScaledVector(north, flat * Math.cos(about)).addScaledVector(up, over);
   } else side.set(flat * Math.cos(about), flat * Math.sin(about), over).applyQuaternion(stage.level);
   const near = log - closer * gone;
-  return { at, facing: facingFrom(side, upright), pitch: above, log: place?.low ? near + stepBack(near, stage.aspect) : near, light: new Vector3(...light).normalize(), known: place !== null, low: place?.low ?? false };
+  return { at, facing: facingFrom(side, upright), pitch: above, log: place?.low ? near + stepBack(near, stage.aspect) : near, light: new Vector3(...light).normalize(), known: place !== null, low: place?.low ?? 0 };
 }
 
 /** How much farther away a close-up is seen from in a view that is higher than wide, or its sides would cut off what it is of. Whole landscapes may be cut. */
@@ -159,7 +159,7 @@ function turned(from: Quaternion, to: Quaternion, share: number): Quaternion {
 /** The view after a share of the way from one to another: out until both can be seen, round, and in again. */
 export function between(from: View, to: View, share: number, stage: Stage): View {
   const { left, log } = journey(from.log, to.log, apart(from, to, stage) * stage.metresPerUnit).at(share);
-  const low = from.low || to.low;
+  const low = from.low && to.low ? from.low + (to.low - from.low) * share : from.low || to.low;
   const at = along(from, to, left, stage);
   const much = round(from, to, stage);
   return clear(
@@ -202,9 +202,7 @@ function along(from: View, to: View, left: number, stage: Pick<Stage, 'ground'>)
   return straight.lerp(at.setLength(a + (b - a) * left), much);
 }
 
-/** In a close-up, whoever looks has their eyes at least so many metres above the water. */
-const EYES = 1.2;
-/** And on the way there they come down at least so steeply, over hills and between trees. */
+/** On the way to a close-up, whoever looks comes down at least so steeply, over hills and between trees. */
 const GLIDES = 0.08;
 
 /** Backs away from the ground if it has to. */
@@ -216,8 +214,8 @@ function clear(view: View, { keep, ground, metresPerUnit }: Stage): View {
     // Close to the ground, it goes over it rather than away from it, and rises softly before it would get too low.
     const eye = view.at.clone().addScaledVector(side, away);
     const far = eye.length();
-    const above = (far - ground) * metresPerUnit - EYES - GLIDES * Math.max(0, away * metresPerUnit - 20);
-    const raised = (Math.hypot(above, 0.6) - above) / 2;
+    const above = (far - ground) * metresPerUnit - view.low - GLIDES * Math.max(0, away * metresPerUnit - 20);
+    const raised = (Math.hypot(above, view.low / 2, Math.min(4, 0.01 * away * metresPerUnit)) - above) / 2;
     return { ...view, at: view.at.clone().addScaledVector(eye, raised / metresPerUnit / far) };
   }
   if (view.at.clone().addScaledVector(side, away).length() >= keep) return view;

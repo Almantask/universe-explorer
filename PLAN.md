@@ -1083,7 +1083,7 @@ What turned out differently:
 - On a phone 320 points wide, the marks below the slider and the line of help make way for the texts.
 - How smooth it is has to be tried on a real graphics card, which the cloud does not have.
 
-### Phase 27: Five close-ups (large)
+### Phase 27: Eight close-ups (large)
 The four things asked for first, and mountains, asked for on 2026-12-29, each on a different kind of ground. If they do not look good, better to know before the other thirty.
 
 | Close-up | What one sees |
@@ -1092,6 +1092,7 @@ The four things asked for first, and mountains, asked for on 2026-12-29, each on
 | **India meets Asia** and **The Himalayas rise**, 63 million years ago until today | Two steps in one landscape that moves with the slider: a warm sea closes between two shores, its floor buckles, and layers of rock bend into folds, break, and ride up over each other. In a cut through the ground one sees them do it, down to single layers with shells in them. Boulders fall, slopes slide, rivers saw valleys into what rises. Then snow stays on the peaks, glaciers grow and carve them sharp, and in the end the light of an evening lies on Mount Everest, whose top is made of the floor of that sea |
 | **The sea fills with animals**, 539 million years ago | Down through the surface, with rays of light, to a slope of sponges. Trilobites plough the mud. *Anomalocaris*, half a metre long, comes out of the blue with its stalked eyes, and everything that can rolls up or digs in |
 | **The last great hunter**, 67 million years ago | A flying reptile as tall as a giraffe glides along a river and lands at the bank, where a *Triceratops* drinks. *Tyrannosaurus* breaks out of the wood. It bites into the frill, the horns drive it back, and it gives up |
+| **Out of the water**, 375 million years ago | Golden mist over a lagoon, and a back with a wake. A fish with a flat head, after *Tiktaalik*, lifts its head and gulps air. It props itself up on its fins, crawls onto the mud, and leaves prints and the wavy line of its tail. From behind a millipede on a log one sees it look at its first prey on land |
 | **Under the dust**, 66 million years ago | Ash falls on a burnt forest without a shadow. The view goes down to the ground, and on into the dust, until single grains are as large as boulders: glass beads, soot, and quartz with the stripes that only such a blow makes. A small furry animal looks out of its burrow |
 | **Ice ages**, in one of the last of them | From a globe that is white far down to the south, along the edge of the ice, to the cold grassland in front of it. A blue wall of ice with streams of melt. Mammoths dig through the snow with their tusks, their breath freezes in their fur, and woolly rhinos and wild horses graze behind. Then down among the plants: grass, moss, and willows no higher than a hand, all of them in frost. One leaf fills the view, and on its edge the ice grows crystal by crystal |
 
@@ -1111,7 +1112,7 @@ The four things asked for first, and mountains, asked for on 2026-12-29, each on
 6. [ ] *Under the dust*
 7. [ ] *Ice ages*
 8. [x] Asked for on 2026-12-29, and so brought forward from Phase 29: *The last great hunter*, *Tyrannosaurus* against *Triceratops*, with flying reptiles close to the view
-9. [ ] Asked for as well: the first animal with a backbone that comes out of the water
+9. [x] Asked for as well: *Out of the water*, the first animal with a backbone that comes out of the water, on 2026-12-29
 10. [ ] Asked for as well: the first humans
 
 **Done when**

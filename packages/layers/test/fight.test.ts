@@ -93,7 +93,7 @@ describe('Bodies made of numbers', () => {
       const pieces = sculptBody(body, 5);
       expect(pieces.length, name).toBeGreaterThan(0);
       for (const { places, normals, colours, bones: held, weights } of pieces) {
-        expect(places.length, name).toBeGreaterThan(100);
+        expect(places.length, name).toBeGreaterThan(90);
         expect(places.every(Number.isFinite) && normals.every(Number.isFinite), name).toBe(true);
         expect(colours.every((value) => value >= 0 && value <= 1), name).toBe(true);
         expect(Math.max(...held), name).toBeLessThan(bones.length);

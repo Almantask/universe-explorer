@@ -18,7 +18,8 @@ export class Kicks {
   readonly mesh: Mesh<InstancedBufferGeometry, ShaderMaterial>;
   private readonly now = { value: 0 };
 
-  constructor(kicks: readonly Kick[], seconds: number, air: AirUniforms, { dust = 5, clods = 16, colour = [0.3, 0.23, 0.155], lasts = 5.5 }: { dust?: number; clods?: number; colour?: readonly [number, number, number]; lasts?: number } = {}) {
+  /** `size` and `spread` are for smaller animals, and `drops` makes the clods drops of water. */
+  constructor(kicks: readonly Kick[], seconds: number, air: AirUniforms, { dust = 5, clods = 16, colour = [0.3, 0.23, 0.155], lasts = 5.5, size = 1, spread = 0.5, drops = false }: { dust?: number; clods?: number; colour?: readonly [number, number, number]; lasts?: number; size?: number; spread?: number; drops?: boolean } = {}) {
     const random = chance(55);
     const [starts, goes, own] = [[] as number[], [] as number[], [] as number[]];
     for (const { on, at, much, way } of kicks) {
@@ -27,9 +28,9 @@ export class Kicks {
         const clod = i >= count(dust);
         const turn = way + (clod ? 2.2 : 5) * (random() - 0.5);
         const fast = much * (clod ? 1.2 + 3.6 * random() : 0.5 + 0.9 * random());
-        starts.push(at[0] + 0.5 * (random() - 0.5), at[1] + 0.5 * (random() - 0.5), at[2], on * seconds);
+        starts.push(at[0] + spread * (random() - 0.5), at[1] + spread * (random() - 0.5), at[2], on * seconds + (drops ? 0.25 * random() : 0));
         goes.push(fast * Math.cos(turn), fast * Math.sin(turn), clod ? much * (1.6 + 3.4 * random()) : 0.35 + 0.55 * much * random(), clod ? 1 : 0);
-        own.push(random(), random(), clod ? 0.012 + 0.04 * random() ** 3 : (0.5 + 0.7 * random()) * (0.6 + 0.6 * much));
+        own.push(random(), random(), clod ? size * (0.012 + 0.04 * random() ** 3) : (0.5 + 0.7 * random()) * (0.6 + 0.6 * much));
       }
     }
     const shape = new InstancedBufferGeometry();
@@ -65,7 +66,7 @@ export class Kicks {
             // It lies where it falls.
             float falls = goes.z / 4.9;
             if (age > falls) at = start.xyz + vec3(goes.xy * falls, 0.012);
-            vThick = smoothstep(1.7, 1.2, age);
+            vThick = ${drops ? 'step(age, max(falls, sqrt(max(0.0, start.z) / 4.9)))' : 'smoothstep(1.7, 1.2, age)'};
           } else {
             // Dust slows down at once, and drifts away with the wind while it gets thinner.
             float slowed = 1.0 - exp(-2.2 * age);
@@ -100,6 +101,7 @@ export class Kicks {
           vec3 lit = sunlight * 0.5 + zenith * 0.9 + horizon * 0.35;
           if (vOwn.z > 0.5) {
             if (off > 0.75 + grainAt(vec3(vFlat * 0.4 + vOwn.xy, 0.5)).x * 0.6) discard;
+            ${drops ? '// A drop shows the sky upside down, and the Sun in one spot.\n            gl_FragColor = vec4(developed(throughAir(mix(horizon, zenith, 0.5 - 0.5 * vFlat.y) * 0.8 + sunlight * smoothstep(0.5, 0.1, length(vFlat - vec2(0.3, 0.35))), vStage)), vThick * (0.35 + 0.55 * off));\n            return;' : ''}
             float up = 0.45 + 0.55 * vFlat.y;
             gl_FragColor = vec4(developed(throughAir(ground * 0.42 * lit * (0.5 + 0.7 * up), vStage)), vThick);
             return;

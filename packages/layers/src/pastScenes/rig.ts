@@ -84,7 +84,7 @@ export class Rig {
   }
 
   /** Bends a leg of four bones so that its foot is where it should be. `bends` is 1 for knees and -1 for elbows. */
-  stand({ parent, joints, parts }: Limb, { at, heel, toes, turn }: Foothold, bends: 1 | -1): void {
+  stand({ parent, joints, parts }: Limb, { at, heel, toes, turn }: Foothold, bends: 1 | -1 | readonly [number, number, number]): void {
     const [hip, knee, ankle, ball] = joints.map((joint) => new Vector3(...joint)) as [Vector3, Vector3, Vector3, Vector3];
     this.placeOf(parent, HELD);
     const from = hip.clone().sub(this.rest.get(parent)!).applyMatrix4(HELD);
@@ -95,7 +95,7 @@ export class Rig {
     const way = to.clone().sub(from);
     const long = Math.min(0.9985 * (upper + lower), Math.max(1.02 * Math.abs(upper - lower), way.length()));
     way.normalize();
-    const side = new Vector3(bends, 0, 0).applyQuaternion(about);
+    const side = typeof bends === 'number' ? new Vector3(bends, 0, 0).applyQuaternion(about) : new Vector3(...bends);
     side.addScaledVector(way, -side.dot(way)).normalize();
     const along = (upper * upper - lower * lower + long * long) / (2 * long);
     const middle = from.clone().addScaledVector(way, along).addScaledVector(side, Math.sqrt(Math.max(0, upper * upper - along * along)));

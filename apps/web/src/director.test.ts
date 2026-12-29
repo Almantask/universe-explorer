@@ -1,7 +1,7 @@
 import { Quaternion, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { bodyFocus, createCosmos, FrameTree, Navigator, type Focus, type World } from '@universe/engine';
-import { CLOSE_UPS, placeOfSpot, spotOf, type CloseUpName } from './closeUps';
+import { CLOSE_UPS, eyesIn, placeOfSpot, spotOf, type CloseUpName } from './closeUps';
 import { Director } from './director';
 import { History, LENGTHS, readingSeconds } from './history';
 import { secondsBetween, sideOf, viewOf, type Of, type Stage, type View, stepBack, takenAlong } from './shots';
@@ -33,7 +33,7 @@ function stageFor(name: StoryName, on: (name: CloseUpName) => number = () => 0.9
       const up = new Vector3().setFromSphericalCoords(1, ((90 - latitude) * Math.PI) / 180, (longitude * Math.PI) / 180);
       if (close) {
         const middle = up.clone().multiplyScalar(GROUND);
-        return { at: new Vector3(...placeOfSpot(close.spot, on(close.name))).applyQuaternion(groundAt(middle)).add(middle), up, low: true };
+        return { at: new Vector3(...placeOfSpot(close.spot, on(close.name))).applyQuaternion(groundAt(middle)).add(middle), up, low: eyesIn(close.name) };
       }
       const beside = of === 'Theia' || of === 'Moon';
       return { at: up.clone().multiplyScalar(beside ? far * 4 : far), up: ground > 0 && !beside ? up : null };
@@ -78,7 +78,7 @@ function setUp(name: StoryName, calm = false, still = false, drifted?: (share: n
   const seen = (): View => {
     const { pose, logDistance } = navigator;
     const facing = tree.rotation(pose.frame, frame).multiply(pose.orientation);
-    return { at: focus.anchor.position.clone(), facing, pitch: 0, log: logDistance, light: new Vector3(), known: true, low: false };
+    return { at: focus.anchor.position.clone(), facing, pitch: 0, log: logDistance, light: new Vector3(), known: true, low: 0 };
   };
   const frameBy = (seconds = FRAME) => {
     history.advance(seconds, true);
@@ -164,7 +164,7 @@ describe('What the view shows', () => {
       const view = viewOf(STORIES.earth.plan, share, stage);
       const eye = view.at.clone().addScaledVector(sideOf(view), 10 ** view.log / stage.metresPerUnit);
       // In a close-up, the eyes of whoever looks are a little above the plants, and ever higher the farther away they are.
-      expect(eye.length(), `${share}`).toBeGreaterThan(view.low ? stage.ground + 1.19 + 0.079 * Math.max(0, 10 ** view.log - 20) : stage.keep * (1 - 1e-9));
+      expect(eye.length(), `${share}`).toBeGreaterThan(view.low ? stage.ground + 0.99 * view.low + 0.079 * Math.max(0, 10 ** view.log - 20) : stage.keep * (1 - 1e-9));
     }
   });
 });

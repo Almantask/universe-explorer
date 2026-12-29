@@ -369,7 +369,7 @@ test('the view stays on a close-up while time runs and the land below drifts', a
   test.slow();
   const errors = await open(page, '&history=earth&ago=160e6');
   await arrived(page);
-  for (const [title, on] of [['Giants', 0.15], ['The last great hunter', 0.33], ['The Himalayas rise', 0.3]] as const) {
+  for (const [title, on] of [['Giants', 0.15], ['The last great hunter', 0.33], ['Out of the water', 0.55], ['The Himalayas rise', 0.3]] as const) {
     expect((await partOf(page, title)(on)).frame).toBe('close-up');
     const off = await page.evaluate(async () => {
       const { history, navigator, tree } = window.universe!;
@@ -454,6 +454,32 @@ test('the view dives into the sea and follows a trilobite and the hunter that it
   expect(blue).toBeGreaterThan(2 * red);
 
   await at(0.5);
+  expect(Buffer.compare(await picture(page), seen)).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+test('the view waits at the edge of the water for the first fish that comes out of it', async ({ page }) => {
+  // It is made first, and without a graphics card, a picture takes a while.
+  test.slow();
+  const errors = await open(page, '&history=earth&ago=375e6');
+  await arrived(page);
+  const at = partOf(page, 'Out of the water');
+  const lagoon = await at(0.05);
+  expect(lagoon.frame).toBe('close-up');
+  expect(lagoon.away).toBeGreaterThan(8);
+  await expect(page.locator('#truth')).toHaveText('Illustration');
+  // It gulps air, and one is just above the water beside it.
+  const gulp = await at(0.42);
+  expect(gulp.away).toBeLessThan(1.2);
+  expect(gulp.high).toBeLessThan(1);
+  const seen = await picture(page);
+  const { mean, spread } = await light(page, seen);
+  expect(mean).toBeGreaterThan(35);
+  expect(spread).toBeGreaterThan(20);
+
+  // The same moment looks the same from the other side.
+  await at(0.76);
+  await at(0.42);
   expect(Buffer.compare(await picture(page), seen)).toBe(0);
   expect(errors).toEqual([]);
 });

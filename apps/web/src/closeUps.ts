@@ -1,4 +1,4 @@
-import { betweenThem, flyerAt, hunterFace, hunterHead, PEAK, preyFace, shellAt, TOP_SLAB, topAt, trilobiteAt, WALL_OUT } from '@universe/layers';
+import { betweenThem, crawlerAt, flyerAt, hunterFace, hunterHead, PEAK, preyFace, shellAt, TOP_SLAB, topAt, trilobiteAt, waderBody, waderFace, waderFin, WALL_OUT } from '@universe/layers';
 import type { Of } from './shots';
 
 /*
@@ -17,6 +17,8 @@ export interface CloseUp {
   /** Metres from its middle between which the clouds open, and how far one sees. */
   opens: readonly [from: number, to: number];
   far: number;
+  /** How many metres above the water whoever looks has their eyes at least, if not as high as those of a child. */
+  eyes?: number;
   /** What to look at. Some of it moves: from 0 to 1 in the first step, on to 2 in the next, and so on. */
   spots: Readonly<Record<string, Spot | ((on: number) => Spot)>>;
 }
@@ -29,6 +31,15 @@ export const CLOSE_UPS = {
     opens: [1400, 350],
     far: 4e4,
     spots: { light: [0, 2, 9], garden: [0, 0, 4], trilobite: trilobiteAt, meeting: [-0.5, -0.7, 4.4], hunter: hunterHead },
+  },
+  ashore: {
+    steps: ['Out of the water'],
+    place: 'North America',
+    opens: [2200, 700],
+    far: 1e5,
+    // The one that it is about is no higher than a hand is long.
+    eyes: 0.05,
+    spots: { lagoon: [-1.5, -3.5, 0.6], body: waderBody, face: waderFace, fin: waderFin, crawler: crawlerAt, wide: [-1, 1.5, 1] },
   },
   giants: {
     steps: ['Giants'],
@@ -71,6 +82,9 @@ export function spotOf(of: Of): { name: CloseUpName; spot: Spot | ((on: number) 
   const at = spot ? (CLOSE_UPS[name] as CloseUp | undefined)?.spots[spot] : undefined;
   return at ? { name, spot: at } : null;
 }
+
+/** How low one may go in it, in metres above the water. */
+export const eyesIn = (name: CloseUpName): number => (CLOSE_UPS[name] as CloseUp).eyes ?? 1.2;
 
 /** Where such a spot is, `on` being how far its close-up has got. */
 export const placeOfSpot = (spot: Spot | ((on: number) => Spot), on: number): Spot => (typeof spot === 'function' ? spot(on) : spot);

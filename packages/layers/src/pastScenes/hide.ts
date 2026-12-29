@@ -55,14 +55,18 @@ export interface HideOptions {
   fuzz?: boolean;
   /** How much dust is on it. */
   dust?: number;
+  /** How many times as fine all of it is, for a smaller animal. */
+  fine?: number;
+  /** From 0 to 1, how wet it is. */
+  wet?: IUniform<number>;
 }
 const vec3 = (all: readonly number[]) => `vec3(${all.map((one) => one.toFixed(3)).join(', ')})`;
 
 /** The skin of a large animal: scales, folds where it bends, and dust. It breathes with its ribs. */
-export function hide(sheet: DataTexture, air: AirUniforms, own: { breath: IUniform<number> }, { ribs = { at: [0.7, 0, 4.35], reach: [2.3, 1.7, 1.5] }, neck = { from: 11, to: 15, way: [0.45, 0, 0.89] }, scales = 1, even = false, horn = false, fuzz = false, dust = 1 }: HideOptions = {}): MeshStandardMaterial {
+export function hide(sheet: DataTexture, air: AirUniforms, own: { breath: IUniform<number> }, { ribs = { at: [0.7, 0, 4.35], reach: [2.3, 1.7, 1.5] }, neck = { from: 11, to: 15, way: [0.45, 0, 0.89] }, scales = 1, even = false, horn = false, fuzz = false, dust = 1, fine = 1, wet }: HideOptions = {}): MeshStandardMaterial {
   const size = (at: number) => (at / scales).toFixed(4);
   return inAir(new MeshStandardMaterial({ vertexColors: true, roughness: 0.82 }), air, {
-    uniforms: { scaleSheet: { value: sheet }, ...own },
+    uniforms: { scaleSheet: { value: sheet }, ...own, ...(wet ? { wet } : {}) },
     vertexTop: /* glsl */ `
       attribute vec4 skin;
       uniform float breath;
@@ -72,7 +76,7 @@ export function hide(sheet: DataTexture, air: AirUniforms, own: { breath: IUnifo
       varying mat3 vTurn;`,
     bend: /* glsl */ `
       vSkin = skin;
-      vRest = position;
+      vRest = position${fine === 1 ? '' : ` * ${fine.toFixed(2)}`};
       vRestNormal = normal;
       #ifdef USE_SKINNING
         vTurn = normalMatrix * mat3(skinMatrix);
@@ -83,6 +87,7 @@ export function hide(sheet: DataTexture, air: AirUniforms, own: { breath: IUnifo
       transformed += normal * breath * exp(-dot(ribs, ribs)) * step(0.0, 0.2 + abs(normal.y) - normal.z);`,
     fragmentTop: /* glsl */ `
       uniform sampler2D scaleSheet;
+      ${wet ? 'uniform float wet;' : ''}
       varying vec4 vSkin;
       varying vec3 vRest;
       varying vec3 vRestNormal;
@@ -126,8 +131,9 @@ export function hide(sheet: DataTexture, air: AirUniforms, own: { breath: IUnifo
       diffuseColor.rgb *= (0.62 + 0.4 * small.x) * (0.82 + 0.34 * small.y) * (0.9 + 0.18 * large.y) * (1.0 - 0.45 * min(1.0, furrow));
       // Dust stays where it settles: on top, and between the scales.
       float dust = smoothstep(-0.1, 0.5, lumps.x) * (0.35 + 0.65 * smoothstep(0.0, 0.9, normalize(vRestNormal).z)) * (1.0 - 0.5 * small.x);
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.27, 0.2, 0.125) * (0.3 + 1.4 * dot(vColor.rgb, vec3(0.6))), ${(0.4 * dust).toFixed(3)} * dust);`,
-    rough: 'roughnessFactor = mix(0.94, 0.6, small.x * (1.0 - 0.7 * dust));',
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.27, 0.2, 0.125) * (0.3 + 1.4 * dot(vColor.rgb, vec3(0.6))), ${(0.4 * dust).toFixed(3)} * dust);
+      ${wet ? 'diffuseColor.rgb *= 1.0 - 0.35 * wet;' : ''}`,
+    rough: `roughnessFactor = mix(0.94, 0.6, small.x * (1.0 - 0.7 * dust));${wet ? ' roughnessFactor = mix(roughnessFactor, 0.16 + 0.2 * (1.0 - small.x), wet);' : ''}`,
     normal: /* glsl */ `
       vec3 rest = normalize(vRestNormal);
       normal = normalize(vTurn * normalize(rest - (bumps - rest * dot(bumps, rest)))) * (gl_FrontFacing ? 1.0 : -1.0);`,

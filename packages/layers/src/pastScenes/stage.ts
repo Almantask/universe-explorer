@@ -42,7 +42,7 @@ export class Stage {
    * Where shadows are drawn finely: around a place, and at least so many metres to each side. Both go in steps, the place by
    * whole pixels of the shadows. If they went along smoothly with whoever looks, the edges of all shadows would crawl.
    */
-  shade(at: Vector3, least: number): void {
+  shade(at: Vector3, least: number, soft = 1): void {
     const { sun, air } = this;
     const reach = STEP ** Math.ceil(Math.log(least) / Math.log(STEP) - 1e-9);
     const pixel = (2 * reach) / sun.shadow.mapSize.x;
@@ -55,8 +55,8 @@ export class Stage {
     sun.position.copy(AT).addScaledVector(air.sunWay.value, 4 * reach);
     const { camera } = sun.shadow;
     if (camera.right === reach) return;
-    // About as much as one pixel of the shadows is wide.
-    sun.shadow.normalBias = (0.03 * reach) / 34;
+    // About as much as one pixel of the shadows is wide, and more if the Sun is low.
+    sun.shadow.normalBias = (soft * 0.03 * reach) / 34;
     Object.assign(camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 0.5 * reach, far: 7 * reach });
     camera.updateProjectionMatrix();
   }
