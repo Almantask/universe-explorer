@@ -668,6 +668,42 @@ test.describe('on a phone', () => {
   }
 });
 
+for (const [name, viewport] of Object.entries({ small: { width: 320, height: 568 }, tall: { width: 412, height: 839 }, sideways: { width: 863, height: 360 } })) {
+  test(`on a ${name} phone, what zooms and helps is at the top right while a history runs, and works at the first tap`, async ({ browser }) => {
+    const context = await browser.newContext({ ...phone, viewport });
+    const page = await context.newPage();
+    const errors = await open(page, '&ago=280e6&history=earth');
+    await arrived(page);
+    await page.getByRole('button', { name: 'lietuviškai' }).tap();
+    const boxes = () => page.evaluate(() => ['top', 'help', 'zoom-in', 'zoom-out'].map((id) => document.getElementById(id)!.getBoundingClientRect().toJSON() as DOMRect));
+    await expect(page.locator('#zoom-in')).toContainText('Pritraukti');
+    await expect(page.locator('#help')).toContainText('Pagalba');
+    const awake = await boxes();
+    await page.evaluate(() => window.universe!.history.run(1));
+    await page.locator('#history-title').tap();
+    await expect(page.locator('body')).toHaveClass(/quiet/, { timeout: 15_000 });
+    const [top, help, closer, away] = (await boxes()) as [DOMRect, DOMRect, DOMRect, DOMRect];
+    expect([top, help, closer, away]).toEqual(awake);
+    expect(help.right).toBeLessThan(closer.left);
+    expect(closer.right).toBeLessThan(away.left);
+    expect(viewport.width - away.right).toBeLessThan(20);
+    expect(away.bottom).toBeLessThan(125);
+    expect(top.bottom <= help.top || top.right <= help.left).toBe(true);
+    await page.screenshot({ path: `test-results/stations/history-quiet-${viewport.width}.png` });
+    await page.locator('#help').tap();
+    await expect(page.locator('body')).toHaveClass(/help/);
+    await page.screenshot({ path: `test-results/stations/history-help-${viewport.width}.png` });
+    const about = (await page.locator('#about').boundingBox())!;
+    expect(about.y).toBeGreaterThanOrEqual(away.bottom);
+    const hint = (await page.locator('#hint').boundingBox())!;
+    expect(hint.y >= about.y + about.height || hint.x + hint.width <= about.x).toBe(true);
+    await page.locator('#help').tap();
+    await expect(page.locator('#about')).toBeHidden();
+    expect(errors).toEqual([]);
+    await context.close();
+  });
+}
+
 test('facts make way for a history, also when they are switched on or it is folded away', async ({ page }) => {
   await open(page);
   const facts = page.locator('#facts');

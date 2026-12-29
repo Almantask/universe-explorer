@@ -2867,13 +2867,61 @@ body.leaping #leap .start {
   }
 }
 
-/* On a phone, the history of the universe takes the lower edge, and the buttons to zoom stand on top of it. */
+/* On a phone, the history of the universe takes the lower edge. */
 @media (width < 760px), (height < 500px) {
   .history #panel {
     grid-template:
-      'tools tools tools' auto
-      'hint actions side' auto
-      'history history history' auto / 1fr auto auto;
+      'tools' auto
+      'hint' auto
+      'history' auto / minmax(0, 1fr);
+  }
+
+  .history {
+    --buttons: max(8px, env(safe-area-inset-top));
+  }
+
+  /* The buttons to zoom, and for help, are at the top right, away from what one looks at. */
+  .history :is(#zoomers, #actions) {
+    --edge: calc(12px + env(safe-area-inset-right));
+    position: fixed;
+    inset-block-start: var(--buttons);
+    inset-inline-end: var(--edge);
+  }
+
+  /* What explains is below them, but a card needs that room itself. */
+  .history #side {
+    --row: calc(var(--buttons) + 60px);
+  }
+
+  .history:has(#card:not([hidden])) #side {
+    --row: var(--buttons);
+  }
+
+  .history:has(#card:not([hidden])) :is(#zoomers, #actions) {
+    display: none;
+  }
+
+  .history #zoomers {
+    grid-template-columns: 72px 72px;
+  }
+
+  .history :is(#zoomers button, #help) {
+    block-size: 52px;
+    min-block-size: 0;
+  }
+
+  .history #zoomers button {
+    min-inline-size: 0;
+    padding: 0;
+  }
+
+  .history #actions {
+    inset-inline-end: calc(var(--edge) + 160px);
+  }
+
+  /* They stay while it runs, where they are, so that a tap does not miss them. */
+  .quiet :is(#zoomers button, #zoomers button *, #help, #help *) {
+    pointer-events: auto;
   }
 
   .history #hint {
@@ -2985,20 +3033,26 @@ body.leaping #leap .start {
   }
 }
 
-@media (width < 760px) and (height < 700px), (height < 500px) {
+@media (height < 500px) {
   .help #history {
     display: none;
   }
+}
 
-  .history #zoomers {
-    grid-auto-flow: column;
+/* Upright, the row with the search box takes the whole width, so they are right below it. */
+@media (width < 760px) {
+  .history {
+    --buttons: calc(max(8px, env(safe-area-inset-top)) + 52px);
+  }
+
+  .help #history {
+    display: none;
   }
 }
 
-/* The smallest ones have no room for the years below the slider, nor for the help beside what zooms. */
+/* The smallest ones have no room for the years below the slider. */
 @media (width < 760px) and (500px <= height < 640px) {
-  #history-marks,
-  .history #help {
+  #history-marks {
     display: none;
   }
 
@@ -3024,18 +3078,8 @@ body.leaping #leap .start {
   }
 }
 
-/* On its side, there is no room above what tells the history. So the buttons stand beside the search box. */
+/* On its side, there is no room above what tells the history. */
 @media (height < 500px) {
-  .history :is(#zoomers, #actions) {
-    position: fixed;
-    inset-block-start: max(8px, env(safe-area-inset-top));
-    inset-inline-end: calc(12px + env(safe-area-inset-right));
-  }
-
-  .history #actions {
-    inset-inline-end: calc(164px + env(safe-area-inset-right));
-  }
-
   #history-tools {
     justify-content: start;
     margin-block-start: 0;
