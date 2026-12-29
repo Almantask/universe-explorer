@@ -53,7 +53,7 @@ function setUp(name: StoryName, calm = false, still = false, drifted?: (share: n
   const frame = tree.get(STORY_FRAMES[name]);
   const focusFor = (): Focus => {
     const axes = new Quaternion();
-    return { ...bodyFocus(tree, name, { frame, position: new Vector3() }, 1), horizons: [{ frame, axes, from: -Infinity, to: Infinity }], minLog: 0 };
+    return { ...bodyFocus(tree, name, { frame, position: new Vector3() }, 1), horizons: [{ frame, axes, from: -Infinity, to: Infinity }], minLog: -5 };
   };
   const focus = focusFor();
   const navigator = new Navigator({ tree, world, home: { focus, logDistance: 8, yaw: 0, pitch: 0 } });
@@ -124,7 +124,7 @@ describe('What the view shows', () => {
     const set = setUp('earth', false, false, (share) => 700 * share);
     const { history, seen, frameBy, here } = set;
     const { chapters, shareOf } = history.story;
-    for (const title of ['Giants', 'The last great hunter', 'People like us']) {
+    for (const title of ['Giants', 'The last great hunter', 'Under the dust', 'People like us']) {
       const n = chapters.findIndex((one) => one.title === title);
       const [from, to] = [shareOf(chapters[n]!.from), shareOf(chapters[n + 1]!.from)];
       history.share = from + 0.02 * (to - from);
@@ -153,12 +153,24 @@ describe('What the view shows', () => {
       const next = secondsBetween(before, now, stage) / FRAME;
       if (!director.rests) late++;
       // As a share of the most that it may, so that it takes some pictures to get going, or to stop.
-      // This test cannot go closer than a metre, where the view would seem to stop at once.
-      if (Math.min(before.log, now.log) > 0.02) expect(Math.abs(next - speed), `${history.share.toFixed(4)}`).toBeLessThan(0.12);
+      expect(Math.abs(next - speed), `${history.share.toFixed(4)}`).toBeLessThan(0.12);
       [before, speed] = [now, next];
     }
     expect(late).toBeGreaterThan(60);
     expect(late * FRAME).toBeLessThan(90);
+  });
+
+  it('is first of all of the Earth, wherever its history is opened: today, there is still ground in the way of what is near', () => {
+    const { chapters, shareOf } = STORIES.earth;
+    for (const title of ['A rock from space', 'Under the dust', 'A ball of molten rock']) {
+      const { history, director, focus, settle } = setUp('earth');
+      history.share = shareOf(chapters.find((one) => one.title === title)!.from) + 0.002;
+      director.begin();
+      expect(focus.anchor.position.length(), title).toBe(0);
+      expect(10 ** director.log, title).toBeGreaterThan(1.12 * GROUND);
+      settle();
+      expect(director.rests).toBe(true);
+    }
   });
 
   it('is there when a step begins, or before that', () => {

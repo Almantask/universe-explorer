@@ -109,7 +109,7 @@ export const SHOTS: Readonly<Record<StoryName, Readonly<Record<string, readonly 
       { at: 0.672, of: 'fight/hunter', from: [204, -2], log: 0.88, turn: -14 },
       { at: 0.752, of: 'fight/prey', from: [206, 5], log: 1.06, turn: -8, closer: -0.12 },
     ],
-    'A rock from space': [{ at: -0.06, of: 'Chicxulub', from: [165, 17], log: 6.5, turn: 14 }, { at: 0.4, of: 'middle', from: [-20, 10], log: 7.2, turn: 10 }],
+    'A rock from space': [{ at: -0.06, of: 'Chicxulub', from: [165, 17], log: 6.5, turn: 14 }, { at: 0.42, of: 'North America', from: [152, 56], log: 7.16, turn: -10 }],
     'India meets Asia': [
       { of: 'mountains/sea', from: [236, 19], log: 4.36, turn: 14, closer: 0.12 },
       { at: 0.3, of: 'mountains/folds', from: [246, 13], log: 3.72, turn: 12, closer: 0.1 },
@@ -125,6 +125,14 @@ export const SHOTS: Readonly<Record<StoryName, Readonly<Record<string, readonly 
       { at: 0.8, of: 'mountains/top', from: [262, 6], log: 3.86, turn: 14, closer: -0.06 },
     ],
     'Ice ages': [{ of: 'Vilnius', from: [150, 34], log: 6.6, turn: 20 }],
+    'Under the dust': [
+      { of: 'dust/forest', from: [140, 6], log: 1.2, turn: -8, closer: 0.1 },
+      { at: 0.14, of: 'dust/burrow', from: [98, 10], log: -0.2, turn: -6, closer: 0.08 },
+      { at: 0.235, of: 'dust/face', from: [82, 5], log: -0.86, turn: 12, closer: 0.04 },
+      { at: 0.52, of: 'dust/ash', from: [168, 12], log: -2.2, turn: 12, closer: 0.08 },
+      { at: 0.605, of: 'dust/quartz', from: [198, 16], log: -3.02, turn: -28, closer: 0.05 },
+      { at: 0.715, of: 'dust/fern', from: [82, 7], log: -0.52, turn: -24, closer: -0.05 },
+    ],
     'People like us': [
       { of: 'hearth/home', from: [100, 12], log: 1.98, turn: -10, closer: 0.4 },
       { at: 0.2, of: 'hearth/watcher', from: [99, 2], log: 0.63, turn: -9, closer: 0.05 },

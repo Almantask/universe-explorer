@@ -307,6 +307,9 @@ export const HISTORY: Record<string, string> = {
   'A rock from space': 'Uola iš kosmoso',
   'A rock some 10 kilometres wide hits what is now Mexico. Glowing splinters rain down everywhere, and dust hides the Sun for years. Three in four kinds of living things die out. Of the dinosaurs, only birds are left.':
     'Į dabartinę Meksiką trenkiasi maždaug 10 km pločio uola. Visoje Žemėje krinta švytinčios skeveldros, o dulkės metų metus slepia Saulę. Išmiršta trys iš keturių rūšių. Iš dinozaurų lieka tik paukščiai.',
+  'Under the dust': 'Po dulkėmis',
+  'Ash covers a burnt forest, and for months hardly any light gets through. The dust holds beads of glass, soot, and quartz with stripes that only such a blow makes. A furry animal as small as a mouse finds a seed.':
+    'Sudegusį mišką dengia pelenai, ir ištisus mėnesius šviesos beveik nėra. Dulkėse yra stiklo karoliukų, suodžių ir kvarco su dryžiais, kurie atsiranda tik nuo tokio smūgio. Pelės dydžio žvėrelis randa sėklą.',
   'India meets Asia': 'Indija pasiekia Aziją',
   'India runs into Asia. The warm sea between them gets ever narrower. Its floor, kilometres of mud and shells that have turned to stone, is pushed into folds. Elsewhere, mammals take the place of the dinosaurs.':
     'Indija atsitrenkia į Aziją. Šilta jūra tarp jų vis siaurėja. Jos dugnas, kilometrai suakmenėjusio dumblo ir kriauklių, susiraukšlėja. Kitur dinozaurų vietą užima žinduoliai.',
@@ -324,6 +327,8 @@ export const HISTORY: Record<string, string> = {
     'Afrikoje gyvena žmonės, kurių veidai labai panašūs į mūsų. Jie kuria ugnį, skaldo iš akmens aštrius smaigalius ir medžioja gazeles. Seniausi žinomi jų kaulai rasti Maroke: jiems apie 300 000 metų.',
   'Whoever plans together, shares food and teaches children gets through droughts that others do not. Cooked food feeds a large brain. Where it began, nobody knows: perhaps in many parts of Africa at once.':
     'Kas kartu planuoja, dalijasi maistu ir moko vaikus, tas išgyvena sausras, kurių kiti neištveria. Virtas ar keptas maistas išmaitina dideles smegenis. Kur visa tai prasidėjo, niekas nežino: galbūt daug kur Afrikoje iš karto.',
+  'This is an illustration. The animal follows Mesodma, of which mostly teeth and jaws are known, so its fur is made up. Glass beads, soot and striped quartz are in the thin layer that is left of that dust, though not so close together.':
+    'Tai iliustracija. Žvėrelis sukurtas pagal mezodmą, iš kurios žinomi daugiausia dantys ir žandikauliai, todėl kailis išgalvotas. Stiklo karoliukų, suodžių ir dryžuoto kvarco yra ploname tų dulkių sluoksnyje, tik ne taip tankiai.',
   'This is an illustration. The faces follow skulls from Jebel Irhoud in Morocco, found with stone points and traces of fire. Skin, hair, clothes, the place and this evening are made up. Not everyone who studies them counts them as our species.':
     'Tai iliustracija. Veidai sukurti pagal kaukoles iš Džebel Irhudo Maroke, kur rasta ir akmeninių smaigalių bei ugnies pėdsakų. Oda, plaukai, drabužiai, vieta ir šis vakaras išgalvoti. Ne visi tyrėjai šiuos žmones priskiria mūsų rūšiai.',
   'The last ice age': 'Paskutinis ledynmetis',
@@ -466,8 +471,10 @@ export const HISTORY: Record<string, string> = {
     'Jūros dugnas priešais Indiją grimzta po Azija ir traukia ją paskui save. O kur naujas dugnas auga greitai, jis karštas ir iškilęs. Todėl vanduo pakyla ant sausumos.',
   'A larger hunter can bring down larger prey, and larger prey is safer. So both grew, one its jaws and the other its horns. Tooth marks on a horn that healed again show that some got away.':
     'Didesnis plėšrūnas įveikia didesnį grobį, o didesnis grobis saugesnis. Todėl augo abu: vieno nasrai, kito ragai. Užgijusios dantų žymės ant rago rodo, kad kai kas ištrūkdavo.',
-  'It hits rock that is full of sulphur, and that rises as a haze. With soot and dust it shuts out the sunlight. Plants die, then those that eat them. Whoever is small and finds seeds has a chance.':
-    'Ji pataiko į uolienas, kuriose daug sieros, ir ši pakyla kaip migla. Kartu su suodžiais ir dulkėmis ji užstoja Saulę. Žūsta augalai, paskui juos ėdantys. Išlikti gali tie, kas maži ir randa sėklų.',
+  'It hits rock that is full of sulphur, and that rises as a haze. With soot and dust it shuts out the sunlight. So it gets dark and cold on the other side of the Earth as well.':
+    'Ji pataiko į uolienas, kuriose daug sieros, ir ši pakyla kaip migla. Kartu su suodžiais ir dulkėmis ji užstoja Saulę. Todėl tamsu ir šalta tampa net kitoje Žemės pusėje.',
+  'Without light plants die, then whoever eats them, then the hunters. Whoever is small, hides in burrows and eats seeds and insects gets through. Ferns come back first: their spores wait in the ground.':
+    'Be šviesos žūsta augalai, paskui tie, kas juos ėda, o tada ir plėšrūnai. Išlieka mažieji, kurie slepiasi urvuose ir minta sėklomis bei vabzdžiais. Pirmieji sugrįžta paparčiai: jų sporos laukia žemėje.',
   'India is too light to sink below Asia, as the floor of the sea did. It keeps pushing, so the rock in between has nowhere to go but up. It folds like a rug that is pushed against a wall.':
     'Indija per lengva, kad nugrimztų po Azija, kaip nugrimzdo jūros dugnas. Ji vis stumiasi, tad uolienoms tarp jų belieka kilti. Jos raukšlėjasi kaip į sieną stumiamas kilimas.',
   'There is less carbon dioxide in the air, partly because fresh mountains wear down and bind it. And with cold water going round and round Antarctica, warmth hardly gets there.':

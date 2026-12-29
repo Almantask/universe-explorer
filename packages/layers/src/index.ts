@@ -56,4 +56,5 @@ export * from './vectorTile';
 export * from './worldBuildings';
 export { crawlerAt, waderBody, waderFace, waderFin } from './pastScenes/crawl';
 export { aboveTheFire, childFace, homeFrom, makerHands, roundTheFire, watcherHead } from './pastScenes/hearth';
+export { atTheBurrow, burntForest, fernShoot, inTheAsh, quartzGrain, smallFace } from './pastScenes/ashland';
 export { betweenThem, flyerAt, hunterFace, preyFace } from './pastScenes/fight';

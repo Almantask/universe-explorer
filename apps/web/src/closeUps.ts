@@ -1,4 +1,4 @@
-import { aboveTheFire, betweenThem, childFace, crawlerAt, flyerAt, homeFrom, hunterFace, hunterHead, makerHands, PEAK, preyFace, roundTheFire, shellAt, TOP_SLAB, topAt, trilobiteAt, waderBody, waderFace, waderFin, WALL_OUT, watcherHead } from '@universe/layers';
+import { aboveTheFire, atTheBurrow, betweenThem, burntForest, childFace, crawlerAt, fernShoot, flyerAt, homeFrom, hunterFace, hunterHead, inTheAsh, makerHands, PEAK, preyFace, quartzGrain, roundTheFire, shellAt, smallFace, TOP_SLAB, topAt, trilobiteAt, waderBody, waderFace, waderFin, WALL_OUT, watcherHead } from '@universe/layers';
 import type { Of } from './shots';
 
 /*
@@ -19,6 +19,8 @@ export interface CloseUp {
   far: number;
   /** How many metres above the water whoever looks has their eyes at least, if not as high as those of a child. */
   eyes?: number;
+  /** Metres from the camera to the nearest thing that is still drawn, if it gets very close to something. */
+  near?: number;
   /** What to look at. Some of it moves: from 0 to 1 in the first step, on to 2 in the next, and so on. */
   spots: Readonly<Record<string, Spot | ((on: number) => Spot)>>;
 }
@@ -54,6 +56,16 @@ export const CLOSE_UPS = {
     opens: [3500, 1100],
     far: 1e5,
     spots: { flyer: flyerAt, prey: preyFace, hunter: hunterFace, both: betweenThem },
+  },
+  dust: {
+    steps: ['Under the dust'],
+    place: 'North America',
+    opens: [3500, 1100],
+    far: 1e5,
+    // Down there, a grain of sand is as large as a house.
+    eyes: 0.0003,
+    near: 5e-5,
+    spots: { forest: burntForest, burrow: atTheBurrow, face: smallFace, ash: inTheAsh, quartz: quartzGrain, fern: fernShoot },
   },
   hearth: {
     steps: ['People like us'],
@@ -92,6 +104,9 @@ export function spotOf(of: Of): { name: CloseUpName; spot: Spot | ((on: number) 
 
 /** How low one may go in it, in metres above the water. */
 export const eyesIn = (name: CloseUpName): number => (CLOSE_UPS[name] as CloseUp).eyes ?? 1.2;
+
+/** How near the camera things in it may be, in metres. */
+export const nearIn = (name: CloseUpName): number => (CLOSE_UPS[name] as CloseUp).near ?? 0.05;
 
 /** Where such a spot is, `on` being how far its close-up has got. */
 export const placeOfSpot = (spot: Spot | ((on: number) => Spot), on: number): Spot => (typeof spot === 'function' ? spot(on) : spot);

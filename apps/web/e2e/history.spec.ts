@@ -369,7 +369,7 @@ test('the view stays on a close-up while time runs and the land below drifts', a
   test.slow();
   const errors = await open(page, '&history=earth&ago=160e6');
   await arrived(page);
-  for (const [title, on] of [['Giants', 0.15], ['The last great hunter', 0.33], ['Out of the water', 0.55], ['The Himalayas rise', 0.3], ['People like us', 0.3]] as const) {
+  for (const [title, on] of [['Giants', 0.15], ['The last great hunter', 0.33], ['Out of the water', 0.55], ['Under the dust', 0.3], ['The Himalayas rise', 0.3], ['People like us', 0.3]] as const) {
     expect((await partOf(page, title)(on)).frame).toBe('close-up');
     const off = await page.evaluate(async () => {
       const { history, navigator, tree } = window.universe!;
@@ -481,6 +481,44 @@ test('the view waits at the edge of the water for the first fish that comes out 
   await at(0.76);
   await at(0.42);
   expect(Buffer.compare(await picture(page), seen)).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+test('the view goes down into the dust until its grains are as large as boulders, and up to the first fern', async ({ page }) => {
+  // A forest, two animals and thousands of grains are made first, and without a graphics card, a picture takes a while.
+  test.slow();
+  const errors = await open(page, '&history=earth&ago=65.99e6');
+  await arrived(page);
+  const at = partOf(page, 'Under the dust');
+  const forest = await at(0.05);
+  expect(forest.frame).toBe('close-up');
+  expect(forest.away).toBeGreaterThan(8);
+  await expect(page.locator('#truth')).toHaveText('Illustration');
+  // The animal at its burrow, from a hand's width away.
+  expect((await at(0.3)).away).toBeLessThan(0.3);
+  expect((await light(page, await picture(page))).spread).toBeGreaterThan(12);
+  // A grain that is less than half a millimetre wide, from a millimetre away.
+  expect((await at(0.63)).away).toBeLessThan(0.0015);
+  const seen = await picture(page);
+  const { mean, spread } = await light(page, seen);
+  expect(mean).toBeGreaterThan(12);
+  expect(spread).toBeGreaterThan(15);
+  // In the end, light comes through again.
+  await at(0.84);
+  expect((await light(page, await picture(page))).mean).toBeGreaterThan(mean);
+
+  // The same moment looks the same from the other side.
+  await at(0.63);
+  expect(Buffer.compare(await picture(page), seen)).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+test('a link to the moment when the rock hits opens there, although the ground of today is in the way at first', async ({ page }) => {
+  test.slow();
+  const errors = await open(page, '&history=earth&ago=66.03e6');
+  await arrived(page);
+  await expect(page.locator('#history-title')).toHaveText('A rock from space');
+  expect(await page.evaluate(() => window.universe!.navigator.logDistance)).toBeLessThan(6.6);
   expect(errors).toEqual([]);
 });
 

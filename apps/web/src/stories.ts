@@ -74,9 +74,10 @@ const galaxy = inStretches([[0, 0.2 * BILLION], [0.12, BILLION, 'even'], [1, TOD
 const system = inStretches([[0, 0], [0.2, 0.4 * MILLION, 'even'], [0.86, 300 * MILLION], [1, SYSTEM_TODAY, 'even']]);
 /** Where on the slider the Earth was so many million years ago. It lingers where much happened. */
 const EARTH_STRETCHES = [
-  [0, EARTH_BEGAN], [0.0469, MOON_CAME + 1.5], [0.061, MOON_CAME], [0.1876, 4478], [0.2176, 4300], [0.2439, 3480], [0.2701, 3200], [0.2964, 2655], [0.3227, 2460], [0.3489, 2210], [0.3752, 1800], [0.4015, 1300], [0.4277, 720],
-  [0.454, 634.5], [0.4803, 539], [0.5103, 470], [0.5365, 375.5], [0.5666, 374.4], [0.5703, 335], [0.5966, 252.3], [0.6228, 195], [0.6491, 150.5], [0.6857, 149], [0.6894, 120], [0.7157, 68.2], [0.7532, 66.9],
-  [0.7588, DINOSAURS_ENDED + 0.05], [0.8057, DINOSAURS_ENDED - 0.6], [0.8123, 63], [0.8404, 34.3], [0.8686, 24], [0.8977, 2.7], [0.9085, 0.6], [0.925, 0.3005], [0.958, 0.2995], [0.962, 0.115], [0.986, 0.0117], [1, 0],
+  [0, EARTH_BEGAN], [0.0469, MOON_CAME + 1.5], [0.061, MOON_CAME], [0.1876, 4478], [0.2176, 4300], [0.2427, 3480], [0.2677, 3200], [0.2927, 2655], [0.3178, 2460], [0.3428, 2210], [0.3678, 1800], [0.3929, 1300],
+  [0.4179, 720], [0.443, 634.5], [0.468, 539], [0.4966, 470], [0.5216, 375.5], [0.5503, 374.4], [0.5538, 335], [0.5789, 252.3], [0.6039, 195], [0.629, 150.5], [0.6639, 149], [0.6674, 120], [0.6925, 68.2],
+  [0.7282, 66.9], [0.7336, DINOSAURS_ENDED + 0.05], [0.7371, DINOSAURS_ENDED], [0.7746, 66], [0.816, 65.96], [0.8211, 63], [0.8478, 34.3], [0.8747, 24], [0.9025, 2.7], [0.9128, 0.6], [0.9285, 0.3005], [0.96, 0.2995], [0.9638, 0.115],
+  [0.9867, 0.0117], [1, 0],
 ] as const;
 const earth = inStretches(EARTH_STRETCHES.map(([share, ago]) => [share, (EARTH_BEGAN - ago) * MILLION, 'even']));
 const earthAgo = (million: number) => (EARTH_BEGAN - million) * MILLION;
@@ -84,7 +85,7 @@ const earthAgo = (million: number) => (EARTH_BEGAN - million) * MILLION;
 const EARTH_COLOURS: readonly (readonly [million: number, colour: string])[] = [
   [EARTH_BEGAN, '#ff7a2a'], [MOON_CAME + 0.5, '#a8300c'], [MOON_CAME - 1.5, '#ffc36a'], [4486.6, '#d9541c'], [4479.4, '#8c2a10'], [4433, '#d9d4ce'], [4300, '#1f4f86'], [3440, '#1f4f86'], [3044, '#1c5a52'], [2733, '#1c5a52'],
   [2599, '#c98236'], [2516, '#c98236'], [2389, '#dfeaf0'], [2034, '#2a5f8f'], [803, '#2a5f8f'], [708, '#e8f2f8'], [647, '#e8f2f8'], [594, '#2a6aa0'], [380, '#4f9a52'], [75, '#6aa84f'],
-  [DINOSAURS_ENDED, '#ff9a4a'], [DINOSAURS_ENDED - 0.15, '#3a2a22'], [DINOSAURS_ENDED - 0.4, '#3a2a22'], [63, '#5aa05a'], [10, '#b9d6e6'], [0.6, '#b9d6e6'], [0.3004, '#d99a55'], [0.2996, '#b0673a'], [0.115, '#dfeaf0'], [0.02, '#dfeaf0'], [0, '#4b9ad8'],
+  [DINOSAURS_ENDED, '#ff9a4a'], [66.002, '#3a2a22'], [65.965, '#2a2421'], [62.8, '#5aa05a'], [10, '#b9d6e6'], [0.6, '#b9d6e6'], [0.3004, '#d99a55'], [0.2996, '#b0673a'], [0.115, '#dfeaf0'], [0.02, '#dfeaf0'], [0, '#4b9ad8'],
 ];
 
 /** The view of the whole universe is always from as far away. */

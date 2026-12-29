@@ -190,8 +190,8 @@ function sparks(air: AirUniforms, at: Vector3, big: { value: number }, now: { va
   return points;
 }
 
-/** Thin smoke that goes up and drifts off. */
-function smoke(air: AirUniforms, at: Vector3, sparing: boolean): Mesh {
+/** Thin smoke that goes up and drifts off, from a fire as large as that of a camp or `big` times that. */
+export function smoke(air: AirUniforms, at: Vector3, sparing: boolean, big = 1): Mesh {
   const count = sparing ? 16 : 34;
   const shape = QUAD();
   shape.setAttribute('own', new InstancedBufferAttribute(Float32Array.from({ length: count }, (_, i) => i / count), 1));
@@ -217,6 +217,7 @@ function smoke(air: AirUniforms, at: Vector3, sparing: boolean): Mesh {
         vec3 side = normalize(vec3(-gap.y, gap.x, 1e-5));
         vec3 rise = normalize(cross(side, -gap));
         vec3 stage = middle + size * (side * position.x + rise * sign(rise.z) * position.y * 1.35);
+        ${big === 1 ? '' : `stage = fire + ${big.toFixed(3)} * (stage - fire);`}
         vFlat = position.xy;
         vStage = stage;
         vIs = vec2(t, smoothstep(0.0, 0.05, t) * pow(1.0 - t, 1.6) * smoothstep(0.7 * size, 2.2 * size, length(gap)));
@@ -234,7 +235,7 @@ function smoke(air: AirUniforms, at: Vector3, sparing: boolean): Mesh {
         #include <logdepthbuf_fragment>
         float off = dot(vFlat, vFlat);
         if (off > 1.0) discard;
-        vec3 p = vStage - fire;
+        vec3 p = ${big === 1 ? 'vStage - fire' : `(vStage - fire) / ${big.toFixed(3)}`};
         float grown = 0.4 + 5.0 * vIs.x;
         float torn = grainAt(vec3(p.xy, p.z - 1.1 * breeze) * 0.16 / grown + vIs.x).x + 0.6 * grainAt(vec3(p.xy, p.z - 1.2 * breeze) * 0.5 / grown).x;
         float much = 0.2 * vIs.y * smoothstep(1.0, 0.1, off + 1.1 * torn) * (0.75 + torn);

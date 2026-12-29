@@ -52,6 +52,8 @@ export class Director {
   private view: View | null = null;
   /** Where the view belonged the last time, at which share of the slider, and whether that was of everything from far away. */
   private goal: { view: View; share: number; whole: boolean } | null = null;
+  /** How far away the view is to be, as a log distance, when a history that has begun comes in sight. */
+  log = 0;
   /** The ground of the close-up that it was near the last time. */
   private ground: Ground | null = null;
   /** On the way to where it belongs: how many seconds it takes, how fast it was going already when it began, how many have gone by, and how fast it goes now, as a share of its limits. */
@@ -93,16 +95,14 @@ export class Director {
     const { name } = history.story;
     this.focus = focusFor(name);
     this.taken = this.view = this.goal = this.way = this.trail = this.ground = null;
-    const view = this.wanted(stageFor(name));
+    const stage = stageFor(name);
+    // Today's Earth is still in the way of what is near its ground, and where that is may not even be known yet. So it goes to all of it first.
+    const first = this.wanted(stage);
+    const view = stage.keep > 0 && (first.low || !first.known || first.at.length() > 0) ? this.wanted(stage, history.share, true) : first;
+    this.log = view.log;
     this.aim(view);
     navigator.arriveAt(this.focus, { yaw: 0, pitch: view.pitch, logDistance: view.log });
     this.options.shine(view.light);
-  }
-
-  /** From how far away the moment is to be seen, as a log distance. */
-  get log(): number {
-    const { history, stageFor } = this.options;
-    return this.wanted(stageFor(history.story.name)).log;
   }
 
   end(): void {

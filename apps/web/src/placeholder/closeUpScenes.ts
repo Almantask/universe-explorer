@@ -1,7 +1,7 @@
 import { Group, Matrix4, Quaternion, Vector3, type Data3DTexture } from 'three';
 import type { CameraPose, Frame, FrameTree, LayeredRenderer, ViewState } from '@universe/engine';
 import type { PastScene, PastSceneOptions, Veil } from '@universe/layers/past';
-import { CLOSE_UPS, eyesIn, placeOfSpot, spotOf, type CloseUpName } from '../closeUps';
+import { CLOSE_UPS, eyesIn, nearIn, placeOfSpot, spotOf, type CloseUpName } from '../closeUps';
 import type { History } from '../history';
 import type { Ground, Of } from '../shots';
 
@@ -13,6 +13,7 @@ const MAKERS: Readonly<Record<CloseUpName, (past: Past, options: PastSceneOption
   giants: ({ Giants }, options) => Giants.make(options),
   ashore: ({ Ashore }, options) => Ashore.make(options),
   fight: ({ LastHunter }, options) => LastHunter.make(options),
+  dust: ({ UnderDust }, options) => UnderDust.make(options),
   hearth: ({ FirstPeople }, options) => FirstPeople.make(options),
   mountains: ({ Mountains }, options) => Mountains.make(options),
 };
@@ -215,7 +216,7 @@ export class CloseUpScenes {
     const { veil } = this;
     const frame = tree.add({
       id: FRAME, name: CLOSE_UPS[name].steps[0], parent: 'planet', metresPerUnit: 1, originInParent: middle, orientationInParent: groundAt(middle),
-      contentRadiusMetres: ENTERS, enterMetres: ENTERS, exitMetres: LEAVES, nearMetres: 0.05, farMetres: CLOSE_UPS[name].far,
+      contentRadiusMetres: ENTERS, enterMetres: ENTERS, exitMetres: LEAVES, nearMetres: nearIn(name), farMetres: CLOSE_UPS[name].far,
     });
     const root = new Group();
     const made = this.made.get(name);

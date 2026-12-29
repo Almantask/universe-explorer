@@ -8,6 +8,8 @@ export interface StageOptions {
   weather: Weather;
   /** Fewer pieces of everything, for phones. */
   sparing: boolean;
+  /** Whether no Sun shines on it, as something else does. */
+  sunless?: boolean;
 }
 
 /** A piece of ground with air, light and shadows of its own. It is in metres: x east, y north and z up, with water at 0. */
@@ -20,7 +22,7 @@ export class Stage {
   private readonly gl: WebGLRenderer;
   private readonly fromStage = new Matrix4();
 
-  constructor({ gl, grains, weather, sparing }: StageOptions) {
+  constructor({ gl, grains, weather, sparing, sunless = false }: StageOptions) {
     this.gl = gl;
     this.air = airUniforms(grains, weather);
     const { sun } = this;
@@ -29,7 +31,7 @@ export class Stage {
     sun.shadow.mapSize.setScalar(sparing ? 1024 : 2048);
     sun.shadow.bias = -0.0004;
     sun.shadow.radius = 2.5;
-    this.group.add(sun, sun.target);
+    if (!sunless) this.group.add(sun, sun.target);
   }
 
   /** Light as it is at one moment, for a stage on which the Sun goes down. Once it has, only the sky shines, and nothing has a shadow. */

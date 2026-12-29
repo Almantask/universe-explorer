@@ -315,14 +315,15 @@ export class EarthPast {
 
     // The rock that ended the time of the dinosaurs. The flash and the dark lasted days and years, and are drawn far longer.
     const since = share - this.shareOf(DINOSAURS_ENDED);
-    ground.struck!.value = since < 0 ? -1 : since / HIT_LASTS;
+    const struck = since < 0 ? -1 : this.struckAt(ago);
+    ground.struck!.value = struck;
     const crater = this.placeAt('Chicxulub', DINOSAURS_ENDED);
     if (crater) ground.crater!.value.copy(crater);
     const traps = this.placeAt('Siberian Traps', TRAPS[0]);
     if (traps) ground.traps!.value.copy(traps);
 
     // Its dust dims the edge too.
-    const dimmed = since < 0 ? 0 : smooth(since / HIT_LASTS, 0.2, 0.55) * (1 - smooth(since / HIT_LASTS, 0.65, 1));
+    const dimmed = smooth(struck, 0.2, 0.55) * (1 - smooth(struck, 0.65, 1));
     const airs = AIR.copy(BLUE).lerp(STEAMY, Math.max(0, looks.steam - 0.25) / 0.75).lerp(ORANGE, looks.haze).lerp(GLOWING, Math.min(1, looks.molten * 1.4)).lerp(SOOTY, 0.94 * dimmed);
     air.tint!.value.copy(airs);
     air.thick!.value = Math.max(looks.blueAir * 0.8, looks.steam, looks.haze, looks.molten * 0.8);
@@ -350,16 +351,25 @@ export class EarthPast {
     stormsAt(share, ground.storms!.value, ground.stormSpin!.value);
     const flash = impact.hours < CONTACT ? 0 : Math.exp(-(impact.hours - CONTACT) * 3.2);
     this.strikes.update({
-      strikes: this.falling, last: crater && since > -HIT_FALLS && since < HIT_LASTS ? this.lastRock(crater, since) : null,
+      strikes: this.falling, last: crater && since > -HIT_FALLS && struck < 1 ? this.lastRock(crater, since < 0 ? since / HIT_FALLS : struck) : null,
       blow: BLOW.set(impact.touch.x, impact.touch.y, impact.touch.z, flash > 0.01 ? flash : 0), molten: looks.molten, eye: this.eye, light, shown, dots,
     });
+  }
+
+  /** From 0 to 1, how far the blow and what came of it have gone on. While one is down below the dust, it stays dark. */
+  private struckAt(ago: number): number {
+    const i = Math.max(1, BLOW_GOES.findIndex(([end], i) => i > 0 && ago >= end));
+    const [[early, from], [late, to]] = [BLOW_GOES[i - 1]!, BLOW_GOES[i]!];
+    if (ago <= late) return to;
+    const [start, end] = [this.shareOf(early), this.shareOf(late)];
+    return from + ((to - from) * (this.shareOf(ago) - start)) / (end - start);
   }
 
   /** It came in from the north-east, rather steeply: Collins et al. 2020. */
   private lastRock(crater: Vector3, since: number): Strike {
     const { at, from } = LAST;
     at.set(crater.x, crater.y, crater.z, 0.062);
-    LAST.since = since < 0 ? since / HIT_FALLS : since / HIT_LASTS;
+    LAST.since = since;
     const east = new Vector3(-crater.y, crater.x, 0).normalize();
     from.copy(crater).addScaledVector(east, 0.55).addScaledVector(new Vector3().crossVectors(crater, east), 0.5).normalize();
     return LAST;
@@ -443,9 +453,10 @@ const MOON = new Vector3();
 const LAST: Strike = { at: new Vector4(), since: -1, from: new Vector3() };
 /** From 0 to 1, how much of the Moon was still molten. */
 const MOON_HOT: Curve = [[4480, 1], [4380, 0]];
-/** How much of the slider the fall of the last large rock takes, and the light and dark after it. */
+/** How much of the slider the fall of the last large rock takes. */
 const HIT_FALLS = 0.012;
-const HIT_LASTS = 0.053;
+/** How far that has got when: the light and the glow first, then the dark for as long as one is down there, and then light again. */
+const BLOW_GOES = [[DINOSAURS_ENDED, 0], [66, 0.58], [65.96, 0.66], [63.3, 1]] as const;
 
 const smooth = (value: number, from: number, to: number) => {
   const share = Math.min(1, Math.max(0, (value - from) / (to - from)));

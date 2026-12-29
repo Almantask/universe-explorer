@@ -18,6 +18,8 @@ export interface Weather {
   exposure: number;
   /** For a stage that is under water: how high its surface is, and how much of each colour every metre of it swallows. `haze` is what it throws on. */
   water?: { top: number; loses: Color };
+  /** From 0 to 1, how much the clouds above it are of dust and soot. */
+  smoky?: number;
 }
 
 /** What every material on a stage shares. */
@@ -138,12 +140,14 @@ export interface Painted {
   normal?: string;
   /** From 0 to 1, how much light comes through from behind, as with a leaf. */
   through?: number;
+  /** Which colour that light has, if not that of a leaf. */
+  tinge?: readonly [number, number, number];
   /** Whether light goes into it and comes out again beside that, as with skin. */
   flesh?: boolean;
 }
 
 /** Puts a material of three.js into the air of a stage, with a look of its own if it is to have one. */
-export function inAir<M extends Material>(material: M, air: AirUniforms, { shared = '', uniforms = {}, vertexTop = '', bend = '', turn = '', fragmentTop = '', colour = '', rough = '', normal = '', through = 0, flesh = false }: Painted = {}): M {
+export function inAir<M extends Material>(material: M, air: AirUniforms, { shared = '', uniforms = {}, vertexTop = '', bend = '', turn = '', fragmentTop = '', colour = '', rough = '', normal = '', through = 0, tinge = [1.5, 1.45, 0.55], flesh = false }: Painted = {}): M {
   const water = air.loses.value !== null;
   material.onBeforeCompile = (shader: WebGLProgramParametersWithUniforms) => {
     Object.assign(shader.uniforms, air, uniforms);
@@ -170,7 +174,7 @@ export function inAir<M extends Material>(material: M, air: AirUniforms, { share
           ${flesh ? '// Red goes farthest, so the edge of the shadow is red.\n          reflectedLight.directDiffuse += directLight.color * RECIPROCAL_PI * material.diffuseColor * vec3(0.75, 0.2, 0.09) * max(0.0, (towards + 0.32) / 1.32 - max(0.0, towards));' : ''}
           float behind = max(0.0, -towards);
           // What comes through a leaf is a warmer green than what it throws back.
-          reflectedLight.directDiffuse += ${through.toFixed(3)} * behind * directLight.color * RECIPROCAL_PI * material.diffuseColor * ${water ? 'vec3(1.25, 1.1, 0.8)' : 'vec3(1.5, 1.45, 0.55)'};
+          reflectedLight.directDiffuse += ${through.toFixed(3)} * behind * directLight.color * RECIPROCAL_PI * material.diffuseColor * ${water ? 'vec3(1.25, 1.1, 0.8)' : `vec3(${tinge.map((part) => part.toFixed(2)).join(', ')})`};
         }
         #undef RE_Direct
         #define RE_Direct RE_Direct_Stage`,
@@ -178,7 +182,7 @@ export function inAir<M extends Material>(material: M, air: AirUniforms, { share
     }
   };
   // Materials with the same source are one program, so whatever differs has to be told.
-  material.customProgramCacheKey = () => [shared, vertexTop, bend, turn, fragmentTop, colour, rough, normal, through, water, flesh].join('|');
+  material.customProgramCacheKey = () => [shared, vertexTop, bend, turn, fragmentTop, colour, rough, normal, through, tinge, water, flesh].join('|');
   return material;
 }
 

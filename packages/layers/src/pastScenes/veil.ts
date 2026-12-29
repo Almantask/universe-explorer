@@ -84,13 +84,13 @@ export class Veil {
     // Twice as near is one more.
     uniforms.fall!.value = -Math.log2(metres) * 0.8 + 40;
     uniforms.toStage!.value.compose(local.position, local.orientation, ONE);
-    const { sun, horizon, sunlight, exposure } = weather ?? PLAIN;
+    const { sun, horizon, sunlight, exposure, smoky = 0 }: Pick<Weather, 'sun' | 'horizon' | 'sunlight' | 'exposure' | 'smoky'> = weather ?? PLAIN;
     uniforms.sunWay!.value.set(...sun).normalize();
     // White from above, and the colour of the air below them on the way out.
     const low = 1 - between(Math.max(2e4, opens[0]), 6e5, metres);
     const haze = (much: number) => horizon.clone().add(sunlight.clone().multiplyScalar(0.12)).multiplyScalar(exposure * much);
-    uniforms.bright!.value.setRGB(0.86, 0.88, 0.9).lerp(asShown(haze(1.15)), low);
-    uniforms.dark!.value.setRGB(0.42, 0.47, 0.54).lerp(asShown(haze(0.55)), low);
+    uniforms.bright!.value.setRGB(0.86, 0.88, 0.9).lerp(SMOKE.bright, smoky).lerp(asShown(haze(1.15 - 0.6 * smoky)), low);
+    uniforms.dark!.value.setRGB(0.42, 0.47, 0.54).lerp(SMOKE.dark, smoky).lerp(asShown(haze(0.55 - 0.35 * smoky)), low);
   }
 
   dispose(): void {
@@ -100,6 +100,8 @@ export class Veil {
 }
 
 const ONE = new Vector3(1, 1, 1);
+/** Clouds of dust and soot, as they look from above. */
+const SMOKE = { bright: new Color(0.37, 0.31, 0.26), dark: new Color(0.13, 0.105, 0.09) } as const;
 /** For as long as nobody knows what is below. */
 const PLAIN = { sun: [-0.5, 0.2, 0.6], horizon: new Color(0.8, 0.85, 0.9), sunlight: new Color(2, 2, 2), exposure: 0.62 } as const;
 /** The same curve as in the air of a stage. */

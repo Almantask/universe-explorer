@@ -1110,7 +1110,7 @@ The four things asked for first, and mountains, a fight, the first animal ashore
 3. [x] *Giants*, complete, on 2026-12-29. **Stop here and look at it together**
 4. [x] *India meets Asia* and *The Himalayas rise*, asked for while the third was being built, on 2026-12-29. **Look at these together too, before the others**
 5. [x] *The sea fills with animals*, on 2026-12-29
-6. [ ] *Under the dust*
+6. [x] *Under the dust*, on 2026-12-29. A step of its own right after the rock from space, and the globe stays dark for as long as the view is down there. It ends with the first fern in the first sunlight. On a computer it draws 1.1 to 2.2 million triangles with shadows, and up to 0.6 million on a phone, which is more than planned
 7. [ ] *The last ice age*, a step of its own since 2026-12-29
 8. [x] Asked for on 2026-12-29, and so brought forward from Phase 29: *The last great hunter*, *Tyrannosaurus* against *Triceratops*, with flying reptiles close to the view
 9. [x] Asked for as well: *Out of the water*, the first animal with a backbone that comes out of the water, on 2026-12-29
