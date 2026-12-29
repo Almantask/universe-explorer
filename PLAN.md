@@ -1055,7 +1055,7 @@ Today a history shows one ball, disc or web from afar, and tells what happened. 
 - *Labels.* Made-up detail is welcome, and says that it is made up. Sizes and shapes follow skeletons. Colours and most behaviour are made up.
 - *Less motion.* Whoever asked for that gets a slow fade from one view to the next instead of a flight.
 
-### Phase 26: The view follows the story (medium)
+### Phase 26: The view follows the story (medium) — done on 2026-12-29
 The riskiest part for how it feels, and it already improves all four histories before anything new is drawn.
 
 - *Shots.* Each step has one to three: what to look at, from which side, how near, and how slowly to go round it. What is looked at may move, such as Theia. They take the place of `views`, in a new `apps/web/src/shots.ts`.
@@ -1066,17 +1066,22 @@ The riskiest part for how it feels, and it already improves all four histories b
 - *Time to read.* A history runs slowly enough to read all of it, unless somebody chooses otherwise. This new pace, *Read along*, stays at each step for as long as its text and its *Why* take to read in the language shown: some 14 minutes for the Earth, worked out from 17 letters a second. The three paces there are stay, but have no time for every way down and up again: at 5 minutes the view goes down to the dozen greatest close-ups, and at 30 or 90 seconds it stays far away. The buttons for the step before and after work at any pace.
 
 **Steps**
-1. [ ] Shift the middle of the view, with tests that names and clicks still hit
-2. [ ] `shots.ts`, and a way for `Navigator` to be led that gives way to a hand
-3. [ ] Shots for the 61 steps there are
-4. [ ] Panel, *Why*, *Follow* and *Read along*, in both languages
+1. [x] Shift the middle of the view, with tests that names and clicks still hit
+2. [x] `shots.ts`, and a way for `Navigator` to be led that gives way to a hand
+3. [x] Shots for the 61 steps there are
+4. [x] Panel, *Why*, *Follow* and *Read along*, in both languages
 
 **Done when**
-- [ ] At every step, what it is about lies within the middle third of what the panel leaves free, at 1280 × 720 and at 320 × 568
-- [ ] At no place on the slider does the view go faster than the limits above, at any pace
-- [ ] A moment still looks the same, pixel by pixel, from before and from after
-- [ ] A drag stops the view from being led within one picture, and all of it works with a keyboard
-- [ ] Without touching anything, every text and every *Why* is shown in full for as long as it takes to read, on a phone too
+- [x] At every step, what it is about lies within the middle third of what the panel leaves free, at 1280 × 720 and at 320 × 568
+- [x] At no place on the slider does the view go faster than the limits above, at any pace
+- [x] A moment still looks the same, pixel by pixel, from before and from after
+- [x] A drag stops the view from being led within one picture, and all of it works with a keyboard
+- [x] Without touching anything, every text and every *Why* is shown in full for as long as it takes to read, on a phone too
+
+What turned out differently:
+- *Sagittarius* now dives through the disc at the moment that its step tells of. Before, it came by some hundred million years off, and nobody saw it.
+- On a phone 320 points wide, the marks below the slider and the line of help make way for the texts.
+- How smooth it is has to be tried on a real graphics card, which the cloud does not have.
 
 ### Phase 27: Four close-ups (large)
 The four things asked for first, each on a different kind of ground. If they do not look good, better to know before the other thirty.

@@ -31,7 +31,7 @@ export const SHOTS: Readonly<Record<StoryName, Readonly<Record<string, readonly 
     'The great merger': [{ of: 'Gaia-Enceladus', from: [-60, 18], log: 21.2, turn: 20 }, { at: 0.5, of: 'middle', from: [-20, 30], log: 21.2, turn: 20 }],
     'It calms down': [{ of: 'middle', from: [4, 40], log: 21.1, turn: 20 }],
     'A bar in the middle': [{ of: 'middle', from: [30, 66], log: 20.9, turn: 24 }],
-    'Sagittarius comes by': [{ of: 'middle', from: [56, 9], log: 21.15, turn: 24 }],
+    'Sagittarius comes by': [{ of: 'middle', from: [58, 10], log: 21.25, turn: 22, closer: 0.05 }],
     'The Sun is born': [{ of: 'Sun', from: [84, 20], log: 20.45, turn: 24 }],
     'Arms come and go': [{ of: 'middle', from: [110, 50], log: 21.05, turn: 30 }],
     'A new neighbour': [{ of: 'Large Magellanic Cloud', from: [150, 6], log: 20.95, turn: 14 }, { at: 0.5, of: 'middle', from: [178, 6], log: 21.4, turn: 24 }],

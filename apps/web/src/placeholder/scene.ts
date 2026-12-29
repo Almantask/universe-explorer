@@ -337,12 +337,13 @@ export function buildPlaceholderScene({ world, renderer, ephemeris, queue, point
       spiral.opacity = solidity * (1 - history.shows('galaxy'));
       spiral.visible = spiral.opacity > 1e-5;
 
+      // Those around ours are not where they are today in its history, which brings its own.
       const other = world.otherGalaxy;
       const share = world.otherGalaxyShown(pose);
       world.galaxies.replaced = other && { ref: other.galaxy.ref, share };
       if (other) {
         const { material } = other.stars.points;
-        material.opacity = share * solid(other.stars, (other.galaxy.diameter / 2) * PARSEC, world.metresTo(pose, other.frame));
+        material.opacity = (1 - history.shows('galaxy')) * share * solid(other.stars, (other.galaxy.diameter / 2) * PARSEC, world.metresTo(pose, other.frame));
         material.visible = material.opacity > 1e-5;
       }
 

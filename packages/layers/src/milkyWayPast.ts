@@ -340,8 +340,9 @@ const kms = (x: number, y: number, z: number) => new Vector3(x, y, z).multiplySc
 function guestsOf(random: () => number): Guest[] {
   const guests: Guest[] = [
     // Where these are today, and which way they go: Vasiliev, Belokurov and Erkal 2021. Back from there, our galaxy's pull says where they were.
-    { name: 'Sagittarius Dwarf', path: pathOf(kpc(17.9, 2.6, -6.6), kms(239.5, -29.6, 213.5), NOW, 5600, 410), from: 6900, until: NOW + 1, size: 1500, stars: 7000, loses: 0.7, color: new Color(1, 0.72, 0.45) },
+    { name: 'Sagittarius Dwarf', path: pathOf(kpc(17.9, 2.6, -6.6), kms(239.5, -29.6, 213.5), NOW, 5600, 620), from: 7000, until: NOW + 1, size: 1500, stars: 7000, loses: 0.7, color: new Color(1, 0.72, 0.45) },
     { name: 'Large Magellanic Cloud', path: pathOf(kpc(-0.6, -41.3, -27.1), kms(-63.9, -213.8, 206.6), NOW, 9000, 0), from: 11_900, until: NOW + 1, size: 2600, stars: 5000, loses: 0, color: new Color(0.6, 0.78, 1) },
+    // How much our galaxy slows down the first of them is chosen so that it dives through the disc when more stars than usual formed there: 5.7 billion years ago.
     // It came in steeply and against the turning of the disc, but from where is made up.
     { name: 'Gaia-Enceladus', path: pathOf(kpc(101, -78, 56), kms(-70, 38, -34), 900, 5000, 900), from: 1000, until: 2900, size: 2700, stars: 11_000, loses: 1, color: new Color(1, 0.6, 0.72) },
   ];

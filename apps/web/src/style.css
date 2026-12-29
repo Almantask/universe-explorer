@@ -2886,6 +2886,10 @@ body.leaping #leap .start {
     font-size: 0.875rem;
   }
 
+  #history #history-other {
+    min-block-size: 44px;
+  }
+
   #history-stories {
     margin: 0;
     padding-inline-end: 92px;
@@ -2955,6 +2959,26 @@ body.leaping #leap .start {
   .help #history {
     display: none;
   }
+
+  .history #zoomers {
+    grid-auto-flow: column;
+  }
+}
+
+/* The smallest ones have no room for the years below the slider, nor for the help beside what zooms. */
+@media (width < 760px) and (500px <= height < 640px) {
+  #history-marks,
+  .history #help {
+    display: none;
+  }
+
+  #history-controls {
+    padding-block: 0 4px;
+  }
+
+  #history #history-tools > div {
+    margin-block: 0;
+  }
 }
 
 @media (width < 360px) {
@@ -2970,12 +2994,37 @@ body.leaping #leap .start {
   }
 }
 
+/* On its side, there is no room above what tells the history. So the buttons stand beside the search box. */
 @media (height < 500px) {
-  .history #zoomers {
-    grid-auto-flow: column;
+  .history :is(#zoomers, #actions) {
+    position: fixed;
+    inset-block-start: max(8px, env(safe-area-inset-top));
+    inset-inline-end: calc(12px + env(safe-area-inset-right));
+  }
+
+  .history #actions {
+    inset-inline-end: calc(164px + env(safe-area-inset-right));
   }
 
   #history-tools {
     justify-content: start;
+    margin-block-start: 0;
+  }
+
+  #history-controls {
+    padding-block: 0 4px;
+  }
+
+  #history-told {
+    grid-template-columns: 140px 1fr 1fr;
+    gap: 0 16px;
+    min-block-size: 0;
+    padding-block-end: max(2px, env(safe-area-inset-bottom));
+  }
+
+  #history-what,
+  #history-why {
+    min-block-size: 6lh;
+    line-height: 1.35;
   }
 }

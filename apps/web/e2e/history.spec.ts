@@ -73,7 +73,7 @@ test('the history of the universe runs from the Big Bang, forwards and backwards
   await expect(page.locator('#history-title')).toHaveText('Clusters gather');
   await page.getByRole('button', { name: 'Backwards' }).last().click();
   const before = (await state(page)).share;
-  await expect.poll(async () => (await state(page)).share).toBeLessThan(before - 0.003);
+  await expect.poll(async () => (await state(page)).share).toBeLessThan(before - 0.001);
   await page.getByRole('button', { name: 'Previous chapter' }).click();
   expect((await state(page)).way).toBe(0);
 
@@ -224,8 +224,8 @@ test('our galaxy has a history of its own', async ({ page }) => {
   await expect.poll(() => names(page)).toEqual(expect.arrayContaining(['Gaia-Enceladus', 'Where the Sun will be']));
   await rests(page);
   const first = await picture(page);
-  await goTo(page, 10 * BILLION);
-  await expect.poll(() => names(page)).toEqual(expect.arrayContaining(['Sagittarius Dwarf', 'Sun']));
+  await goTo(page, 8.1 * BILLION);
+  await expect.poll(() => names(page)).toEqual(expect.arrayContaining(['Sagittarius Dwarf', 'Where the Sun will be']));
   expect((await picture(page)).equals(first)).toBe(false);
   await goTo(page, 2.4 * BILLION);
   await rests(page);
@@ -242,7 +242,7 @@ test('so do the Sun and its planets, which end up where they are today', async (
   const log = (await state(page)).log;
 
   await goTo(page, 1e8 * YEAR);
-  await expect.poll(() => names(page)).toEqual(expect.arrayContaining(['Earth', 'Mars', 'Jupiter']));
+  await expect.poll(() => names(page)).toEqual(expect.arrayContaining(['Sun', 'Earth', 'Mars']));
   await rests(page);
   const first = await picture(page);
   // The view comes nearer for the small planets, and goes back again.
@@ -313,7 +313,7 @@ test('the Earth has one too, from molten rock to the land and sea of today', asy
   await expect(page.locator('#history-state')).toHaveText('a day had 22.7 hours');
   await expect(page.locator('#history-slider')).toHaveAttribute('aria-valuetext', '300 million years ago');
   await rests(page);
-  expect(await names(page)).toEqual(expect.arrayContaining(['Africa', 'South America', 'North America', 'Vilnius']));
+  expect(await names(page)).toEqual(expect.arrayContaining(['South America', 'Antarctica', 'India', 'Australia']));
   const pangaea = await picture(page);
 
   // Other times look different, and this one looks the same from both sides.
@@ -333,7 +333,7 @@ test('the Earth has one too, from molten rock to the land and sea of today', asy
   expect((await picture(page)).equals(pangaea)).toBe(true);
 
   // Before there was land, no place has a name. The world that hits the Earth has one, and so has the Moon after that.
-  await backTo(page, 4.4979e9);
+  await backTo(page, 4.4976e9);
   await expect.poll(() => names(page)).toEqual(['Theia']);
   await backTo(page, 4.488e9);
   await expect(page.locator('#history-title')).toHaveText('The blow that made the Moon');
@@ -528,12 +528,12 @@ const { defaultBrowserType: _, ...phone } = devices['Pixel 7'];
 test.describe('on a phone', () => {
   test.use(phone);
   for (const [name, viewport] of Object.entries({ small: { width: 320, height: 568 }, tall: { width: 412, height: 839 }, sideways: { width: 863, height: 360 } })) {
-    test(`it fits on a ${name} one`, async ({ page }) => {
-      await page.setViewportSize(viewport);
-      const errors = await openAt(page, 3.5e9);
-      const drawn = (await state(page)).drawn;
-      expect(drawn).toBeGreaterThan(0);
-      for (const story of ['universe', 'galaxy', 'system', 'earth'] as const) {
+    for (const story of ['universe', 'galaxy', 'system', 'earth'] as const) {
+      test(`the history of the ${story} fits on a ${name} one`, async ({ page }) => {
+        await page.setViewportSize(viewport);
+        const errors = await openAt(page, 3.5e9);
+        const drawn = (await state(page)).drawn;
+        expect(drawn).toBeGreaterThan(0);
         await page.locator(`#history-${story}`).tap();
         await page.evaluate(() => window.universe!.history.run(0));
         for (const other of ['lietuviškai', 'in English']) {
@@ -552,7 +552,14 @@ test.describe('on a phone', () => {
           }
           await page.getByRole('button', { name: other }).tap();
         }
-      }
+        expect(errors).toEqual([]);
+      });
+    }
+
+    test(`what happens, why, and nothing but the view fit on a ${name} one`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      const errors = await openAt(page, 3.5e9);
+      await page.evaluate(() => window.universe!.history.run(0));
       // There is only room for what happens or for why. It goes over by itself, or by a tap.
       if (name !== 'sideways') {
         const why = page.locator('#history-why');
