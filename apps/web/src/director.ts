@@ -2,7 +2,8 @@ import { Vector3 } from 'three';
 import type { Focus, FrameTree, Navigator } from '@universe/engine';
 import { BEND, ease, FASTEST as FASTEST_EASE } from './journey';
 import type { History } from './history';
-import { awayAt, between, FASTEST, levelOf, LIGHT, sameWay, secondsBetween, viewOf, type Of, type Stage, type View } from './shots';
+import { spotOf } from './closeUps';
+import { awayAt, between, FASTEST, levelOf, LIGHT, sameWay, secondsBetween, secondsOnWay, shorterWay, viewOf, type Of, type Stage, type View } from './shots';
 import type { StoryName } from './stories';
 
 /** Seconds that it takes at least to go somewhere else, however near. */
@@ -13,6 +14,8 @@ const SPARE = 1.1;
 const LEAST = 0.2;
 /** Seconds that the view takes at most to put what it was heading for in the middle, when somebody takes it on the way. */
 const LONGEST = 5;
+/** How high above the water the eyes of whoever takes the view in a close-up stay, in units of its frame. */
+const EYES = 2.4;
 
 export interface DirectorOptions {
   history: History;
@@ -153,11 +156,11 @@ export class Director {
     const { way } = this;
     if (way) {
       // It may have become longer since it began. And if where it leads is on its way as well, both together are to be no faster than one of them may be.
-      const speed = (secondsBetween(way.from, goal, stage) * speedOnWay(Math.min(1, way.gone / way.seconds), way.began)) / way.seconds;
+      const speed = (secondsOnWay(way.from, goal, stage) * speedOnWay(Math.min(1, way.gone / way.seconds), way.began)) / way.seconds;
       way.speed = Math.min(speed, seconds > 0 && moved < Infinity ? Math.max(LEAST, 1 - moved / seconds) : 1);
       way.gone += speed > 0 ? (seconds * way.speed) / speed : seconds;
       const share = Math.min(1, way.gone / way.seconds);
-      const jump = calm() && secondsBetween(way.from, goal, stage) > 0.05;
+      const jump = calm() && secondsOnWay(way.from, goal, stage) > 0.05;
       if (jump) fade();
       this.view = share >= 1 || jump ? goal : between(way.from, goal, onWay(share, way.began), stage);
       if (share >= 1 || jump) this.way = null;
@@ -170,10 +173,14 @@ export class Director {
     return this.way !== null;
   }
 
-  /** Whether everything is seen from far away: at a quick pace there is no time to go anywhere. */
+  /** Whether everything is seen from far away: at a quick pace there is no time to go anywhere, and only who reads along has the time to go down to a close-up. */
   private get whole(): boolean {
     const { history } = this.options;
-    return history.growing || (history.direction !== 0 && history.quick);
+    if (history.growing) return true;
+    if (history.direction === 0 || history.length === 0) return false;
+    const { plan } = history.story;
+    const i = Math.max(0, plan.findLastIndex(({ from }) => from <= history.share));
+    return history.quick || [plan[i - 1], plan[i], plan[i + 1]].some((stay) => stay && spotOf(stay.shot.of));
   }
 
   /** The fewest seconds in which the view may go from where it belonged before to where it does now. What moves by itself, such as the Moon, does not count. */
@@ -195,8 +202,8 @@ export class Director {
   private setOff(goal: View, stage: Stage): void {
     const speed = this.way?.speed ?? 0;
     const from = (this.view ??= this.found(stage));
-    sameWay(goal.facing, from.facing);
-    const size = secondsBetween(from, goal, stage);
+    shorterWay(goal, from, stage);
+    const size = secondsOnWay(from, goal, stage);
     const seconds = Math.max(SHORTEST, FASTEST_EASE * size);
     this.way = { from, seconds, began: size > 0 ? Math.min(FASTEST_EASE, (speed * seconds) / size) : 0, gone: 0, speed };
   }
@@ -212,7 +219,7 @@ export class Director {
     // Along the way that is up in the history, unless the view has gone far from that.
     const level = new Vector3(0, 0, 1).applyQuaternion(this.focus!.horizons[0]!.axes!);
     const pitch = Math.asin(Math.min(1, Math.max(-1, side.dot(level))));
-    return { at: eye.addScaledVector(side, -(10 ** logDistance) / metresPerUnit), facing, pitch, log: logDistance, light: this.goal?.view.light ?? new Vector3(...LIGHT), known: true };
+    return { at: eye.addScaledVector(side, -(10 ** logDistance) / metresPerUnit), facing, pitch, log: logDistance, light: this.goal?.view.light ?? new Vector3(...LIGHT), known: true, low: this.goal?.view.low ?? false };
   }
 
   /** Whoever has the view keeps what it is about in the middle, even if that moves. */
@@ -222,8 +229,11 @@ export class Director {
     taken.gone += seconds;
     this.focus!.anchor.position.copy(place.at).addScaledVector(taken.off, 1 - ease(taken.gone / taken.seconds));
     const ground = place.up ? place.at.length() * stage.metresPerUnit : 0;
-    // From the side of the ground that the sky is on.
-    this.focus!.lowestPitch = ground > 0 ? (_, log) => 0.06 - Math.asin(Math.min(1, 10 ** log / (2 * ground))) : () => -Math.PI / 2;
+    // From the side of the ground that the sky is on. In a close-up, one can also look up at what is high above it.
+    if (place.low) {
+      const high = place.at.length() - stage.ground - EYES;
+      this.focus!.lowestPitch = (_, log) => -Math.asin(Math.min(1, Math.max(0, high * stage.metresPerUnit) / 10 ** log));
+    } else this.focus!.lowestPitch = ground > 0 ? (_, log) => 0.06 - Math.asin(Math.min(1, 10 ** log / (2 * ground))) : () => -Math.PI / 2;
   }
 
   /** Puts what the camera turns around where a view is, and turns what is level along. */

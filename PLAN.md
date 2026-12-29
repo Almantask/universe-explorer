@@ -1083,12 +1083,13 @@ What turned out differently:
 - On a phone 320 points wide, the marks below the slider and the line of help make way for the texts.
 - How smooth it is has to be tried on a real graphics card, which the cloud does not have.
 
-### Phase 27: Four close-ups (large)
-The four things asked for first, each on a different kind of ground. If they do not look good, better to know before the other thirty.
+### Phase 27: Five close-ups (large)
+The four things asked for first, and mountains, asked for on 2026-12-29, each on a different kind of ground. If they do not look good, better to know before the other thirty.
 
 | Close-up | What one sees |
 |---|---|
 | **Giants**, 150 million years ago | Through a gap in the clouds onto a river plain with ferns and monkey puzzle trees. Young long-necks between the legs of their mothers. The view goes up along a neck to a head that strips a branch, while small flyers go by. Wind in the ferns, insects in the low sun |
+| **The Himalayas rise**, 50 million years ago until today | The whole step from close by, and it moves with the slider: a warm sea closes between two shores, its floor buckles, and layers of rock bend into folds, break, and ride up over each other. In a cut through the ground one sees them do it, down to single layers with shells in them. Boulders fall, slopes slide, rivers saw valleys into what rises. Then snow stays on the peaks, glaciers grow and carve them sharp, and in the end the light of an evening lies on Mount Everest, whose top is made of the floor of that sea |
 | **The sea fills with animals**, 539 million years ago | Down through the surface, with rays of light, to a slope of sponges. Trilobites plough the mud. *Anomalocaris*, half a metre long, comes out of the blue with its stalked eyes, and everything that can rolls up or digs in |
 | **Under the dust**, 66 million years ago | Ash falls on a burnt forest without a shadow. The view goes down to the ground, and on into the dust, until single grains are as large as boulders: glass beads, soot, and quartz with the stripes that only such a blow makes. A small furry animal looks out of its burrow |
 | **Ice ages**, in one of the last of them | From a globe that is white far down to the south, along the edge of the ice, to the cold grassland in front of it. A blue wall of ice with streams of melt. Mammoths dig through the snow with their tusks, their breath freezes in their fur, and woolly rhinos and wild horses graze behind. Then down among the plants: grass, moss, and willows no higher than a hand, all of them in frost. One leaf fills the view, and on its edge the ice grows crystal by crystal |
@@ -1101,10 +1102,11 @@ The four things asked for first, each on a different kind of ground. If they do 
 - *While time stands still*, plants sway, water glitters and animals breathe, so that nobody reads beside a frozen picture. Not for those who asked for less motion, nor in tests.
 
 **Steps**
-1. [ ] One stage and the way down to it, with nothing on it: the hardest join
-2. [ ] The creature kit, and the long-neck again, without its lumps
-3. [ ] *Giants*, complete. **Stop here and look at it together**
-4. [ ] The other three
+1. [x] One stage and the way down to it, with nothing on it: the hardest join
+2. [x] The creature kit, and the long-neck again, without its lumps
+3. [x] *Giants*, complete, on 2026-12-29. **Stop here and look at it together**
+4. [ ] *The Himalayas rise*, asked for while the third was being built
+5. [ ] The other three
 
 **Done when**
 - [ ] No jump in colour or place on the way down, in pictures taken at 12 heights from 2,000 km to 2 m
@@ -1164,7 +1166,7 @@ The four things asked for first, each on a different kind of ground. If they do 
 | 66.04 | A rock from space | Chance. Had it come minutes later, it would have hit deep sea, and thrown up less soot and sulphur | near and far in turn: a new star in the sky, the flash, the wave, the glowing sky |
 | 66.03 | + Under the dust | Without sunlight plants die, then those who eat them, then their hunters. What is small, lives in burrows and eats seeds gets through | near |
 | 56 | + Palms in the Arctic | Carbon from below the sea floor heats the Earth by 5 degrees or more within some thousand years | near: crocodiles and first small horses |
-| 50 | The Himalayas rise | India is too light to sink below Asia, so both crumple | far, along the mountains |
+| 50 | The Himalayas rise | India is too light to sink below Asia, so both crumple | near: layers of rock that fold, break and rise, from the floor of a sea to peaks in the snow |
 | 47 | + Whales go to sea | The shallows were full of food, and the great reptiles were gone | near: a whale that still has legs |
 | 34 | Ice comes back | Carbon dioxide falls, and a cold stream closes around Antarctica | near: a glacier that pushes over a wood |
 | 3.7 | + First steps | Forest gives way to grass, and two legs save strength and free the hands | near: footprints in fresh ash |

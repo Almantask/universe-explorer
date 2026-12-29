@@ -133,7 +133,8 @@ export class EarthPast {
   private readonly sparing: boolean;
   private readonly pointScale: number;
   private readonly shareOf: (ago: number) => number;
-  private readonly grains: Data3DTexture;
+  /** Uneven like nature is, for whatever else needs that. */
+  readonly grains: Data3DTexture;
   private readonly ball: Mesh<SphereGeometry, ShaderMaterial>;
   private readonly air: Mesh<SphereGeometry, ShaderMaterial>;
   private readonly impact: MoonImpact;

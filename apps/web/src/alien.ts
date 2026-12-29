@@ -1,6 +1,6 @@
 import { BufferAttribute, BufferGeometry, Group, Mesh, MeshStandardMaterial, SphereGeometry, type IUniform } from 'three';
 import { ELBOW, EYE, type AlienShapes } from './anatomy';
-import type { Sculpture } from './sculpt';
+import type { Sculpture } from '@universe/layers/sculpt';
 
 export interface AlienParts {
   head: BufferGeometry;

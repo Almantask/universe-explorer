@@ -73,7 +73,7 @@ const system = inStretches([[0, 0], [0.2, 0.4 * MILLION, 'even'], [0.86, 300 * M
 /** Where on the slider the Earth was so many million years ago. It lingers where much happened. */
 const EARTH_STRETCHES = [
   [0, EARTH_BEGAN], [0.05, MOON_CAME + 1.5], [0.065, MOON_CAME], [0.2, 4478], [0.24, 4300], [0.275, 3480], [0.31, 3200], [0.345, 2655], [0.38, 2460], [0.415, 2210], [0.45, 1800], [0.485, 1300], [0.52, 720], [0.555, 634.5], [0.59, 539],
-  [0.625, 470], [0.67, 335], [0.71, 252.3], [0.745, 195], [0.78, 120], [0.815, DINOSAURS_ENDED + 0.05], [0.868, DINOSAURS_ENDED - 0.6], [0.875, 63], [0.91, 34.3], [0.945, 2.7], [0.957, 0.45], [1, 0],
+  [0.62, 470], [0.65, 335], [0.68, 252.3], [0.71, 195], [0.7415, 150.5], [0.781, 149], [0.785, 120], [0.815, DINOSAURS_ENDED + 0.05], [0.868, DINOSAURS_ENDED - 0.6], [0.875, 63], [0.91, 34.3], [0.945, 2.7], [0.957, 0.45], [1, 0],
 ] as const;
 const earth = inStretches(EARTH_STRETCHES.map(([share, ago]) => [share, (EARTH_BEGAN - ago) * MILLION, 'even']));
 const earthAgo = (million: number) => (EARTH_BEGAN - million) * MILLION;

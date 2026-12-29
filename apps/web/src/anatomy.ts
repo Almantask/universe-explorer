@@ -1,4 +1,4 @@
-import { egg, joined, limb, sculpt, without, type Sculpture } from './sculpt';
+import { egg, joined, limb, sculpt, without, type Sculpture } from '@universe/layers/sculpt';
 
 /** Somebody who is not from here, made up from bones outwards. A head is about 1 high, and looks along z. */
 

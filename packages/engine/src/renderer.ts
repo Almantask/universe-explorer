@@ -46,6 +46,9 @@ const BEYOND = 5e-3;
 /** Frames whose content would be smaller than this on screen are skipped. */
 const MIN_CONTENT_PIXELS = 0.25;
 
+/** For each pixel, against jagged edges. */
+const SAMPLES = 4;
+
 interface FrameScene {
   frame: Frame;
   scene: Scene;
@@ -107,9 +110,18 @@ export class LayeredRenderer {
     this.gl.info.autoReset = false;
 
     const depthTexture = new DepthTexture(1, 1, FloatType);
-    this.target = new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4, depthTexture, resolveDepthBuffer: false });
+    this.target = new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: SAMPLES, depthTexture, resolveDepthBuffer: false });
     this.outputScene.add(new Mesh(new PlaneGeometry(2, 2), outputMaterial(this.target)));
     this.backdrop = new Backdrop(this.target);
+    // After shadows, three.js goes back to the view that it was drawing. It only finds that with all of its samples while it has some, see `draw`.
+    const { shadowMap } = this.gl;
+    const drawShadows = shadowMap.render;
+    shadowMap.render = (...of) => {
+      const { samples } = this.target;
+      this.target.samples = SAMPLES;
+      drawShadows.apply(shadowMap, of);
+      this.target.samples = samples;
+    };
     // Everything on the graphics card is lost then, and this picture is on no other place.
     this.gl.domElement.addEventListener('webglcontextrestored', () => this.backdrop.forget());
   }

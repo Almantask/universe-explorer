@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { sculptAlien } from './anatomy';
-import { sculpt, type Sculpture } from './sculpt';
+import { sculpt, type Sculpture } from '@universe/layers/sculpt';
 
 /** How often each edge is used, one way and the other. A closed surface uses every edge once each way. */
 function openEdges({ faces }: Sculpture): number {

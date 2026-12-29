@@ -1182,7 +1182,7 @@ footer p {
 
 /* Molten rock, a green sea, ice, and then land and sea as we know them. */
 #history[data-story='earth'] #history-slider {
-  --track: linear-gradient(to right, #ff7a2a, #a8300c 6%, #ffc36a 7.5%, #d9541c 14%, #8c2a10 19%, #d9d4ce 21%, #1f4f86 24%, #1f4f86 28%, #1c5a52 32%, #1c5a52 34%, #c98236 35.5%, #c98236 37%, #dfeaf0 39%, #2a5f8f 43%, #2a5f8f 51.5%, #e8f2f8 52.5%, #e8f2f8 55%, #2a6aa0 57%, #4f9a52 66%, #6aa84f 81%, #ff9a4a 81.9%, #3a2a22 83%, #3a2a22 85%, #5aa05a 87.5%, #b9d6e6 95.5%, #4b9ad8);
+  --track: linear-gradient(to right, #ff7a2a, #a8300c 6%, #ffc36a 7.5%, #d9541c 14%, #8c2a10 19%, #d9d4ce 21%, #1f4f86 24%, #1f4f86 28%, #1c5a52 32%, #1c5a52 34%, #c98236 35.5%, #c98236 37%, #dfeaf0 39%, #2a5f8f 43%, #2a5f8f 51.5%, #e8f2f8 52.5%, #e8f2f8 55%, #2a6aa0 57%, #4f9a52 64%, #6aa84f 81%, #ff9a4a 81.9%, #3a2a22 83%, #3a2a22 85%, #5aa05a 87.5%, #b9d6e6 95.5%, #4b9ad8);
 }
 
 #history-marks {
@@ -2952,6 +2952,11 @@ body.leaping #leap .start {
     grid-column: 1 / -1;
     order: 2;
     margin-block-start: 4px;
+  }
+
+  /* There is no room for 541 million and 252 side by side. */
+  #history[data-story='earth'] #history-marks span:nth-child(4) {
+    display: none;
   }
 }
 

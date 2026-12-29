@@ -258,8 +258,9 @@ export class History {
     if (this.lasts > 0) return 1 / this.lasts;
     const { step } = this;
     const { from, until } = this.stepShares;
-    const { text, why } = readingSeconds(this.story.chapters[step]!);
-    return (until - from) / (text + why);
+    const chapter = this.story.chapters[step]!;
+    const { text, why } = readingSeconds(chapter);
+    return (until - from) / (text + why + (chapter.looks ?? 0));
   }
 
   /** Our galaxy and the Solar System do not grow with space. */

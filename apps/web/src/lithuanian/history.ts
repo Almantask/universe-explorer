@@ -225,6 +225,8 @@ export const HISTORY: Record<string, string> = {
     'Kur buvo žemynai, nustatyta pagal senų uolienų įmagnetėjimą (Cao et al. 2024). Jų krantai ir kalnai išgalvoti, o kaip toli rytuose ar vakaruose jie buvo, niekas nežino. Debesys taip pat išgalvoti.',
   'Land and sea are from maps that geologists made for every 5 million years (Scotese and Wright 2018). Between two maps, land is carried along with its plate. Only the colours of the last few million years are from satellites. Ice is roughly drawn, and clouds are made up. The light always comes from behind you.':
     'Sausuma ir jūra – iš geologų žemėlapių, sudarytų kas 5 mln. metų (Scotese ir Wright 2018). Tarp dviejų žemėlapių sausuma juda kartu su savo plokšte. Tik pastarųjų kelių milijonų metų spalvos yra iš palydovų. Ledas nupieštas apytiksliai, o debesys išgalvoti. Šviečiama visada iš už jūsų nugaros.',
+  'This is an illustration. How large they were and how they were built follows from skeletons, such as that of Brachiosaurus from Colorado. Their skin, their colours and what they do are made up, and so is this valley. Plants like these grew there.':
+    'Tai iliustracija. Jų dydis ir sandara – pagal skeletus, tokius kaip brachiozauro iš Kolorado. Oda, spalvos ir elgesys išgalvoti, kaip ir pats slėnis. Tokie augalai ten iš tiesų augo.',
   'Land and sea are from maps by geologists (Scotese and Wright 2018). The rest is an illustration of what layers of rock from all over the world tell. The splinters took hours to come down and the dust years: all of it is shown far too slow.':
     'Sausuma ir jūra – iš geologų žemėlapių (Scotese ir Wright 2018). Visa kita – iliustracija pagal tai, ką pasakoja viso pasaulio uolienų sluoksniai. Skeveldros krito kelias valandas, o dulkės – metų metus: viskas čia parodyta daug per lėtai.',
 
@@ -282,6 +284,9 @@ export const HISTORY: Record<string, string> = {
   'The Atlantic opens': 'Atsiveria Atlantas',
   'Pangaea tears apart. North America leaves Africa first, and South America follows much later. It is warm, there is no ice at the poles, and dinosaurs live on every continent.':
     'Pangėja plyšta. Pirma nuo Afrikos atsiskiria Šiaurės Amerika, gerokai vėliau – ir Pietų Amerika. Šilta, prie ašigalių nėra ledo, o dinozaurai gyvena visuose žemynuose.',
+  Giants: 'Milžinai',
+  'The largest animals that ever walked, as heavy as six elephants or more. Herds of long-necks wander over river plains full of ferns, and strip trees that nobody else can reach.':
+    'Didžiausi kada nors vaikščioję gyvūnai, sunkūs kaip šeši ar daugiau dramblių. Ilgakaklių bandos klajoja po paparčiais apaugusias upių lygumas ir skabo medžius, kurių niekas kitas nepasiekia.',
   'India on its way': 'Indija kelyje',
   'India has broken away from Africa and Antarctica and heads north, at times faster than any continent today. The sea stands high and floods much of Europe and North America.':
     'Indija atitrūko nuo Afrikos bei Antarktidos ir slenka į šiaurę, kartais greičiau nei bet kuris žemynas šiandien. Jūra pakilusi ir užlieja didelę Europos ir Šiaurės Amerikos dalį.',
@@ -424,6 +429,8 @@ export const HISTORY: Record<string, string> = {
     'Lava išdegina kelią per anglies ir druskos klodus, ir į orą patenka milžiniškas kiekis anglies dioksido. Šiltame vandenyje mažiau deguonies, todėl dauguma jūros gyvūnų uždūsta.',
   'Hot rock rises below Pangaea and stretches it until it cracks. Lava fills the crack, sets, and cracks again. So new floor of the sea grows, by some two centimetres a year to this day.':
     'Po Pangėja kyla karštos uolienos ir ją tempia, kol ji įtrūksta. Plyšį užpildo lava, sustingsta ir vėl įtrūksta. Taip iki šiol auga naujas jūros dugnas, maždaug po du centimetrus per metus.',
+  'Hollow bones make them light for their size. They lay eggs instead of carrying heavy young. And they do not chew: they swallow, and their huge bellies do the work. So nothing keeps them from growing.':
+    'Dėl tuščiavidurių kaulų jie savo dydžiui lengvi. Jie deda kiaušinius, užuot nešioję sunkius jauniklius. Be to, jie nekramto: tik ryja, o visą darbą atlieka milžiniškas pilvas. Tad niekas nekliudo jiems augti.',
   'The floor of the sea ahead of India sinks below Asia, and draws India along. And where new floor grows fast, it is hot and stands high. That lifts the water onto the land.':
     'Jūros dugnas priešais Indiją grimzta po Azija ir traukia ją paskui save. O kur naujas dugnas auga greitai, jis karštas ir iškilęs. Todėl vanduo pakyla ant sausumos.',
   'It hits rock that is full of sulphur, and that rises as a haze. With soot and dust it shuts out the sunlight. Plants die, then those that eat them. Whoever is small and finds seeds has a chance.':

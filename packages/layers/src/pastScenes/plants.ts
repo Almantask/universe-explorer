@@ -1,0 +1,293 @@
+import { BufferAttribute, BufferGeometry, Color, DoubleSide, InstancedMesh, MeshPhysicalMaterial, MeshStandardMaterial, Object3D, Vector3, type DataTexture } from 'three';
+import { GRAIN } from '../grainTexture';
+import { inAir, UNEVEN, type AirUniforms } from './air';
+import { chance } from './chance';
+import { strip, type Leaf } from './leaves';
+
+type Point = readonly [number, number, number];
+
+/** Collects the corners and faces of a shape. */
+export class Shape {
+  readonly places: number[] = [];
+  readonly normals: number[] = [];
+  readonly spots: number[] = [];
+  readonly colours: number[] = [];
+  /** How far each corner gives way to the wind, in metres for a strong one. */
+  readonly gives: number[] = [];
+  readonly faces: number[] = [];
+
+  corner(at: Vector3, normal: Vector3, u: number, v: number, dark: number, gives: number): number {
+    this.places.push(at.x, at.y, at.z);
+    this.normals.push(normal.x, normal.y, normal.z);
+    this.spots.push(u, v);
+    this.colours.push(dark, dark, dark);
+    this.gives.push(gives);
+    return this.gives.length - 1;
+  }
+
+  geometry(): BufferGeometry {
+    const shape = new BufferGeometry();
+    const set = (name: string, values: number[], size: number) => shape.setAttribute(name, new BufferAttribute(new Float32Array(values), size));
+    set('position', this.places, 3);
+    set('normal', this.normals, 3);
+    set('uv', this.spots, 2);
+    set('color', this.colours, 3);
+    set('gives', this.gives, 1);
+    shape.setIndex(this.faces);
+    return shape;
+  }
+}
+
+const UP = new Vector3(0, 0, 1);
+
+export interface Bough {
+  from: Vector3;
+  /** Which way it grows, seen from above, and how steeply at its foot and at its end, in radians. */
+  round: number;
+  steep: readonly [number, number];
+  long: number;
+  wide: number;
+  parts: number;
+  leaf: Leaf;
+  /** How far its two halves are folded up, as a share of its width. 0 leaves it flat, with half the faces. */
+  fold?: number;
+  /** How far it is turned about itself. */
+  roll?: number;
+  dark?: readonly [number, number];
+  /** How much its foot gives way to the wind already. */
+  gives?: number;
+  /** How much its light comes from above rather than from where it faces. */
+  soft?: number;
+}
+
+/** A leaf or a branch full of leaves: a strip that bends down under its own weight. */
+export function bough(shape: Shape, { from, round, steep, long, wide, parts, leaf, fold = 0, roll = 0, dark = [0.45, 1], gives = 0, soft = 0.5 }: Bough): Vector3 {
+  const { u, v } = strip(leaf);
+  const at = from.clone();
+  const [out, side] = [new Vector3(Math.cos(round), Math.sin(round), 0), new Vector3(-Math.sin(round), Math.cos(round), 0)];
+  const rows: number[][] = [];
+  for (let i = 0; i <= parts; i++) {
+    const t = i / parts;
+    const lean = steep[0] + (steep[1] - steep[0]) * t;
+    const along = out.clone().multiplyScalar(Math.cos(lean)).addScaledVector(UP, Math.sin(lean));
+    if (i > 0) at.addScaledVector(along, long / parts);
+    const across = side.clone().applyAxisAngle(along, roll);
+    const face = new Vector3().crossVectors(along, across);
+    const give = gives + (0.12 * long * t * t) / 1.2;
+    const shade = dark[0] + (dark[1] - dark[0]) * t;
+    const row: number[] = [];
+    for (const k of fold > 0 ? [-1, 0, 1] : [-1, 1]) {
+      const place = at.clone().addScaledVector(across, (k * wide) / 2).addScaledVector(face, Math.abs(k) * fold * wide * 0.5);
+      const normal = face.clone().addScaledVector(across, -k * fold).normalize().lerp(UP, soft).normalize();
+      row.push(shape.corner(place, normal, u[0] + (u[1] - u[0]) * t, v[0] + (v[1] - v[0]) * (0.5 + k / 2), shade, give));
+    }
+    const before = rows.at(-1);
+    if (before) for (let k = 1; k < row.length; k++) shape.faces.push(before[k - 1]!, row[k - 1]!, row[k]!, before[k - 1]!, row[k]!, before[k]!);
+    rows.push(row);
+  }
+  return at;
+}
+
+/** A trunk or a branch without leaves, through some places, as thick as they say. */
+export function trunk(shape: Shape, line: readonly { at: Point; thick: number }[], sides: number, { dark = 1, gives = 0 }: { dark?: number; gives?: number } = {}): void {
+  let along = new Vector3();
+  let long = 0;
+  line.forEach(({ at, thick }, i) => {
+    const here = new Vector3(...at);
+    const [before, after] = [new Vector3(...line[Math.max(0, i - 1)]!.at), new Vector3(...line[Math.min(line.length - 1, i + 1)]!.at)];
+    along = after.sub(before).normalize();
+    if (i > 0) long += here.distanceTo(new Vector3(...line[i - 1]!.at));
+    const side = Math.abs(along.z) > 0.9 ? new Vector3(1, 0, 0).cross(along).normalize() : new Vector3().crossVectors(UP, along).normalize();
+    const other = new Vector3().crossVectors(along, side);
+    for (let k = 0; k <= sides; k++) {
+      const turn = (2 * Math.PI * k) / sides;
+      const normal = side.clone().multiplyScalar(Math.cos(turn)).addScaledVector(other, Math.sin(turn));
+      shape.corner(here.clone().addScaledVector(normal, thick), normal, k / sides, long, dark, (gives * i) / line.length);
+      if (i > 0 && k > 0) {
+        const last = shape.gives.length - 1;
+        const [a, b, c, d] = [last - sides - 2, last - sides - 1, last - 1, last];
+        shape.faces.push(a, b, d, a, d, c);
+      }
+    }
+  });
+}
+
+/** A rosette of fronds around one place. */
+export function rosette(shape: Shape, { leaf, count, long, wide, parts, steep, fold = 0, at = new Vector3(), gives = 0, soft, dark }: Pick<Bough, 'leaf' | 'long' | 'wide' | 'parts' | 'steep' | 'fold' | 'gives' | 'soft' | 'dark'> & { count: number; at?: Vector3 }, random: () => number): void {
+  for (let i = 0; i < count; i++) {
+    const size = 0.72 + 0.42 * random();
+    // The inner ones are younger and stand up more.
+    const inner = (i % 3) / 3;
+    bough(shape, {
+      from: at, round: (2 * Math.PI * (i + 0.7 * random())) / count, steep: [steep[0] + 0.25 * inner + 0.2 * (random() - 0.5), steep[1] + 0.45 * inner + 0.3 * (random() - 0.5)],
+      long: long * size, wide: wide * size, parts, leaf, fold, gives, roll: 0.5 * (random() - 0.5), ...(soft === undefined ? {} : { soft }), ...(dark ? { dark } : {}),
+    });
+  }
+}
+
+const plant = (seed: number, make: (shape: Shape, random: () => number) => void): BufferGeometry => {
+  const shape = new Shape();
+  make(shape, chance(seed));
+  return shape.geometry();
+};
+
+/** Ferns, from close by, from a few steps away, and from afar. */
+export const ferns = (): BufferGeometry[] => [
+  ...[3, 4, 5].map((seed) => plant(seed, (shape, random) => rosette(shape, { leaf: 'fern', count: 13, long: 1.05, wide: 0.34, parts: 7, steep: [1.12, -0.5], fold: 0.22 }, random))),
+  plant(6, (shape, random) => rosette(shape, { leaf: 'fern', count: 9, long: 1.05, wide: 0.36, parts: 4, steep: [1.12, -0.5] }, random)),
+  plant(7, (shape, random) => rosette(shape, { leaf: 'fern', count: 6, long: 1.1, wide: 0.46, parts: 2, steep: [0.95, -0.35] }, random)),
+];
+
+export const deadFern = (): BufferGeometry => plant(8, (shape, random) => rosette(shape, { leaf: 'deadFern', count: 8, long: 0.95, wide: 0.3, parts: 4, steep: [0.5, -0.5] }, random));
+
+export const cycad = (parts = 6): BufferGeometry => plant(9, (shape, random) => rosette(shape, { leaf: 'cycad', count: 26, long: 1.7, wide: 0.42, parts, steep: [1.15, -0.05], fold: 0.3, at: new Vector3(0, 0, 0.55), dark: [0.4, 1] }, random));
+export const cycadTrunk = (): BufferGeometry => plant(10, (shape) => trunk(shape, [[0, 0.24], [0.15, 0.32], [0.4, 0.3], [0.62, 0.12]].map(([z, thick]) => ({ at: [0, 0, z!], thick: thick! })), 10, { dark: 0.8 }));
+
+/** Creeps over the ground, long before there was any grass. */
+export const clubmoss = (parts = 3): BufferGeometry => plant(15, (shape, random) => rosette(shape, { leaf: 'clubmoss', count: 9, long: 0.5, wide: 0.3, parts, steep: [0.75, -0.35], dark: [0.35, 1] }, random));
+
+/** Stems that stand close together: some crossed cards. */
+export const tuft = (leaf: Leaf, high: number, wide: number, cards = 3): BufferGeometry =>
+  plant(11, (shape, random) => {
+    for (let i = 0; i < cards; i++) {
+      const round = (Math.PI * (i + 0.5 * random())) / cards;
+      const from = new Vector3(0.12 * wide * (random() - 0.5), 0.12 * wide * (random() - 0.5), -0.02);
+      bough(shape, { from, round, steep: [1.45, 1.1], long: high, wide, parts: 2, leaf, dark: [0.3, 1], soft: 0.75 });
+    }
+  });
+
+/** Dead leaves flat on the ground. */
+export const litter = (): BufferGeometry => plant(12, (shape) => void bough(shape, { from: new Vector3(-0.8, 0, 0.03), round: 0, steep: [0.02, -0.02], long: 1.6, wide: 0.9, parts: 1, leaf: 'litter', dark: [1, 1], soft: 0 }));
+
+/** A tree fern, whose trunk is what is left of its old fronds. */
+export const treeFern = (high: number, parts = 7): { leaves: BufferGeometry; wood: BufferGeometry } => ({
+  leaves: plant(13, (shape, random) => {
+    const at = new Vector3(0.12, 0, high);
+    rosette(shape, { leaf: 'fern', count: 17, long: 2.7, wide: 0.86, parts, steep: [0.95, -0.75], fold: 0.16, at, gives: 0.06, dark: [0.5, 1] }, random);
+    rosette(shape, { leaf: 'deadFern', count: 6, long: 1.7, wide: 0.5, parts: 3, steep: [-0.5, -1.45], at, gives: 0.04 }, random);
+  }),
+  wood: plant(14, (shape) => trunk(shape, [[0, 0.3], [0.3, 0.2], [0.5, 0.15], [0.9, 0.13], [1, 0.16]].map(([share, thick]) => ({ at: [0.12 * share! ** 2, 0, share! * high], thick: thick! })), 9, { dark: 0.55, gives: 0.05 })),
+});
+
+/** A tree like a monkey puzzle: a bare trunk, and a crown of branches that hang down and turn up at their ends. */
+export function monkeyPuzzle(seed: number, high: number, { whorls, each, parts }: { whorls: number; each: number; parts: number }): { leaves: BufferGeometry; wood: BufferGeometry } {
+  const [leaves, wood] = [new Shape(), new Shape()];
+  const random = chance(seed);
+  const lean = 0.35 * (random() - 0.5);
+  const middle = (share: number) => new Vector3(lean * share * share * 2, 0.4 * Math.sin(3 * share) * lean, share * high);
+  const thick = (share: number) => high * (0.0105 + 0.014 * (1 - share) ** 1.4 + 0.012 * Math.exp(-share * 34));
+  trunk(wood, Array.from({ length: 13 }, (_, i) => (i / 12) ** 1.15).map((share) => ({ at: middle(share).toArray(), thick: share === 1 ? 0.02 : thick(share) })), 12, { gives: 0.12 });
+  for (let w = 0; w < whorls; w++) {
+    const up = w / (whorls - 1);
+    const share = 0.52 + 0.47 * up;
+    // As wide as an umbrella below its top, and thinner further down where light hardly gets.
+    const reach = high * (0.2 * Math.sqrt(1 - (0.93 * up) ** 2.6) * (0.72 + 0.28 * Math.min(1, up * 4)));
+    for (let k = 0; k < each; k++) {
+      if (up < 0.35 && random() < 0.22) continue;
+      const round = (2 * Math.PI * (k + 0.4 * w + 0.3 * random())) / each;
+      const long = reach * (0.78 + 0.34 * random());
+      const from = middle(share).addScaledVector(UP, 0.25 * (random() - 0.5));
+      const steep = [0.35 * up + 0.1 - 0.35 * (1 - up), 0.35 + 0.4 * up] as const;
+      // The branch itself, and what grows on it.
+      const line: { at: Point; thick: number }[] = [];
+      const at = from.clone();
+      const way = (t: number) => steep[0] - 0.55 * Math.sin(Math.PI * t) * (1 - 0.6 * up) + (steep[1] - steep[0]) * t * t;
+      const joints = 5;
+      for (let i = 0; i <= joints; i++) {
+        const t = i / joints;
+        line.push({ at: at.toArray() as unknown as Point, thick: 0.004 * high * (1 - 0.8 * t) });
+        const here = at.clone();
+        const angle = way(t);
+        at.add(new Vector3(Math.cos(round) * Math.cos(angle), Math.sin(round) * Math.cos(angle), Math.sin(angle)).multiplyScalar(long / joints));
+        if (i < 1) continue;
+        const give = 0.1 * t;
+        const dark = [0.42 + 0.25 * up, 0.72 + 0.28 * up] as const;
+        for (const side of i === joints ? [0] : [-1, 1]) {
+          const size = 0.075 * high * (1 - 0.32 * t) * (0.8 + 0.4 * random());
+          for (const roll of [0.25, -1.1]) bough(leaves, { from: here, round: round + side * (0.75 + 0.3 * random()), steep: [angle + 0.05, angle + 0.55 + 0.3 * random()], long: size, wide: size * 0.36, parts, leaf: 'monkeyPuzzle', roll: roll + 0.4 * random(), gives: give, dark, soft: 0.3 });
+        }
+      }
+      trunk(wood, line, 4, { dark: 0.8, gives: 0.1 });
+    }
+  }
+  return { leaves: leaves.geometry(), wood: wood.geometry() };
+}
+
+const WIND = /* glsl */ `
+  attribute float gives;
+  ${GRAIN}
+  vec3 blown(float gives, vec3 at) {
+    #ifdef USE_INSTANCING
+      vec3 foot = instanceMatrix[3].xyz;
+      mat3 turned = mat3(instanceMatrix);
+    #else
+      vec3 foot = vec3(modelMatrix[3].xyz);
+      mat3 turned = mat3(1.0);
+    #endif
+    float gust = grainAt(vec3(foot.xy * 0.011 - breeze * vec2(0.021, -0.006), 0.4)).x;
+    float flutter = sin(breeze * 2.1 + 2.3 * foot.x + 1.7 * foot.y + 3.0 * at.x) + 0.6 * sin(breeze * 3.7 + 4.1 * at.y + foot.x);
+    vec2 push = vec2(0.9, -0.3) * (0.45 + 0.9 * gust) + 0.16 * flutter * vec2(0.4, 1.0);
+    vec3 sway = vec3(push, -0.35 * dot(push, push)) * gives;
+    return sway * turned / dot(turned[0], turned[0]);
+  }
+`;
+
+export interface PlantLooks {
+  leaves: MeshStandardMaterial;
+  wood: MeshStandardMaterial;
+}
+
+export function plantLooks(sheet: DataTexture, air: AirUniforms): PlantLooks {
+  const leaves = inAir(new MeshPhysicalMaterial({ map: sheet, vertexColors: true, side: DoubleSide, roughness: 0.7, specularIntensity: 0.35, alphaTest: 0.42, alphaToCoverage: true }), air, {
+    vertexTop: WIND,
+    bend: 'transformed += blown(gives, position);',
+    // Thin leaves would vanish from afar, where several of them share one pixel.
+    colour: /* glsl */ `
+      vec2 texels = fwidth(vMapUv) * vec2(textureSize(map, 0));
+      diffuseColor.a *= 1.0 + 0.55 * max(0.0, log2(max(texels.x, texels.y)));`,
+    through: 0.85,
+  });
+  const wood = inAir(new MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), air, {
+    shared: 'varying vec2 vRound; varying vec3 vOwn;',
+    vertexTop: WIND,
+    bend: 'transformed += blown(gives, position); vRound = uv; vOwn = position;',
+    fragmentTop: UNEVEN,
+    colour: /* glsl */ `
+      vec4 bark = grainAt(vec3(vOwn.xy * 0.9, vOwn.z * 0.16));
+      vec4 cracks = grainAt(vec3(vOwn.xy * 3.1, vOwn.z * 0.7));
+      vec4 moss = grainAt(vOwn * 0.21);
+      diffuseColor.rgb *= mix(vec3(0.075, 0.052, 0.036), vec3(0.25, 0.19, 0.14), clamp(0.5 + bark.x + 0.7 * cracks.x, 0.0, 1.0));
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.075, 0.095, 0.03), 0.6 * smoothstep(0.0, 0.5, moss.x + 0.3 - 0.06 * vOwn.z));`,
+    normal: 'normal = uneven(normal, bark.yzw * vec3(0.12, 0.12, 0.03) + cracks.yzw * vec3(0.07, 0.07, 0.02));',
+  });
+  return { leaves, wood };
+}
+
+export interface Standing {
+  at: Point;
+  size: number;
+  round: number;
+  /** How it leans, and its colour beside others. */
+  lean?: number;
+  tint?: Color;
+}
+
+/** Many of the same, each at its own place. */
+export function planted(shape: BufferGeometry, look: MeshStandardMaterial, all: readonly Standing[], shadows = true): InstancedMesh {
+  const mesh = new InstancedMesh(shape, look, all.length);
+  const one = new Object3D();
+  one.rotation.order = 'ZYX';
+  all.forEach(({ at, size, round, lean = 0, tint }, i) => {
+    one.position.set(...at);
+    one.rotation.set(0, lean, round);
+    one.scale.setScalar(size);
+    one.updateMatrix();
+    mesh.setMatrixAt(i, one.matrix);
+    if (tint) mesh.setColorAt(i, tint);
+  });
+  mesh.castShadow = shadows;
+  mesh.receiveShadow = true;
+  mesh.frustumCulled = false;
+  return mesh;
+}
+

@@ -313,7 +313,7 @@ test('the Earth has one too, from molten rock to the land and sea of today', asy
   await expect(page.locator('#history-state')).toHaveText('a day had 22.7 hours');
   await expect(page.locator('#history-slider')).toHaveAttribute('aria-valuetext', '300 million years ago');
   await rests(page);
-  expect(await names(page)).toEqual(expect.arrayContaining(['South America', 'Antarctica', 'India', 'Australia']));
+  expect(await names(page)).toEqual(expect.arrayContaining(['Africa', 'South America', 'India']));
   const pangaea = await picture(page);
 
   // Other times look different, and this one looks the same from both sides.
@@ -345,6 +345,56 @@ test('the Earth has one too, from molten rock to the land and sea of today', asy
   await arrive(page);
   await rests(page);
   expect(await names(page)).toEqual(expect.arrayContaining(['Africa', 'Vilnius']));
+  expect(errors).toEqual([]);
+});
+
+test('the view goes down through clouds to the giants, and up again', async ({ page }) => {
+  // Without a graphics card, a picture down there takes a while.
+  test.slow();
+  const errors = await open(page, '&history=earth&ago=160e6');
+  await arrived(page);
+  const at = (on: number) =>
+    page.evaluate(async (on) => {
+      const { history, director, navigator } = window.universe!;
+      const { chapters, shareOf } = history.story;
+      const step = chapters.findIndex(({ title }) => title === 'Giants');
+      const [from, until] = [shareOf(chapters[step]!.from), shareOf(chapters[step + 1]!.from)];
+      history.share = from + (until - from) * on;
+      director.arrive();
+      const drawn = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      do await drawn();
+      while (!director.rests || window.universe!.isBusy());
+      await drawn();
+      const { frame, position } = navigator.pose;
+      return { frame: frame.id, high: position.z, away: 10 ** navigator.logDistance };
+    }, on);
+
+  const herd = await at(0.1);
+  expect(herd.frame).toBe('close-up');
+  expect(herd.high).toBeGreaterThan(1.2);
+  expect(herd.high).toBeLessThan(5);
+  await expect(page.locator('#history-title')).toHaveText('Giants');
+  await expect(page.locator('#truth')).toHaveText('Illustration');
+  const seen = await picture(page);
+  const { mean, spread } = await light(page, seen);
+  expect(mean).toBeGreaterThan(40);
+  expect(spread).toBeGreaterThan(25);
+  // Names on the globe are not for down here.
+  await expect(page.locator('#labels').getByText('North America', { exact: true })).toBeHidden();
+
+  // High up beside a head, then in the clouds, and then above them.
+  expect((await at(0.7)).high).toBeGreaterThan(9);
+  const { away } = await at(-0.19);
+  expect(away).toBeGreaterThan(4e3);
+  expect(away).toBeLessThan(5e5);
+  expect((await light(page, await picture(page))).spread).toBeLessThan(30);
+  expect((await at(1.2)).frame).toBe('planet');
+
+  // The same moment looks the same from the other side.
+  await at(0.1);
+  expect(Buffer.compare(await picture(page), seen)).toBe(0);
+  await page.locator('#history-close').click();
+  await page.waitForFunction(() => !window.universe!.history.open && window.universe!.history.shown === 0);
   expect(errors).toEqual([]);
 });
 

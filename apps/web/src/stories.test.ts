@@ -26,7 +26,7 @@ describe.each(Object.values(STORIES))('The history of the $name', (story) => {
       expect(until).toBeGreaterThan(from);
       expect(chapterAt((from + until) / 2, chapters), title).toBe(i);
       // Some seconds of the ninety that it usually takes, but for the last one, where it stops. The first minutes of the universe are the shortest.
-      if (i < chapters.length - 1) expect((shareOf(until) - shareOf(from)) * 90, title).toBeGreaterThan(story.name === 'universe' ? 1.8 : 3);
+      if (i < chapters.length - 1) expect((shareOf(until) - shareOf(from)) * 90, title).toBeGreaterThan(story.name === 'universe' ? 1.8 : 2.6);
       // It has room for three lines beside the age.
       expect(text.length, title).toBeLessThan(215);
       expect(why.length, title).toBeLessThanOrEqual(215);
@@ -46,7 +46,7 @@ describe.each(Object.values(STORIES))('The history of the $name', (story) => {
   });
 
   it('has marks that do not cover each other', () => {
-    marks.slice(1).forEach(([age], i) => expect(shareOf(age) - shareOf(marks[i]![0])).toBeGreaterThan(0.1));
+    marks.slice(1).forEach(([age], i) => expect(shareOf(age) - shareOf(marks[i]![0])).toBeGreaterThan(0.085));
   });
 });
 

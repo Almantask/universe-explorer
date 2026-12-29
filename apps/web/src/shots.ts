@@ -33,17 +33,21 @@ export interface View {
   light: Vector3;
   /** Whether it is known where that is. If not, this is a view of all of it. */
   known: boolean;
+  /** Whether it is of a close-up on the ground, or on its way to or from one. */
+  low: boolean;
 }
 
 /** Where things of a history are at its moment. */
 export interface Stage {
-  /** The place, and which way is up there if it is on the ground. Null if it is not there. */
-  where(of: Of): { at: Vector3; up: Vector3 | null } | null;
+  /** The place, and which way is up there if it is on the ground. Null if it is not there. `low` is for what is in a close-up. */
+  where(of: Of): { at: Vector3; up: Vector3 | null; low?: boolean } | null;
   /** Turns level axes, with z up, into those of the frame. */
   level: Quaternion;
   metresPerUnit: number;
-  /** How far from the middle the view has to stay, in units of the frame, so that it never goes into the ground. */
+  /** How far from the middle the view has to stay, in units of the frame, so that it never comes too near to the ground. */
   keep: number;
+  /** How far from the middle the ground itself is, for close-ups. */
+  ground: number;
 }
 
 /** A shot, and from and until which shares of the slider the view stays with it. Then it goes on to the next. */
@@ -53,8 +57,10 @@ export interface Stay {
   until: number;
 }
 
-/** The share of each stay in which the view goes on to the next. */
-const GOES_ON = 0.38;
+/** The share of each stay in which the view goes on to the next, and that if it goes all the way down to a close-up or up again. */
+const [GOES_ON, FALLS_ON] = [0.38, 0.5];
+/** Which close-up something is in, or an empty text. */
+const closeUpOf = (of: Of | undefined): string => (typeof of === 'string' && of.includes('/') ? of.split('/')[0]! : '');
 /** Light usually comes from over the left shoulder. */
 export const LIGHT = [-0.62, 0.42, 0.66] as const;
 
@@ -62,8 +68,9 @@ export const LIGHT = [-0.62, 0.42, 0.66] as const;
 export function planOf(steps: readonly number[], shots: readonly (readonly Shot[])[]): Stay[] {
   const all = steps.flatMap((from, i) => shots[i]!.map((shot) => ({ shot, from: from + (shot.at ?? 0) * ((steps[i + 1] ?? 1) - from) })));
   return all.map(({ shot, from }, i) => {
-    const next = all[i + 1]?.from;
-    return { shot, from, until: next === undefined ? Infinity : next - GOES_ON * (next - from) };
+    const next = all[i + 1];
+    const goes = closeUpOf(shot.of) === closeUpOf(next?.shot.of) ? GOES_ON : FALLS_ON;
+    return { shot, from, until: next ? next.from - goes * (next.from - from) : Infinity };
   });
 }
 
@@ -76,7 +83,7 @@ export function viewOf(plan: readonly Stay[], share: number, stage: Stage): View
   // On the way there, it already goes round as it will once it is there.
   if (!next || share <= stay.until) return clear(here, stage);
   const there = still(next.shot, on(i + 1), stage);
-  sameWay(there.facing, here.facing);
+  shorterWay(there, here, stage);
   return between(here, there, ease((share - stay.until) / (next.from - stay.until)), stage);
 }
 
@@ -102,7 +109,7 @@ function still({ of, from: [round, high], log, turn = 0, closer = 0, light = LIG
     const north = new Vector3().crossVectors(up, east);
     side.addScaledVector(east, flat * Math.sin(about)).addScaledVector(north, flat * Math.cos(about)).addScaledVector(up, over);
   } else side.set(flat * Math.cos(about), flat * Math.sin(about), over).applyQuaternion(stage.level);
-  return { at, facing: facingFrom(side, upright), pitch: above, log: log - closer * gone, light: new Vector3(...light).normalize(), known: place !== null };
+  return { at, facing: facingFrom(side, upright), pitch: above, log: log - closer * gone, light: new Vector3(...light).normalize(), known: place !== null, low: place?.low ?? false };
 }
 
 /** How a camera is turned that looks from one side of something, with something else as its upright. */
@@ -111,6 +118,17 @@ export const facingFrom = (side: Vector3, up: Vector3): Quaternion => new Quater
 /** There are two ways round from one facing to another. This makes that which leads there the shorter one, or the one that led to `near` before. */
 export function sameWay(facing: Quaternion, near: Quaternion): void {
   if (facing.dot(near) < 0) facing.set(-facing.x, -facing.y, -facing.z, -facing.w);
+}
+
+/** Has a view turn towards another by the shorter way. */
+export function shorterWay(to: View, from: View, stage: Pick<Stage, 'ground'>): void {
+  sameWay(to.facing, carried(from, to.at, round(from, to, stage)));
+}
+
+/** How a camera is turned that has been taken round the globe to somewhere else, and there sees the horizon just as before. */
+function carried({ at, facing }: View, there: Vector3, much: number): Quaternion {
+  if (much === 0) return facing;
+  return new Quaternion().slerp(new Quaternion().setFromUnitVectors(at.clone().normalize(), there.clone().normalize()), much).multiply(facing);
 }
 
 /** Turns from one facing to another, whichever way round `to` has been told to be. */
@@ -122,25 +140,68 @@ function turned(from: Quaternion, to: Quaternion, share: number): Quaternion {
 
 /** The view after a share of the way from one to another: out until both can be seen, round, and in again. */
 export function between(from: View, to: View, share: number, stage: Stage): View {
-  const { left, log } = journey(from.log, to.log, from.at.distanceTo(to.at) * stage.metresPerUnit).at(share);
+  const { left, log } = journey(from.log, to.log, apart(from, to, stage) * stage.metresPerUnit).at(share);
+  const low = from.low || to.low;
+  const at = along(from, to, left, stage);
+  const much = round(from, to, stage);
   return clear(
     {
-      at: to.at.clone().lerp(from.at, left),
-      facing: turned(from.facing, to.facing, share),
+      at,
+      facing: turned(carried(from, at, much), carried(to, at, much), share),
       pitch: from.pitch + (to.pitch - from.pitch) * share,
       log,
       light: from.light.clone().lerp(to.light, share).normalize(),
       known: from.known && to.known,
+      low,
     },
     stage,
   );
 }
 
+/** From 0 to 1, how much the way between two views goes round the globe rather than straight on: all of it if both are of places on the ground. */
+function round(from: View, to: View, { ground }: Pick<Stage, 'ground'>): number {
+  if (ground === 0) return 0;
+  const [a, b] = [from.at.length(), to.at.length()];
+  const [low, high] = [Math.min(a, b) / ground, Math.max(a, b) / ground];
+  return smoothstep((low - 0.4) / 0.5) * smoothstep((1.6 - high) / 0.5);
+}
+
+/** How far it is from what one view is of to what another is of. */
+function apart(from: View, to: View, stage: Pick<Stage, 'ground'>): number {
+  const straight = from.at.distanceTo(to.at);
+  const much = round(from, to, stage);
+  return much === 0 ? straight : straight + much * (from.at.angleTo(to.at) * stage.ground - straight) * smoothstep((straight / stage.ground - 1e-3) / 1e-2);
+}
+
+/** The place on the way between them with a share of it left. */
+function along(from: View, to: View, left: number, stage: Pick<Stage, 'ground'>): Vector3 {
+  const straight = to.at.clone().lerp(from.at, left);
+  const much = round(from, to, stage);
+  const angle = much === 0 ? 0 : to.at.angleTo(from.at);
+  if (angle < 1e-7) return straight;
+  const [a, b] = [to.at.length(), from.at.length()];
+  const at = to.at.clone().multiplyScalar(Math.sin((1 - left) * angle) / a).addScaledVector(from.at, Math.sin(left * angle) / b);
+  return straight.lerp(at.setLength(a + (b - a) * left), much);
+}
+
+/** In a close-up, whoever looks has their eyes at least so many metres above the water. */
+const EYES = 1.2;
+/** And on the way there they come down at least so steeply, over hills and between trees. */
+const GLIDES = 0.08;
+
 /** Backs away from the ground if it has to. */
-function clear(view: View, { keep, metresPerUnit }: Stage): View {
+function clear(view: View, { keep, ground, metresPerUnit }: Stage): View {
   if (keep === 0) return view;
   const side = sideOf(view);
   const away = 10 ** view.log / metresPerUnit;
+  if (view.low) {
+    // Close to the ground, it goes over it rather than away from it, and rises softly before it would get too low.
+    const eye = view.at.clone().addScaledVector(side, away);
+    const far = eye.length();
+    const above = (far - ground) * metresPerUnit - EYES - GLIDES * Math.max(0, away * metresPerUnit - 20);
+    const raised = (Math.hypot(above, 0.6) - above) / 2;
+    return { ...view, at: view.at.clone().addScaledVector(eye, raised / metresPerUnit / far) };
+  }
   if (view.at.clone().addScaledVector(side, away).length() >= keep) return view;
   const along = view.at.dot(side);
   return { ...view, log: Math.log10((Math.sqrt(along * along + keep * keep - view.at.lengthSq()) - along) * metresPerUnit) };
@@ -159,10 +220,18 @@ export function levelOf({ facing, pitch }: View): Quaternion {
 /** The fastest that the view ever goes in or out, in powers of ten, how fast it turns, in radians, and how fast things go by. All of it is for a second. */
 export const FASTEST = { decades: 2.5, radians: 40 * DEGREE, by: 2.4 } as const;
 
-/** The fewest seconds in which the view may go from one to another. */
+/** The fewest seconds in which the view may go from one to another that is just beside it. */
 export function secondsBetween(from: View, to: View, { metresPerUnit }: Pick<Stage, 'metresPerUnit'>): number {
   const { long, decades } = journey(from.log, to.log, from.at.distanceTo(to.at) * metresPerUnit);
   return Math.max(decades / FASTEST.decades, from.facing.angleTo(to.facing) / FASTEST.radians, long / FASTEST.by);
+}
+
+/** The same for all of the way that `between` takes. */
+export function secondsOnWay(from: View, to: View, stage: Stage): number {
+  const { long, decades } = journey(from.log, to.log, apart(from, to, stage) * stage.metresPerUnit);
+  const much = round(from, to, stage);
+  const turn = carried(from, to.at, much).angleTo(to.facing) + (much === 0 ? 0 : much * from.at.angleTo(to.at));
+  return Math.max(decades / FASTEST.decades, turn / FASTEST.radians, long / FASTEST.by);
 }
 
 /** From how far away a moment is best seen as a whole, for rows of shares of the slider and log distances. */

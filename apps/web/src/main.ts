@@ -14,6 +14,7 @@ import { Clock } from './clock';
 import { attachCredits } from './creditsWindow';
 import { FactPanel } from './factPanel';
 import { attachGoogle } from './google';
+import { spotOf } from './closeUps';
 import { Director } from './director';
 import { History } from './history';
 import { HistoryPanel } from './historyPanel';
@@ -228,10 +229,11 @@ function start(canvas: HTMLCanvasElement): void {
         return { at: up.clone().multiplyScalar(ground), up };
       }
       if (of === 'middle') return { at: middle(), up: null };
+      if (spotOf(of)) return scene.closeUps.where(of);
       const at = scene.whereInPast(of);
       return at && { at, up: ground > 0 && Math.abs(at.length() / ground - 1) < 1e-6 ? at.clone().normalize() : null };
     };
-    return { where, level, metresPerUnit: frame.metresPerUnit, keep: ground * LOWEST };
+    return { where, level, metresPerUnit: frame.metresPerUnit, keep: ground * LOWEST, ground };
   };
   const director = new Director({
     history: past,
@@ -411,8 +413,10 @@ function start(canvas: HTMLCanvasElement): void {
     scene.update(pose);
     const place = world.placeOf(navigator.focus);
     gardenScene.update(pose, place.kind === 'thing' ? place.thing : null);
+    // After that, as it says as well what is to be drawn at all.
+    scene.closeUps.update(pose);
     earth.terrain.sparing = gardenScene.small;
-    const share = pace.share(gardenScene.small);
+    const share = pace.share(gardenScene.small || scene.closeUps.fills);
     if (share !== renderer.share) {
       renderer.share = share;
       stars.pointScale = galaxies.pointScale = renderer.drawnRatio;
@@ -452,7 +456,7 @@ function start(canvas: HTMLCanvasElement): void {
     const seconds = Math.min(0.1, Math.max(0, now - last) / 1000);
     last = now;
     // The time since the last frame, if that one was drawn, is about what it took.
-    if (since === 0) pace.drew(seconds, gardenScene.small);
+    if (since === 0) pace.drew(seconds, gardenScene.small || scene.closeUps.fills);
     since += seconds;
     waited += seconds;
     // Now, unless that would be too soon by more than it would be too late the next time.
@@ -488,7 +492,8 @@ function start(canvas: HTMLCanvasElement): void {
     const pose = ship.update(seconds, navigator.update(seconds));
     facts.update(seconds, pose);
     if (resized) renderer.resize(canvas.clientWidth, canvas.clientHeight, pixelRatio, FOV);
-    const flows = (gardenScene.advance(seconds) && due) || aged > 0 || turned;
+    const breathes = scene.closeUps.advance(seconds, calm.matches || import.meta.env.MODE === 'e2e');
+    const flows = ((gardenScene.advance(seconds) || breathes) && due) || aged > 0 || turned;
     const elsewhere = resized || arrived || aged > 0 || turned;
     const other = changed(pose) || resized || arrived;
     if (other || flows) {
@@ -518,7 +523,7 @@ function start(canvas: HTMLCanvasElement): void {
   requestAnimationFrame(tick);
 
   if (import.meta.env.MODE !== 'production') {
-    window.universe = { tree, clock, world, earth, stars, galaxies, ephemeris, renderer, navigator, ship, facts, space, garden: gardenScene, history: past, director, web: scene.web, pace, draw, isBusy: () => earth.busy || stars.busy || galaxies.busy || scene.busy || garden.busy };
+    window.universe = { tree, clock, world, earth, stars, galaxies, ephemeris, renderer, navigator, ship, facts, space, garden: gardenScene, history: past, director, web: scene.web, pace, draw, isBusy: () => (scene.closeUps.fills ? scene.closeUps.busy : earth.busy || stars.busy || galaxies.busy || scene.busy || garden.busy) };
   }
 }
 

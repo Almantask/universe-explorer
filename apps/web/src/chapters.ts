@@ -10,6 +10,8 @@ export interface Chapter {
   text: string;
   /** What made it happen, as far as anybody knows. */
   why: string;
+  /** Seconds to look around in, besides those that it takes to read this. */
+  looks?: number;
   /** What of it is real, and what is not. */
   truth: Truth;
   note: string;
@@ -130,6 +132,10 @@ const MAPPED = {
   truth: 'partly',
   note: 'Land and sea are from maps that geologists made for every 5 million years (Scotese and Wright 2018). Between two maps, land is carried along with its plate. Only the colours of the last few million years are from satellites. Ice is roughly drawn, and clouds are made up. The light always comes from behind you.',
 } as const;
+const GIANTS = {
+  truth: 'illustration',
+  note: 'This is an illustration. How large they were and how they were built follows from skeletons, such as that of Brachiosaurus from Colorado. Their skin, their colours and what they do are made up, and so is this valley. Plants like these grew there.',
+} as const;
 const STRUCK = {
   truth: 'partly',
   note: 'Land and sea are from maps by geologists (Scotese and Wright 2018). The rest is an illustration of what layers of rock from all over the world tell. The splinters took hours to come down and the dust years: all of it is shown far too slow.',
@@ -156,6 +162,7 @@ export const EARTH_CHAPTERS: readonly Chapter[] = [
   { from: ago(335), title: 'Pangaea', text: 'The continents collide once more, and push up mountains where they meet. One land reaches from pole to pole. In the south, ice covers much of it for tens of millions of years.', why: 'The seas between the continents have been swallowed one by one. And forests that turn into coal take carbon dioxide out of the air. That makes it cold enough for ice.', ...MAPPED },
   { from: ago(252.3), title: 'The worst of all', text: 'Lava flows over much of Siberia, and gases from it heat the air and sour the sea. More than nine in ten kinds of animals in the sea die out. The first dinosaurs come some 20 million years later.', why: 'The lava burns its way through coal and salt, and that gives off huge amounts of carbon dioxide. Warm water holds less oxygen, so most animals in the sea suffocate.', ...MAPPED },
   { from: ago(195), title: 'The Atlantic opens', text: 'Pangaea tears apart. North America leaves Africa first, and South America follows much later. It is warm, there is no ice at the poles, and dinosaurs live on every continent.', why: 'Hot rock rises below Pangaea and stretches it until it cracks. Lava fills the crack, sets, and cracks again. So new floor of the sea grows, by some two centimetres a year to this day.', ...MAPPED },
+  { from: ago(150.5), title: 'Giants', text: 'The largest animals that ever walked, as heavy as six elephants or more. Herds of long-necks wander over river plains full of ferns, and strip trees that nobody else can reach.', why: 'Hollow bones make them light for their size. They lay eggs instead of carrying heavy young. And they do not chew: they swallow, and their huge bellies do the work. So nothing keeps them from growing.', looks: 18, ...GIANTS },
   { from: ago(120), title: 'India on its way', text: 'India has broken away from Africa and Antarctica and heads north, at times faster than any continent today. The sea stands high and floods much of Europe and North America.', why: 'The floor of the sea ahead of India sinks below Asia, and draws India along. And where new floor grows fast, it is hot and stands high. That lifts the water onto the land.', ...MAPPED },
   { from: ago(DINOSAURS_ENDED), title: 'A rock from space', text: 'A rock some 10 kilometres wide hits what is now Mexico. Glowing splinters rain down everywhere, and dust hides the Sun for years. Three in four kinds of living things die out. Of the dinosaurs, only birds are left.', why: 'It hits rock that is full of sulphur, and that rises as a haze. With soot and dust it shuts out the sunlight. Plants die, then those that eat them. Whoever is small and finds seeds has a chance.', ...STRUCK },
   { from: ago(63), title: 'The Himalayas rise', text: 'India runs into Asia about 50 million years ago, and pushes up the highest mountains there are. Mammals take the place of the dinosaurs. It is so warm that palms grow far in the north.', why: 'India is too light to sink below Asia, so the land crumples and piles up, by some millimetres a year to this day. And with the dinosaurs gone, there is room for others to grow large.', ...MAPPED },

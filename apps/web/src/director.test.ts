@@ -1,9 +1,11 @@
 import { Quaternion, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { bodyFocus, createCosmos, FrameTree, Navigator, type Focus, type World } from '@universe/engine';
+import { CLOSE_UPS, spotOf } from './closeUps';
 import { Director } from './director';
 import { History, LENGTHS, readingSeconds } from './history';
 import { secondsBetween, sideOf, viewOf, type Of, type Stage, type View } from './shots';
+import { groundAt } from './placeholder/closeUpScenes';
 import { SHOTS } from './storyShots';
 import { STORIES, STORY_FRAMES, STORY_NAMES, type StoryName } from './stories';
 
@@ -13,6 +15,8 @@ const FRAME = 1 / 60;
 /** How much faster than its limits the view may get for a moment: when what it goes to is moving as well. */
 const AT_MOST = 1.35;
 const GROUND = 6.42e6;
+/** Where some of them are, about, because it is a long way down to a close-up. The others may be anywhere. */
+const PLACES: Readonly<Record<string, readonly [latitude: number, longitude: number]>> = { 'North America': [38, -60], Chicxulub: [24, -52] };
 
 /** Places for what the shots are of, somewhere sensible: nothing is loaded here. */
 function stageFor(name: StoryName): Stage {
@@ -22,14 +26,21 @@ function stageFor(name: StoryName): Stage {
   return {
     where(of: Of) {
       if (of === 'middle') return { at: new Vector3(), up: null };
-      const [latitude, longitude] = typeof of === 'string' ? [((of.length * 37) % 140) - 70, (of.charCodeAt(0) * 53) % 360] : of;
+      const close = spotOf(of);
+      const name = close ? CLOSE_UPS[close.name].place : of;
+      const [latitude, longitude] = typeof name === 'string' ? PLACES[name] ?? [((name.length * 37) % 140) - 70, (name.charCodeAt(0) * 53) % 360] : name;
       const up = new Vector3().setFromSphericalCoords(1, ((90 - latitude) * Math.PI) / 180, (longitude * Math.PI) / 180);
+      if (close) {
+        const middle = up.clone().multiplyScalar(GROUND);
+        return { at: new Vector3(...close.spot).applyQuaternion(groundAt(middle)).add(middle), up, low: true };
+      }
       const beside = of === 'Theia' || of === 'Moon';
       return { at: up.clone().multiplyScalar(beside ? far * 4 : far), up: ground > 0 && !beside ? up : null };
     },
     level: new Quaternion(),
     metresPerUnit,
     keep: ground * 1.12,
+    ground,
   };
 }
 
@@ -52,7 +63,7 @@ function setUp(name: StoryName, calm = false) {
   const seen = (): View => {
     const { pose, logDistance } = navigator;
     const facing = tree.rotation(pose.frame, frame).multiply(pose.orientation);
-    return { at: focus.anchor.position.clone(), facing, pitch: 0, log: logDistance, light: new Vector3(), known: true };
+    return { at: focus.anchor.position.clone(), facing, pitch: 0, log: logDistance, light: new Vector3(), known: true, low: false };
   };
   const frameBy = (seconds = FRAME) => {
     history.advance(seconds, true);
@@ -102,7 +113,9 @@ describe('What the view shows', () => {
         const stay = plan.find(({ shot }) => shot === first)!;
         expect(stay.from, title).toBeLessThanOrEqual(shareOf(from) + 1e-9);
         const { at } = viewOf(plan, stay.from, stage);
-        expect(at.distanceTo(stage.where(first.of)!.at), title).toBeLessThan(1e-6);
+        // In a close-up, the view may have to look a little higher, so that its eyes are above the plants.
+        const { at: middle, low } = stage.where(first.of)!;
+        expect(at.distanceTo(middle), title).toBeLessThan(low ? 1 : 1e-6);
       }
     }
   });
@@ -112,7 +125,8 @@ describe('What the view shows', () => {
     for (let share = 0; share <= 1; share += 0.0005) {
       const view = viewOf(STORIES.earth.plan, share, stage);
       const eye = view.at.clone().addScaledVector(sideOf(view), 10 ** view.log / stage.metresPerUnit);
-      expect(eye.length()).toBeGreaterThan(stage.keep * (1 - 1e-9));
+      // In a close-up, the eyes of whoever looks are a little above the plants, and ever higher the farther away they are.
+      expect(eye.length(), `${share}`).toBeGreaterThan(view.low ? stage.ground + 1.19 + 0.079 * Math.max(0, 10 ** view.log - 20) : stage.keep * (1 - 1e-9));
     }
   });
 });
@@ -226,7 +240,7 @@ describe('Whoever turns the view', () => {
   it('takes it on the way without a jolt', () => {
     const setting = setUp('earth');
     const { history, director } = setting;
-    history.share = shareIn(18, 0.2);
+    history.share = shareIn(19, 0.2);
     expect(worst(setting, 0.8)).toBeGreaterThan(0.1);
     expect(director.rests).toBe(false);
     director.take();
