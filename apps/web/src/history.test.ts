@@ -95,6 +95,7 @@ describe('The history of the universe', () => {
   it('runs both ways, stops at both ends, and begins again from there', () => {
     const history = new History();
     history.begin('universe', false);
+    history.length = 90;
     history.run(1);
     for (let i = 0; i < 901; i++) history.advance(0.1, true);
     expect(history.age).toBe(TODAY);

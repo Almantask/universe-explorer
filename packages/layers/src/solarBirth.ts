@@ -157,6 +157,12 @@ export class SolarBirth {
     return out.copy(orbit[low]!).lerp(orbit[(low + 1) % ORBIT_POINTS]!, at % 1).multiplyScalar(sizeAt(name, time) / size);
   }
 
+  /** Where a planet or Theia is at a time, or null if there is nothing by that name. */
+  whereIs(name: string, time: number): Vector3 | null {
+    if (name === 'Theia') return this.worldAt(this.worlds[this.theia]!, Math.min(time, MOON_IMPACT));
+    return (PLANETS as readonly string[]).includes(name) ? this.planetAt(name as PlanetName, time) : null;
+  }
+
   /** What to write names next to: the planets once they are there, and the world that hit the Earth. */
   places(time: number): { name: string; position: Vector3 }[] {
     const found = [...PLANETS.slice(4), 'Earth', 'Venus', 'Mars', 'Mercury'].map((name) => name as PlanetName).filter((name) => massAt(name, time, this.worlds) > 0.35 * GROWTH[name].mass || (GROWTH[name].grew && massAt(name, time, this.worlds) > 2)).map((name) => ({ name: name as string, position: this.planetAt(name, time) }));

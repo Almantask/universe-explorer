@@ -46,6 +46,9 @@ const BEYOND = 5e-3;
 /** Frames whose content would be smaller than this on screen are skipped. */
 const MIN_CONTENT_PIXELS = 0.25;
 
+/** For each pixel, against jagged edges. */
+const SAMPLES = 4;
+
 interface FrameScene {
   frame: Frame;
   scene: Scene;
@@ -107,9 +110,18 @@ export class LayeredRenderer {
     this.gl.info.autoReset = false;
 
     const depthTexture = new DepthTexture(1, 1, FloatType);
-    this.target = new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4, depthTexture, resolveDepthBuffer: false });
+    this.target = new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: SAMPLES, depthTexture, resolveDepthBuffer: false });
     this.outputScene.add(new Mesh(new PlaneGeometry(2, 2), outputMaterial(this.target)));
     this.backdrop = new Backdrop(this.target);
+    // After shadows, three.js goes back to the view that it was drawing. It only finds that with all of its samples while it has some, see `draw`.
+    const { shadowMap } = this.gl;
+    const drawShadows = shadowMap.render;
+    shadowMap.render = (...of) => {
+      const { samples } = this.target;
+      this.target.samples = SAMPLES;
+      drawShadows.apply(shadowMap, of);
+      this.target.samples = samples;
+    };
     // Everything on the graphics card is lost then, and this picture is on no other place.
     this.gl.domElement.addEventListener('webglcontextrestored', () => this.backdrop.forget());
   }
@@ -160,11 +172,22 @@ export class LayeredRenderer {
   }
 
   resize(width: number, height: number, pixelRatio: number, fovY: number): void {
-    this.viewport = { width, height, fovY };
+    this.viewport = { ...this.viewport, width, height, fovY };
     this.pixelRatio = pixelRatio;
     this.gl.setPixelRatio(pixelRatio);
     this.gl.setSize(width, height, false);
     this.fit();
+  }
+
+  /** By how many pixels the middle of the view is above that of the screen. */
+  get lift(): number {
+    return this.viewport.lift ?? 0;
+  }
+
+  set lift(lift: number) {
+    if (lift === this.lift) return;
+    this.viewport = { ...this.viewport, lift };
+    this.backdrop.forget();
   }
 
   /** The view can be drawn with fewer pixels than the screen has: this share of them, along each side. Memory and work go down with its square. */
@@ -278,7 +301,7 @@ export class LayeredRenderer {
     const near = Math.min(owner.spec.nearMetres, ...pose.frame.chain().map(({ spec }) => (spec.touchesParent ? spec.nearMetres : Infinity)));
     camera.near = near / owner.metresPerUnit;
     camera.far = owner.spec.farMetres / owner.metresPerUnit;
-    camera.updateProjectionMatrix();
+    aimCamera(camera, viewport);
   }
 
   private renderFrame(frame: Frame, owner: Frame, pose: CameraPose): void {
@@ -368,6 +391,15 @@ class Backdrop {
     if (this.inMemory) this.picture.dispose();
     this.inMemory = false;
     this.taken = null;
+  }
+}
+
+/** Has a camera look straight ahead at the middle of the view, which need not be that of the screen. */
+export function aimCamera(camera: PerspectiveCamera, { width, height, lift = 0 }: Viewport): void {
+  if (lift !== 0) camera.setViewOffset(width, height, 0, lift, width, height);
+  else {
+    if (camera.view) camera.view.enabled = false;
+    camera.updateProjectionMatrix();
   }
 }
 

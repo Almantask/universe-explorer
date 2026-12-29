@@ -1,5 +1,5 @@
-type Shape = (x: number, y: number, z: number) => number;
-type Paint = (x: number, y: number, z: number) => readonly [number, number, number];
+export type Form = (x: number, y: number, z: number) => number;
+export type Paint = (x: number, y: number, z: number) => readonly [number, number, number];
 
 /** Corners with where they are, which way the surface faces there and its colour, three numbers each, and three corners for each face. */
 export interface Sculpture {
@@ -12,7 +12,7 @@ export interface Sculpture {
 const BLOCK = 4;
 
 /** Makes a mesh of a shape that is given by how far each place is from its surface, below zero inside. */
-export function sculpt(shape: Shape, paint: Paint, from: readonly [number, number, number], to: readonly [number, number, number], cell: number): Sculpture {
+export function sculpt(shape: Form, paint: Paint, from: readonly [number, number, number], to: readonly [number, number, number], cell: number): Sculpture {
   const [nx, ny, nz] = [0, 1, 2].map((axis) => Math.ceil((to[axis]! - from[axis]!) / cell / BLOCK) * BLOCK + 1) as [number, number, number];
   const field = new Float32Array(nx * ny * nz).fill(1);
   const index = (i: number, j: number, k: number) => i + nx * (j + ny * k);

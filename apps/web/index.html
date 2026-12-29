@@ -104,29 +104,36 @@
           <span id="history-small-age"></span>
           <button type="button" id="history-unfold" aria-label="Show everything again" title="Show everything again (U)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7" /></svg></button>
         </div>
-        <button type="button" id="history-fold" aria-label="Show only the view" title="Show only the view (U)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7" /></svg></button>
-        <button type="button" id="history-close" aria-label="Close" title="Close (B)">×</button>
-        <div id="history-stories" role="group" aria-label="Which history">
-          <button type="button" id="history-universe" aria-pressed="true">Universe</button>
-          <button type="button" id="history-galaxy" aria-pressed="false">Milky Way</button>
-          <button type="button" id="history-system" aria-pressed="false">Solar System</button>
-          <button type="button" id="history-earth" aria-pressed="false">Earth</button>
-        </div>
-        <p id="history-when"><strong id="history-age"></strong> <span id="history-after"></span> <span id="history-state"></span></p>
-        <p id="history-told"><strong id="history-title" role="status"></strong> <span id="history-text"></span></p>
-        <p id="history-trouble" role="alert" hidden></p>
-        <input id="history-slider" type="range" min="0" max="1" step="0.0005" value="0" aria-label="Time since the Big Bang" />
-        <div id="history-marks" aria-hidden="true"></div>
-        <div id="history-tools">
-          <div role="group" aria-label="Let time run">
-            <button type="button" id="history-before" aria-label="Previous chapter" title="Previous chapter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h3v16H5zM20 4v16L9 12z" /></svg></button>
-            <button type="button" id="history-back" aria-label="Backwards" title="Backwards"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 4v16L4 12z" /></svg></button>
-            <button type="button" id="history-stop" aria-label="Stopped" title="Stop (T)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zm8 0h4v16h-4z" /></svg></button>
-            <button type="button" id="history-forward" aria-label="Forwards" title="Forwards (T)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z" /></svg></button>
-            <button type="button" id="history-next" aria-label="Next chapter" title="Next chapter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 4h3v16h-3zM4 4v16l11-8z" /></svg></button>
+        <div id="history-controls">
+          <button type="button" id="history-fold" aria-label="Show only the view" title="Show only the view (U)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7" /></svg></button>
+          <button type="button" id="history-close" aria-label="Close" title="Close (B)">×</button>
+          <div id="history-stories" role="group" aria-label="Which history">
+            <button type="button" id="history-universe" aria-pressed="true">Universe</button>
+            <button type="button" id="history-galaxy" aria-pressed="false">Milky Way</button>
+            <button type="button" id="history-system" aria-pressed="false">Solar System</button>
+            <button type="button" id="history-earth" aria-pressed="false">Earth</button>
           </div>
-          <select id="history-pace" aria-label="How long all of it takes"></select>
-          <button type="button" id="history-grow" aria-pressed="false">Show space growing</button>
+          <input id="history-slider" type="range" min="0" max="1" step="0.0005" value="0" aria-label="Time since the Big Bang" />
+          <div id="history-marks" aria-hidden="true"></div>
+          <div id="history-tools">
+            <div role="group" aria-label="Let time run">
+              <button type="button" id="history-before" aria-label="Previous chapter" title="Previous chapter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h3v16H5zM20 4v16L9 12z" /></svg></button>
+              <button type="button" id="history-back" aria-label="Backwards" title="Backwards"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 4v16L4 12z" /></svg></button>
+              <button type="button" id="history-stop" aria-label="Stopped" title="Stop (T)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zm8 0h4v16h-4z" /></svg></button>
+              <button type="button" id="history-forward" aria-label="Forwards" title="Forwards (T)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z" /></svg></button>
+              <button type="button" id="history-next" aria-label="Next chapter" title="Next chapter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 4h3v16h-3zM4 4v16l11-8z" /></svg></button>
+            </div>
+            <select id="history-pace" aria-label="How long all of it takes"></select>
+            <button type="button" id="history-follow" aria-pressed="true" title="Let the view go to whatever matters most">Follow</button>
+            <button type="button" id="history-grow" aria-pressed="false">Show space growing</button>
+          </div>
+        </div>
+        <div id="history-told">
+          <p id="history-when"><strong id="history-age"></strong> <span id="history-after"></span> <span id="history-state"></span></p>
+          <p id="history-what"><strong id="history-title" role="status"></strong> <span id="history-text"></span></p>
+          <p id="history-why"><strong>Why</strong> <span id="history-why-text"></span></p>
+          <button type="button" id="history-other"></button>
+          <p id="history-trouble" role="alert" hidden></p>
         </div>
       </section>
       <div id="dash" role="group" aria-label="Spaceship">

@@ -5,7 +5,9 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./google": "./src/googleTiles.ts"
+    "./google": "./src/googleTiles.ts",
+    "./past": "./src/pastScenes/index.ts",
+    "./sculpt": "./src/sculpt.ts"
   },
   "dependencies": {
     "@universe/engine": "*",

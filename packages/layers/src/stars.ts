@@ -15,7 +15,7 @@ import {
   ShaderMaterial,
   Vector3,
 } from 'three';
-import { ICRS_TO_GALACTIC, pixelsFromLine, pixelsPerRadian, smoothstep, type CameraPose, type ViewState, type Viewport } from '@universe/engine';
+import { ICRS_TO_GALACTIC, middleOf, pixelsFromLine, pixelsPerRadian, smoothstep, type CameraPose, type ViewState, type Viewport } from '@universe/engine';
 import { directionOfPixel } from './healpix';
 import { nearestPoint, STEPS } from './octree';
 import { RequestQueue } from './queue';
@@ -711,7 +711,7 @@ export class Stars {
         const clear = clearAway(parsecs, Math.hypot(at.x + eye.x, at.y + eye.y, at.z + eye.z));
         at.applyQuaternion(toView);
         if (at.z >= 0) continue;
-        const gap = Math.hypot(viewport.width / 2 - (at.x / at.z) * scale - x, viewport.height / 2 + (at.y / at.z) * scale - y);
+        const gap = Math.hypot(middleOf(viewport).x - (at.x / at.z) * scale - x, middleOf(viewport).y + (at.y / at.z) * scale - y);
         if (gap > reach) continue;
         const magnitude = node.magnitude(i) - clear * node.dust(i) + 5 * Math.log10(Math.max(parsecs, 1e-9) / 10);
         const score = magnitude + 0.4 * gap;

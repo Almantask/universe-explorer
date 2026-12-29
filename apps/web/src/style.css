@@ -897,21 +897,80 @@ footer p {
   display: none;
 }
 
+.history #panel {
+  inline-size: min(1120px, 100% - 24px - env(safe-area-inset-left) - env(safe-area-inset-right));
+}
+
+/* What is told lies on the view itself, so the lower edge of that gets dark, as below the words of a film. */
+.history #panel::before {
+  content: '';
+  position: fixed;
+  z-index: -1;
+  inset: auto 0 0;
+  block-size: 300px;
+  background: linear-gradient(to top, rgb(3 5 9 / 0.9), rgb(3 5 9 / 0.78) 38%, rgb(3 5 9 / 0.42) 68%, transparent);
+  pointer-events: none;
+}
+
+.folded #panel::before {
+  content: none;
+}
+
 #history {
   position: relative;
   display: grid;
-  gap: 2px 20px;
-  margin-block-end: 6px;
-  padding: 8px 14px;
-  border-radius: 10px;
-  background: var(--panel);
+  gap: 8px;
+}
+
+/* What the keys do stands above it all, so that what there is to read is lowest. */
+.history #panel {
+  display: grid;
+}
+
+.history #bar {
+  order: -1;
+  padding-block: 0 6px;
+  background: none;
+  text-shadow: 0 0 4px #000, 0 0 8px #000;
+}
+
+.history #tools {
+  order: -2;
 }
 
 .history #hint {
   grid-column: 1 / -1;
 }
 
-/* Which history it is. It leaves room for the button that closes it. */
+#history-controls {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: var(--panel);
+}
+
+/* While it runs and nobody moves, only the view and what there is to read are left. All of it still works with a keyboard. */
+.history :is(#top, #tools, #bar, #touch, #history-controls, #history-other) {
+  transition: opacity 0.35s ease-out;
+}
+
+.quiet :is(#top, #tools, #bar, #touch, #history-controls, #history-other) {
+  opacity: 0;
+  pointer-events: none;
+  transition-duration: 0.9s;
+}
+
+.quiet :is(#top, #tools, #bar, #touch, #history-controls, #history-other) * {
+  pointer-events: none;
+}
+
+.quiet #view {
+  cursor: none;
+}
+
+/* Which history it is. It leaves room for the buttons that close it and fold it away. */
 #history-stories {
   display: flex;
   gap: 4px;
@@ -924,7 +983,18 @@ footer p {
   white-space: nowrap;
 }
 
+#history-told {
+  display: grid;
+  grid-template: 'when other' auto 'read read' auto / 1fr auto;
+  align-content: start;
+  gap: 4px 16px;
+  padding: 0 14px 6px;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.9), 0 0 12px rgb(0 0 0 / 0.6);
+}
+
 #history-when {
+  grid-area: when;
+  align-self: center;
   font-variant-numeric: tabular-nums;
 }
 
@@ -944,37 +1014,74 @@ footer p {
   font-size: 0.8125rem;
 }
 
-#history-told {
-  /* As high as the longest text, so that the slider stays under the finger. */
-  min-block-size: 4.2em;
-  padding-inline-end: 34px;
-  line-height: 1.4;
+/* There is only room for one of the two at a time, and both take as much of it, so nothing jumps. */
+#history-what,
+#history-why {
+  grid-area: read;
+  line-height: 1.45;
   text-wrap: pretty;
+  transition: opacity 0.4s 0.3s, visibility 0s 0.3s;
 }
 
-#history-title {
+[data-reading='text'] #history-why,
+[data-reading='why'] #history-what {
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.3s, visibility 0s 0.3s;
+}
+
+:is(#history-what, #history-why) strong {
   display: block;
+  font-size: 1.0625rem;
+}
+
+#history-why strong {
+  color: #ffd98a;
+}
+
+#history #history-other {
+  grid-area: other;
+  min-block-size: 34px;
+  padding-inline: 14px;
+  background: var(--panel);
 }
 
 #history-trouble {
+  grid-column: 1 / -1;
   color: #ffb4a0;
 }
 
 @container panel (inline-size > 760px) {
-  #history {
-    grid-template-columns: 270px 1fr;
+  #history-told {
+    grid-template: 'when what why' auto / 200px 1fr 1fr;
+    gap: 0 28px;
+    /* As high as the longest text, so that the view stays where it is. */
+    min-block-size: 8.4em;
   }
 
-  #history > :is(#history-slider, #history-marks, #history-tools, #history-trouble) {
-    grid-column: 1 / -1;
-  }
-
-  #history-stories {
-    grid-column: 1 / -1;
+  #history-when {
+    align-self: start;
   }
 
   #history-after {
     display: block;
+  }
+
+  #history-what {
+    grid-area: what;
+  }
+
+  #history-why {
+    grid-area: why;
+  }
+
+  #history [data-reading] :is(#history-what, #history-why) {
+    visibility: visible;
+    opacity: 1;
+  }
+
+  #history #history-other {
+    display: none;
   }
 }
 
@@ -1075,7 +1182,7 @@ footer p {
 
 /* Molten rock, a green sea, ice, and then land and sea as we know them. */
 #history[data-story='earth'] #history-slider {
-  --track: linear-gradient(to right, #ff7a2a, #a8300c 6%, #ffc36a 7.5%, #d9541c 14%, #8c2a10 19%, #d9d4ce 21%, #1f4f86 24%, #1f4f86 28%, #1c5a52 32%, #1c5a52 34%, #c98236 35.5%, #c98236 37%, #dfeaf0 39%, #2a5f8f 43%, #2a5f8f 51.5%, #e8f2f8 52.5%, #e8f2f8 55%, #2a6aa0 57%, #4f9a52 66%, #6aa84f 81%, #ff9a4a 81.9%, #3a2a22 83%, #3a2a22 85%, #5aa05a 87.5%, #b9d6e6 95.5%, #4b9ad8);
+  --track: linear-gradient(to right, #ff7a2a, #a8300c 6%, #ffc36a 7.5%, #d9541c 14%, #8c2a10 19%, #d9d4ce 21%, #1f4f86 24%, #1f4f86 28%, #1c5a52 32%, #1c5a52 34%, #c98236 35.5%, #c98236 37%, #dfeaf0 39%, #2a5f8f 43%, #2a5f8f 51.5%, #e8f2f8 52.5%, #e8f2f8 55%, #2a6aa0 57%, #4f9a52 64%, #6aa84f 81%, #ff9a4a 81.9%, #3a2a22 83%, #3a2a22 85%, #5aa05a 87.5%, #b9d6e6 95.5%, #4b9ad8);
 }
 
 #history-marks {
@@ -1116,7 +1223,7 @@ footer p {
   min-block-size: 36px;
 }
 
-#history #history-grow {
+#history :is(#history-grow, #history-follow) {
   padding-inline: 12px;
 }
 
@@ -2777,33 +2884,39 @@ body.leaping #leap .start {
     grid-area: history;
     /* Its text may be wider than the screen otherwise. */
     min-inline-size: 0;
-    margin: 0;
-    padding: 6px 12px 8px;
+    gap: 6px;
     pointer-events: auto;
+  }
+
+  #history-controls {
+    padding: 4px 12px 8px;
+    border-radius: 10px 10px 0 0;
+  }
+
+  #history-told {
+    padding: 0 12px max(8px, env(safe-area-inset-bottom));
   }
 
   #history-age {
     font-size: 1.25rem;
   }
 
-  #history-told {
-    min-block-size: 5lh;
-    padding: 0;
+  #history-state {
+    display: none;
+  }
+
+  #history-what,
+  #history-why {
+    min-block-size: 7lh;
     font-size: 0.875rem;
   }
 
-  /* Which history it is comes last, near the thumb, where it has the whole width. */
-  #history-stories {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: auto;
-    order: 1;
-    margin-block: 6px 0;
-    padding: 0;
+  #history #history-other {
+    min-block-size: 44px;
   }
 
-  #history-when {
-    min-block-size: 44px;
+  #history-stories {
+    margin: 0;
     padding-inline-end: 92px;
   }
 
@@ -2812,20 +2925,62 @@ body.leaping #leap .start {
   }
 
   #history-tools {
-    justify-content: space-between;
     gap: 6px;
     margin-block-start: 4px;
   }
 
-  #history :is(select, #history-grow, #history-stories button) {
+  #history :is(select, #history-grow, #history-follow, #history-stories button) {
     padding-inline: 8px;
     font-size: 0.8125rem;
   }
 }
 
-/* The smallest ones have no room to tell how hot it was, nor for the help beside it. */
-@media (width < 760px) and (height < 640px) {
-  #history-state {
+/* Too narrow for the names of all four beside the buttons in the corner. */
+@media (width < 480px) {
+  #history-stories {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: auto;
+    margin-block: 4px 0;
+    padding: 0;
+  }
+
+  /* So these two go into the last row, with the pace. */
+  #history-controls {
+    grid-template-columns: 1fr auto auto auto;
+    column-gap: 6px;
+  }
+
+  #history-controls > :not(button) {
+    grid-column: 1 / -1;
+  }
+
+  #history-controls #history-tools {
+    display: contents;
+  }
+
+  #history-tools > div {
+    grid-column: 1 / -1;
+    margin-block: 4px;
+  }
+
+  #history-pace {
+    min-inline-size: 0;
+  }
+
+  #history :is(#history-fold, #history-close) {
+    position: static;
+    order: 1;
+  }
+
+  #history-grow {
+    grid-column: 1 / -1;
+    order: 2;
+    margin-block-start: 4px;
+  }
+
+  /* There is no room for 541 million and 252 side by side. */
+  #history[data-story='earth'] #history-marks span:nth-child(4) {
     display: none;
   }
 }
@@ -2833,6 +2988,26 @@ body.leaping #leap .start {
 @media (width < 760px) and (height < 700px), (height < 500px) {
   .help #history {
     display: none;
+  }
+
+  .history #zoomers {
+    grid-auto-flow: column;
+  }
+}
+
+/* The smallest ones have no room for the years below the slider, nor for the help beside what zooms. */
+@media (width < 760px) and (500px <= height < 640px) {
+  #history-marks,
+  .history #help {
+    display: none;
+  }
+
+  #history-controls {
+    padding-block: 0 4px;
+  }
+
+  #history #history-tools > div {
+    margin-block: 0;
   }
 }
 
@@ -2849,50 +3024,37 @@ body.leaping #leap .start {
   }
 }
 
-/* On its side, a phone has room for the text beside the age, and for the choice of a history beside what lets time run. */
-@media (height < 500px) and (width >= 760px) {
-  #history #history-stories {
-    display: flex;
-    grid-area: 5 / 1 / auto / -1;
-    align-self: center;
-    justify-self: end;
-    margin: 4px 0 0;
-  }
-
-  #history #history-tools {
-    grid-area: 5 / 1 / auto / -1;
-    justify-self: start;
-    gap: 6px 8px;
-  }
-}
-
+/* On its side, there is no room above what tells the history. So the buttons stand beside the search box. */
 @media (height < 500px) {
-  .history #zoomers {
-    grid-auto-flow: column;
+  .history :is(#zoomers, #actions) {
+    position: fixed;
+    inset-block-start: max(8px, env(safe-area-inset-top));
+    inset-inline-end: calc(12px + env(safe-area-inset-right));
   }
 
-  #history {
-    grid-template-columns: minmax(180px, 34%) 1fr;
-  }
-
-  #history > :is(#history-slider, #history-marks, #history-tools, #history-trouble) {
-    grid-column: 1 / -1;
-  }
-
-  #history-when {
-    padding: 0;
-  }
-
-  #history-told {
-    min-block-size: 3lh;
-    padding-inline-end: 92px;
-  }
-
-  #history-title {
-    display: inline;
+  .history #actions {
+    inset-inline-end: calc(164px + env(safe-area-inset-right));
   }
 
   #history-tools {
     justify-content: start;
+    margin-block-start: 0;
+  }
+
+  #history-controls {
+    padding-block: 0 4px;
+  }
+
+  #history-told {
+    grid-template-columns: 140px 1fr 1fr;
+    gap: 0 16px;
+    min-block-size: 0;
+    padding-block-end: max(2px, env(safe-area-inset-bottom));
+  }
+
+  #history-what,
+  #history-why {
+    min-block-size: 6lh;
+    line-height: 1.35;
   }
 }

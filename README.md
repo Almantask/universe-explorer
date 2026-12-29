@@ -2,7 +2,7 @@
 
 Zoom from the whole observable universe down to a front door, and on into a grain of salt, a leaf or a hair until a single atom fills the screen, and into that down to its quarks, in the browser, without a cut.
 
-**Status: Phase 24.** It shows how the universe, the Milky Way, the Solar System and the Earth became what they are, forwards and backwards. It speaks English and Lithuanian, explains what you click, tells facts about wherever you are, and shows how things move. You can also explore it in a spaceship. Everything along the way is real: eleven million galaxies and quasars, sixty million stars (or 257 million, see [below](#rebuild-the-star-and-planet-data)) and 6,127 planets that go round them, our own planets, 15 of their moons, Pluto, Ceres and two asteroids, each where it has been measured to be, and Earth with its terrain, imagery and buildings. All of them have maps put together from what spacecraft saw, and ten worlds besides Earth have their measured mountains and craters. Buildings stand on their real outlines everywhere, as high as the map says, with a roof read from the photo of it. Their windows, doors and balconies are made up, in the way that is usual in that part of the world. Some things are illustrations, and say so: the Milky Way beyond the stars around us, the stars inside other galaxies, what planets of other stars look like, the faces of stars, auroras, the homestead with the things to zoom into, and the inside of atoms. Inside those things are real scans, and atoms that lie where they were measured in something else of the same kind. See [PLAN.md](PLAN.md).
+**Status: Phase 26.** It shows how the universe, the Milky Way, the Solar System and the Earth became what they are, forwards and backwards, goes to whatever matters most at each step, and tells why it happened. It speaks English and Lithuanian, explains what you click, tells facts about wherever you are, and shows how things move. You can also explore it in a spaceship. Everything along the way is real: eleven million galaxies and quasars, sixty million stars (or 257 million, see [below](#rebuild-the-star-and-planet-data)) and 6,127 planets that go round them, our own planets, 15 of their moons, Pluto, Ceres and two asteroids, each where it has been measured to be, and Earth with its terrain, imagery and buildings. All of them have maps put together from what spacecraft saw, and ten worlds besides Earth have their measured mountains and craters. Buildings stand on their real outlines everywhere, as high as the map says, with a roof read from the photo of it. Their windows, doors and balconies are made up, in the way that is usual in that part of the world. Some things are illustrations, and say so: the Milky Way beyond the stars around us, the stars inside other galaxies, what planets of other stars look like, the faces of stars, auroras, the homestead with the things to zoom into, and the inside of atoms. Inside those things are real scans, and atoms that lie where they were measured in something else of the same kind. See [PLAN.md](PLAN.md).
 
 ## Run it
 
@@ -177,7 +177,7 @@ Near the ground there is day and night too. The colours of the sky are worked ou
 
 ### From the Big Bang to today
 
-*History* beside *Molecules* takes the view of the galaxies back to the first trillionth of a second, and lets time run from there to now. Drag the slider to any moment, play it forwards or backwards in 30 seconds, 90 or 5 minutes, or step from chapter to chapter. Glowing fog cools down, clears after 370,000 years and fades. In the dark, matter gathers into threads and knots. Then galaxies light up, and their light clears the gas between them, bubble by bubble. They go along with the matter, now and then flare up as quasars, and end up where they have been measured. Whichever way you get to a moment, it looks the same.
+*History* beside *Molecules* takes the view of the galaxies back to the first trillionth of a second, and lets time run from there to now. Drag the slider to any moment, play it forwards or backwards, or step from chapter to chapter. Glowing fog cools down, clears after 370,000 years and fades. In the dark, matter gathers into threads and knots. Then galaxies light up, and their light clears the gas between them, bubble by bubble. They go along with the matter, now and then flare up as quasars, and end up where they have been measured. Whichever way you get to a moment, it looks the same.
 
 The view leaves out that space itself has grown, because then you can see what forms. The bar tells how large it all really was at that moment. *Show space growing* puts the growth in, but then there is little to make out in the first 2 billion years.
 
@@ -194,13 +194,17 @@ What is real:
 
 You cannot zoom in further than to 33 million light-years while it is open, because the recording is no finer. For what happened inside our galaxy, there are three histories of their own.
 
+**The view goes along.** In every history it zooms, turns and moves on by itself to what matters most just then, and always gets there as a chapter begins. For a moment of the slider it is always the same view. Turn or zoom it, and it is yours until the next chapter, or for as long as you like with *Follow* switched off. If your system asks for less motion, the view fades over instead, and nothing starts by itself.
+
+**Every chapter tells what happens, and why.** *Read along* stays at each one for as long as it takes to read both without any hurry, in the language shown. That takes 4 to 10 minutes for a whole history. You can also have it in 5 minutes, or in 90 or 30 seconds: then there is no time to go near anything, and you see all of it from far away. While it plays and you do not move, only the view and the words are left. On a phone, *why* takes the place of *what* halfway through, or when you tap *Why?*.
+
 A link holds the moment: `?age=3.5e9` is 3.5 billion years after the Big Bang, and `?age=3.5e9&space=growing` shows how space grew.
 
 The arrow in the corner of the panel, or `U`, folds everything away but the view and a small bar with the age. That works in every history. The arrow on the bar, `U` or `Esc` brings it all back.
 
 ### How the Milky Way formed
 
-*Milky Way* in *History* shows our own galaxy from 200 million years after the Big Bang on, in 11 chapters. Gas streams in and lights up. Small galaxies fall in and are torn apart, a thick disc forms, then a thin one with a bar and arms. It ends with the picture of the Milky Way that the page always shows. The view comes nearer and goes back by itself, so that you see what matters at each moment, and keeps whatever you zoom.
+*Milky Way* in *History* shows our own galaxy from 200 million years after the Big Bang on, in 11 chapters. Gas streams in and lights up. Small galaxies fall in and are torn apart, a thick disc forms, then a thin one with a bar and arms. It ends with the picture of the Milky Way that the page always shows.
 
 This is an illustration, not a recording. What is real in it:
 
@@ -225,7 +229,7 @@ Links hold these too: `?age=2.8e9&history=milky-way` is 2.8 billion years after 
 
 ### How the Earth got its shape
 
-*Earth* in *History* starts 4.54 billion years ago, when the Earth had most of its size, and has 24 chapters. Rocks from space rain on the molten Earth, a whole world hits it, and the Moon forms from what is thrown up. Steam rains down and becomes a sea. Land rises, the sky turns orange and then blue, ice covers everything twice, continents meet and part, forests spread, a rock from space ends the time of the dinosaurs, and ice ages come and go. The globe turns by itself so that most of the land is in view. You can turn it further, come nearer, or press `U` for only the view.
+*Earth* in *History* starts 4.54 billion years ago, when the Earth had most of its size, and has 24 chapters. Rocks from space rain on the molten Earth, a whole world hits it, and the Moon forms from what is thrown up. Steam rains down and becomes a sea. Land rises, the sky turns orange and then blue, ice covers everything twice, continents meet and part, forests spread, a rock from space ends the time of the dinosaurs, and ice ages come and go.
 
 What is real:
 

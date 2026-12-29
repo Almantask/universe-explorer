@@ -1,10 +1,14 @@
 import { DINOSAURS_ENDED, EARTH_BEGAN, EARTH_ZERO, FALL_BEGAN, MOON_CAME, SYSTEM_TODAY, TODAY, YEAR } from '@universe/layers';
 import { CHAPTERS, EARTH_CHAPTERS, GALAXY_CHAPTERS, SYSTEM_CHAPTERS, type Chapter } from './chapters';
+import { SHOTS } from './storyShots';
+import { planOf, type Shot, type Stay } from './shots';
 import { ageOf, shareOf } from './timeline';
 
 /** What can be told from its beginning until today: of everything, of our galaxy, of the Sun and its planets, or of the Earth. */
 export const STORY_NAMES = ['universe', 'galaxy', 'system', 'earth'] as const;
 export type StoryName = (typeof STORY_NAMES)[number];
+/** The frame in which each happens. */
+export const STORY_FRAMES: Readonly<Record<StoryName, string>> = { universe: 'universe', galaxy: 'galaxy', system: 'system', earth: 'planet' };
 
 const MILLION = 1e6 * YEAR;
 const BILLION = 1e9 * YEAR;
@@ -30,8 +34,11 @@ export interface Story {
   told: string;
   /** How near one can get, as a log distance in metres. What is shown is no finer. */
   nearest: number;
-  /** From how far away it is best seen, for shares of the slider. */
-  views: readonly (readonly [share: number, logDistance: number])[];
+  /** From which side all of it is best seen, and from how far away, for shares of the slider. That is for when time goes by too fast for anything else. */
+  whole: Omit<Shot, 'log'>;
+  away: readonly (readonly [share: number, logDistance: number])[];
+  /** Where the view goes to when, to what matters most. */
+  plan: readonly Stay[];
 }
 
 /** A slider in stretches, each even or in equal factors. */
@@ -66,15 +73,15 @@ const system = inStretches([[0, 0], [0.2, 0.4 * MILLION, 'even'], [0.86, 300 * M
 /** Where on the slider the Earth was so many million years ago. It lingers where much happened. */
 const EARTH_STRETCHES = [
   [0, EARTH_BEGAN], [0.05, MOON_CAME + 1.5], [0.065, MOON_CAME], [0.2, 4478], [0.24, 4300], [0.275, 3480], [0.31, 3200], [0.345, 2655], [0.38, 2460], [0.415, 2210], [0.45, 1800], [0.485, 1300], [0.52, 720], [0.555, 634.5], [0.59, 539],
-  [0.625, 470], [0.67, 335], [0.71, 252.3], [0.745, 195], [0.78, 120], [0.815, DINOSAURS_ENDED + 0.05], [0.868, DINOSAURS_ENDED - 0.6], [0.875, 63], [0.91, 34.3], [0.945, 2.7], [0.957, 0.45], [1, 0],
+  [0.62, 470], [0.65, 335], [0.68, 252.3], [0.71, 195], [0.7415, 150.5], [0.781, 149], [0.785, 120], [0.815, DINOSAURS_ENDED + 0.05], [0.868, DINOSAURS_ENDED - 0.6], [0.875, 63], [0.905, 34.3], [0.935, 24], [0.966, 2.7], [0.975, 0.45], [1, 0],
 ] as const;
 const earth = inStretches(EARTH_STRETCHES.map(([share, ago]) => [share, (EARTH_BEGAN - ago) * MILLION, 'even']));
 const earthAgo = (million: number) => (EARTH_BEGAN - million) * MILLION;
 
-/** The view of the universe is always from as far away. */
+/** The view of the whole universe is always from as far away. */
 const FAR = 25.1;
 
-export const STORIES: Readonly<Record<StoryName, Story>> = {
+const TOLD: Readonly<Record<StoryName, Omit<Story, 'plan'>>> = {
   universe: {
     name: 'universe',
     zero: 0,
@@ -88,7 +95,8 @@ export const STORIES: Readonly<Record<StoryName, Story>> = {
     sinceToday: 'after the Big Bang: today',
     told: '{0} after the Big Bang',
     nearest: 23.5,
-    views: [[0, FAR]],
+    whole: { of: 'middle', from: [-64.2, 24.1] },
+    away: [[0, FAR]],
   },
   galaxy: {
     name: 'galaxy',
@@ -100,7 +108,8 @@ export const STORIES: Readonly<Record<StoryName, Story>> = {
     sinceToday: 'after the Big Bang: today',
     told: '{0} after the Big Bang',
     nearest: 20.6,
-    views: [[0, 22.05], [0.12, 21.9], [0.24, 21.55], [0.42, 21.35], [0.53, 21.6], [0.6, 21.6], [0.7, 21.25], [0.86, 21.25], [0.94, 21.5], [1, 21.3]],
+    whole: { of: 'middle', from: [-140.2, 41.9] },
+    away: [[0, 22.05], [0.12, 21.9], [0.24, 21.55], [0.42, 21.35], [0.53, 21.6], [0.6, 21.6], [0.7, 21.25], [0.86, 21.25], [0.94, 21.5], [1, 21.3]],
   },
   system: {
     name: 'system',
@@ -112,7 +121,8 @@ export const STORIES: Readonly<Record<StoryName, Story>> = {
     sinceToday: 'after the cloud began to fall together: today',
     told: '{0} after the cloud began to fall together',
     nearest: 11.3,
-    views: [[0, 15.5], [0.08, 15.35], [0.17, 13.95], [0.3, 13.5], [0.44, 13.2], [0.5, 13.25], [0.575, 13.3], [0.63, 12.05], [0.78, 12.0], [0.86, 12.15], [1, 13.15]],
+    whole: { of: 'middle', from: [-66.9, 27.3] },
+    away: [[0, 15.5], [0.08, 15.35], [0.17, 13.95], [0.3, 13.5], [0.44, 13.2], [0.5, 13.25], [0.575, 13.3], [0.63, 12.05], [0.78, 12.0], [0.86, 12.15], [1, 13.15]],
   },
   earth: {
     name: 'earth',
@@ -125,16 +135,14 @@ export const STORIES: Readonly<Record<StoryName, Story>> = {
     sinceToday: '',
     told: '{0} ago',
     nearest: 7.0,
-    views: [[0, 7.42], [0.035, 7.6], [0.052, 7.72], [0.07, 7.6], [0.1, 7.72], [0.15, 7.8], [0.2, 7.5], [0.24, 7.36], [1, 7.36]],
+    whole: { of: 'middle', from: [12, 14] },
+    away: [[0, 7.42], [0.035, 7.6], [0.052, 7.72], [0.07, 7.6], [0.1, 7.72], [0.15, 7.8], [0.2, 7.5], [0.24, 7.36], [1, 7.36]],
   },
 };
 
-/** From how far away a moment of a story is best seen, as a log distance in metres. */
-export function viewAt({ views }: Story, share: number): number {
-  const next = views.findIndex(([at]) => at >= share);
-  if (next < 0) return views.at(-1)![1];
-  if (next === 0) return views[0]![1];
-  const [[from, low], [to, high]] = [views[next - 1]!, views[next]!];
-  const part = (share - from) / (to - from);
-  return low + (high - low) * part * part * (3 - 2 * part);
-}
+export const STORIES: Readonly<Record<StoryName, Story>> = Object.fromEntries(
+  STORY_NAMES.map((name) => {
+    const story = TOLD[name];
+    return [name, { ...story, plan: planOf(story.chapters.map(({ from }) => story.shareOf(from)), story.chapters.map(({ title }) => SHOTS[name][title]!)) }];
+  }),
+) as unknown as Record<StoryName, Story>;

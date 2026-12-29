@@ -15,7 +15,12 @@ export interface Viewport {
   height: number;
   /** Vertical field of view, in radians. */
   fovY: number;
+  /** By how many pixels the middle of the view is above that of the screen, because something covers the lower part of it. */
+  lift?: number;
 }
+
+/** Where on the screen the view looks straight ahead, in pixels from the top left. */
+export const middleOf = ({ width, height, lift = 0 }: Viewport): { x: number; y: number } => ({ x: width / 2, y: height / 2 - lift });
 
 export function pixelsPerRadian(viewport: Viewport): number {
   return viewport.height / 2 / Math.tan(viewport.fovY / 2);
@@ -64,7 +69,8 @@ export function pixelsFromLine(camera: CameraPose, viewport: Viewport, from: Vec
   if (a.z > front) a.lerp(b, (a.z - front) / (a.z - b.z));
   if (b.z > front) b.lerp(a, (b.z - front) / (b.z - a.z));
   const scale = pixelsPerRadian(viewport);
-  const [ax, ay, bx, by] = [a, b].flatMap((point) => [(point.x / -point.z) * scale + viewport.width / 2 - x, viewport.height / 2 - (point.y / -point.z) * scale - y]) as [number, number, number, number];
+  const middle = middleOf(viewport);
+  const [ax, ay, bx, by] = [a, b].flatMap((point) => [(point.x / -point.z) * scale + middle.x - x, middle.y - (point.y / -point.z) * scale - y]) as [number, number, number, number];
   const [dx, dy] = [bx - ax, by - ay];
   const length = dx * dx + dy * dy;
   const share = length > 0 ? Math.min(1, Math.max(0, -(ax * dx + ay * dy) / length)) : 0;
@@ -88,9 +94,10 @@ export function projectToScreen(
   view.applyQuaternion(camera.orientation.conjugate());
   if (view.z >= 0) return null;
   const scale = pixelsPerRadian(viewport);
+  const middle = middleOf(viewport);
   return {
-    x: viewport.width / 2 + (view.x / -view.z) * scale,
-    y: viewport.height / 2 - (view.y / -view.z) * scale,
+    x: middle.x + (view.x / -view.z) * scale,
+    y: middle.y - (view.y / -view.z) * scale,
     distanceMetres,
   };
 }

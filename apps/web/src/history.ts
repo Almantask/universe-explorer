@@ -1,12 +1,26 @@
 import { Color } from 'three';
 import { EARTH_BEGAN, growthAt, kelvinAt, sizeAt, starColor, TODAY, YEAR, type GalaxyPast, type WebMoment } from '@universe/layers';
-import { STORIES, viewAt, type Story, type StoryName } from './stories';
+import { chapterAt, type Chapter } from './chapters';
+import { say } from './language';
+import { STORIES, type Story, type StoryName } from './stories';
 import { ageOf, CLEAR, FIRST, shareOf } from './timeline';
 
 export { ageOf, CLEAR, FIRST, shareOf };
 
-/** Seconds that it takes to play all of it. */
-export const LENGTHS = [30, 90, 300] as const;
+/** Seconds that it takes to play all of it. With 0, each step lasts as long as it takes to read. */
+export const LENGTHS = [0, 300, 90, 30] as const;
+/** At these paces there is no time to go near anything. */
+const QUICK = 90;
+/** Letters that people read in a second, without any hurry, and the seconds that they get for each step besides. */
+const LETTERS = 17;
+const LOOKS = 4;
+/** How far over the edge of a step it takes to be in the next one, as a share of the slider. */
+const EDGE = 1e-9;
+
+/** Seconds that it takes to read what a step says, and why, in the language in use. */
+export function readingSeconds({ text, why }: Chapter): { text: number; why: number } {
+  return { text: LOOKS / 2 + say(text).length / LETTERS, why: LOOKS / 2 + say(why).length / LETTERS };
+}
 
 // --- Light --------------------------------------------------------------------
 
@@ -82,7 +96,7 @@ export class History {
   private opened = false;
   private place = 1;
   private way: 1 | 0 | -1 = 0;
-  private lasts: number = LENGTHS[1];
+  private lasts: number = LENGTHS[0];
   private grows = false;
   /** Whether it is to start by itself once the view has arrived. */
   private waiting = false;
@@ -126,9 +140,22 @@ export class History {
     return this.million <= 540 ? 'maps' : this.million <= 1800 ? 'plates' : 'older';
   }
 
-  /** From how far away this moment is best seen, as a log distance in metres. */
-  get view(): number {
-    return viewAt(this.story, this.place);
+  /** Which step of the story this moment is in. */
+  get step(): number {
+    return chapterAt(this.age, this.story.chapters);
+  }
+
+  /** The shares of the slider at which that step begins and ends. */
+  get stepShares(): { from: number; until: number } {
+    const { step } = this;
+    const { chapters, shareOf } = this.story;
+    const next = chapters[step + 1];
+    return { from: shareOf(chapters[step]!.from), until: next ? shareOf(next.from) : 1 };
+  }
+
+  /** Whether it goes by too fast to go near anything. */
+  get quick(): boolean {
+    return this.lasts > 0 && this.lasts <= QUICK;
   }
 
   /** From 0 to 1, how far the view has gone over to one of the stories. */
@@ -141,7 +168,7 @@ export class History {
     return this.way;
   }
 
-  /** Seconds that all of it takes. */
+  /** Seconds that all of it takes, or 0 if each step lasts as long as it takes to read. */
   get length(): number {
     return this.lasts;
   }
@@ -200,12 +227,40 @@ export class History {
     this.shown = goal > before ? Math.min(1, before + seconds / 1.2) : Math.max(goal, before - seconds / 0.7);
     if (this.waiting && this.shown === 1) this.run(1);
     if (this.way === 0 || !this.opened) return this.shown !== before;
-    this.place = Math.min(1, Math.max(0, this.place + (this.way * seconds) / this.lasts));
+    this.goOn(seconds);
     if (this.place === (this.way === 1 ? 1 : 0)) {
       this.way = 0;
       this.onChange();
     }
     return true;
+  }
+
+  private goOn(seconds: number): void {
+    let left = seconds;
+    // Each step at its own pace, so that a short one is not over before it has begun.
+    while (left > 0 && this.place !== (this.way === 1 ? 1 : 0)) {
+      const { pace } = this;
+      const { from, until } = this.stepShares;
+      const edge = this.way === 1 ? Math.min(1, until + EDGE) : Math.max(0, from - EDGE);
+      const needs = Math.max(0, (edge - this.place) * this.way) / pace;
+      // Right at an edge, rounding may still count it to the step before. Then that goes on until the next picture.
+      if (needs > left || needs === 0) {
+        this.place = Math.min(1, Math.max(0, this.place + this.way * left * pace));
+        return;
+      }
+      this.place = edge;
+      left -= needs;
+    }
+  }
+
+  /** How much of the slider goes by in a second. */
+  private get pace(): number {
+    if (this.lasts > 0) return 1 / this.lasts;
+    const { step } = this;
+    const { from, until } = this.stepShares;
+    const chapter = this.story.chapters[step]!;
+    const { text, why } = readingSeconds(chapter);
+    return (until - from) / (text + why + (chapter.looks ?? 0));
   }
 
   /** Our galaxy and the Solar System do not grow with space. */

@@ -148,7 +148,7 @@ export class Terrain {
       ...toMap(site),
       height: site.height,
       horizon: Math.acos(Math.min(1, EQUATOR_RADIUS / (EQUATOR_RADIUS + Math.max(0, site.height)))) + MOUNTAIN_ANGLE,
-      halfView: Math.atan(tanY * Math.hypot(1, viewport.width / viewport.height)),
+      halfView: Math.atan(tanY * Math.hypot(1 + (2 * Math.abs(viewport.lift ?? 0)) / viewport.height, viewport.width / viewport.height)),
       pixelsPerRadian,
     };
     const cells = 2 ** ROOT_LEVEL;

@@ -1,0 +1,61 @@
+import { PEAK, shellAt, TOP_SLAB, topAt, WALL_OUT } from '@universe/layers';
+import type { Of } from './shots';
+
+/*
+ * Close-ups of the ancient Earth: pieces of ground with what lived there, which the view falls down to through clouds.
+ * What they look like is only fetched and made once this history is open.
+ */
+
+/** Metres to the east, to the north, and up. */
+export type Spot = readonly [east: number, north: number, up: number];
+
+export interface CloseUp {
+  /** The steps of the history that it belongs to, by their titles. */
+  steps: readonly string[];
+  /** Where on the ancient Earth it is: one of the places that are known on its maps. */
+  place: string;
+  /** Metres from its middle between which the clouds open, and how far one sees. */
+  opens: readonly [from: number, to: number];
+  far: number;
+  /** What to look at. Some of it moves: from 0 to 1 in the first step, on to 2 in the next, and so on. */
+  spots: Readonly<Record<string, Spot | ((on: number) => Spot)>>;
+}
+
+export const CLOSE_UPS = {
+  giants: {
+    steps: ['Giants'],
+    place: 'North America',
+    opens: [3500, 1100],
+    far: 1e5,
+    spots: { herd: [-3, 1, 5], young: [1.8, -1.2, 2.1], head: [8.8, 0.3, 11.9] },
+  },
+  mountains: {
+    steps: ['India meets Asia', 'The Himalayas rise'],
+    place: 'India',
+    opens: [70_000, 40_000],
+    far: 4e5,
+    spots: {
+      sea: [3000, 3500, 0],
+      folds: (on) => [0, 1000 * shellAt(on).y - 600, 420 * shellAt(on).z],
+      shell: (on) => [-WALL_OUT, 1000 * shellAt(on).y, 1000 * shellAt(on).z],
+      ridges: [2500, 500, 500],
+      sheets: [2500, -3500, 900],
+      range: (on) => [2500, -1000, 420 * topAt(on)],
+      valley: (on) => [3300, 1300, 760 * topAt(on)],
+      slab: (on) => [1000 * PEAK[0] + TOP_SLAB.at[0], 1000 * PEAK[1] + TOP_SLAB.at[1], 1000 * topAt(on) + TOP_SLAB.at[2]],
+      top: (on) => [1000 * PEAK[0], 1000 * PEAK[1] - 900, 1000 * topAt(on) - 900],
+    },
+  },
+} as const satisfies Record<string, CloseUp>;
+export type CloseUpName = keyof typeof CLOSE_UPS;
+
+/** Which close-up something to look at is in, and where, or null if it is in none. They are written as in `giants/herd`. */
+export function spotOf(of: Of): { name: CloseUpName; spot: Spot | ((on: number) => Spot) } | null {
+  if (typeof of !== 'string') return null;
+  const [name, spot] = of.split('/') as [CloseUpName, string | undefined];
+  const at = spot ? (CLOSE_UPS[name] as CloseUp | undefined)?.spots[spot] : undefined;
+  return at ? { name, spot: at } : null;
+}
+
+/** Where such a spot is, `on` being how far its close-up has got. */
+export const placeOfSpot = (spot: Spot | ((on: number) => Spot), on: number): Spot => (typeof spot === 'function' ? spot(on) : spot);
