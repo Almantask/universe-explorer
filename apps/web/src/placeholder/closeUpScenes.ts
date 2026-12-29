@@ -3,7 +3,7 @@ import type { CameraPose, Frame, FrameTree, LayeredRenderer, ViewState } from '@
 import type { PastScene, PastSceneOptions, Veil } from '@universe/layers/past';
 import { CLOSE_UPS, placeOfSpot, spotOf, type CloseUpName } from '../closeUps';
 import type { History } from '../history';
-import type { Of } from '../shots';
+import type { Ground, Of } from '../shots';
 
 type Past = typeof import('@universe/layers/past');
 
@@ -91,6 +91,14 @@ export class CloseUpScenes {
     const middle = found && this.options.placeOf(CLOSE_UPS[found.name].place);
     if (!found || !middle) return null;
     return { at: new Vector3(...placeOfSpot(found.spot, onOf(history, found.name))).applyQuaternion(groundAt(middle)).add(middle), up: middle.clone().normalize(), low: true };
+  }
+
+  /** The ground of the one that the moment belongs to, in the Earth's frame and in metres. */
+  under(): Ground | null {
+    const { history, placeOf } = this.options;
+    const name = history.shows('earth') < 1 ? null : this.wanted;
+    const at = name && placeOf(CLOSE_UPS[name].place);
+    return at ? { name, at, turned: groundAt(at) } : null;
   }
 
   /**

@@ -50,6 +50,15 @@ export interface Stage {
   ground: number;
   /** How many times as wide as high the view is. */
   aspect?: number;
+  /** The piece of ground of the close-up that the view is near, or null. It drifts with its plate, and takes along whoever is on it. */
+  under?(): Ground | null;
+}
+
+/** Where a piece of ground is, and how it is turned. */
+export interface Ground {
+  name: string;
+  at: Vector3;
+  turned: Quaternion;
 }
 
 /** A shot, and from and until which shares of the slider the view stays with it. Then it goes on to the next. */
@@ -214,6 +223,12 @@ function clear(view: View, { keep, ground, metresPerUnit }: Stage): View {
   if (view.at.clone().addScaledVector(side, away).length() >= keep) return view;
   const along = view.at.dot(side);
   return { ...view, log: Math.log10((Math.sqrt(along * along + keep * keep - view.at.lengthSq()) - along) * metresPerUnit) };
+}
+
+/** Takes a view along with the ground below it, from where that was to where it is now. */
+export function takenAlong(view: View, from: Ground, to: Ground): View {
+  const turn = to.turned.clone().multiply(from.turned.clone().conjugate());
+  return { ...view, at: view.at.clone().sub(from.at).applyQuaternion(turn).add(to.at), facing: turn.multiply(view.facing) };
 }
 
 /** From what is in the middle towards whoever looks. */

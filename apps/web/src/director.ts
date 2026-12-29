@@ -3,7 +3,7 @@ import type { Focus, FrameTree, Navigator } from '@universe/engine';
 import { BEND, ease, FASTEST as FASTEST_EASE } from './journey';
 import type { History } from './history';
 import { spotOf } from './closeUps';
-import { awayAt, between, FASTEST, levelOf, LIGHT, sameWay, secondsBetween, secondsOnWay, shorterWay, viewOf, type Of, type Stage, type View } from './shots';
+import { awayAt, between, FASTEST, type Ground, levelOf, LIGHT, type Of, sameWay, secondsBetween, secondsOnWay, shorterWay, type Stage, takenAlong, type View, viewOf } from './shots';
 import type { StoryName } from './stories';
 
 /** Seconds that it takes at least to go somewhere else, however near. */
@@ -48,6 +48,8 @@ export class Director {
   private view: View | null = null;
   /** Where the view belonged the last time, at which share of the slider, and whether that was of everything from far away. */
   private goal: { view: View; share: number; whole: boolean } | null = null;
+  /** The ground of the close-up that it was near the last time. */
+  private ground: Ground | null = null;
   /** On the way to where it belongs: how many seconds it takes, how fast it was going already when it began, how many have gone by, and how fast it goes now, as a share of its limits. */
   private way: { from: View; seconds: number; began: number; gone: number; speed: number } | null = null;
 
@@ -83,7 +85,7 @@ export class Director {
     const { history, navigator, focusFor, stageFor } = this.options;
     const { name } = history.story;
     this.focus = focusFor(name);
-    this.taken = this.view = this.goal = this.way = null;
+    this.taken = this.view = this.goal = this.way = this.ground = null;
     const view = this.wanted(stageFor(name));
     this.aim(view);
     navigator.arriveAt(this.focus, { yaw: 0, pitch: view.pitch, logDistance: view.log });
@@ -97,7 +99,7 @@ export class Director {
   }
 
   end(): void {
-    this.focus = this.view = this.goal = this.way = this.taken = null;
+    this.focus = this.view = this.goal = this.way = this.taken = this.ground = null;
   }
 
   /** Somebody turns or zooms the view, so it is theirs. */
@@ -142,6 +144,7 @@ export class Director {
     if (!focus || !history.open || history.shown === 0 || navigator.focus !== focus) return false;
     if (this.taken && this.leads && history.step !== this.taken.step) this.release();
     const stage = stageFor(history.story.name);
+    this.drift(stage);
     if (this.taken) {
       this.stayWith(stage, this.taken, seconds);
       return false;
@@ -171,6 +174,16 @@ export class Director {
     navigator.lead(focus, { yaw: 0, pitch: view.pitch, logDistance: view.log });
     shine(view.light);
     return this.way !== null;
+  }
+
+  /** Has the view, and where it set off from, stay above the same ground. Land drifts by a kilometre in a second, so what is near would be left behind at once. */
+  private drift(stage: Stage): void {
+    const { ground: before, way } = this;
+    const now = stage.under?.() ?? null;
+    this.ground = now;
+    if (!before || !now || before.name !== now.name) return;
+    if (this.view?.low) this.view = takenAlong(this.view, before, now);
+    if (way?.from.low) way.from = takenAlong(way.from, before, now);
   }
 
   /** Whether everything is seen from far away: at a quick pace there is no time to go anywhere, and only who reads along has the time to go down to a close-up. */

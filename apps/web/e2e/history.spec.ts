@@ -369,7 +369,7 @@ test('the view stays on a close-up while time runs and the land below drifts', a
   test.slow();
   const errors = await open(page, '&history=earth&ago=160e6');
   await arrived(page);
-  for (const [title, on] of [['Giants', 0.15], ['The Himalayas rise', 0.3]] as const) {
+  for (const [title, on] of [['Giants', 0.15], ['The last great hunter', 0.33], ['The Himalayas rise', 0.3]] as const) {
     expect((await partOf(page, title)(on)).frame).toBe('close-up');
     const off = await page.evaluate(async () => {
       const { history, navigator, tree } = window.universe!;
@@ -454,6 +454,31 @@ test('the view dives into the sea and follows a trilobite and the hunter that it
   expect(blue).toBeGreaterThan(2 * red);
 
   await at(0.5);
+  expect(Buffer.compare(await picture(page), seen)).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+test('the view follows a flying reptile down to the river where Tyrannosaurus attacks', async ({ page }) => {
+  // Three animals are made first, and without a graphics card, a picture takes a while.
+  test.slow();
+  const errors = await open(page, '&history=earth&ago=68e6');
+  await arrived(page);
+  const at = partOf(page, 'The last great hunter');
+  const above = await at(0.05);
+  expect(above.frame).toBe('close-up');
+  expect(above.high).toBeGreaterThan(40);
+  await expect(page.locator('#truth')).toHaveText('Illustration');
+  const clash = await at(0.63);
+  expect(clash.away).toBeLessThan(12);
+  expect(clash.high).toBeLessThan(6);
+  const seen = await picture(page);
+  const { mean, spread } = await light(page, seen);
+  expect(mean).toBeGreaterThan(35);
+  expect(spread).toBeGreaterThan(25);
+
+  // The same moment looks the same from the other side.
+  await at(0.8);
+  await at(0.63);
   expect(Buffer.compare(await picture(page), seen)).toBe(0);
   expect(errors).toEqual([]);
 });
