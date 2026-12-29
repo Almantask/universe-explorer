@@ -191,7 +191,7 @@ export function waterMesh(air: AirUniforms, land: Land, line: readonly (readonly
         float shore = 0.05 + 0.05 * grainAt(vec3(atan(back.y, back.x) * 1.1, 0.2, 0.4)).x + 0.03 * grainAt(vec3(atan(back.y, back.x) * 4.7, 0.7, 0.1)).x;
         shown = mix(throughAir(vec3(0.02, 0.03, 0.012), vStage + back * 260.0), shown, smoothstep(shore - 0.03, shore + 0.03, back.z));
         float bounce = 0.02 + 0.98 * pow(1.0 - max(dot(-way, normal), 0.0), 5.0);
-        vec3 bed = mix(vec3(0.11, 0.075, 0.04), vec3(0.028, 0.033, 0.02), 1.0 - exp(-1.7 * max(vDepth, 0.0))) * (sunlight * sunWay.z + zenith) * 0.32;
+        vec3 bed = mix(vec3(0.11, 0.075, 0.04), vec3(0.028, 0.033, 0.02), 1.0 - exp(-1.7 * max(vDepth, 0.0))) * (sunlight * max(sunWay.z, 0.0) + zenith) * 0.32;
         vec3 light = mix(bed, shown, bounce);
         light += sunlight * 5.0 * bounce * pow(max(dot(back, sunWay), 0.0), 700.0);
         float edge = smoothstep(-0.015, 0.09, vDepth);

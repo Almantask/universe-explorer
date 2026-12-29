@@ -3,6 +3,7 @@ import { BODIES } from '../src/pastScenes/beasts';
 import { bonesOf, sculptBody } from '../src/pastScenes/body';
 import { betweenThem, fightAt, FIGHT_LASTS, FLYERS, flyerAt, flyerIs, hunterFace, HUNTER_GAIT, hunterIs, hunterSteps, preyFace, PREY_GAIT, preyIs, preySteps } from '../src/pastScenes/fight';
 import { Steps } from '../src/pastScenes/gait';
+import { PEOPLE } from '../src/pastScenes/person';
 
 const MOMENTS = Array.from({ length: 1001 }, (_, i) => i / 1000);
 
@@ -95,7 +96,9 @@ describe('Bodies made of numbers', () => {
       for (const { places, normals, colours, bones: held, weights } of pieces) {
         expect(places.length, name).toBeGreaterThan(90);
         expect(places.every(Number.isFinite) && normals.every(Number.isFinite), name).toBe(true);
-        expect(colours.every((value) => value >= 0 && value <= 1), name).toBe(true);
+        // For people, they are by how much the tone of their skin is lighter or darker: palms are lighter.
+        const most = name in PEOPLE ? 2 : 1;
+        expect(colours.every((value) => value >= 0 && value <= most), name).toBe(true);
         expect(Math.max(...held), name).toBeLessThan(bones.length);
         for (let i = 0; i < weights.length; i += 4) expect(weights[i]! + weights[i + 1]! + weights[i + 2]! + weights[i + 3]!).toBeCloseTo(1, 4);
       }

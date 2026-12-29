@@ -1,4 +1,5 @@
 import { sculptBody, type Body, type Sculpted } from './body';
+import { PEOPLE } from './person';
 import { pterosaur } from './pterosaur';
 import { sculptSauropod } from './sauropod';
 import { trex } from './trex';
@@ -6,7 +7,7 @@ import { tiktaalik } from './tiktaalik';
 import { triceratops } from './triceratops';
 
 /** All animals that are sculpted, by their names. */
-export const BODIES = { trex, triceratops, pterosaur, tiktaalik } satisfies Record<string, Body>;
+export const BODIES = { trex, triceratops, pterosaur, tiktaalik, ...PEOPLE } satisfies Record<string, Body>;
 
 export type BeastTask =
   | { beast: 'sauropod'; young: boolean; /** How fine, in metres, and how much finer its head is. */ cell: number; fine: number | null }

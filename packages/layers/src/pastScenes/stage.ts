@@ -23,19 +23,30 @@ export class Stage {
   constructor({ gl, grains, weather, sparing }: StageOptions) {
     this.gl = gl;
     this.air = airUniforms(grains, weather);
-    const { sun, sky } = this;
-    // How bright the brightest part of the light is, and which colour it has, are two numbers for three.js.
-    const most = Math.max(weather.sunlight.r, weather.sunlight.g, weather.sunlight.b);
-    sun.color.copy(weather.sunlight).multiplyScalar(1 / most);
-    sun.intensity = most * Math.PI;
-    sky.color.copy(weather.zenith).lerp(weather.horizon, 0.35);
-    sky.groundColor.copy(weather.below);
-    sky.intensity = Math.PI;
+    const { sun } = this;
+    this.lit(weather);
     sun.castShadow = true;
     sun.shadow.mapSize.setScalar(sparing ? 1024 : 2048);
     sun.shadow.bias = -0.0004;
     sun.shadow.radius = 2.5;
     this.group.add(sun, sun.target);
+  }
+
+  /** Light as it is at one moment, for a stage on which the Sun goes down. Once it has, only the sky shines, and nothing has a shadow. */
+  lit(weather: Weather): void {
+    const { sun, sky, air } = this;
+    air.sunWay.value.set(...weather.sun).normalize();
+    for (const name of ['sunlight', 'zenith', 'horizon', 'below', 'haze', 'clouds', 'exposure'] as const) air[name].value = weather[name];
+    // How bright the brightest part of the light is, and which colour it has, are two numbers for three.js.
+    const most = Math.max(weather.sunlight.r, weather.sunlight.g, weather.sunlight.b);
+    sun.color.copy(weather.sunlight).multiplyScalar(1 / most);
+    // It goes down over some time, because it is half a degree wide.
+    const up = Math.min(1, Math.max(0, (air.sunWay.value.z + 0.012) / 0.05));
+    sun.intensity = most * Math.PI * up;
+    sun.shadow.autoUpdate = up > 0;
+    sky.color.copy(weather.zenith).lerp(weather.horizon, 0.35);
+    sky.groundColor.copy(weather.below);
+    sky.intensity = Math.PI;
   }
 
   /**

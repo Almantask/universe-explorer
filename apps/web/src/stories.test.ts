@@ -45,6 +45,13 @@ describe.each(Object.values(STORIES))('The history of the $name', (story) => {
     expect(away.at(-1)![1]).toBe(awayAt(away, 1));
   });
 
+  it('has colours on its slider, if it brings its own, from the beginning until today and in order', () => {
+    if (!story.colours) return;
+    const shares = story.colours.map(([age]) => shareOf(age));
+    expect([shares[0], shares.at(-1)]).toEqual([0, 1]);
+    shares.slice(1).forEach((share, i) => expect(share, story.colours![i + 1]![1]).toBeGreaterThan(shares[i]!));
+  });
+
   it('has marks that do not cover each other', () => {
     marks.slice(1).forEach(([age], i) => expect(shareOf(age) - shareOf(marks[i]![0])).toBeGreaterThan(0.085));
   });

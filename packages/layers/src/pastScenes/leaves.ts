@@ -4,7 +4,7 @@ import { chance } from './chance';
 type Pen = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
 /** What is painted on the sheet that all leaves are cut from, each in a strip of its own, four times as long as it is wide. It grows from left to right. */
-export const LEAVES = ['fern', 'cycad', 'monkeyPuzzle', 'conifer', 'horsetail', 'deadFern', 'clubmoss', 'litter', 'broadleaf', 'palmetto', 'blossom', 'grass', 'fan', 'stems'] as const;
+export const LEAVES = ['fern', 'cycad', 'monkeyPuzzle', 'conifer', 'horsetail', 'deadFern', 'clubmoss', 'litter', 'broadleaf', 'palmetto', 'blossom', 'grass', 'fan', 'stems', 'acacia', 'dryGrass'] as const;
 export type Leaf = (typeof LEAVES)[number];
 const COLUMNS = 2;
 const ROWS = LEAVES.length / COLUMNS;
@@ -165,6 +165,37 @@ const PAINT: Readonly<Record<Leaf, (pen: Pen, random: () => number) => void>> = 
       const from = 0.72 * (random() - 0.5);
       leaflet(pen, 0, from * 0.55, 2.2 + 1.75 * random(), 0.16 * from + 0.07 * (random() - 0.5), 0.017 + 0.012 * random(), green(70 + 24 * random(), 34 + 14 * random(), 21 + 15 * random()));
     }
+  },
+  dryGrass(pen, random) {
+    // Blades as yellow as straw, with ears on long stalks.
+    const straw = () => `hsl(${(36 + 12 * random()).toFixed(0)} ${(34 + 12 * random()).toFixed(0)}% ${(36 + 24 * random()).toFixed(0)}%)`;
+    for (let i = 0; i < 58; i++) {
+      const from = 0.8 * (random() - 0.5);
+      leaflet(pen, 0, from * 0.5, 1.5 + 1.5 * random(), 0.2 * from + 0.1 * (random() - 0.5), 0.014 + 0.01 * random(), straw());
+    }
+    for (let i = 0; i < 17; i++) {
+      const from = 0.7 * (random() - 0.5);
+      const [long, turn] = [2.5 + 1.25 * random(), 0.2 * from + 0.06 * (random() - 0.5)];
+      const [x, y] = [long * Math.cos(turn), from * 0.5 + long * Math.sin(turn)];
+      const colour = straw();
+      stalk(pen, [0, from * 0.5], [x, y], 0.007, colour);
+      for (let k = 0; k < 13; k++) leaflet(pen, x - 0.034 * k, y - 0.034 * k * Math.sin(turn), 0.11, turn + (k % 2 ? 1 : -1) * 0.28, 0.013, straw());
+    }
+  },
+  acacia(pen, random) {
+    // Twigs with feathers of tiny leaves.
+    for (let i = 0; i < 24; i++) {
+      const t = 0.03 + 0.92 * (i / 24);
+      const [turn, long] = [(i % 2 ? 1 : -1) * (1.15 - 0.4 * t), 0.5 * (1.05 - 0.35 * t) * (0.8 + 0.3 * random())];
+      const [cx, sx] = [Math.cos(turn), Math.sin(turn)];
+      const bright = 16 + 11 * random();
+      stalk(pen, [4 * t, 0], [4 * t + cx * long, sx * long], 0.01, green(52, 24, 26));
+      for (let k = 0; k < 17; k++) {
+        const on = 0.06 + 0.055 * k;
+        for (const side of [-1, 1]) leaflet(pen, 4 * t + cx * long * on, sx * long * on, 0.085, turn + side * 1.15, 0.02, green(74 + 20 * random(), 30 + 12 * random(), bright + 5 * random()));
+      }
+    }
+    stalk(pen, [0, 0], [3.9, 0], 0.026, green(34, 22, 24));
   },
   fan(pen, random) {
     // Twigs to both sides, close beside each other, with small leaves like fans.

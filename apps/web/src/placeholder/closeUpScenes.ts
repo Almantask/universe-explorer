@@ -13,6 +13,7 @@ const MAKERS: Readonly<Record<CloseUpName, (past: Past, options: PastSceneOption
   giants: ({ Giants }, options) => Giants.make(options),
   ashore: ({ Ashore }, options) => Ashore.make(options),
   fight: ({ LastHunter }, options) => LastHunter.make(options),
+  hearth: ({ FirstPeople }, options) => FirstPeople.make(options),
   mountains: ({ Mountains }, options) => Mountains.make(options),
 };
 

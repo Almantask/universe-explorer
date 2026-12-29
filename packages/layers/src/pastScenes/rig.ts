@@ -109,6 +109,36 @@ export class Rig {
     if (parts[3]) this.bones.get(parts[3])!.quaternion.copy(foot.invert().multiply(about).multiply(TURN.setFromAxisAngle(ACROSS, toes)));
   }
 
+  /**
+   * Bends an arm or a leg so that its wrist or ankle is at a place, with its elbow or knee to one side. `turned` is how the hand or
+   * the foot is turned from how it rests. All of it is told along the axes of the animal.
+   */
+  bend({ parent, joints, parts }: Limb, to: Vector3, turned: Quaternion, side: Vector3): void {
+    const [root, joint, end] = joints.map((at) => new Vector3(...at)) as [Vector3, Vector3, Vector3];
+    this.placeOf(parent, HELD);
+    const from = root.clone().sub(this.rest.get(parent)!).applyMatrix4(HELD);
+    const [upper, lower] = [joint.distanceTo(root), end.distanceTo(joint)];
+    const way = to.clone().sub(from);
+    const long = Math.min(0.9985 * (upper + lower), Math.max(1.02 * Math.abs(upper - lower), way.length()));
+    way.normalize();
+    const out = side.clone().addScaledVector(way, -side.dot(way)).normalize();
+    const along = (upper * upper - lower * lower + long * long) / (2 * long);
+    const middle = from.clone().addScaledVector(way, along).addScaledVector(out, Math.sqrt(Math.max(0, upper * upper - along * along)));
+    const last = from.clone().addScaledVector(way, long).sub(middle).normalize();
+    const held = new Quaternion().setFromRotationMatrix(HELD).invert();
+    // The elbow turns with the plane that the arm bends in, or its skin would be wrung.
+    const first = framed(joint.clone().sub(root), bendOf(root, joint, end)).invert().premultiply(framed(middle.clone().sub(from), out));
+    const axis = end.clone().sub(joint).normalize();
+    const second = new Quaternion().setFromUnitVectors(axis.clone().applyQuaternion(first), last).multiply(first);
+    // The forearm turns half as far as the hand.
+    const twist = second.clone().invert().multiply(turned);
+    const much = 2 * Math.atan2(twist.x * axis.x + twist.y * axis.y + twist.z * axis.z, twist.w);
+    second.multiply(TURN.setFromAxisAngle(axis, 0.5 * Math.atan2(Math.sin(much), Math.cos(much))));
+    this.bones.get(parts[0]!)!.quaternion.copy(held.multiply(first));
+    this.bones.get(parts[1]!)!.quaternion.copy(first.clone().invert().multiply(second));
+    this.bones.get(parts[2]!)!.quaternion.copy(second.invert().multiply(turned));
+  }
+
   /** Lays a limb along points, one for each of its joints, that are told along the axes of the animal. */
   reach({ parent, joints, parts }: Limb, points: readonly Vector3[]): void {
     const held = new Quaternion().setFromRotationMatrix(this.placeOf(parent, HELD));
@@ -125,6 +155,19 @@ export class Rig {
   dispose(): void {
     this.skeleton.dispose();
   }
+}
+
+/** To which side a limb is bent where it rests. */
+function bendOf(root: Vector3, joint: Vector3, end: Vector3): Vector3 {
+  const way = end.clone().sub(root).normalize();
+  const out = joint.clone().sub(root);
+  return out.addScaledVector(way, -out.dot(way)).normalize();
+}
+/** Axes with x along a bone and y to the side that it is bent to. */
+function framed(along: Vector3, side: Vector3): Quaternion {
+  const x = along.clone().normalize();
+  const y = side.clone().addScaledVector(x, -side.dot(x)).normalize();
+  return new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(x, y, new Vector3().crossVectors(x, y)));
 }
 
 const [TURN, SHIFT, HELD] = [new Quaternion(), new Vector3(), new Matrix4()];

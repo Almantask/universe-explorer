@@ -55,4 +55,5 @@ export { unpackStars } from './unpacking';
 export * from './vectorTile';
 export * from './worldBuildings';
 export { crawlerAt, waderBody, waderFace, waderFin } from './pastScenes/crawl';
+export { aboveTheFire, childFace, homeFrom, makerHands, roundTheFire, watcherHead } from './pastScenes/hearth';
 export { betweenThem, flyerAt, hunterFace, preyFace } from './pastScenes/fight';

@@ -213,6 +213,9 @@ export class HistoryPanel {
     get('history').dataset.story = story.name;
     get('history-grow').hidden = story.name !== 'universe';
     get('history-slider').setAttribute('aria-label', say(SLIDER_NAMES[story.name]));
+    const stops = story.colours?.map(([age, colour]) => `${colour} ${(100 * story.shareOf(age)).toFixed(2)}%`);
+    if (stops) get('history-slider').style.setProperty('--track', `linear-gradient(to right, ${stops.join(', ')})`);
+    else get('history-slider').style.removeProperty('--track');
     get('history-marks').replaceChildren(
       ...story.marks.map(([age, text]) => {
         const mark = document.createElement('span');

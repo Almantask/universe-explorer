@@ -16,7 +16,7 @@ const FRAME = 1 / 60;
 const AT_MOST = 1.35;
 const GROUND = 6.42e6;
 /** Where some of them are, about, because it is a long way down to a close-up. The others may be anywhere. */
-const PLACES: Readonly<Record<string, readonly [latitude: number, longitude: number]>> = { 'North America': [38, -60], Chicxulub: [24, -52], India: [8, 72], Antarctica: [-82, 60], Vilnius: [53, 22] };
+const PLACES: Readonly<Record<string, readonly [latitude: number, longitude: number]>> = { 'North America': [38, -60], Chicxulub: [24, -52], India: [8, 72], Antarctica: [-82, 60], Vilnius: [53, 22], Africa: [6, 22] };
 
 /** Places for what the shots are of, somewhere sensible: nothing is loaded here. */
 function stageFor(name: StoryName, on: (name: CloseUpName) => number = () => 0.9, drifted = () => 0): Stage {
@@ -124,7 +124,7 @@ describe('What the view shows', () => {
     const set = setUp('earth', false, false, (share) => 700 * share);
     const { history, seen, frameBy, here } = set;
     const { chapters, shareOf } = history.story;
-    for (const title of ['Giants', 'The last great hunter']) {
+    for (const title of ['Giants', 'The last great hunter', 'People like us']) {
       const n = chapters.findIndex((one) => one.title === title);
       const [from, to] = [shareOf(chapters[n]!.from), shareOf(chapters[n + 1]!.from)];
       history.share = from + 0.02 * (to - from);
@@ -140,6 +140,25 @@ describe('What the view shows', () => {
       }
       history.run(0);
     }
+  });
+
+  it('never sets off, stops or turns with a jerk while one reads along, even where the story goes faster than the view may', () => {
+    const { history, seen, frameBy, settle, stage, director } = setUp('earth', false, true);
+    settle();
+    history.run(1);
+    let [before, speed, late] = [seen(), 0, 0];
+    for (let i = 0; history.direction !== 0; i++) {
+      frameBy();
+      const now = seen();
+      const next = secondsBetween(before, now, stage) / FRAME;
+      if (!director.rests) late++;
+      // As a share of the most that it may, so that it takes some pictures to get going, or to stop.
+      // This test cannot go closer than a metre, where the view would seem to stop at once.
+      if (Math.min(before.log, now.log) > 0.02) expect(Math.abs(next - speed), `${history.share.toFixed(4)}`).toBeLessThan(0.12);
+      [before, speed] = [now, next];
+    }
+    expect(late).toBeGreaterThan(60);
+    expect(late * FRAME).toBeLessThan(90);
   });
 
   it('is there when a step begins, or before that', () => {
@@ -314,7 +333,7 @@ it('leaves time to read all of it', () => {
       // That is some 200 words a minute, and time to look.
       expect((chapter.text + chapter.why).split(' ').length / ((text + why) / 60), chapter.title).toBeLessThan(200);
     });
-    expect(all / 60, name).toBeLessThan(15);
+    expect(all / 60, name).toBeLessThan(17);
   }
 });
 

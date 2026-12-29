@@ -71,7 +71,7 @@ export const SHOTS: Readonly<Record<StoryName, Readonly<Record<string, readonly 
     'Pieces come together': [{ of: [10, 12], from: [160, 40], log: 6.9, turn: 14 }],
     'Nuna, a land of all lands': [{ of: 'middle', from: [30, 10], log: 7.22, turn: 10 }, { at: 0.55, of: 'Vilnius', from: [160, 36], log: 6.7, turn: 14 }],
     Rodinia: [{ of: 'middle', from: [45, 4], log: 7.22, turn: -10 }],
-    'Snowball Earth': [{ of: [0, 12], from: [150, 14], log: 6.6, turn: 20, light: [-0.7, 0.3, -0.25] }],
+    'Snowball Earth': [{ of: [0, 12], from: [150, 14], log: 6.6, turn: 20, light: [-0.72, 0.4, 0.2] }],
     'The first animals': [{ of: 'Australia', from: [160, 35], log: 6.7, turn: 14 }],
     'The sea fills with animals': [
       { of: 'sea/light', from: [205, 24], log: 1.32, turn: 10, closer: 0.15 },
@@ -125,6 +125,15 @@ export const SHOTS: Readonly<Record<StoryName, Readonly<Record<string, readonly 
       { at: 0.8, of: 'mountains/top', from: [262, 6], log: 3.86, turn: 14, closer: -0.06 },
     ],
     'Ice ages': [{ of: 'Vilnius', from: [150, 34], log: 6.6, turn: 20 }],
+    'People like us': [
+      { of: 'hearth/home', from: [100, 12], log: 1.98, turn: -10, closer: 0.4 },
+      { at: 0.2, of: 'hearth/watcher', from: [99, 2], log: 0.63, turn: -9, closer: 0.05 },
+      { at: 0.37, of: 'hearth/hands', from: [152, 17], log: -0.12, turn: 14, closer: 0.07 },
+      { at: 0.53, of: 'hearth/fire', from: [190, 21], log: 0.66, turn: 14, closer: 0.05 },
+      { at: 0.69, of: 'hearth/face', from: [214, -2], log: -0.21, turn: -10, closer: 0.07 },
+      { at: 0.81, of: 'hearth/stars', from: [192, -21], log: 0.62, turn: -10 },
+    ],
+    'The last ice age': [{ of: 'Africa', from: [178, 14], log: 7.0, turn: -2 }, { at: 0.35, of: 'Vilnius', from: [168, 32], log: 6.7, turn: 8 }, { at: 0.68, of: 'North America', from: [150, 34], log: 7.0, turn: 6 }],
     Today: [{ of: 'middle', from: [12, 14], log: 7.36 }],
   },
 };

@@ -130,6 +130,8 @@ export interface Piece {
   form?: Form;
   /** Whether the back and the limbs move it, or one bone alone. */
   bone?: string;
+  /** Or something of its own, such as cloth, that hangs on several of them. */
+  held?: (x: number, y: number, z: number) => readonly (readonly [bone: string, much: number])[] | null;
   from: Point;
   to: Point;
   cell: number;
@@ -208,7 +210,9 @@ export function sculptBody(body: Body, coarse = 1): Sculpted[] {
       const ofLimb = best && !piece.bone ? step(fromBack - best.far, -0.55 * wide, 0.9 * wide) * step(best.along, -0.1, 0.42) : 0;
       const held = new Map<string, number>();
       const give = (name: string, much: number) => much > 0.002 && held.set(name, (held.get(name) ?? 0) + much);
-      if (piece.bone) give(piece.bone, 1);
+      const hung = piece.held?.(x, y, z);
+      if (hung) for (const [name, much] of hung) give(name, much);
+      else if (piece.bone) give(piece.bone, 1);
       else {
         if (ofLimb > 0) {
           const { limb, along: bent } = best!;

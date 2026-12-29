@@ -289,7 +289,7 @@ test('a link leads back to a moment of any of them', async ({ page, context }) =
   // That of the Earth is told by how long ago it was.
   await page.goto('about:blank');
   await page.goto(`/${TIME}&ago=21000&history=earth`);
-  await expect(page.locator('#history-title')).toHaveText('Ice ages');
+  await expect(page.locator('#history-title')).toHaveText('The last ice age');
   await expect(page.locator('#history-age')).toHaveText('21,000 years ago');
   await page.waitForFunction(() => window.universe!.history.shown === 1);
   await page.locator('#copy-link').click();
@@ -369,7 +369,7 @@ test('the view stays on a close-up while time runs and the land below drifts', a
   test.slow();
   const errors = await open(page, '&history=earth&ago=160e6');
   await arrived(page);
-  for (const [title, on] of [['Giants', 0.15], ['The last great hunter', 0.33], ['Out of the water', 0.55], ['The Himalayas rise', 0.3]] as const) {
+  for (const [title, on] of [['Giants', 0.15], ['The last great hunter', 0.33], ['Out of the water', 0.55], ['The Himalayas rise', 0.3], ['People like us', 0.3]] as const) {
     expect((await partOf(page, title)(on)).frame).toBe('close-up');
     const off = await page.evaluate(async () => {
       const { history, navigator, tree } = window.universe!;
@@ -480,6 +480,35 @@ test('the view waits at the edge of the water for the first fish that comes out 
   // The same moment looks the same from the other side.
   await at(0.76);
   await at(0.42);
+  expect(Buffer.compare(await picture(page), seen)).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+test('the view goes to the first people, and stays until the stars are out', async ({ page }) => {
+  // Six people are made first, and without a graphics card, a picture takes a while.
+  test.slow();
+  const errors = await open(page, '&history=earth&ago=0.4e6');
+  await arrived(page);
+  const at = partOf(page, 'People like us');
+  const plain = await at(0.04);
+  expect(plain.frame).toBe('close-up');
+  expect(plain.away).toBeGreaterThan(40);
+  await expect(page.locator('#truth')).toHaveText('Illustration');
+  const sunset = (await light(page, await picture(page))).mean;
+  // Hands that work on a stone.
+  expect((await at(0.42)).away).toBeLessThan(1.2);
+  const face = await at(0.75);
+  expect(face.away).toBeLessThan(1.2);
+  const seen = await picture(page);
+  // It is dark by now, but for what the fire lights up.
+  const { mean, spread } = await light(page, seen);
+  expect(mean).toBeLessThan(sunset);
+  expect(mean).toBeGreaterThan(12);
+  expect(spread).toBeGreaterThan(15);
+
+  // The same moment looks the same from the other side.
+  await at(0.9);
+  await at(0.75);
   expect(Buffer.compare(await picture(page), seen)).toBe(0);
   expect(errors).toEqual([]);
 });
@@ -649,7 +678,7 @@ for (const [name, link, decades] of [['universe', '&age=1e9', 1], ['Milky Way', 
     expect(zoom).toBeLessThan(3.5);
     expect(to - from).toBeGreaterThan(decades);
     expect(minutes).toBeGreaterThan(3.5);
-    expect(minutes).toBeLessThan(15);
+    expect(minutes).toBeLessThan(17);
     expect(errors).toEqual([]);
   });
 }

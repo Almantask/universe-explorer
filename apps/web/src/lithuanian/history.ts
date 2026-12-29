@@ -317,8 +317,20 @@ export const HISTORY: Record<string, string> = {
   'Sheets of rock kilometres thick slide over each other and pile up. Rivers cut into what rises, slopes come down, and snow stays on the peaks. The top of Mount Everest was once the floor of a sea.':
     'Kilometrų storio uolienų lakštai slenka vieni ant kitų ir kaupiasi. Į kylančius kalnus įsirėžia upės, šlaitai slenka žemyn, viršūnėse lieka sniegas. Everesto viršūnė kadaise buvo jūros dugnas.',
   'Ice ages': 'Ledynmečiai',
-  'Ice comes down from the north and goes again, lately about every 100,000 years. So much water is in it that the sea stands 120 metres lower. Only the last of these are shown one by one.':
-    'Iš šiaurės ateina ledas ir vėl traukiasi, pastaruoju metu maždaug kas 100 000 metų. Jame tiek vandens, kad jūra nukrinta 120 metrų. Po vieną parodyti tik paskutiniai ledynmečiai.',
+  'Ice comes down from the north and goes again, dozens of times: at first about every 40,000 years, and later about every 100,000. Only the last of these are shown one by one.':
+    'Iš šiaurės ateina ledas ir vėl traukiasi, ir taip dešimtis kartų: iš pradžių maždaug kas 40 000 metų, vėliau maždaug kas 100 000. Po vieną parodyti tik paskutiniai ledynmečiai.',
+  'People like us': 'Žmonės kaip mes',
+  'In Africa live people whose faces are much like ours. They make fire, strike sharp points from stone, and hunt gazelles. The oldest bones of them that are known lie in Morocco: some 300,000 years old.':
+    'Afrikoje gyvena žmonės, kurių veidai labai panašūs į mūsų. Jie kuria ugnį, skaldo iš akmens aštrius smaigalius ir medžioja gazeles. Seniausi žinomi jų kaulai rasti Maroke: jiems apie 300 000 metų.',
+  'Whoever plans together, shares food and teaches children gets through droughts that others do not. Cooked food feeds a large brain. Where it began, nobody knows: perhaps in many parts of Africa at once.':
+    'Kas kartu planuoja, dalijasi maistu ir moko vaikus, tas išgyvena sausras, kurių kiti neištveria. Virtas ar keptas maistas išmaitina dideles smegenis. Kur visa tai prasidėjo, niekas nežino: galbūt daug kur Afrikoje iš karto.',
+  'This is an illustration. The faces follow skulls from Jebel Irhoud in Morocco, found with stone points and traces of fire. Skin, hair, clothes, the place and this evening are made up. Not everyone who studies them counts them as our species.':
+    'Tai iliustracija. Veidai sukurti pagal kaukoles iš Džebel Irhudo Maroke, kur rasta ir akmeninių smaigalių bei ugnies pėdsakų. Oda, plaukai, drabužiai, vieta ir šis vakaras išgalvoti. Ne visi tyrėjai šiuos žmones priskiria mūsų rūšiai.',
+  'The last ice age': 'Paskutinis ledynmetis',
+  'Ice up to three kilometres thick covers Canada, the north of Europe and most of Lithuania. The sea stands 120 metres lower, so people can walk from Asia to America. By now, our kind lives on nearly every continent.':
+    'Iki trijų kilometrų storio ledas dengia Kanadą, Europos šiaurę ir didžiąją Lietuvos dalį. Jūra nukritusi 120 metrų, todėl iš Azijos į Ameriką galima nueiti pėsčiomis. Mūsų rūšis jau gyvena beveik visuose žemynuose.',
+  'Water from the sea falls as snow, and each summer melts a little less than the winter brought. So ice piles up for tens of thousands of years, and its own weight pushes it ever farther south.':
+    'Jūros vanduo iškrinta sniegu, o kiekviena vasara jo ištirpdo truputį mažiau, negu atneša žiema. Taip ledas kaupiasi dešimtis tūkstančių metų, ir jo paties svoris stumia jį vis toliau į pietus.',
   'The ice has gone back, and there are people everywhere. The land keeps moving, about as fast as a fingernail grows. Close this to go on from here, down to the street you live in.':
     'Ledas pasitraukė, ir žmonės gyvena visur. Sausuma tebejuda maždaug tokiu greičiu, kokiu auga nagai. Užverkite šį langą ir keliaukite toliau, iki pat savo gatvės.',
 

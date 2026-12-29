@@ -1,4 +1,4 @@
-import { betweenThem, crawlerAt, flyerAt, hunterFace, hunterHead, PEAK, preyFace, shellAt, TOP_SLAB, topAt, trilobiteAt, waderBody, waderFace, waderFin, WALL_OUT } from '@universe/layers';
+import { aboveTheFire, betweenThem, childFace, crawlerAt, flyerAt, homeFrom, hunterFace, hunterHead, makerHands, PEAK, preyFace, roundTheFire, shellAt, TOP_SLAB, topAt, trilobiteAt, waderBody, waderFace, waderFin, WALL_OUT, watcherHead } from '@universe/layers';
 import type { Of } from './shots';
 
 /*
@@ -54,6 +54,13 @@ export const CLOSE_UPS = {
     opens: [3500, 1100],
     far: 1e5,
     spots: { flyer: flyerAt, prey: preyFace, hunter: hunterFace, both: betweenThem },
+  },
+  hearth: {
+    steps: ['People like us'],
+    place: 'Africa',
+    opens: [3500, 1100],
+    far: 1e5,
+    spots: { home: homeFrom, watcher: watcherHead, hands: makerHands, fire: roundTheFire, face: childFace, stars: aboveTheFire },
   },
   mountains: {
     steps: ['India meets Asia', 'The Himalayas rise'],

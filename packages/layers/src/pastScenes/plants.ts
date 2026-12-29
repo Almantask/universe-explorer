@@ -1,7 +1,7 @@
 import { BufferAttribute, BufferGeometry, Color, DoubleSide, InstancedMesh, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, Object3D, Vector3, type DataTexture } from 'three';
 import { GRAIN } from '../grainTexture';
 import { inAir, UNEVEN, type AirUniforms } from './air';
-import { chance } from './chance';
+import { chance, mix, smooth } from './chance';
 import { strip, type Leaf } from './leaves';
 
 type Point = readonly [number, number, number];
@@ -381,6 +381,47 @@ export function broadTree(seed: number, high: number, many: number, bare = false
     const inside = Math.min(1, out.length() / (0.36 * high));
     const steep = 0.25 * (out.z / high) + 0.5 * (random() - 0.35);
     bough(leaves, { from, round, steep: [steep, steep - 0.55], long: 1.5 + 0.8 * random(), wide: 0.62 + 0.25 * random(), parts: 1, leaf: 'broadleaf', roll: 1.7 * (random() - 0.5), dark: [0.3 + 0.35 * inside, 0.5 + 0.5 * inside], gives: 0.12, soft: 0.35 });
+  }
+  return { leaves: leaves.geometry(), wood: wood.geometry() };
+}
+
+/** A tree of the savanna: a trunk that forks low, boughs that spread like the ribs of an umbrella, and a flat roof of small leaves. */
+export function acacia(seed: number, high: number, many: number): Tree {
+  const [leaves, wood] = [new Shape(), new Shape()];
+  const random = chance(seed);
+  const wide = high * (0.72 + 0.2 * random());
+  const ends: Vector3[] = [];
+  const reach = (from: Vector3, to: Vector3, thick: number, sides: number, gives: number) => {
+    const line = Array.from({ length: 6 }, (_, i) => {
+      const t = i / 5;
+      // First up, then outwards.
+      const at = new Vector3(mix(from.x, to.x, t ** 1.35), mix(from.y, to.y, t ** 1.35), mix(from.z, to.z, t ** 0.72));
+      if (i > 0 && i < 5) at.add(new Vector3(random() - 0.5, random() - 0.5, 0.6 * (random() - 0.5)).multiplyScalar(0.035 * high));
+      return { at: at.toArray() as unknown as Point, thick: thick * (1 - 0.6 * t) };
+    });
+    trunk(wood, line, sides, { dark: 0.85, gives });
+    return line.map(({ at }) => new Vector3(...at));
+  };
+  const fork = new Vector3(0.05 * high * (random() - 0.5), 0.05 * high * (random() - 0.5), high * (0.24 + 0.1 * random()));
+  trunk(wood, [{ at: [0, 0, -0.2], thick: 0.042 * high }, { at: [0, 0, 0.05 * high], thick: 0.029 * high }, { at: fork.toArray() as unknown as Point, thick: 0.024 * high }], 9, { dark: 0.8 });
+  const boughs = 4 + Math.floor(2 * random());
+  for (let i = 0; i < boughs; i++) {
+    const turn = (6.283 * (i + 0.5 * random())) / boughs;
+    const far = wide * (0.42 + 0.28 * random());
+    const line = reach(fork, new Vector3(far * Math.cos(turn), far * Math.sin(turn), high * (0.86 + 0.07 * random())), 0.018 * high, 6, 0.02);
+    for (let k = 0; k < 5; k++) {
+      const [round, off] = [turn + 1.5 * (random() - 0.5), wide * (0.35 + 0.66 * Math.sqrt(random()))];
+      const end = new Vector3(off * Math.cos(round), off * Math.sin(round), high * (0.9 + 0.07 * random() - 0.05 * (off / wide) ** 2));
+      reach(line[2 + Math.floor(3 * random())]!, end, 0.0075 * high, 3, 0.04);
+      ends.push(end);
+    }
+  }
+  for (let i = 0; i < many; i++) {
+    const end = ends[Math.floor(random() * ends.length)]!;
+    const [round, off] = [6.283 * random(), 0.27 * wide * Math.sqrt(random())];
+    const from = end.clone().add(new Vector3(off * Math.cos(round), off * Math.sin(round), high * 0.055 * (random() - 0.35)));
+    const top = smooth(from.z, 0.86 * high, 0.98 * high);
+    bough(leaves, { from, round: 6.283 * random(), steep: [0.25 * (random() - 0.2), -0.2], long: high * (0.12 + 0.07 * random()), wide: high * (0.05 + 0.025 * random()), parts: 1, leaf: 'acacia', roll: 0.9 * (random() - 0.5), dark: [0.4 + 0.45 * top, 0.55 + 0.45 * top], gives: 0.07, soft: 0.35 });
   }
   return { leaves: leaves.geometry(), wood: wood.geometry() };
 }
