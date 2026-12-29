@@ -1035,6 +1035,186 @@ The blows that shaped the Earth were a few dots, and its surface was flat colour
 
 **Left out:** night, seasons, and what the disc really did. Studies differ on how long the Moon took to form, from hours to a century.
 
+### Phases 26 to 30: Histories that show what matters, up close, and say why — planned 2026-12-29
+Today a history shows one ball, disc or web from afar, and tells what happened. From here on the view goes by itself to whatever matters most at each moment, down to the ground and among the animals. Each step says why it happened, and there are 116 steps instead of 61.
+
+**How it is now**, tried out on 2026-12-29:
+
+| Question | Answer |
+|---|---|
+| Where does the view look? | Only its distance follows the story (`views` in `stories.ts`). It never turns to anything, but for the globe of the Earth, which shows its land and the rock that hits Mexico |
+| Can one see what matters? | Not always. In three of the four histories the panel covers the middle of the view, and with it the young Sun and the young Milky Way. Only the Earth moves up out of its way |
+| How near does one get to the Earth? | 1,860 km above the ground. The globe still looks good there, so that is where a close-up has to take over |
+| Can creatures be made in code, without downloads? | Yes. `sculpt.ts`, which already makes the aliens, made a long-necked dinosaur of 83,000 triangles in 2.1 seconds. It is easy to recognise among ferns and tall trees. Its joints were lumpy, and the sky and the ground plain |
+| How much was drawn for that? | 4.2 million triangles with their shadows, too many for a phone |
+| How much room is left? | The built site takes 817 MB of the 1 GB that GitHub Pages allows. So everything new is made in code, not downloaded |
+
+**The rules stay as they are**
+- *No clock of its own.* What is where follows from the slider alone, creatures too, so it runs backwards and looks the same from either side. Something that lasted a day gets room on the slider, as the blow that made the Moon already has.
+- *No cut.* The view falls through clouds from the globe down to the ground, and rises again.
+- *Labels.* Made-up detail is welcome, and says that it is made up. Sizes and shapes follow skeletons. Colours and most behaviour are made up.
+- *Less motion.* Whoever asked for that gets a slow fade from one view to the next instead of a flight.
+
+### Phase 26: The view follows the story (medium)
+The riskiest part for how it feels, and it already improves all four histories before anything new is drawn.
+
+- *Shots.* Each step has one to three: what to look at, from which side, how near, and how slowly to go round it. What is looked at may move, such as Theia. They take the place of `views`, in a new `apps/web/src/shots.ts`.
+- *From one to the next.* The view first backs away far enough to see both, turns, and goes in. Never faster than 2.5 powers of ten or 40 degrees a second, so the way from the globe to the ground takes about 3 seconds. Between two close-ups in a row, clouds pass and the ground below has changed.
+- *Your hand wins.* Drag or zoom and the view is yours until the next step begins. A button, *Follow*, keeps it yours for good.
+- *The middle is the middle of what one can see.* The renderer shifts the picture up by as much as the panel covers, for all histories. Names and clicks have to follow (`renderer.ts`, `camera.ts`, `cosmicWeb.ts`). `lift`, which does this for the Earth alone, goes.
+- *A smaller panel.* While it plays, only the age, the title, the text and its *Why* are left at the lower edge. The slider and the buttons come back when one moves the pointer, taps or stops. On a phone, *Why* opens with a tap.
+- *Time to read.* A new pace, *Read along*, stays at each step for as long as its text takes to read: some 14 minutes for the Earth, worked out from 17 letters a second. The three paces there are stay, but have no time for every way down and up again: at 5 minutes the view goes down to the dozen greatest close-ups, and at 30 or 90 seconds it stays far away. The buttons for the step before and after work at any pace.
+
+**Steps**
+1. [ ] Shift the middle of the view, with tests that names and clicks still hit
+2. [ ] `shots.ts`, and a way for `Navigator` to be led that gives way to a hand
+3. [ ] Shots for the 61 steps there are
+4. [ ] Panel, *Why*, *Follow* and *Read along*, in both languages
+
+**Done when**
+- [ ] At every step, what it is about lies within the middle third of what the panel leaves free, at 1280 × 720 and at 320 × 568
+- [ ] At no place on the slider does the view go faster than the limits above, at any pace
+- [ ] A moment still looks the same, pixel by pixel, from before and from after
+- [ ] A drag stops the view from being led within one picture, and all of it works with a keyboard
+
+### Phase 27: Four close-ups (large)
+The four things asked for first, each on a different kind of ground. If they do not look good, better to know before the other thirty.
+
+| Close-up | What one sees |
+|---|---|
+| **Giants**, 150 million years ago | Through a gap in the clouds onto a river plain with ferns and monkey puzzle trees. Young long-necks between the legs of their mothers. The view goes up along a neck to a head that strips a branch, while small flyers go by. Wind in the ferns, insects in the low sun |
+| **The sea fills with animals**, 539 million years ago | Down through the surface, with rays of light, to a slope of sponges. Trilobites plough the mud. *Anomalocaris*, half a metre long, comes out of the blue with its stalked eyes, and everything that can rolls up or digs in |
+| **Feathers of ice**, 700 million years ago | From a white globe down to new ice on the sea. Frost flowers grow on it: feathers of ice as long as a finger, branch by branch, until one crystal fills the view. Then through the ice, blue and with threads of green life in it |
+| **Under the dust**, 66 million years ago | Ash falls on a burnt forest without a shadow. The view goes down to the ground, and on into the dust, until single grains are as large as boulders: glass beads, soot, and quartz with the stripes that only such a blow makes. A small furry animal looks out of its burrow |
+
+**How it works**
+- *A place on the globe.* Each close-up has a frame of its own, as the homestead has, that sits on the old globe and drifts along with its plate. Below some 1,500 km clouds close in, and under them the ground of the close-up takes over in the same colours.
+- *A stage* (`packages/layers/src/pastScenes/stage.ts`): ground with stones and mud, sky and haze, water from above and below, light with shadows, rain, snow, ash and spray. Eight kinds of ground will serve all 34 close-ups: melt and crust, bare shore, shallow sea, open sea, ice, swamp and forest, open land, and very small things.
+- *Creatures* (`creature.ts`): a skeleton of smooth curves, flesh around it, a coat of scales, feathers, fur or shell, and a gait. One description each, sculpted beside the page while the step before is shown. Phones get coarser ones.
+- *Plants* (`plants.ts`): fronds, trunks, leaves, moss and coral, thousands at a time from a few shapes, and simpler ones farther off.
+- *While time stands still*, plants sway, water glitters and animals breathe, so that nobody reads beside a frozen picture. Not for those who asked for less motion, nor in tests.
+
+**Steps**
+1. [ ] One stage and the way down to it, with nothing on it: the hardest join
+2. [ ] The creature kit, and the long-neck again, without its lumps
+3. [ ] *Giants*, complete. **Stop here and look at it together**
+4. [ ] The other three
+
+**Done when**
+- [ ] No jump in colour or place on the way down, in pictures taken at 12 heights from 2,000 km to 2 m
+- [ ] At most 1.5 million triangles at once, or 300,000 on a phone, shadows included
+- [ ] Nothing that is fetched grows by more than 1 MB, and nothing of it loads before this history is opened
+- [ ] The next close-up is ready before the view gets there, at *Read along*
+- [ ] 60 views a second on a mid-range laptop and 30 on a phone. This needs a real graphics card, which the cloud does not have, so somebody has to try it
+
+### Phase 28: More steps, and why (medium)
+- Each step gets two texts: what one sees, in up to 160 letters, and why it happened, in up to 215. Where it can, *Why* starts from what came before, so that the steps form a chain.
+- Slider and paces are cut anew, so that every step has room.
+- All of it in English and Lithuanian, with sources and credits. Every date and reason below is from general knowledge ◻, so checking them comes first. Where studies disagree, the text says so.
+
+**The Earth, from 24 steps to 50.** New ones are marked +. In the last column, *near* is a close-up on the ground or under water, and *far* is the globe, a view past it, or a cut through it.
+
+| Million years ago | Step | Why | View |
+|---|---|---|---|
+| 4,540 | A ball of molten rock | Each rock that hits turns its speed into heat, faster than the Earth can shed it | far, low over the melt |
+| 4,530 | + Iron sinks | It is heavier than molten rock, so it rains down and becomes the core. That will give the Earth its magnetic field | far, cut open |
+| 4,497 | The blow that made the Moon | Two worlds had nearly the same path round the Sun, and sooner or later had to meet | far, from behind Theia |
+| 4,496 | + The Moon comes together | Close to the Earth, its pull tears every lump apart. A little farther out, lumps hold and sweep up the rest | far, among the lumps |
+| 4,490 | + The first crust | The surface loses its heat to space, so it sets from the top, like skin on hot milk | near: black crust that tears, and a huge Moon |
+| 4,478 | Rain for ages | Once the air is cool enough, steam turns into water, and that cools the rock further | near: rain that boils on the ground |
+| 4,400 | + A crystal that remembers | Zircon outlasts the rock around it, and what kind of oxygen is in it tells that there was water | near: a crystal thinner than a pin |
+| 4,300 | A world of water | The crust is still thin and heavy, so hardly any of it stands out of the sea. The near Moon raises great tides | near: a tide under a huge Moon |
+| 4,000 | + Hot springs in the deep | Sea water seeps into hot rock and comes back full of minerals. Life may have begun at such a place | near: black smokers |
+| 3,480 | Life in the sea | Slime catches grains of sand, and what lives in it grows up towards the light, layer upon layer | near: mats and domes, then single cells |
+| 3,200 | Land rises, under a green sea | Rock that melts again and again gets lighter, and light rock floats higher | far |
+| 3,000 | + The ground begins to move | Old sea floor is cold and heavy. It sinks and pulls the rest along. When that began is disputed | far, cut open |
+| 2,655 | An orange sky | Sunlight breaks up methane, and the pieces join to form a haze | near: a shore in dim orange light |
+| 2,500 | + The sea rusts | The first oxygen meets iron in the water, and rust snows down. Most iron ore is from then | near: red snow under water |
+| 2,460 | Oxygen, and then ice | Oxygen uses up the methane that kept the Earth warm, while the Sun is still faint | far |
+| 2,210 | Pieces come together | Sinking sea floor pulls land along, until two pieces meet that are too light to sink | far |
+| 1,800 | Nuna | The same, all over the world | far |
+| 1,650 | + A cell inside a cell | One cell took in another and did not digest it. That one has made energy for both ever since | near: two cells |
+| 1,300 | Rodinia | Heat gathers under a large land and tears it apart, and the pieces meet again elsewhere | far |
+| 718 | Snowball Earth | Fresh lava weathers and takes carbon dioxide out of the air. Then ice throws light back, which makes more ice | far, as the ice closes in |
+| 700 | + Feathers of ice | Very cold air takes vapour straight from new ice and sets it down again as crystals. Life lasts in cracks and melt | near |
+| 660 | + The thaw | Under ice, rock no longer takes up what volcanoes breathe out, until the air is a hothouse | near: a volcano that breaks through ice |
+| 634 | The first animals | More oxygen lets bodies grow that are thicker than a few cells | near: soft fronds and discs on the sea floor |
+| 539 | The sea fills with animals | Some begin to eat others. From then on, shells, eyes and speed pay off | near |
+| 485 | + A sea full of shells | Warm, shallow seas flood the land and give more places to live than ever | near: sea lilies, and a hunter in a shell some metres long |
+| 470 | Land turns green | Fungi help plants to get food out of bare rock, and ozone now keeps out the harshest light | near: moss as a forest, seen from its floor |
+| 385 | + The first forests | Wood lifts leaves above those of others, and all of them race for light | near |
+| 375 | + A fish with wrists | In shallow water full of plants, it pays to push oneself up and gulp air | near |
+| 335 | Pangaea | The sea floor between the last lands has gone down below them | far, along its mountains |
+| 310 | + Forests that became coal | Dead trees sink into swamps and do not rot, so oxygen stays in the air. That may be why insects got so large | near: a dragonfly as wide as a gull |
+| 280 | + Eggs for dry land | The inside of a huge land gets no rain. Eggs with a shell can do without a pond | near: *Dimetrodon* on a dune |
+| 252 | The worst of all | Lava burns its way through coal and salt, and the gases heat the air and take oxygen from the sea | near: curtains of lava, then a dead reef |
+| 232 | + The first dinosaurs | Most of their rivals are gone, and legs straight below the body run far | near |
+| 195 | The Atlantic opens | Pangaea is stretched until it tears, and the sea runs into the rift | far, along the rift |
+| 150 | + Giants | Hollow bones, eggs instead of heavy young, and no need to chew let them grow and grow | near |
+| 140 | + Hunters in the sea | Several kinds of reptiles went back to the water, and came to look like dolphins | near: ichthyosaurs in a swarm of squid |
+| 120 | India on its way | Hot rock from below makes the ground slippery, and sinking sea floor in the north pulls | far |
+| 100 | + The first flowers | Insects carry pollen to the right place, so a plant that attracts them wastes less | near: a beetle in a magnolia |
+| 68 | + The last great hunter | *Tyrannosaurus* has a bite that breaks bones, and *Triceratops* has horns against that. Each made the other what it was | near |
+| 66.04 | A rock from space | Chance. Had it come minutes later, it would have hit deep sea, and thrown up less soot and sulphur | near and far in turn: a new star in the sky, the flash, the wave, the glowing sky |
+| 66.03 | + Under the dust | Without sunlight plants die, then those who eat them, then their hunters. What is small, lives in burrows and eats seeds gets through | near |
+| 56 | + Palms in the Arctic | Carbon from below the sea floor heats the Earth by 5 degrees or more within some thousand years | near: crocodiles and first small horses |
+| 50 | The Himalayas rise | India is too light to sink below Asia, so both crumple | far, along the mountains |
+| 47 | + Whales go to sea | The shallows were full of food, and the great reptiles were gone | near: a whale that still has legs |
+| 34 | Ice comes back | Carbon dioxide falls, and a cold stream closes around Antarctica | near: a glacier that pushes over a wood |
+| 3.7 | + First steps | Forest gives way to grass, and two legs save strength and free the hands | near: footprints in fresh ash |
+| 2.7 | Ice ages | The path and tilt of the Earth sway. If northern summers get too cool, snow stays | near: mammoths in front of a wall of ice |
+| 0.021 | + Ice at its greatest | So much water is locked up as ice that one can walk from Asia to America | near: a camp and a painted cave, then up to the ice over Lithuania |
+| 0.0117 | + The first fields | The climate calms down, so sowing pays off, and people stay | near: a village in a field of wheat |
+| 0.005 | Today | | far, and on to the street you live in |
+
+**The others.** What is new in them:
+
+| History | New steps, each with its reason |
+|---|---|
+| Universe, from 14 to 24 | *Almost everything vanishes*: matter and antimatter wipe each other out, and one part in a billion is left, nobody knows why. *Matter outweighs light. The first threads. The first star*: nothing but hydrogen and helium, so it gets huge. *The first explosion*: it has burnt out, and spreads the first carbon and iron. *The first black holes. Inside a quasar*: falling gas gets hotter than any star. *Two galaxies become one. Enough for planets. Gas between galaxies*: a cluster traps it, millions of degrees hot |
+| Milky Way, from 11 to 18 | *Balls of old stars. The black hole in the middle. A galaxy torn apart*: our side of it is pulled harder than the far side. *A star explodes, and others light up. The nursery of the Sun. Inside an arm*: gas piles up there as cars do in a jam. *The Sun's brothers and sisters*: scattered, and nobody has found many |
+| Solar System, from 12 to 24 | *A star explodes nearby*: it may have set off the fall, and left its traces in meteorites. *Jets. Two grains touch*: they stick because they are slow and small. *Drops of molten rock. The line of ice*: beyond it there is more to build with, so giants form there. *A swarm becomes a world. Iron sinks. Saturn and its moons. The belt that never became a planet*: Jupiter stirs it too much. *Water comes in. Scars on the Moon. The rings of Saturn*: perhaps a moon that came too near |
+
+**Steps**
+1. [ ] Check every date and reason, and note its source
+2. [ ] Write both texts for all 116 steps, first in English, then in Lithuanian
+3. [ ] Cut the sliders anew, and give each new step a shot from afar, so that all of them work before their close-ups exist
+
+**Done when**
+- [ ] Every step has a *Why* and a source, but for *Today*
+- [ ] Every step lasts at least 4 seconds at 5 minutes, and as long as it takes to read at *Read along*
+- [ ] Everything fits on a phone of 320 × 568, in both languages
+- [ ] Links from before still lead to the same moment
+
+### Phase 29: The other thirty close-ups of the Earth (large)
+In four parts, each of which can be published by itself. The order is by how much is new in each: a later part mostly reuses the ground of an earlier one.
+
+| Part | Close-ups | New to make |
+|---|---|---|
+| a. Dinosaurs and what came after | First dinosaurs, hunters in the sea, flowers, the last great hunter, the rock from space, palms in the Arctic, whales | 9 creatures, a wave, a burning sky |
+| b. From the first cell to the first forest | Shells, moss, first forests, fish with wrists, coal, dry land, first animals | 10 creatures, a swamp |
+| c. Fire, rain and stone | First crust, rain, crystal, tide, hot springs, life in the sea, orange sky, rust, a cell inside a cell, the worst of all | Lava from close by, steam, black smokers, cells |
+| d. Ice and people | The thaw, ice comes back, first steps, ice ages, ice at its greatest, first fields | Mammoths, people from afar and their traces, a glacier |
+
+People are only seen from afar or by what they leave: footprints, a fire, painted hands. Faces made in code would look wrong.
+
+**Done when**, for each part: the same as in Phase 27, and a picture of each close-up is among those the tests take
+
+### Phase 30: Close-ups of the universe, the Milky Way and the Solar System (large)
+Sixteen, some of them from what is there already:
+
+| History | Close-ups | From what |
+|---|---|---|
+| Universe | Three quarks become a proton; an atom catches its electron; the first star; its explosion; the disc of a quasar; two galaxies that merge | The first two from the inside of atoms (`quarks.ts`, `orbitals.ts`), the star from `starBall.ts`. The rest is new |
+| Milky Way | A ball of old stars; the black hole; the galaxy that is torn apart; the nursery of the Sun | Clouds of glowing gas are new, and serve the Solar System too |
+| Solar System | Two grains with a coat of ice that touch; a drop of molten rock; a swarm that becomes a world; iron that sinks; Jupiter in its gap; Theia | Planets become globes with a surface when one is near, instead of dots. Theia is there already |
+
+**Done when**
+- [ ] The same as in Phase 27, and at most 5 million points at once, as now
+- [ ] The first grains can be reached from the whole disc without a cut: from 3 billion km to a hundredth of a millimetre
+
+**Left out of all five:** sound and spoken text, blood, seasons, and the future of the Earth.
+
 ## 7. Targets and tests
 
 - **Performance:** 60 fps on a mid-range laptop GPU, and a steady 30 inside the small things on much less than that. Under 20 MB before the first view, under 1.5 GB GPU memory, at most 5M points drawn.
@@ -1058,6 +1238,10 @@ The blows that shaped the Earth were a few dots, and its surface was flat colour
 | Cell scans run to hundreds of GB | Only what an opening shows is kept, as flat pictures. All twenty-one things together take 14 MB, and none more than 2 MB |
 | Many public human cell scans are HeLa cells, taken from Henrietta Lacks without her consent | Use other cells by default |
 | Third-party tile servers change or throttle | Provider interface, plus our own copy where the licence allows |
+| Animals made in code look like toys (Phase 27) | One close-up is finished first and looked at before the rest is made. Light, haze and plants do much of the work, and none is shown from nearer than it can bear |
+| A view that moves by itself makes people dizzy (Phase 26) | Limits to how fast it goes and turns, a fade instead for those who ask for less motion, and any drag stops it |
+| Close-ups are too much for a phone (Phase 27) | A fixed number of triangles, coarser creatures and fewer plants there |
+| Made-up scenes are taken for real | Each close-up is labelled as an illustration, and says what is known from finds and what is not |
 
 ## 9. Your call
 
@@ -1073,3 +1257,6 @@ The defaults apply unless you say otherwise.
 8. **Where should all 257 million stars live?** They are 5 GB, five times what GitHub Pages allows for a whole site. Default: only on your own machine, while the published page has 60 million. Any host for static files works, and the address goes into `VITE_STARS_URL`.
 9. **How should *History* begin: with the growth of space taken out, or left in?** Answered: taken out, with a switch for the other. One sees the web form, and the scale bar tells how small it all was.
 10. **What should the recording of *History* start from?** The options are a, b and c in step 1 of Phase 22. Answered: b, as it is real, may be published and is here already. If a can be had later, only the recording has to be made again.
+11. **How fast should a history run by itself?** Default: *Read along*, which takes some 14 minutes for the Earth and stays at each step until one can have read it. The other choice is 5 minutes, which goes down to only a dozen close-ups and is too fast to read every *Why*.
+12. **Which close-ups come after the first four?** Default: dinosaurs and what came after them, then early life, then fire and rain, then ice and people.
+13. **What is "foliage of ice"?** Taken to mean frost that grows like leaves and ferns. If plants frozen into ice were meant, they fit into *Ice comes back*, 34 million years ago.
