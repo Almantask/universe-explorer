@@ -1,15 +1,20 @@
 import { Group, Matrix4, Quaternion, Vector3, type Data3DTexture } from 'three';
 import type { CameraPose, Frame, FrameTree, LayeredRenderer, ViewState } from '@universe/engine';
 import type { PastScene, PastSceneOptions, Veil } from '@universe/layers/past';
-import { CLOSE_UPS, placeOfSpot, spotOf, type CloseUpName } from '../closeUps';
+import { CLOSE_UPS, eyesIn, nearIn, placeOfSpot, spotOf, type CloseUpName } from '../closeUps';
 import type { History } from '../history';
-import type { Of } from '../shots';
+import type { Ground, Of } from '../shots';
 
 type Past = typeof import('@universe/layers/past');
 
 /** How each of them is made. */
 const MAKERS: Readonly<Record<CloseUpName, (past: Past, options: PastSceneOptions) => Promise<PastScene>>> = {
+  sea: ({ Sea }, options) => Sea.make(options),
   giants: ({ Giants }, options) => Giants.make(options),
+  ashore: ({ Ashore }, options) => Ashore.make(options),
+  fight: ({ LastHunter }, options) => LastHunter.make(options),
+  dust: ({ UnderDust }, options) => UnderDust.make(options),
+  hearth: ({ FirstPeople }, options) => FirstPeople.make(options),
   mountains: ({ Mountains }, options) => Mountains.make(options),
 };
 
@@ -82,13 +87,34 @@ export class CloseUpScenes {
   }
 
   /** Where something in a close-up is just then, in the Earth's frame and in metres. For as long as today's Earth is still to be seen, nobody goes down to it. */
-  where(of: Of): { at: Vector3; up: Vector3; low: true } | null {
+  where(of: Of): { at: Vector3; up: Vector3; low: number } | null {
     const { history } = this.options;
     if (history.shows('earth') < 1) return null;
     const found = spotOf(of);
     const middle = found && this.options.placeOf(CLOSE_UPS[found.name].place);
     if (!found || !middle) return null;
-    return { at: new Vector3(...placeOfSpot(found.spot, onOf(history, found.name))).applyQuaternion(groundAt(middle)).add(middle), up: middle.clone().normalize(), low: true };
+    return { at: new Vector3(...placeOfSpot(found.spot, onOf(history, found.name))).applyQuaternion(groundAt(middle)).add(middle), up: middle.clone().normalize(), low: eyesIn(found.name) };
+  }
+
+  /** The ground of the one that the moment belongs to, in the Earth's frame and in metres. */
+  under(): Ground | null {
+    const { history, placeOf } = this.options;
+    const name = history.shows('earth') < 1 ? null : this.wanted;
+    const at = name && placeOf(CLOSE_UPS[name].place);
+    return at ? { name, at, turned: groundAt(at) } : null;
+  }
+
+  /**
+   * Takes its ground along with the land that it is on. Call it whenever time has gone by and before anybody asks where the
+   * camera is, as that is told from this ground: a picture later, land that drifts would be dozens of metres further on.
+   */
+  carry(): void {
+    const { here } = this;
+    if (!here || here.name !== this.wanted) return;
+    const middle = this.options.placeOf(CLOSE_UPS[here.name].place);
+    if (!middle) return;
+    here.frame.place(middle, groundAt(middle));
+    here.on = onOf(this.options.history, here.name);
   }
 
   /** Call it before drawing. */
@@ -113,10 +139,7 @@ export class CloseUpScenes {
       this.away = eye.distanceTo(middle);
       if (!this.here && this.away < LEAVES) this.enter(wanted, middle);
       else if (this.away > LEAVES) this.leave();
-      if (this.here) {
-        this.here.frame.place(middle, groundAt(middle));
-        this.here.on = onOf(history, wanted);
-      }
+      this.carry();
     }
     if (this.fills && shown > 0.5 && pose.frame.isWithin(this.here!.frame)) renderer.outermost = this.here!.frame;
   }
@@ -193,7 +216,7 @@ export class CloseUpScenes {
     const { veil } = this;
     const frame = tree.add({
       id: FRAME, name: CLOSE_UPS[name].steps[0], parent: 'planet', metresPerUnit: 1, originInParent: middle, orientationInParent: groundAt(middle),
-      contentRadiusMetres: ENTERS, enterMetres: ENTERS, exitMetres: LEAVES, nearMetres: 0.05, farMetres: CLOSE_UPS[name].far,
+      contentRadiusMetres: ENTERS, enterMetres: ENTERS, exitMetres: LEAVES, nearMetres: nearIn(name), farMetres: CLOSE_UPS[name].far,
     });
     const root = new Group();
     const made = this.made.get(name);

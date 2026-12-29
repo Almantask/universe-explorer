@@ -225,6 +225,12 @@ export const HISTORY: Record<string, string> = {
     'Kur buvo žemynai, nustatyta pagal senų uolienų įmagnetėjimą (Cao et al. 2024). Jų krantai ir kalnai išgalvoti, o kaip toli rytuose ar vakaruose jie buvo, niekas nežino. Debesys taip pat išgalvoti.',
   'Land and sea are from maps that geologists made for every 5 million years (Scotese and Wright 2018). Between two maps, land is carried along with its plate. Only the colours of the last few million years are from satellites. Ice is roughly drawn, and clouds are made up. The light always comes from behind you.':
     'Sausuma ir jūra – iš geologų žemėlapių, sudarytų kas 5 mln. metų (Scotese ir Wright 2018). Tarp dviejų žemėlapių sausuma juda kartu su savo plokšte. Tik pastarųjų kelių milijonų metų spalvos yra iš palydovų. Ledas nupieštas apytiksliai, o debesys išgalvoti. Šviečiama visada iš už jūsų nugaros.',
+  'This is an illustration. The animals follow fossils, such as those of the Burgess Shale in Canada. Some lived millions of years apart, and in deeper water than here. Their colours and what they do are made up.':
+    'Tai iliustracija. Gyvūnai – pagal fosilijas, tokias kaip Burgeso skalūnuose Kanadoje. Kai kuriuos skyrė milijonai metų, o gyveno jie giliau nei čia. Spalvos ir elgesys išgalvoti.',
+  'This is an illustration. Both lived at the same place, and a horn with healed tooth marks shows that one Triceratops survived an attack. This fight is made up, and so are the colours. The flying reptiles follow Quetzalcoatlus from Texas.':
+    'Tai iliustracija. Abu gyveno toje pačioje vietoje, o ragas su užgijusiomis dantų žymėmis rodo, kad vienas triceratopsas užpuolimą išgyveno. Ši kova ir spalvos išgalvotos. Skraidantys ropliai sukurti pagal kecalkoatlį iš Teksaso.',
+  'This is an illustration. The fish follows Tiktaalik from the north of Canada, whose bones show its neck, its elbows and its wrists. Nobody has seen its skin, and what it does here is made up. Others like it may have come out earlier.':
+    'Tai iliustracija. Žuvis – pagal tiktaaliką iš Kanados šiaurės: jo kaulai rodo, kad jis turėjo kaklą, alkūnes ir riešus. Odos niekas nematė, o jos elgesys čia išgalvotas. Panašios žuvys galėjo išlipti ir anksčiau.',
   'This is an illustration. How large they were and how they were built follows from skeletons, such as that of Brachiosaurus from Colorado. Their skin, their colours and what they do are made up, and so is this valley. Plants like these grew there.':
     'Tai iliustracija. Jų dydis ir sandara – pagal skeletus, tokius kaip brachiozauro iš Kolorado. Oda, spalvos ir elgesys išgalvoti, kaip ir pats slėnis. Tokie augalai ten iš tiesų augo.',
   'This is an illustration. A simple simulation folds and breaks the rock, and has rivers and ice wear it down. The layers and the cut are made up, and hundreds of kilometres are squeezed into a few. The mountains around Everest stand about where they do today.':
@@ -272,11 +278,14 @@ export const HISTORY: Record<string, string> = {
   'The ice is gone, and there is more oxygen. Soft animals live on the floor of the sea. Here one study ends and another begins. They do not agree on where land was, so it seems to rush.':
     'Ledo nebėra, o deguonies daugiau. Jūros dugne gyvena minkšti gyvūnai. Čia vienas tyrimas baigiasi, o kitas prasideda. Dėl sausumos vietos jie nesutaria, todėl atrodo, kad ji skuba.',
   'The sea fills with animals': 'Jūra prisipildo gyvūnų',
-  'Within some 20 million years, nearly all kinds of animals appear: with shells, legs and eyes. Most land lies in the south, as one large continent called Gondwana.':
-    'Maždaug per 20 mln. metų atsiranda beveik visos gyvūnų grupės: su kiautais, kojomis ir akimis. Daugiausia sausumos yra pietuose, viename dideliame žemyne – Gondvanoje.',
+  'Within some 20 million years, nearly all kinds of animals appear. Reefs of sponges grow in shallow seas. Trilobites plough the mud, until Anomalocaris comes: half a metre long, the largest hunter of its time.':
+    'Maždaug per 20 mln. metų atsiranda beveik visos gyvūnų grupės. Seklumose auga pinčių rifai. Trilobitai raško dumblą, kol atplaukia anomalokaris – pusės metro ilgio, didžiausias to meto medžiotojas.',
   'Land turns green': 'Sausuma sužaliuoja',
-  'Moss spreads along the shores, and by 385 million years ago there are forests. Animals follow the plants out of the water. Lithuania is south of the equator, and slowly moves north.':
-    'Pakrantėmis plinta samanos, o prieš 385 mln. metų jau yra miškų. Paskui augalus iš vandens išlipa gyvūnai. Lietuva yra į pietus nuo pusiaujo ir pamažu slenka į šiaurę.',
+  'Moss spreads along the shores, and by 385 million years ago there are forests. Millipedes and their kin follow the plants out of the water. Lithuania is south of the equator, and slowly moves north.':
+    'Pakrantėmis plinta samanos, o prieš 385 mln. metų jau yra miškų. Paskui augalus iš vandens išlipa šimtakojai ir jų giminaičiai. Lietuva yra į pietus nuo pusiaujo ir pamažu slenka į šiaurę.',
+  'Out of the water': 'Iš vandens į krantą',
+  'A fish two metres long pushes itself up on fins that have elbows and wrists. It gulps air and crawls onto the mud. All animals with four legs come from fish like this one, and so do we.':
+    'Dviejų metrų ilgio žuvis pasikelia ant pelekų, kurie turi alkūnes ir riešus. Ji įkvepia oro ir išropoja ant dumblo. Iš tokių žuvų kilo visi keturkojai gyvūnai, taip pat ir mes.',
   Pangaea: 'Pangėja',
   'The continents collide once more, and push up mountains where they meet. One land reaches from pole to pole. In the south, ice covers much of it for tens of millions of years.':
     'Žemynai vėl susiduria, ir ten, kur jie susitinka, iškyla kalnai. Viena sausuma driekiasi nuo ašigalio iki ašigalio. Pietuose didelę jos dalį dešimtis milijonų metų dengia ledas.',
@@ -292,9 +301,15 @@ export const HISTORY: Record<string, string> = {
   'India on its way': 'Indija kelyje',
   'India has broken away from Africa and Antarctica and heads north, at times faster than any continent today. The sea stands high and floods much of Europe and North America.':
     'Indija atitrūko nuo Afrikos bei Antarktidos ir slenka į šiaurę, kartais greičiau nei bet kuris žemynas šiandien. Jūra pakilusi ir užlieja didelę Europos ir Šiaurės Amerikos dalį.',
+  'The last great hunter': 'Paskutinis didysis medžiotojas',
+  'Tyrannosaurus is as long as a bus and bites through bone. Triceratops meets it with horns a metre long. Flying reptiles as tall as giraffes take off: they are cousins of the dinosaurs, not dinosaurs themselves.':
+    'Tiranozauras ilgas kaip autobusas ir perkanda kaulus. Triceratopsas pasitinka jį metro ilgio ragais. Pakyla žirafos ūgio skraidantys ropliai: jie dinozaurų giminaičiai, bet ne dinozaurai.',
   'A rock from space': 'Uola iš kosmoso',
   'A rock some 10 kilometres wide hits what is now Mexico. Glowing splinters rain down everywhere, and dust hides the Sun for years. Three in four kinds of living things die out. Of the dinosaurs, only birds are left.':
     'Į dabartinę Meksiką trenkiasi maždaug 10 km pločio uola. Visoje Žemėje krinta švytinčios skeveldros, o dulkės metų metus slepia Saulę. Išmiršta trys iš keturių rūšių. Iš dinozaurų lieka tik paukščiai.',
+  'Under the dust': 'Po dulkėmis',
+  'Ash covers a burnt forest, and for months hardly any light gets through. The dust holds beads of glass, soot, and quartz with stripes that only such a blow makes. A furry animal as small as a mouse finds a seed.':
+    'Sudegusį mišką dengia pelenai, ir ištisus mėnesius šviesos beveik nėra. Dulkėse yra stiklo karoliukų, suodžių ir kvarco su dryžiais, kurie atsiranda tik nuo tokio smūgio. Pelės dydžio žvėrelis randa sėklą.',
   'India meets Asia': 'Indija pasiekia Aziją',
   'India runs into Asia. The warm sea between them gets ever narrower. Its floor, kilometres of mud and shells that have turned to stone, is pushed into folds. Elsewhere, mammals take the place of the dinosaurs.':
     'Indija atsitrenkia į Aziją. Šilta jūra tarp jų vis siaurėja. Jos dugnas, kilometrai suakmenėjusio dumblo ir kriauklių, susiraukšlėja. Kitur dinozaurų vietą užima žinduoliai.',
@@ -305,8 +320,22 @@ export const HISTORY: Record<string, string> = {
   'Sheets of rock kilometres thick slide over each other and pile up. Rivers cut into what rises, slopes come down, and snow stays on the peaks. The top of Mount Everest was once the floor of a sea.':
     'Kilometrų storio uolienų lakštai slenka vieni ant kitų ir kaupiasi. Į kylančius kalnus įsirėžia upės, šlaitai slenka žemyn, viršūnėse lieka sniegas. Everesto viršūnė kadaise buvo jūros dugnas.',
   'Ice ages': 'Ledynmečiai',
-  'Ice comes down from the north and goes again, lately about every 100,000 years. So much water is in it that the sea stands 120 metres lower. Only the last of these are shown one by one.':
-    'Iš šiaurės ateina ledas ir vėl traukiasi, pastaruoju metu maždaug kas 100 000 metų. Jame tiek vandens, kad jūra nukrinta 120 metrų. Po vieną parodyti tik paskutiniai ledynmečiai.',
+  'Ice comes down from the north and goes again, dozens of times: at first about every 40,000 years, and later about every 100,000. Only the last of these are shown one by one.':
+    'Iš šiaurės ateina ledas ir vėl traukiasi, ir taip dešimtis kartų: iš pradžių maždaug kas 40 000 metų, vėliau maždaug kas 100 000. Po vieną parodyti tik paskutiniai ledynmečiai.',
+  'People like us': 'Žmonės kaip mes',
+  'In Africa live people whose faces are much like ours. They make fire, strike sharp points from stone, and hunt gazelles. The oldest bones of them that are known lie in Morocco: some 300,000 years old.':
+    'Afrikoje gyvena žmonės, kurių veidai labai panašūs į mūsų. Jie kuria ugnį, skaldo iš akmens aštrius smaigalius ir medžioja gazeles. Seniausi žinomi jų kaulai rasti Maroke: jiems apie 300 000 metų.',
+  'Whoever plans together, shares food and teaches children gets through droughts that others do not. Cooked food feeds a large brain. Where it began, nobody knows: perhaps in many parts of Africa at once.':
+    'Kas kartu planuoja, dalijasi maistu ir moko vaikus, tas išgyvena sausras, kurių kiti neištveria. Virtas ar keptas maistas išmaitina dideles smegenis. Kur visa tai prasidėjo, niekas nežino: galbūt daug kur Afrikoje iš karto.',
+  'This is an illustration. The animal follows Mesodma, of which mostly teeth and jaws are known, so its fur is made up. Glass beads, soot and striped quartz are in the thin layer that is left of that dust, though not so close together.':
+    'Tai iliustracija. Žvėrelis sukurtas pagal mezodmą, iš kurios žinomi daugiausia dantys ir žandikauliai, todėl kailis išgalvotas. Stiklo karoliukų, suodžių ir dryžuoto kvarco yra ploname tų dulkių sluoksnyje, tik ne taip tankiai.',
+  'This is an illustration. The faces follow skulls from Jebel Irhoud in Morocco, found with stone points and traces of fire. Skin, hair, clothes, the place and this evening are made up. Not everyone who studies them counts them as our species.':
+    'Tai iliustracija. Veidai sukurti pagal kaukoles iš Džebel Irhudo Maroke, kur rasta ir akmeninių smaigalių bei ugnies pėdsakų. Oda, plaukai, drabužiai, vieta ir šis vakaras išgalvoti. Ne visi tyrėjai šiuos žmones priskiria mūsų rūšiai.',
+  'The last ice age': 'Paskutinis ledynmetis',
+  'Ice up to three kilometres thick covers Canada, the north of Europe and most of Lithuania. The sea stands 120 metres lower, so people can walk from Asia to America. By now, our kind lives on nearly every continent.':
+    'Iki trijų kilometrų storio ledas dengia Kanadą, Europos šiaurę ir didžiąją Lietuvos dalį. Jūra nukritusi 120 metrų, todėl iš Azijos į Ameriką galima nueiti pėsčiomis. Mūsų rūšis jau gyvena beveik visuose žemynuose.',
+  'Water from the sea falls as snow, and each summer melts a little less than the winter brought. So ice piles up for tens of thousands of years, and its own weight pushes it ever farther south.':
+    'Jūros vanduo iškrinta sniegu, o kiekviena vasara jo ištirpdo truputį mažiau, negu atneša žiema. Taip ledas kaupiasi dešimtis tūkstančių metų, ir jo paties svoris stumia jį vis toliau į pietus.',
   'The ice has gone back, and there are people everywhere. The land keeps moving, about as fast as a fingernail grows. Close this to go on from here, down to the street you live in.':
     'Ledas pasitraukė, ir žmonės gyvena visur. Sausuma tebejuda maždaug tokiu greičiu, kokiu auga nagai. Užverkite šį langą ir keliaukite toliau, iki pat savo gatvės.',
 
@@ -428,6 +457,8 @@ export const HISTORY: Record<string, string> = {
     'Deguonies jau pakanka greitai judėti. O kai vieni gyvūnai ėda kitus, praverčia kiautas, kojos pabėgti ir akys pamatyti. Kiekviena nauja gudrybė reikalauja kitos.',
   'On land there is more light than anywhere, and nobody to share it with. First, plants needed a skin that keeps water in, and fungi that help them get food out of bare stone.':
     'Sausumoje šviesos daugiau nei bet kur kitur, ir ja nereikia dalytis. Bet pirma augalams reikėjo odos, kuri sulaiko vandenį, ir grybų, padedančių iš plikos uolos pasiimti maisto.',
+  'Warm, shallow water full of rotting plants holds little oxygen, so it pays to breathe air. Fins that can push help between roots. And on land there is food, such as millipedes, and no large hunter yet.':
+    'Šiltame sekliame vandenyje, pilname pūvančių augalų, deguonies mažai, tad verta kvėpuoti oru. Tarp šaknų padeda pelekai, kuriais galima atsispirti. O krante yra maisto, pavyzdžiui, šimtakojų, ir dar nėra didelių plėšrūnų.',
   'The seas between the continents have been swallowed one by one. And forests that turn into coal take carbon dioxide out of the air. That makes it cold enough for ice.':
     'Jūros tarp žemynų viena po kitos buvo prarytos. O į anglį virstantys miškai iš oro ištraukia anglies dioksidą. Todėl atšąla tiek, kad susidaro ledas.',
   'The lava burns its way through coal and salt, and that gives off huge amounts of carbon dioxide. Warm water holds less oxygen, so most animals in the sea suffocate.':
@@ -438,8 +469,12 @@ export const HISTORY: Record<string, string> = {
     'Dėl tuščiavidurių kaulų jie savo dydžiui lengvi. Jie deda kiaušinius, užuot nešioję sunkius jauniklius. Be to, jie nekramto: tik ryja, o visą darbą atlieka milžiniškas pilvas. Tad niekas nekliudo jiems augti.',
   'The floor of the sea ahead of India sinks below Asia, and draws India along. And where new floor grows fast, it is hot and stands high. That lifts the water onto the land.':
     'Jūros dugnas priešais Indiją grimzta po Azija ir traukia ją paskui save. O kur naujas dugnas auga greitai, jis karštas ir iškilęs. Todėl vanduo pakyla ant sausumos.',
-  'It hits rock that is full of sulphur, and that rises as a haze. With soot and dust it shuts out the sunlight. Plants die, then those that eat them. Whoever is small and finds seeds has a chance.':
-    'Ji pataiko į uolienas, kuriose daug sieros, ir ši pakyla kaip migla. Kartu su suodžiais ir dulkėmis ji užstoja Saulę. Žūsta augalai, paskui juos ėdantys. Išlikti gali tie, kas maži ir randa sėklų.',
+  'A larger hunter can bring down larger prey, and larger prey is safer. So both grew, one its jaws and the other its horns. Tooth marks on a horn that healed again show that some got away.':
+    'Didesnis plėšrūnas įveikia didesnį grobį, o didesnis grobis saugesnis. Todėl augo abu: vieno nasrai, kito ragai. Užgijusios dantų žymės ant rago rodo, kad kai kas ištrūkdavo.',
+  'It hits rock that is full of sulphur, and that rises as a haze. With soot and dust it shuts out the sunlight. So it gets dark and cold on the other side of the Earth as well.':
+    'Ji pataiko į uolienas, kuriose daug sieros, ir ši pakyla kaip migla. Kartu su suodžiais ir dulkėmis ji užstoja Saulę. Todėl tamsu ir šalta tampa net kitoje Žemės pusėje.',
+  'Without light plants die, then whoever eats them, then the hunters. Whoever is small, hides in burrows and eats seeds and insects gets through. Ferns come back first: their spores wait in the ground.':
+    'Be šviesos žūsta augalai, paskui tie, kas juos ėda, o tada ir plėšrūnai. Išlieka mažieji, kurie slepiasi urvuose ir minta sėklomis bei vabzdžiais. Pirmieji sugrįžta paparčiai: jų sporos laukia žemėje.',
   'India is too light to sink below Asia, as the floor of the sea did. It keeps pushing, so the rock in between has nowhere to go but up. It folds like a rug that is pushed against a wall.':
     'Indija per lengva, kad nugrimztų po Azija, kaip nugrimzdo jūros dugnas. Ji vis stumiasi, tad uolienoms tarp jų belieka kilti. Jos raukšlėjasi kaip į sieną stumiamas kilimas.',
   'There is less carbon dioxide in the air, partly because fresh mountains wear down and bind it. And with cold water going round and round Antarctica, warmth hardly gets there.':

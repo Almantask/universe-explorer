@@ -289,7 +289,7 @@ test('a link leads back to a moment of any of them', async ({ page, context }) =
   // That of the Earth is told by how long ago it was.
   await page.goto('about:blank');
   await page.goto(`/${TIME}&ago=21000&history=earth`);
-  await expect(page.locator('#history-title')).toHaveText('Ice ages');
+  await expect(page.locator('#history-title')).toHaveText('The last ice age');
   await expect(page.locator('#history-age')).toHaveText('21,000 years ago');
   await page.waitForFunction(() => window.universe!.history.shown === 1);
   await page.locator('#copy-link').click();
@@ -365,6 +365,32 @@ const partOf = (page: Page, title: string) => (on: number) =>
     return { frame: frame.id, high: position.z, away: 10 ** navigator.logDistance };
   }, [title, on] as const);
 
+test('the view stays on a close-up while time runs and the land below drifts', async ({ page }) => {
+  test.slow();
+  const errors = await open(page, '&history=earth&ago=160e6');
+  await arrived(page);
+  for (const [title, on] of [['Giants', 0.15], ['The last great hunter', 0.33], ['Out of the water', 0.55], ['Under the dust', 0.3], ['The Himalayas rise', 0.3], ['People like us', 0.3]] as const) {
+    expect((await partOf(page, title)(on)).frame).toBe('close-up');
+    const off = await page.evaluate(async () => {
+      const { history, navigator, tree } = window.universe!;
+      history.run(1);
+      const off: number[] = [];
+      for (let i = 0; i < 4; i++) {
+        await new Promise((done) => requestAnimationFrame(done));
+        // What the view is about has to be straight ahead, wherever its ground has gone in the meantime.
+        const { frame, position, orientation } = navigator.pose;
+        const { anchor } = navigator.focus;
+        const ahead = tree.transformPoint(anchor.frame, frame, anchor.position).sub(position).applyQuaternion(orientation.clone().conjugate());
+        off.push(Math.hypot(ahead.x, ahead.y) / -ahead.z);
+      }
+      history.run(0);
+      return off;
+    });
+    for (const share of off) expect(Math.abs(share)).toBeLessThan(0.001);
+  }
+  expect(errors).toEqual([]);
+});
+
 test('the view goes down through clouds to the giants, and up again', async ({ page }) => {
   // Without a graphics card, a picture down there takes a while.
   test.slow();
@@ -397,6 +423,156 @@ test('the view goes down through clouds to the giants, and up again', async ({ p
   expect(Buffer.compare(await picture(page), seen)).toBe(0);
   await page.locator('#history-close').click();
   await page.waitForFunction(() => !window.universe!.history.open && window.universe!.history.shown === 0);
+  expect(errors).toEqual([]);
+});
+
+test('the view dives into the sea and follows a trilobite and the hunter that it hides from', async ({ page }) => {
+  test.slow();
+  const errors = await open(page, '&history=earth&ago=545e6');
+  await arrived(page);
+  const at = partOf(page, 'The sea fills with animals');
+  // Beside something as long as a hand.
+  const near = await at(0.5);
+  expect(near.frame).toBe('close-up');
+  expect(near.away).toBeLessThan(0.3);
+  await expect(page.locator('#truth')).toHaveText('Illustration');
+  const seen = await picture(page);
+  expect((await light(page, seen)).spread).toBeGreaterThan(25);
+
+  // Then the hunter, against blue water.
+  expect((await at(0.8)).away).toBeLessThan(1);
+  const { red, blue } = await page.evaluate(async (bytes) => {
+    const bitmap = await createImageBitmap(new Blob([new Uint8Array(bytes)]));
+    const canvas = new OffscreenCanvas(bitmap.width, 1);
+    const context = canvas.getContext('2d')!;
+    context.drawImage(bitmap, 0, -Math.round(0.12 * bitmap.height));
+    const { data } = context.getImageData(0, 0, bitmap.width, 1);
+    let [red, blue] = [0, 0];
+    for (let i = 0; i < data.length; i += 4) [red, blue] = [red + data[i]!, blue + data[i + 2]!];
+    return { red, blue };
+  }, [...(await picture(page))]);
+  expect(blue).toBeGreaterThan(2 * red);
+
+  await at(0.5);
+  expect(Buffer.compare(await picture(page), seen)).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+test('the view waits at the edge of the water for the first fish that comes out of it', async ({ page }) => {
+  // It is made first, and without a graphics card, a picture takes a while.
+  test.slow();
+  const errors = await open(page, '&history=earth&ago=375e6');
+  await arrived(page);
+  const at = partOf(page, 'Out of the water');
+  const lagoon = await at(0.05);
+  expect(lagoon.frame).toBe('close-up');
+  expect(lagoon.away).toBeGreaterThan(8);
+  await expect(page.locator('#truth')).toHaveText('Illustration');
+  // It gulps air, and one is just above the water beside it.
+  const gulp = await at(0.42);
+  expect(gulp.away).toBeLessThan(1.2);
+  expect(gulp.high).toBeLessThan(1);
+  const seen = await picture(page);
+  const { mean, spread } = await light(page, seen);
+  expect(mean).toBeGreaterThan(35);
+  expect(spread).toBeGreaterThan(20);
+
+  // The same moment looks the same from the other side.
+  await at(0.76);
+  await at(0.42);
+  expect(Buffer.compare(await picture(page), seen)).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+test('the view goes down into the dust until its grains are as large as boulders, and up to the first fern', async ({ page }) => {
+  // A forest, two animals and thousands of grains are made first, and without a graphics card, a picture takes a while.
+  test.slow();
+  const errors = await open(page, '&history=earth&ago=65.99e6');
+  await arrived(page);
+  const at = partOf(page, 'Under the dust');
+  const forest = await at(0.05);
+  expect(forest.frame).toBe('close-up');
+  expect(forest.away).toBeGreaterThan(8);
+  await expect(page.locator('#truth')).toHaveText('Illustration');
+  // The animal at its burrow, from a hand's width away.
+  expect((await at(0.3)).away).toBeLessThan(0.3);
+  expect((await light(page, await picture(page))).spread).toBeGreaterThan(12);
+  // A grain that is less than half a millimetre wide, from a millimetre away.
+  expect((await at(0.63)).away).toBeLessThan(0.0015);
+  const seen = await picture(page);
+  const { mean, spread } = await light(page, seen);
+  expect(mean).toBeGreaterThan(12);
+  expect(spread).toBeGreaterThan(15);
+  // In the end, light comes through again.
+  await at(0.84);
+  expect((await light(page, await picture(page))).mean).toBeGreaterThan(mean);
+
+  // The same moment looks the same from the other side.
+  await at(0.63);
+  expect(Buffer.compare(await picture(page), seen)).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+test('a link to the moment when the rock hits opens there, although the ground of today is in the way at first', async ({ page }) => {
+  test.slow();
+  const errors = await open(page, '&history=earth&ago=66.03e6');
+  await arrived(page);
+  await expect(page.locator('#history-title')).toHaveText('A rock from space');
+  expect(await page.evaluate(() => window.universe!.navigator.logDistance)).toBeLessThan(6.6);
+  expect(errors).toEqual([]);
+});
+
+test('the view goes to the first people, and stays until the stars are out', async ({ page }) => {
+  // Six people are made first, and without a graphics card, a picture takes a while.
+  test.slow();
+  const errors = await open(page, '&history=earth&ago=0.4e6');
+  await arrived(page);
+  const at = partOf(page, 'People like us');
+  const plain = await at(0.04);
+  expect(plain.frame).toBe('close-up');
+  expect(plain.away).toBeGreaterThan(40);
+  await expect(page.locator('#truth')).toHaveText('Illustration');
+  const sunset = (await light(page, await picture(page))).mean;
+  // Hands that work on a stone.
+  expect((await at(0.42)).away).toBeLessThan(1.2);
+  const face = await at(0.75);
+  expect(face.away).toBeLessThan(1.2);
+  const seen = await picture(page);
+  // It is dark by now, but for what the fire lights up.
+  const { mean, spread } = await light(page, seen);
+  expect(mean).toBeLessThan(sunset);
+  expect(mean).toBeGreaterThan(12);
+  expect(spread).toBeGreaterThan(15);
+
+  // The same moment looks the same from the other side.
+  await at(0.9);
+  await at(0.75);
+  expect(Buffer.compare(await picture(page), seen)).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+test('the view follows a flying reptile down to the river where Tyrannosaurus attacks', async ({ page }) => {
+  // Three animals are made first, and without a graphics card, a picture takes a while.
+  test.slow();
+  const errors = await open(page, '&history=earth&ago=68e6');
+  await arrived(page);
+  const at = partOf(page, 'The last great hunter');
+  const above = await at(0.05);
+  expect(above.frame).toBe('close-up');
+  expect(above.high).toBeGreaterThan(40);
+  await expect(page.locator('#truth')).toHaveText('Illustration');
+  const clash = await at(0.63);
+  expect(clash.away).toBeLessThan(12);
+  expect(clash.high).toBeLessThan(6);
+  const seen = await picture(page);
+  const { mean, spread } = await light(page, seen);
+  expect(mean).toBeGreaterThan(35);
+  expect(spread).toBeGreaterThan(25);
+
+  // The same moment looks the same from the other side.
+  await at(0.8);
+  await at(0.63);
+  expect(Buffer.compare(await picture(page), seen)).toBe(0);
   expect(errors).toEqual([]);
 });
 
@@ -540,7 +716,7 @@ for (const [name, link, decades] of [['universe', '&age=1e9', 1], ['Milky Way', 
     expect(zoom).toBeLessThan(3.5);
     expect(to - from).toBeGreaterThan(decades);
     expect(minutes).toBeGreaterThan(3.5);
-    expect(minutes).toBeLessThan(15);
+    expect(minutes).toBeLessThan(17);
     expect(errors).toEqual([]);
   });
 }

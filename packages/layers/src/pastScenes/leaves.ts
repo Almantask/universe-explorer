@@ -4,7 +4,7 @@ import { chance } from './chance';
 type Pen = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
 /** What is painted on the sheet that all leaves are cut from, each in a strip of its own, four times as long as it is wide. It grows from left to right. */
-export const LEAVES = ['fern', 'cycad', 'monkeyPuzzle', 'conifer', 'horsetail', 'deadFern', 'clubmoss', 'litter'] as const;
+export const LEAVES = ['fern', 'cycad', 'monkeyPuzzle', 'conifer', 'horsetail', 'deadFern', 'clubmoss', 'litter', 'broadleaf', 'palmetto', 'blossom', 'grass', 'fan', 'stems', 'acacia', 'dryGrass'] as const;
 export type Leaf = (typeof LEAVES)[number];
 const COLUMNS = 2;
 const ROWS = LEAVES.length / COLUMNS;
@@ -123,6 +123,114 @@ const PAINT: Readonly<Record<Leaf, (pen: Pen, random: () => number) => void>> = 
     }
     sprig(3.2, 0, 0.7, 0, 1);
   },
+  broadleaf(pen, random) {
+    // Twigs to both sides, with pointed oval leaves that have a pale rib.
+    const leaf = (x: number, y: number, turn: number, long: number) => {
+      const bright = 17 + 13 * random();
+      leaflet(pen, x, y, long, turn, 0.3 * long, green(84 + 26 * random(), 38 + 12 * random(), bright));
+      stalk(pen, [x, y], [x + 0.86 * long * Math.cos(turn), y + 0.86 * long * Math.sin(turn)], 0.008, green(76, 34, bright + 9));
+    };
+    for (let i = 0; i < 9; i++) {
+      const t = 0.08 + 0.8 * (i / 9);
+      const side = i % 2 ? 1 : -1;
+      const [turn, long] = [side * (0.72 - 0.2 * t), 0.7 * (1.05 - 0.45 * t)];
+      const [cx, sx] = [Math.cos(turn), Math.sin(turn)];
+      stalk(pen, [4 * t, 0], [4 * t + cx * long, sx * long * 0.75], 0.016, green(40, 26, 22));
+      for (let k = 0; k < 6; k++) {
+        const on = 0.22 + 0.15 * k;
+        leaf(4 * t + cx * long * on, sx * long * on * 0.75, turn + (k === 5 ? 0 : (k % 2 ? 1 : -1) * (0.75 + 0.3 * random())), 0.3 + 0.08 * random());
+      }
+    }
+    stalk(pen, [0, 0], [3.6, 0], 0.03, green(36, 28, 20));
+    for (const turn of [-0.6, 0, 0.6]) leaf(3.5, 0, turn, 0.36);
+  },
+  palmetto(pen, random) {
+    // A fan on a stalk, as wide as it is long. It is four times too long here, as every strip is.
+    pen.scale(4, 1);
+    stalk(pen, [0, 0], [0.36, 0], 0.022, green(76, 34, 28));
+    for (let i = 0; i < 25; i++) {
+      const turn = (i / 24 - 0.5) * 3.9 + 0.05 * (random() - 0.5);
+      leaflet(pen, 0.34, 0, (0.62 - 0.17 * Math.abs(i / 12 - 1)) * (0.92 + 0.12 * random()), turn, 0.026, green(88 + 16 * random(), 32 + 10 * random(), 20 + 11 * random()));
+    }
+  },
+  blossom(pen, random) {
+    pen.scale(4, 1);
+    for (const [count, long, bright] of [[7, 0.46, 82], [6, 0.34, 90]] as const) {
+      for (let i = 0; i < count; i++) leaflet(pen, 0.5, 0, long, (6.283 * (i + 0.5 * random())) / count, 0.4 * long, `hsl(${(24 + 20 * random()).toFixed(0)} 42% ${(bright - 5 * random()).toFixed(0)}%)`);
+    }
+    for (let i = 0; i < 26; i++) leaflet(pen, 0.5, 0, 0.11, 6.283 * random(), 0.012, 'hsl(44 72% 48%)');
+  },
+  grass(pen, random) {
+    for (let i = 0; i < 64; i++) {
+      const from = 0.72 * (random() - 0.5);
+      leaflet(pen, 0, from * 0.55, 2.2 + 1.75 * random(), 0.16 * from + 0.07 * (random() - 0.5), 0.017 + 0.012 * random(), green(70 + 24 * random(), 34 + 14 * random(), 21 + 15 * random()));
+    }
+  },
+  dryGrass(pen, random) {
+    // Blades as yellow as straw, with ears on long stalks.
+    const straw = () => `hsl(${(36 + 12 * random()).toFixed(0)} ${(34 + 12 * random()).toFixed(0)}% ${(36 + 24 * random()).toFixed(0)}%)`;
+    for (let i = 0; i < 58; i++) {
+      const from = 0.8 * (random() - 0.5);
+      leaflet(pen, 0, from * 0.5, 1.5 + 1.5 * random(), 0.2 * from + 0.1 * (random() - 0.5), 0.014 + 0.01 * random(), straw());
+    }
+    for (let i = 0; i < 17; i++) {
+      const from = 0.7 * (random() - 0.5);
+      const [long, turn] = [2.5 + 1.25 * random(), 0.2 * from + 0.06 * (random() - 0.5)];
+      const [x, y] = [long * Math.cos(turn), from * 0.5 + long * Math.sin(turn)];
+      const colour = straw();
+      stalk(pen, [0, from * 0.5], [x, y], 0.007, colour);
+      for (let k = 0; k < 13; k++) leaflet(pen, x - 0.034 * k, y - 0.034 * k * Math.sin(turn), 0.11, turn + (k % 2 ? 1 : -1) * 0.28, 0.013, straw());
+    }
+  },
+  acacia(pen, random) {
+    // Twigs with feathers of tiny leaves.
+    for (let i = 0; i < 24; i++) {
+      const t = 0.03 + 0.92 * (i / 24);
+      const [turn, long] = [(i % 2 ? 1 : -1) * (1.15 - 0.4 * t), 0.5 * (1.05 - 0.35 * t) * (0.8 + 0.3 * random())];
+      const [cx, sx] = [Math.cos(turn), Math.sin(turn)];
+      const bright = 16 + 11 * random();
+      stalk(pen, [4 * t, 0], [4 * t + cx * long, sx * long], 0.01, green(52, 24, 26));
+      for (let k = 0; k < 17; k++) {
+        const on = 0.06 + 0.055 * k;
+        for (const side of [-1, 1]) leaflet(pen, 4 * t + cx * long * on, sx * long * on, 0.085, turn + side * 1.15, 0.02, green(74 + 20 * random(), 30 + 12 * random(), bright + 5 * random()));
+      }
+    }
+    stalk(pen, [0, 0], [3.9, 0], 0.026, green(34, 22, 24));
+  },
+  fan(pen, random) {
+    // Twigs to both sides, close beside each other, with small leaves like fans.
+    const leaf = (x: number, y: number, turn: number, long: number) => {
+      pen.save();
+      pen.translate(x, y);
+      pen.rotate(turn);
+      const bright = 18 + 13 * random();
+      for (let i = 0; i < 6; i++) leaflet(pen, 0, 0, long * (0.9 + 0.15 * random()), (i / 5 - 0.5) * 0.95, 0.16 * long, green(82 + 22 * random(), 36 + 12 * random(), bright + 3 * random()));
+      pen.restore();
+    };
+    for (let i = 0; i < 26; i++) {
+      const t = 0.05 + (0.9 * i) / 26;
+      const side = i % 2 ? 1 : -1;
+      const long = 0.56 * Math.sin(Math.PI * Math.min(1, 0.22 + 0.78 * t)) ** 0.6;
+      const turn = side * (1.05 - 0.4 * t);
+      const [cx, sx] = [Math.cos(turn), Math.sin(turn)];
+      stalk(pen, [4 * t, 0], [4 * t + cx * long, sx * long], 0.011, green(44, 26, 24));
+      for (let k = 0; k < 9; k++) {
+        const on = 0.12 + 0.1 * k;
+        leaf(4 * t + cx * long * on, sx * long * on, turn + (k === 8 ? 0 : (k % 2 ? 1 : -1) * 0.8), 0.12 * (1.1 - 0.4 * on));
+      }
+    }
+    stalk(pen, [0, 0], [3.8, 0], 0.032, green(36, 28, 22));
+  },
+  stems(pen, random) {
+    // Bare stems that fork, without any leaves, with a grain at each end: what plants were like before.
+    const fork = (x: number, y: number, long: number, turn: number, forks: number) => {
+      const [tx, ty] = [x + Math.cos(turn) * long, y + Math.sin(turn) * long];
+      stalk(pen, [x, y], [tx, ty], 0.012 + 0.006 * forks, green(82 + 16 * random(), 34 + 10 * random(), 26 + 9 * random()));
+      if (forks === 0) return leaflet(pen, tx - 0.02, ty, 0.09, turn, 0.028, green(34 + 14 * random(), 48, 34));
+      for (const side of [-1, 1]) fork(tx, ty, long * (0.72 + 0.2 * random()), turn + side * (0.16 + 0.16 * random()), forks - 1);
+    };
+    for (let i = 0; i < 17; i++) fork(0, 0.34 * (random() - 0.5), 0.75 + 0.5 * random(), 0.16 * (random() - 0.5), 3);
+  },
   litter(pen, random) {
     for (let i = 0; i < 170; i++) {
       const [x, y] = [0.1 + 3.6 * random(), 0.86 * (random() - 0.5)];
@@ -153,13 +261,14 @@ function frond(pen: Pen, random: () => number, hue: number, full: number, bright
   stalk(pen, [0, 0], [3.95, 0], 0.036, green(hue - 34, full * 0.8, bright * 0.95));
 }
 
-/** One picture with all leaves on it, painted once when the first scene is made. */
-export function leafSheet(wide: number): DataTexture {
+/** One picture with all leaves on it that a scene needs, painted once when that is made. */
+export function leafSheet(wide: number, only: readonly Leaf[] = LEAVES): DataTexture {
   const high = (wide / COLUMNS / 4) * ROWS;
   const canvas = typeof OffscreenCanvas === 'undefined' ? Object.assign(document.createElement('canvas'), { width: wide, height: high }) : new OffscreenCanvas(wide, high);
   const pen = canvas.getContext('2d', { willReadFrequently: true }) as Pen;
   const unit = wide / COLUMNS / 4;
   LEAVES.forEach((leaf, i) => {
+    if (!only.includes(leaf)) return;
     const [column, row] = [i % COLUMNS, Math.floor(i / COLUMNS)];
     pen.save();
     pen.beginPath();
@@ -173,6 +282,7 @@ export function leafSheet(wide: number): DataTexture {
   const { data } = pen.getImageData(0, 0, wide, high);
   // Between the leaves it has the colour of the leaves too, or they would get dark edges from afar.
   for (let i = 0; i < LEAVES.length; i++) {
+    if (!only.includes(LEAVES[i]!)) continue;
     const [column, row] = [i % COLUMNS, Math.floor(i / COLUMNS)];
     const sum = [0, 0, 0, 0];
     const all = (each: (at: number) => void) => {

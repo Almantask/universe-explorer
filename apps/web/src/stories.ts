@@ -25,6 +25,8 @@ export interface Story {
   chapters: readonly Chapter[];
   /** What stands below the slider, and at which age. */
   marks: readonly (readonly [age: number, text: string])[];
+  /** The colours of the slider, and the age at which each belongs. Without them, the stylesheet has some. */
+  colours?: readonly (readonly [age: number, colour: string])[];
   /** Whether its moments are told by how long ago they were, rather than by its age. */
   ago?: boolean;
   /** What its age counts from. */
@@ -72,11 +74,19 @@ const galaxy = inStretches([[0, 0.2 * BILLION], [0.12, BILLION, 'even'], [1, TOD
 const system = inStretches([[0, 0], [0.2, 0.4 * MILLION, 'even'], [0.86, 300 * MILLION], [1, SYSTEM_TODAY, 'even']]);
 /** Where on the slider the Earth was so many million years ago. It lingers where much happened. */
 const EARTH_STRETCHES = [
-  [0, EARTH_BEGAN], [0.05, MOON_CAME + 1.5], [0.065, MOON_CAME], [0.2, 4478], [0.24, 4300], [0.275, 3480], [0.31, 3200], [0.345, 2655], [0.38, 2460], [0.415, 2210], [0.45, 1800], [0.485, 1300], [0.52, 720], [0.555, 634.5], [0.59, 539],
-  [0.62, 470], [0.65, 335], [0.68, 252.3], [0.71, 195], [0.7415, 150.5], [0.781, 149], [0.785, 120], [0.815, DINOSAURS_ENDED + 0.05], [0.868, DINOSAURS_ENDED - 0.6], [0.875, 63], [0.905, 34.3], [0.935, 24], [0.966, 2.7], [0.975, 0.45], [1, 0],
+  [0, EARTH_BEGAN], [0.0469, MOON_CAME + 1.5], [0.061, MOON_CAME], [0.1876, 4478], [0.2176, 4300], [0.2427, 3480], [0.2677, 3200], [0.2927, 2655], [0.3178, 2460], [0.3428, 2210], [0.3678, 1800], [0.3929, 1300],
+  [0.4179, 720], [0.443, 634.5], [0.468, 539], [0.4966, 470], [0.5216, 375.5], [0.5503, 374.4], [0.5538, 335], [0.5789, 252.3], [0.6039, 195], [0.629, 150.5], [0.6639, 149], [0.6674, 120], [0.6925, 68.2],
+  [0.7282, 66.9], [0.7336, DINOSAURS_ENDED + 0.05], [0.7371, DINOSAURS_ENDED], [0.7746, 66], [0.816, 65.96], [0.8211, 63], [0.8478, 34.3], [0.8747, 24], [0.9025, 2.7], [0.9128, 0.6], [0.9285, 0.3005], [0.96, 0.2995], [0.9638, 0.115],
+  [0.9867, 0.0117], [1, 0],
 ] as const;
 const earth = inStretches(EARTH_STRETCHES.map(([share, ago]) => [share, (EARTH_BEGAN - ago) * MILLION, 'even']));
 const earthAgo = (million: number) => (EARTH_BEGAN - million) * MILLION;
+/** Molten rock, a green sea, ice, land and sea as we know them, fire, darkness, an evening in Africa, and ice again. */
+const EARTH_COLOURS: readonly (readonly [million: number, colour: string])[] = [
+  [EARTH_BEGAN, '#ff7a2a'], [MOON_CAME + 0.5, '#a8300c'], [MOON_CAME - 1.5, '#ffc36a'], [4486.6, '#d9541c'], [4479.4, '#8c2a10'], [4433, '#d9d4ce'], [4300, '#1f4f86'], [3440, '#1f4f86'], [3044, '#1c5a52'], [2733, '#1c5a52'],
+  [2599, '#c98236'], [2516, '#c98236'], [2389, '#dfeaf0'], [2034, '#2a5f8f'], [803, '#2a5f8f'], [708, '#e8f2f8'], [647, '#e8f2f8'], [594, '#2a6aa0'], [380, '#4f9a52'], [75, '#6aa84f'],
+  [DINOSAURS_ENDED, '#ff9a4a'], [66.002, '#3a2a22'], [65.965, '#2a2421'], [62.8, '#5aa05a'], [10, '#b9d6e6'], [0.6, '#b9d6e6'], [0.3004, '#d99a55'], [0.2996, '#b0673a'], [0.115, '#dfeaf0'], [0.02, '#dfeaf0'], [0, '#4b9ad8'],
+];
 
 /** The view of the whole universe is always from as far away. */
 const FAR = 25.1;
@@ -130,13 +140,14 @@ const TOLD: Readonly<Record<StoryName, Omit<Story, 'plan'>>> = {
     ...earth,
     chapters: EARTH_CHAPTERS,
     marks: [[0, '4.54 billion'], [earthAgo(2500), '2.5 billion'], [earthAgo(541), '541 million'], [earthAgo(252), '252'], [earthAgo(66), '66'], [earthAgo(0), 'today']],
+    colours: EARTH_COLOURS.map(([million, colour]) => [earthAgo(million), colour]),
     ago: true,
     since: '',
     sinceToday: '',
     told: '{0} ago',
     nearest: 7.0,
     whole: { of: 'middle', from: [12, 14] },
-    away: [[0, 7.42], [0.035, 7.6], [0.052, 7.72], [0.07, 7.6], [0.1, 7.72], [0.15, 7.8], [0.2, 7.5], [0.24, 7.36], [1, 7.36]],
+    away: [[0, 7.42], [0.0328, 7.6], [0.0488, 7.72], [0.0657, 7.6], [0.0938, 7.72], [0.1407, 7.8], [0.1876, 7.5], [0.2176, 7.36], [1, 7.36]],
   },
 };
 

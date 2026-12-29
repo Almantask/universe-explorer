@@ -2,7 +2,7 @@ import { Color, Group, InstancedMesh, Matrix4, Mesh, Points, SkinnedMesh, Textur
 import type { ViewState } from '@universe/engine';
 import type { AirUniforms, Weather } from './air';
 import { chance, mix, rough, smooth } from './chance';
-import { Beast, beastShape, RESTING, sculpted, type BeastLook, type Doing } from './creature';
+import { Beast, beastShape, RESTING, type BeastLook, type Doing } from './creature';
 import { Flyers } from './flyers';
 import { scaleSheet } from './hide';
 import { groundMesh, skyMesh, waterMesh, type Land } from './land';
@@ -10,6 +10,7 @@ import { leafSheet } from './leaves';
 import { motes } from './motes';
 import type { PastScene, PastSceneOptions } from './pastScene';
 import { bough, clubmoss, cycad, cycadTrunk, deadFern, ferns, litter, monkeyPuzzle, planted, plantLooks, Shape, treeFern, trunk, tuft, type PlantLooks, type Standing } from './plants';
+import { sculpted } from './sculpted';
 import { light, Stage } from './stage';
 import { woods, type Woods } from './woods';
 
@@ -59,9 +60,9 @@ export class Giants implements PastScene {
   static async make(options: PastSceneOptions): Promise<Giants> {
     const { sparing, rest } = options;
     const beasts = Promise.all([
-      sculpted({ young: false, cell: sparing ? 0.14 : 0.06, fine: sparing ? 0.042 : 0.018 }),
-      sculpted({ young: true, cell: sparing ? 0.19 : 0.075, fine: sparing ? 0.07 : 0.03 }),
-      sculpted({ young: false, cell: sparing ? 0.3 : 0.18, fine: null }),
+      sculpted({ beast: 'sauropod', young: false, cell: sparing ? 0.14 : 0.06, fine: sparing ? 0.042 : 0.018 }),
+      sculpted({ beast: 'sauropod', young: true, cell: sparing ? 0.19 : 0.075, fine: sparing ? 0.07 : 0.03 }),
+      sculpted({ beast: 'sauropod', young: false, cell: sparing ? 0.3 : 0.18, fine: null }),
     ]);
     const sheet = leafSheet(sparing ? 1024 : 2048);
     await rest();

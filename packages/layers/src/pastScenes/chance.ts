@@ -34,3 +34,31 @@ export const smooth = (value: number, from: number, to: number): number => {
   return share * share * (3 - 2 * share);
 };
 export const mix = (a: number, b: number, share: number): number => a + (b - a) * share;
+
+/**
+ * Goes smoothly through values that are given for some moments, and never beyond them. The first number of each row is
+ * the moment, and what follows are the values.
+ */
+export function track(rows: readonly (readonly number[])[]): (on: number) => number[] {
+  const many = rows[0]!.length - 1;
+  const slopes = rows.map(() => new Array<number>(many).fill(0));
+  for (let k = 0; k < many; k++) {
+    for (let i = 1; i < rows.length - 1; i++) {
+      const [before, here, after] = [rows[i - 1]!, rows[i]!, rows[i + 1]!];
+      const [a, b] = [(here[k + 1]! - before[k + 1]!) / (here[0]! - before[0]!), (after[k + 1]! - here[k + 1]!) / (after[0]! - here[0]!)];
+      // Flat where it turns back, and otherwise somewhere between the two.
+      slopes[i]![k] = a * b <= 0 ? 0 : (2 * a * b) / (a + b);
+    }
+  }
+  return (on) => {
+    if (on <= rows[0]![0]!) return rows[0]!.slice(1);
+    if (on >= rows.at(-1)![0]!) return rows.at(-1)!.slice(1);
+    let i = 1;
+    while (rows[i]![0]! < on) i++;
+    const [from, to, a, b] = [rows[i - 1]!, rows[i]!, slopes[i - 1]!, slopes[i]!];
+    const long = to[0]! - from[0]!;
+    const t = (on - from[0]!) / long;
+    const [t2, t3] = [t * t, t * t * t];
+    return a.map((slope, k) => (2 * t3 - 3 * t2 + 1) * from[k + 1]! + (t3 - 2 * t2 + t) * long * slope + (3 * t2 - 2 * t3) * to[k + 1]! + (t3 - t2) * long * b[k]!);
+  };
+}

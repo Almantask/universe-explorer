@@ -1180,11 +1180,6 @@ footer p {
   --track: linear-gradient(to right, #1a1830, #6b2417 14%, #ff8a4a 26%, #c9764f 50%, #5b6f9a 74%, #ffe9c0);
 }
 
-/* Molten rock, a green sea, ice, and then land and sea as we know them. */
-#history[data-story='earth'] #history-slider {
-  --track: linear-gradient(to right, #ff7a2a, #a8300c 6%, #ffc36a 7.5%, #d9541c 14%, #8c2a10 19%, #d9d4ce 21%, #1f4f86 24%, #1f4f86 28%, #1c5a52 32%, #1c5a52 34%, #c98236 35.5%, #c98236 37%, #dfeaf0 39%, #2a5f8f 43%, #2a5f8f 51.5%, #e8f2f8 52.5%, #e8f2f8 55%, #2a6aa0 57%, #4f9a52 64%, #6aa84f 81%, #ff9a4a 81.9%, #3a2a22 83%, #3a2a22 85%, #5aa05a 87.5%, #b9d6e6 95.5%, #4b9ad8);
-}
-
 #history-marks {
   position: relative;
   block-size: 1.3em;

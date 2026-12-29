@@ -685,7 +685,8 @@ export class PlaceholderWorld implements World {
   focusOnScene(place: Place, frame: Frame): Focus {
     const axes = new Quaternion();
     const horizons = [{ frame, axes, from: -Infinity, to: -30 }, { frame, axes, from: -29, to: Infinity }];
-    return this.remember({ ...this.focusOnPlace(place), anchor: { frame, position: new Vector3() }, horizons, minLog: 0, aboveGround: true }, place);
+    // Down to a grain of dust. How near anybody really gets is up to the story.
+    return this.remember({ ...this.focusOnPlace(place), anchor: { frame, position: new Vector3() }, horizons, minLog: -5, aboveGround: true }, place);
   }
 
   focusOnMilkyWay(): Focus {

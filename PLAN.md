@@ -1063,7 +1063,7 @@ The riskiest part for how it feels, and it already improves all four histories b
 - *Your hand wins.* Drag or zoom and the view is yours until the next step begins. A button, *Follow*, keeps it yours for good.
 - *The middle is the middle of what one can see.* The renderer shifts the picture up by as much as the panel covers, for all histories. Names and clicks have to follow (`renderer.ts`, `camera.ts`, `cosmicWeb.ts`). `lift`, which does this for the Earth alone, goes.
 - *A smaller panel.* While it plays, only the age, the title, the text and its *Why* are left at the lower edge. The slider and the buttons come back when one moves the pointer, taps or stops. On a phone there is no room for both texts at once, so *Why* takes the place of the first one by itself, once there was time to read that.
-- *Time to read.* A history runs slowly enough to read all of it, unless somebody chooses otherwise. This new pace, *Read along*, stays at each step for as long as its text and its *Why* take to read in the language shown: some 14 minutes for the Earth, worked out from 17 letters a second. The three paces there are stay, but have no time for every way down and up again: at 5 minutes the view goes down to the dozen greatest close-ups, and at 30 or 90 seconds it stays far away. The buttons for the step before and after work at any pace.
+- *Time to read.* A history runs slowly enough to read all of it, unless somebody chooses otherwise. This new pace, *Read along*, stays at each step for as long as its text and its *Why* take to read in the language shown: some 16 minutes for the Earth, worked out from 17 letters a second. The three paces there are stay, but have no time for every way down and up again: at 5 minutes the view goes down to the dozen greatest close-ups, and at 30 or 90 seconds it stays far away. The buttons for the step before and after work at any pace.
 
 **Steps**
 1. [x] Shift the middle of the view, with tests that names and clicks still hit
@@ -1083,16 +1083,19 @@ What turned out differently:
 - On a phone 320 points wide, the marks below the slider and the line of help make way for the texts.
 - How smooth it is has to be tried on a real graphics card, which the cloud does not have.
 
-### Phase 27: Five close-ups (large)
-The four things asked for first, and mountains, asked for on 2026-12-29, each on a different kind of ground. If they do not look good, better to know before the other thirty.
+### Phase 27: Nine close-ups (large)
+The four things asked for first, and mountains, a fight, the first animal ashore and the first people, asked for on 2026-12-29, each on a different kind of ground. If they do not look good, better to know before the other thirty.
 
 | Close-up | What one sees |
 |---|---|
 | **Giants**, 150 million years ago | Through a gap in the clouds onto a river plain with ferns and monkey puzzle trees. Young long-necks between the legs of their mothers. The view goes up along a neck to a head that strips a branch, while small flyers go by. Wind in the ferns, insects in the low sun |
 | **India meets Asia** and **The Himalayas rise**, 63 million years ago until today | Two steps in one landscape that moves with the slider: a warm sea closes between two shores, its floor buckles, and layers of rock bend into folds, break, and ride up over each other. In a cut through the ground one sees them do it, down to single layers with shells in them. Boulders fall, slopes slide, rivers saw valleys into what rises. Then snow stays on the peaks, glaciers grow and carve them sharp, and in the end the light of an evening lies on Mount Everest, whose top is made of the floor of that sea |
 | **The sea fills with animals**, 539 million years ago | Down through the surface, with rays of light, to a slope of sponges. Trilobites plough the mud. *Anomalocaris*, half a metre long, comes out of the blue with its stalked eyes, and everything that can rolls up or digs in |
+| **The last great hunter**, 67 million years ago | A flying reptile as tall as a giraffe glides along a river and lands at the bank, where a *Triceratops* drinks. *Tyrannosaurus* breaks out of the wood. It bites into the frill, the horns drive it back, and it gives up |
+| **Out of the water**, 375 million years ago | Golden mist over a lagoon, and a back with a wake. A fish with a flat head, after *Tiktaalik*, lifts its head and gulps air. It props itself up on its fins, crawls onto the mud, and leaves prints and the wavy line of its tail. From behind a millipede on a log one sees it look at its first prey on land |
 | **Under the dust**, 66 million years ago | Ash falls on a burnt forest without a shadow. The view goes down to the ground, and on into the dust, until single grains are as large as boulders: glass beads, soot, and quartz with the stripes that only such a blow makes. A small furry animal looks out of its burrow |
-| **Ice ages**, in one of the last of them | From a globe that is white far down to the south, along the edge of the ice, to the cold grassland in front of it. A blue wall of ice with streams of melt. Mammoths dig through the snow with their tusks, their breath freezes in their fur, and woolly rhinos and wild horses graze behind. Then down among the plants: grass, moss, and willows no higher than a hand, all of them in frost. One leaf fills the view, and on its edge the ice grows crystal by crystal |
+| **People like us**, 300,000 years ago | An evening on a ledge above a savanna in Africa. Somebody with a spear and a child watch the Sun go down over herds and a river. A woman strikes flakes off a stone. Then it gets dark: an old man tells a story by the fire, and his arms throw the shadow of a great animal on the rock. It shines in the eyes of a child, and the stars come out |
+| **The last ice age**, about 21,000 years ago | From a globe that is white far down to the south, along the edge of the ice, to the cold grassland in front of it. A blue wall of ice with streams of melt. Mammoths dig through the snow with their tusks, their breath freezes in their fur, and woolly rhinos and wild horses graze behind. Then down among the plants: grass, moss, and willows no higher than a hand, all of them in frost. One leaf fills the view, and on its edge the ice grows crystal by crystal |
 
 **How it works**
 - *A place on the globe.* Each close-up has a frame of its own, as the homestead has, that sits on the old globe and drifts along with its plate. Below some 1,500 km clouds close in, and under them the ground of the close-up takes over in the same colours.
@@ -1106,7 +1109,12 @@ The four things asked for first, and mountains, asked for on 2026-12-29, each on
 2. [x] The creature kit, and the long-neck again, without its lumps
 3. [x] *Giants*, complete, on 2026-12-29. **Stop here and look at it together**
 4. [x] *India meets Asia* and *The Himalayas rise*, asked for while the third was being built, on 2026-12-29. **Look at these together too, before the others**
-5. [ ] The other three
+5. [x] *The sea fills with animals*, on 2026-12-29
+6. [x] *Under the dust*, on 2026-12-29. A step of its own right after the rock from space, and the globe stays dark for as long as the view is down there. It ends with the first fern in the first sunlight. On a computer it draws 1.1 to 2.2 million triangles with shadows, and up to 0.6 million on a phone, which is more than planned
+7. [ ] *The last ice age*, a step of its own since 2026-12-29
+8. [x] Asked for on 2026-12-29, and so brought forward from Phase 29: *The last great hunter*, *Tyrannosaurus* against *Triceratops*, with flying reptiles close to the view
+9. [x] Asked for as well: *Out of the water*, the first animal with a backbone that comes out of the water, on 2026-12-29
+10. [x] Asked for as well: the first humans, *People like us*, on 2026-12-29
 
 **Done when**
 - [ ] No jump in colour or place on the way down, in pictures taken at 12 heights from 2,000 km to 2 m
@@ -1119,7 +1127,13 @@ What turned out differently:
 - Mountains take two steps, with *Ice comes back* in between, because folding and rising are two stories. A close-up may now belong to several steps, and what it looks at may move.
 - The mountains are not drawn but simulated: rock folds and breaks by a formula, and rivers, landslides and ice wear it down over 144 steps. That takes some 17 seconds beside the page here, during the steps before. Whoever jumps right to it waits behind clouds for as long.
 - The view only goes down at *Read along* or while time stands still. At the quicker paces there is no time for the way.
-- Up to 0.9 million triangles in the mountains, and 0.2 million on a phone.
+- Up to 0.9 million triangles in the mountains, and 0.2 million on a phone. In the sea it is 1.6 million, and 0.4 million on a phone, a little more than planned.
+- While time runs, the land of a close-up drifts by dozens of metres from one picture to the next. The view has to be told where it is before the camera is placed, or it flickers. The first two were published with that fault, because all checks had been made with time standing still. Now a test plays them.
+- Shadows go along with the view in whole pixels, or their edges would crawl.
+- Where the story goes faster than the view may, as on the way up from a close-up, the view used to start again from a standstill, with a jerk. Now it stays on the same way, a little behind, and catches up.
+- The colours of the slider are told by age now. They had stayed behind when steps were added.
+- People need more than animals: hands that hold things, elbows that bend the right way, lids that follow the eyes, and a fire that lights them. All six take some 20 seconds beside the page here, during the steps before. Up to 1.8 million triangles, and 0.5 million on a phone, more than planned.
+- On a screen that is higher than wide, the view steps back from close-ups, up to twice as far, so that its sides do not cut off what it is of.
 
 
 ### Phase 28: More steps, and why (medium)
