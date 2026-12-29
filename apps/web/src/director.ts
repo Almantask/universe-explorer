@@ -3,7 +3,7 @@ import type { Focus, FrameTree, Navigator } from '@universe/engine';
 import { BEND, ease, FASTEST as FASTEST_EASE } from './journey';
 import type { History } from './history';
 import { spotOf } from './closeUps';
-import { awayAt, between, FASTEST, type Ground, levelOf, LIGHT, type Of, sameWay, secondsBetween, secondsOnWay, shorterWay, type Stage, takenAlong, type View, viewOf } from './shots';
+import { awayAt, between, FASTEST, type Ground, levelOf, LIGHT, type Of, paced, sameWay, secondsBetween, shorterWay, type Stage, takenAlong, type View, viewOf } from './shots';
 import type { StoryName } from './stories';
 
 /** Seconds that it takes at least to go somewhere else, however near. */
@@ -12,8 +12,6 @@ const SHORTEST = 1.2;
 const SPARE = 1.1;
 /** How fast the view may always go to where it belongs, as a share of its limits, even if that is on its way as well. */
 const LEAST = 0.2;
-/** How many times faster than its limits the story may lead the view on for that to be still the same way, and not somewhere else. */
-const HURRY = 8;
 /** How fast the view slows down when it has nearly caught up with the story, as a share of its limits, in a second. */
 const BRAKES = 0.8;
 /** Seconds that the view takes at most to put what it was heading for in the middle, when somebody takes it on the way. */
@@ -59,6 +57,8 @@ export class Director {
   /** On the way to where it belongs: how many seconds it takes, how fast it was going already when it began, how many have gone by, and how fast it goes now, as a share of its limits. */
   private way: { from: View; seconds: number; began: number; gone: number; speed: number } | null = null;
 
+  /** How many times the story had gone somewhere else at once, when the view was led the last time. */
+  private jumps = 0;
   /** While the story leads on faster than the view may go: the share that the view is still at, and how fast it goes. */
   private trail: { share: number; speed: number } | null = null;
 
@@ -160,7 +160,8 @@ export class Director {
     const moved = this.view ? this.moved(goal, stage) : Infinity;
     const jumps = moved > SPARE * seconds + 1e-6;
     // Where time runs, the story may just go faster than the view may for a moment.
-    const follows = this.view !== null && !this.way && this.goal?.whole === this.whole && moved < HURRY * seconds + 1e-6;
+    const follows = this.view !== null && !this.way && this.goal?.whole === this.whole && moved < Infinity && this.jumps === history.jumps;
+    this.jumps = history.jumps;
     if (follows && jumps && history.direction !== 0 && !calm()) this.trail ??= { share: this.goal!.share, speed: 1 };
     // It goes on round the way that it has begun, even if the other one has become shorter.
     if (jumps && !(follows && this.trail)) this.setOff(goal, stage);
@@ -169,13 +170,14 @@ export class Director {
     const { way } = this;
     if (way) {
       // It may have become longer since it began. And if where it leads is on its way as well, both together are to be no faster than one of them may be.
-      const speed = (secondsOnWay(way.from, goal, stage) * speedOnWay(Math.min(1, way.gone / way.seconds), way.began)) / way.seconds;
+      const { seconds: size, at } = paced(way.from, goal, stage);
+      const speed = (size * speedOnWay(Math.min(1, way.gone / way.seconds), way.began)) / way.seconds;
       way.speed = Math.min(speed, seconds > 0 && moved < Infinity ? Math.max(LEAST, 1 - moved / seconds) : 1);
       way.gone += speed > 0 ? (seconds * way.speed) / speed : seconds;
       const share = Math.min(1, way.gone / way.seconds);
-      const jump = calm() && secondsOnWay(way.from, goal, stage) > 0.05;
+      const jump = calm() && size > 0.05;
       if (jump) fade();
-      this.view = share >= 1 || jump ? goal : between(way.from, goal, onWay(share, way.began), stage);
+      this.view = share >= 1 || jump ? goal : between(way.from, goal, at(onWay(share, way.began)), stage);
       if (share >= 1 || jump) this.way = null;
     } else this.view = this.trail ? this.follow(this.trail, goal, stage, seconds, moved) : goal;
     const view = this.view!;
@@ -248,7 +250,7 @@ export class Director {
     this.trail = null;
     const from = (this.view ??= this.found(stage));
     shorterWay(goal, from, stage);
-    const size = secondsOnWay(from, goal, stage);
+    const size = paced(from, goal, stage).seconds;
     const seconds = Math.max(SHORTEST, FASTEST_EASE * size);
     this.way = { from, seconds, began: size > 0 ? Math.min(FASTEST_EASE, (speed * seconds) / size) : 0, gone: 0, speed };
   }

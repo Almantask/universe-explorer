@@ -91,6 +91,8 @@ export class History {
   onChange: () => void = () => {};
   /** From 0 to 1, how far the view has gone over to it. */
   shown = 0;
+  /** How many times it has gone somewhere else at once, rather than by itself, moment after moment. */
+  jumps = 0;
   /** Which one it is. */
   story: Story = STORIES.universe;
   private opened = false;
@@ -112,6 +114,7 @@ export class History {
 
   set share(share: number) {
     this.place = Math.min(1, Math.max(0, share));
+    this.jumps++;
     this.waiting = false;
     this.onChange();
   }
@@ -195,6 +198,7 @@ export class History {
     this.story = STORIES[name];
     this.opened = true;
     this.place = age === undefined ? 0 : this.story.shareOf(age);
+    this.jumps++;
     this.way = 0;
     this.waiting = plays;
     this.onChange();
@@ -211,8 +215,10 @@ export class History {
     this.waiting = false;
     this.way = way;
     // From where there is nothing further, it goes through all of it again.
-    if (way === 1 && this.place >= 1) this.place = 0;
-    if (way === -1 && this.place <= 0) this.place = 1;
+    if (way !== 0 && this.place === (way === 1 ? 1 : 0)) {
+      this.place = 1 - this.place;
+      this.jumps++;
+    }
     this.onChange();
   }
 

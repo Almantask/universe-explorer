@@ -262,6 +262,26 @@ describe.each(STORY_NAMES)('The view of the history of the %s', (name) => {
   });
 });
 
+it('does not whirl when it goes half round the globe, neither by itself nor when somebody jumps there', () => {
+  const { chapters, shareOf } = STORIES.earth;
+  const n = chapters.findIndex(({ title }) => title === 'Under the dust');
+  const [from, until] = [shareOf(chapters[n]!.from), shareOf(chapters[n + 1]!.from)];
+  // From North America to India, up from one close-up and down to another.
+  const setting = setUp('earth', false, true);
+  const { history, settle, director, navigator } = setting;
+  history.share = from + 0.84 * (until - from);
+  settle();
+  history.run(1);
+  expect(worst(setting, 20)).toBeLessThan(AT_MOST);
+  history.run(0);
+  settle();
+  const there = navigator.logDistance;
+  history.share = from + 0.8 * (until - from);
+  expect(worst(setting, 25)).toBeLessThan(AT_MOST);
+  expect(director.rests).toBe(true);
+  expect(navigator.logDistance).toBeLessThan(there);
+});
+
 describe('Whoever turns the view', () => {
   const shareIn = (step: number, on: number) => {
     const { chapters, shareOf } = STORIES.earth;
@@ -310,7 +330,7 @@ describe('Whoever turns the view', () => {
     const setting = setUp('earth');
     const { history, director } = setting;
     history.share = shareIn(19, 0.2);
-    expect(worst(setting, 0.8)).toBeGreaterThan(0.1);
+    expect(worst(setting, 1.2)).toBeGreaterThan(0.1);
     expect(director.rests).toBe(false);
     director.take();
     expect(worst(setting, 3)).toBeLessThan(AT_MOST);

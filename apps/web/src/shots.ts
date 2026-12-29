@@ -248,12 +248,37 @@ export function secondsBetween(from: View, to: View, { metresPerUnit }: Pick<Sta
   return Math.max(decades / FASTEST.decades, from.facing.angleTo(to.facing) / FASTEST.radians, long / FASTEST.by);
 }
 
-/** The same for all of the way that `between` takes. */
-export function secondsOnWay(from: View, to: View, stage: Stage): number {
-  const { long, decades } = journey(from.log, to.log, apart(from, to, stage) * stage.metresPerUnit);
-  const much = round(from, to, stage);
-  const turn = carried(from, to.at, much).angleTo(to.facing) + (much === 0 ? 0 : much * from.at.angleTo(to.at));
-  return Math.max(decades / FASTEST.decades, turn / FASTEST.radians, long / FASTEST.by);
+/** How many pieces a way is looked at in, to tell how fast it may go. */
+const PIECES = 24;
+
+/**
+ * How to go all of the way that `between` takes as fast as the view may at any point of it, and no faster: the seconds
+ * for that, and how far along it one is after a share of them. Whoever flies half round the globe turns nearly all of
+ * the time while it is farthest away, so that is what takes longest.
+ */
+export function paced(from: View, to: View, stage: Stage): { seconds: number; at(share: number): number } {
+  const near = 1e-3;
+  // Seconds for all of it if it went on as it goes there.
+  const slow = Array.from({ length: PIECES + 1 }, (_, i) => {
+    const [a, b] = [Math.max(0, i / PIECES - near), Math.min(1, i / PIECES + near)];
+    return secondsBetween(between(from, to, a, stage), between(from, to, b, stage), stage) / (b - a);
+  });
+  const gone = [0];
+  for (let i = 0; i < PIECES; i++) gone.push(gone[i]! + (slow[i]! + slow[i + 1]!) / 2 / PIECES);
+  const seconds = gone[PIECES]!;
+  return {
+    seconds,
+    at(share) {
+      if (share <= 0 || share >= 1 || seconds < 1e-6) return Math.min(1, Math.max(0, share));
+      const wanted = share * seconds;
+      const i = Math.max(0, gone.findIndex((by, i) => i > 0 && by >= wanted) - 1);
+      const [begins, ends] = [slow[i]!, slow[i + 1]!];
+      const left = (wanted - gone[i]!) * PIECES;
+      // From `begins` to `ends`, it gets evenly slower or faster.
+      const on = (2 * left) / Math.max(1e-12, begins + Math.sqrt(Math.max(0, begins * begins + 2 * (ends - begins) * left)));
+      return (i + Math.min(1, on)) / PIECES;
+    },
+  };
 }
 
 /** From how far away a moment is best seen as a whole, for rows of shares of the slider and log distances. */
