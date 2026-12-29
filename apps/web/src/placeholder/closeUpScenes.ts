@@ -1,7 +1,7 @@
 import { Group, Matrix4, Quaternion, Vector3, type Data3DTexture } from 'three';
 import type { CameraPose, Frame, FrameTree, LayeredRenderer, ViewState } from '@universe/engine';
 import type { PastScene, PastSceneOptions, Veil } from '@universe/layers/past';
-import { CLOSE_UPS, spotOf, type CloseUpName } from '../closeUps';
+import { CLOSE_UPS, placeOfSpot, spotOf, type CloseUpName } from '../closeUps';
 import type { History } from '../history';
 import type { Of } from '../shots';
 
@@ -10,6 +10,7 @@ type Past = typeof import('@universe/layers/past');
 /** How each of them is made. */
 const MAKERS: Readonly<Record<CloseUpName, (past: Past, options: PastSceneOptions) => Promise<PastScene>>> = {
   giants: ({ Giants }, options) => Giants.make(options),
+  mountains: ({ Mountains }, options) => Mountains.make(options),
 };
 
 const FRAME = 'close-up';
@@ -59,7 +60,7 @@ export class CloseUpScenes {
   private past: Past | null = null;
   private fetching: Promise<Past> | null = null;
   private veil: Veil | null = null;
-  /** The one that the view is near, and how far it was through its step the last time that it was. */
+  /** The one that the view is near, and how far it was through its steps the last time that it was. */
   private here: { name: CloseUpName; frame: Frame; root: Group; on: number } | null = null;
   /** Metres from the camera to its middle. */
   private away = Infinity;
@@ -82,11 +83,12 @@ export class CloseUpScenes {
 
   /** Where something in a close-up is just then, in the Earth's frame and in metres. For as long as today's Earth is still to be seen, nobody goes down to it. */
   where(of: Of): { at: Vector3; up: Vector3; low: true } | null {
-    if (this.options.history.shows('earth') < 1) return null;
+    const { history } = this.options;
+    if (history.shows('earth') < 1) return null;
     const found = spotOf(of);
     const middle = found && this.options.placeOf(CLOSE_UPS[found.name].place);
     if (!found || !middle) return null;
-    return { at: new Vector3(...found.spot).applyQuaternion(groundAt(middle)).add(middle), up: middle.clone().normalize(), low: true };
+    return { at: new Vector3(...placeOfSpot(found.spot, onOf(history, found.name))).applyQuaternion(groundAt(middle)).add(middle), up: middle.clone().normalize(), low: true };
   }
 
   /** Call it before drawing. */
@@ -113,7 +115,7 @@ export class CloseUpScenes {
       else if (this.away > LEAVES) this.leave();
       if (this.here) {
         this.here.frame.place(middle, groundAt(middle));
-        this.here.on = this.onOf(wanted);
+        this.here.on = onOf(history, wanted);
       }
     }
     if (this.fills && shown > 0.5 && pose.frame.isWithin(this.here!.frame)) renderer.outermost = this.here!.frame;
@@ -144,22 +146,14 @@ export class CloseUpScenes {
     return spotOf(stay.shot.of)?.name ?? (next && share > stay.until ? (spotOf(next.shot.of)?.name ?? null) : null);
   }
 
-  /** How far the moment is through the step of a close-up. Less than 0 is before it begins. */
-  private onOf(name: CloseUpName): number {
-    const { story, share } = this.options.history;
-    const step = stepOf(this.options.history, name);
-    const [from, until] = [story.shareOf(story.chapters[step]!.from), story.chapters[step + 1] ? story.shareOf(story.chapters[step + 1]!.from) : 1];
-    return (share - from) / (until - from);
-  }
-
   /** Makes those that come soon, and lets go of those that are long gone. */
   private prepare(wanted: CloseUpName | null): void {
     const { history } = this.options;
     for (const name of Object.keys(CLOSE_UPS) as CloseUpName[]) {
-      const until = stepOf(history, name) - history.step;
-      const soon = name === wanted || (until >= -1 && until <= AHEAD);
+      const until = stepsOf(history, name).map((step) => step - history.step);
+      const soon = name === wanted || until.some((until) => until >= -1 && until <= AHEAD);
       if (soon) void this.make(name);
-      else if (this.here?.name !== name && Math.abs(until) > AHEAD + 1) {
+      else if (this.here?.name !== name && until.every((until) => Math.abs(until) > AHEAD + 1)) {
         const made = this.made.get(name);
         if (!made?.scene) continue;
         made.scene.dispose();
@@ -198,8 +192,8 @@ export class CloseUpScenes {
     this.veil ??= new this.past.Veil(this.options.grains());
     const { veil } = this;
     const frame = tree.add({
-      id: FRAME, name: CLOSE_UPS[name].step, parent: 'planet', metresPerUnit: 1, originInParent: middle, orientationInParent: groundAt(middle),
-      contentRadiusMetres: ENTERS, enterMetres: ENTERS, exitMetres: LEAVES, nearMetres: 0.05, farMetres: 1e5,
+      id: FRAME, name: CLOSE_UPS[name].steps[0], parent: 'planet', metresPerUnit: 1, originInParent: middle, orientationInParent: groundAt(middle),
+      contentRadiusMetres: ENTERS, enterMetres: ENTERS, exitMetres: LEAVES, nearMetres: 0.05, farMetres: CLOSE_UPS[name].far,
     });
     const root = new Group();
     const made = this.made.get(name);
@@ -229,7 +223,7 @@ export class CloseUpScenes {
     here.root.visible = scene !== null && metres < HIDDEN && shown > 0.5;
     if (here.root.visible) scene!.update(view, breeze, here.on);
     // Whoever leaves the history from down here, or comes to it, goes through clouds as well.
-    veil.update(view, metres, scene?.weather ?? null, Math.min(there, Math.abs(2 * shown - 1)));
+    veil.update(view, metres, CLOSE_UPS[here.name].opens, scene?.weather ?? null, Math.min(there, Math.abs(2 * shown - 1)));
   }
 
   private leave(forGood = false): void {
@@ -246,4 +240,14 @@ export class CloseUpScenes {
   }
 }
 
-const stepOf = ({ story }: History, name: CloseUpName): number => story.chapters.findIndex(({ title }) => title === CLOSE_UPS[name].step);
+const stepsOf = ({ story }: History, name: CloseUpName): number[] => CLOSE_UPS[name].steps.map((step) => story.chapters.findIndex(({ title }) => title === step));
+/** How far a history is through the steps of a close-up: up to 1 in the first, up to 2 in the second, and so on. Less than 0 is before it begins. */
+export function onOf(history: History, name: CloseUpName): number {
+  const { story, share } = history;
+  const from = (step: number) => (story.chapters[step] ? story.shareOf(story.chapters[step]!.from) : 1);
+  const steps = stepsOf(history, name);
+  // In between, it waits.
+  const at = Math.max(0, steps.findLastIndex((step) => from(step) <= share));
+  const on = (share - from(steps[at]!)) / (from(steps[at]! + 1) - from(steps[at]!));
+  return at + (at < steps.length - 1 ? Math.min(1, on) : on);
+}

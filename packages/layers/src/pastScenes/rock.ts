@@ -167,6 +167,52 @@ export function shifted({ bend }: Line, y: number, before: Motion, after: Motion
   return far;
 }
 
+const peakLine = lineAt(PEAK[0]);
+/** How much higher the top is in the end than the rock there would be. */
+const OVER = HIGHEST - unworn(peakLine, PEAK[1], motionAt(2));
+/** How high the top of Mount Everest is at a moment, in kilometres. */
+export function topAt(moment: number): number {
+  const motion = motionAt(moment);
+  return unworn(peakLine, PEAK[1], motion) + OVER * motion.risen;
+}
+
+/** A slab with shells just below the top, in metres east, north and up from there, and which way it faces. */
+export const TOP_SLAB = { at: [-6.57, -3.25, -7.92], faces: [-0.595, -0.403, 0.696] } as const;
+
+/** One shell in the rock where the ground is cut open, which one can follow on its way up: where it lay in the mud, how far north, and how deep in it. */
+const SHELL = { along: -12.2, high: -0.7 } as const;
+/** How far the wall stands out there, in metres. */
+export const WALL_OUT = 230;
+/** Where that shell is at a moment, and which way the layers around it slope, in radians from north up. */
+export interface ShellPlace {
+  y: number;
+  z: number;
+  turn: number;
+}
+let known: { line: Line; stops: { y: number; z: number }[] } | undefined;
+export function shellAt(moment: number): ShellPlace {
+  const nearer = ({ line }: { line: Line }, from: { y: number; z: number }, motion: Motion, times: number): ShellPlace => {
+    let { y, z } = from;
+    for (let i = 0; ; i++) {
+      const [here, north, up] = [rockAt(line, y, z, motion), rockAt(line, y + 1e-3, z, motion), rockAt(line, y, z + 1e-3, motion)];
+      const [ay, az, hy, hz] = [north.along - here.along, up.along - here.along, north.high - here.high, up.high - here.high].map((gap) => 1000 * gap) as [number, number, number, number];
+      if (i === times) return { y, z, turn: Math.atan2(-hy, hz) };
+      const [off, over, all] = [here.along - SHELL.along, here.high - SHELL.high, ay * hz - az * hy];
+      y -= (hz * off - az * over) / all;
+      z -= (ay * over - hy * off) / all;
+    }
+  };
+  if (!known) {
+    const line = lineAt(0);
+    known = { line, stops: [{ y: SHELL.along, z: SHELL.high + floorAt(line, SHELL.along) }] };
+    for (let i = 1; i <= 100; i++) known.stops.push(nearer(known, known.stops[i - 1]!, motionAt(i / 100), 12));
+  }
+  const at = Math.min(99.999, Math.max(0, 100 * moment));
+  const [before, after] = [known.stops[Math.floor(at)]!, known.stops[Math.floor(at) + 1]!];
+  const part = at - Math.floor(at);
+  return nearer(known, { y: mix(before.y, after.y, part), z: mix(before.z, after.z, part) }, motionAt(Math.min(1, Math.max(0, moment))), 5);
+}
+
 /** Layers from the top to the bottom: how thick they are, in kilometres, how hard, from 0 to 1, and what they look like. */
 export interface Layer {
   thick: number;

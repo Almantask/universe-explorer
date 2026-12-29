@@ -227,6 +227,8 @@ export const HISTORY: Record<string, string> = {
     'Sausuma ir jūra – iš geologų žemėlapių, sudarytų kas 5 mln. metų (Scotese ir Wright 2018). Tarp dviejų žemėlapių sausuma juda kartu su savo plokšte. Tik pastarųjų kelių milijonų metų spalvos yra iš palydovų. Ledas nupieštas apytiksliai, o debesys išgalvoti. Šviečiama visada iš už jūsų nugaros.',
   'This is an illustration. How large they were and how they were built follows from skeletons, such as that of Brachiosaurus from Colorado. Their skin, their colours and what they do are made up, and so is this valley. Plants like these grew there.':
     'Tai iliustracija. Jų dydis ir sandara – pagal skeletus, tokius kaip brachiozauro iš Kolorado. Oda, spalvos ir elgesys išgalvoti, kaip ir pats slėnis. Tokie augalai ten iš tiesų augo.',
+  'This is an illustration. A simple simulation folds and breaks the rock, and has rivers and ice wear it down. The layers and the cut are made up, and hundreds of kilometres are squeezed into a few. The mountains around Everest stand about where they do today.':
+    'Tai iliustracija. Paprasta simuliacija lanksto ir laužo uolienas, o upės ir ledas jas ardo. Sluoksniai ir pjūvis išgalvoti, o šimtai kilometrų suspausti į kelis. Kalnai aplink Everestą stovi maždaug ten, kur ir šiandien.',
   'Land and sea are from maps by geologists (Scotese and Wright 2018). The rest is an illustration of what layers of rock from all over the world tell. The splinters took hours to come down and the dust years: all of it is shown far too slow.':
     'Sausuma ir jūra – iš geologų žemėlapių (Scotese ir Wright 2018). Visa kita – iliustracija pagal tai, ką pasakoja viso pasaulio uolienų sluoksniai. Skeveldros krito kelias valandas, o dulkės – metų metus: viskas čia parodyta daug per lėtai.',
 
@@ -293,12 +295,15 @@ export const HISTORY: Record<string, string> = {
   'A rock from space': 'Uola iš kosmoso',
   'A rock some 10 kilometres wide hits what is now Mexico. Glowing splinters rain down everywhere, and dust hides the Sun for years. Three in four kinds of living things die out. Of the dinosaurs, only birds are left.':
     'Į dabartinę Meksiką trenkiasi maždaug 10 km pločio uola. Visoje Žemėje krinta švytinčios skeveldros, o dulkės metų metus slepia Saulę. Išmiršta trys iš keturių rūšių. Iš dinozaurų lieka tik paukščiai.',
-  'The Himalayas rise': 'Kyla Himalajai',
-  'India runs into Asia about 50 million years ago, and pushes up the highest mountains there are. Mammals take the place of the dinosaurs. It is so warm that palms grow far in the north.':
-    'Maždaug prieš 50 mln. metų Indija atsitrenkia į Aziją ir iškelia aukščiausius kalnus. Dinozaurų vietą užima žinduoliai. Taip šilta, kad palmės auga toli šiaurėje.',
+  'India meets Asia': 'Indija pasiekia Aziją',
+  'India runs into Asia. The warm sea between them gets ever narrower. Its floor, kilometres of mud and shells that have turned to stone, is pushed into folds. Elsewhere, mammals take the place of the dinosaurs.':
+    'Indija atsitrenkia į Aziją. Šilta jūra tarp jų vis siaurėja. Jos dugnas, kilometrai suakmenėjusio dumblo ir kriauklių, susiraukšlėja. Kitur dinozaurų vietą užima žinduoliai.',
   'Ice comes back': 'Ledas grįžta',
   'Antarctica is alone at the pole, with cold water all around it, and ice covers it. Grass spreads over dry land. Continents are now nearly where they are today.':
     'Antarktida lieka viena prie ašigalio, apsupta šalto vandens, ir ją padengia ledas. Sausose vietose plinta žolė. Žemynai jau beveik ten, kur šiandien.',
+  'The Himalayas rise': 'Kyla Himalajai',
+  'Sheets of rock kilometres thick slide over each other and pile up. Rivers cut into what rises, slopes come down, and snow stays on the peaks. The top of Mount Everest was once the floor of a sea.':
+    'Kilometrų storio uolienų lakštai slenka vieni ant kitų ir kaupiasi. Į kylančius kalnus įsirėžia upės, šlaitai slenka žemyn, viršūnėse lieka sniegas. Everesto viršūnė kadaise buvo jūros dugnas.',
   'Ice ages': 'Ledynmečiai',
   'Ice comes down from the north and goes again, lately about every 100,000 years. So much water is in it that the sea stands 120 metres lower. Only the last of these are shown one by one.':
     'Iš šiaurės ateina ledas ir vėl traukiasi, pastaruoju metu maždaug kas 100 000 metų. Jame tiek vandens, kad jūra nukrinta 120 metrų. Po vieną parodyti tik paskutiniai ledynmečiai.',
@@ -435,10 +440,12 @@ export const HISTORY: Record<string, string> = {
     'Jūros dugnas priešais Indiją grimzta po Azija ir traukia ją paskui save. O kur naujas dugnas auga greitai, jis karštas ir iškilęs. Todėl vanduo pakyla ant sausumos.',
   'It hits rock that is full of sulphur, and that rises as a haze. With soot and dust it shuts out the sunlight. Plants die, then those that eat them. Whoever is small and finds seeds has a chance.':
     'Ji pataiko į uolienas, kuriose daug sieros, ir ši pakyla kaip migla. Kartu su suodžiais ir dulkėmis ji užstoja Saulę. Žūsta augalai, paskui juos ėdantys. Išlikti gali tie, kas maži ir randa sėklų.',
-  'India is too light to sink below Asia, so the land crumples and piles up, by some millimetres a year to this day. And with the dinosaurs gone, there is room for others to grow large.':
-    'Indija per lengva, kad nugrimztų po Azija, todėl žemė raukšlėjasi ir kyla iki šiol, po kelis milimetrus per metus. O dingus dinozaurams, kitiems atsiranda vietos užaugti.',
+  'India is too light to sink below Asia, as the floor of the sea did. It keeps pushing, so the rock in between has nowhere to go but up. It folds like a rug that is pushed against a wall.':
+    'Indija per lengva, kad nugrimztų po Azija, kaip nugrimzdo jūros dugnas. Ji vis stumiasi, tad uolienoms tarp jų belieka kilti. Jos raukšlėjasi kaip į sieną stumiamas kilimas.',
   'There is less carbon dioxide in the air, partly because fresh mountains wear down and bind it. And with cold water going round and round Antarctica, warmth hardly gets there.':
     'Ore mažiau anglies dioksido, iš dalies todėl, kad jį suriša dūlantys jauni kalnai. O kai aplink Antarktidą ratu teka šaltas vanduo, šiluma jos beveik nepasiekia.',
+  'India still pushes, and the land has become so thick that it floats high, like an iceberg. What rivers and ice carry off makes it lighter, so it rises further, by some millimetres a year to this day.':
+    'Indija tebesistumia, ir žemė taip sustorėjo, kad iškilusi plūduriuoja lyg ledkalnis. Upės ir ledas dalį jos nuneša, ji palengvėja ir kyla toliau, iki šiol po kelis milimetrus per metus.',
   'The path and the tilt of the Earth change slowly. When summers in the north are weak, snow stays until the next winter. Being white, it throws sunlight back, and it gets colder still.':
     'Žemės kelias ir posvyris pamažu kinta. Kai vasaros šiaurėje silpnos, sniegas išsilaiko iki kitos žiemos. Būdamas baltas, jis atspindi Saulės šviesą, ir dar labiau atšąla.',
   'Summers in the north got stronger, and that melted the ice. It has been warm and steady for 11,700 years since: time enough to farm, to build cities, and to find out all of this.':

@@ -1,11 +1,11 @@
 import { Quaternion, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { bodyFocus, createCosmos, FrameTree, Navigator, type Focus, type World } from '@universe/engine';
-import { CLOSE_UPS, spotOf } from './closeUps';
+import { CLOSE_UPS, placeOfSpot, spotOf, type CloseUpName } from './closeUps';
 import { Director } from './director';
 import { History, LENGTHS, readingSeconds } from './history';
 import { secondsBetween, sideOf, viewOf, type Of, type Stage, type View } from './shots';
-import { groundAt } from './placeholder/closeUpScenes';
+import { groundAt, onOf } from './placeholder/closeUpScenes';
 import { SHOTS } from './storyShots';
 import { STORIES, STORY_FRAMES, STORY_NAMES, type StoryName } from './stories';
 
@@ -16,10 +16,10 @@ const FRAME = 1 / 60;
 const AT_MOST = 1.35;
 const GROUND = 6.42e6;
 /** Where some of them are, about, because it is a long way down to a close-up. The others may be anywhere. */
-const PLACES: Readonly<Record<string, readonly [latitude: number, longitude: number]>> = { 'North America': [38, -60], Chicxulub: [24, -52] };
+const PLACES: Readonly<Record<string, readonly [latitude: number, longitude: number]>> = { 'North America': [38, -60], Chicxulub: [24, -52], India: [8, 72], Antarctica: [-82, 60], Vilnius: [53, 22] };
 
 /** Places for what the shots are of, somewhere sensible: nothing is loaded here. */
-function stageFor(name: StoryName): Stage {
+function stageFor(name: StoryName, on: (name: CloseUpName) => number = () => 0.9): Stage {
   const { metresPerUnit } = tree.get(STORY_FRAMES[name]);
   const far = { universe: 2e24, galaxy: 4e20, system: 2e11, earth: GROUND }[name] / metresPerUnit;
   const ground = name === 'earth' ? GROUND / metresPerUnit : 0;
@@ -32,7 +32,7 @@ function stageFor(name: StoryName): Stage {
       const up = new Vector3().setFromSphericalCoords(1, ((90 - latitude) * Math.PI) / 180, (longitude * Math.PI) / 180);
       if (close) {
         const middle = up.clone().multiplyScalar(GROUND);
-        return { at: new Vector3(...close.spot).applyQuaternion(groundAt(middle)).add(middle), up, low: true };
+        return { at: new Vector3(...placeOfSpot(close.spot, on(close.name))).applyQuaternion(groundAt(middle)).add(middle), up, low: true };
       }
       const beside = of === 'Theia' || of === 'Moon';
       return { at: up.clone().multiplyScalar(beside ? far * 4 : far), up: ground > 0 && !beside ? up : null };
@@ -44,7 +44,8 @@ function stageFor(name: StoryName): Stage {
   };
 }
 
-function setUp(name: StoryName, calm = false) {
+/** `still` has everything stay where it is, so that only the view moves. */
+function setUp(name: StoryName, calm = false, still = false) {
   const history = new History();
   history.begin(name, false);
   history.shown = 1;
@@ -56,7 +57,7 @@ function setUp(name: StoryName, calm = false) {
   const focus = focusFor();
   const navigator = new Navigator({ tree, world, home: { focus, logDistance: 8, yaw: 0, pitch: 0 } });
   let faded = 0;
-  const director = new Director({ history, navigator, tree, focusFor: () => focus, stageFor, shine: () => {}, calm: () => calm, fade: () => faded++ });
+  const director = new Director({ history, navigator, tree, focusFor: () => focus, stageFor: (name) => stageFor(name, still ? undefined : (close) => onOf(history, close)), shine: () => {}, calm: () => calm, fade: () => faded++ });
   director.begin();
   navigator.nearest = -Infinity;
   /** What the camera really sees. */
@@ -150,7 +151,7 @@ describe.each(STORY_NAMES)('The view of the history of the %s', (name) => {
   it('never rushes, at any pace and in both directions', () => {
     for (const length of LENGTHS) {
       for (const way of [1, -1] as const) {
-        const setting = setUp(name);
+        const setting = setUp(name, false, true);
         const { history, settle } = setting;
         history.length = length;
         if (way < 0) history.share = 1;
@@ -164,7 +165,7 @@ describe.each(STORY_NAMES)('The view of the history of the %s', (name) => {
   });
 
   it('goes no faster than is pleasant when somebody jumps about, not even on the way', () => {
-    const setting = setUp(name);
+    const setting = setUp(name, false, true);
     const { history } = setting;
     for (const [share, wait] of [[0.5, 0.4], [0.1, 0.3], [0.9, 1.1], [0.88, 0.2], [0.33, 9]] as const) {
       history.share = share;

@@ -3,9 +3,9 @@ import type { ViewState } from '@universe/engine';
 import { GRAIN } from '../grainTexture';
 import type { Weather } from './air';
 
-/** Metres from a close-up between which clouds close in on the way down, and between which they open again. */
+/** Metres from a close-up between which clouds close in on the way down. Each close-up has its own height at which they open again. */
 export const CLOSES = [1.5e6, 5e5] as const;
-export const OPENS = [3500, 1100] as const;
+export type Opens = readonly [from: number, to: number];
 
 const between = (from: number, to: number, value: number) => {
   const share = Math.min(1, Math.max(0, Math.log(value / from) / Math.log(to / from)));
@@ -13,7 +13,7 @@ const between = (from: number, to: number, value: number) => {
 };
 
 /** From 0 to 1, how much of the view clouds cover at a distance from a close-up. */
-export const covered = (metres: number): number => Math.min(between(...CLOSES, metres), 1 - between(...OPENS, metres));
+export const covered = (metres: number, opens: Opens): number => Math.min(between(...CLOSES, metres), 1 - between(...opens, metres));
 
 /**
  * Clouds that the view falls through on its way from the globe down to the ground. The globe above and the ground below
@@ -74,10 +74,10 @@ export class Veil {
   }
 
   /** `there` is how much of what is below has been made, from 0 to 1. Until then, the clouds stay. */
-  update({ local }: ViewState, metres: number, weather: Weather | null, there: number): void {
+  update({ local }: ViewState, metres: number, opens: Opens, weather: Weather | null, there: number): void {
     const { mesh } = this;
     const { uniforms } = mesh.material;
-    const cover = Math.max(covered(metres), metres < CLOSES[1] ? 1 - there : 0);
+    const cover = Math.max(covered(metres, opens), metres < CLOSES[1] ? 1 - there : 0);
     mesh.visible = cover > 0;
     if (!mesh.visible) return;
     uniforms.cover!.value = cover;
@@ -87,7 +87,7 @@ export class Veil {
     const { sun, horizon, sunlight, exposure } = weather ?? PLAIN;
     uniforms.sunWay!.value.set(...sun).normalize();
     // White from above, and the colour of the air below them on the way out.
-    const low = 1 - between(2e4, 6e5, metres);
+    const low = 1 - between(Math.max(2e4, opens[0]), 6e5, metres);
     const haze = (much: number) => horizon.clone().add(sunlight.clone().multiplyScalar(0.12)).multiplyScalar(exposure * much);
     uniforms.bright!.value.setRGB(0.86, 0.88, 0.9).lerp(asShown(haze(1.15)), low);
     uniforms.dark!.value.setRGB(0.42, 0.47, 0.54).lerp(asShown(haze(0.55)), low);

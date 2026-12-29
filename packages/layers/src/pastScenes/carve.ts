@@ -1,7 +1,7 @@
 import { chance, hills, rough, smooth } from './chance';
 import { massifAt } from './massif';
 import { blurred, Rivers, type Field } from './rivers';
-import { ACROSS, hardAt, HIGHEST, lineAt, motionAt, NORTH, PEAK, rockAt, shifted, SOUTH, unworn } from './rock';
+import { ACROSS, hardAt, HIGHEST, lineAt, motionAt, NORTH, PEAK, rockAt, shifted, SOUTH, topAt, unworn } from './rock';
 
 /** The ground at a moment, for each place from west to east, and row by row to the north. */
 export interface Ground {
@@ -125,12 +125,9 @@ export function carve({ wide, deep, fine, moments, steps, sun }: CarveTask, on: 
     }
     return known;
   };
-  const peakLine = lineAt(PEAK[0]);
-  const over = HIGHEST - unworn(peakLine, PEAK[1], motionAt(2));
   /** Brings the highest mountains into the shape that is known, `far` of the way. The top is as high as it is known to have got. */
   const shape = (ground: Float32Array, known: ReturnType<typeof knownIn>, moment: number, far: number, ends = false) => {
-    const motion = motionAt(moment);
-    const top = 1000 * (unworn(peakLine, PEAK[1], motion) + over * motion.risen);
+    const top = 1000 * topAt(moment);
     const grown = 0.25 + 0.75 * smooth(moment, 0.7, 1.95);
     for (const { at, lower, much } of known) ground[at]! += (Math.max(ground[at]! - 600, top - grown * lower) - ground[at]!) * far * much;
     if (!ends) return;
