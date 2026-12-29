@@ -9,6 +9,7 @@ type Past = typeof import('@universe/layers/past');
 
 /** How each of them is made. */
 const MAKERS: Readonly<Record<CloseUpName, (past: Past, options: PastSceneOptions) => Promise<PastScene>>> = {
+  sea: ({ Sea }, options) => Sea.make(options),
   giants: ({ Giants }, options) => Giants.make(options),
   mountains: ({ Mountains }, options) => Mountains.make(options),
 };

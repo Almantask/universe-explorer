@@ -36,6 +36,7 @@ export * from './seaLevel';
 export * from './skin';
 export { lookout } from './skyline';
 export { DINOSAURS_ENDED, dayLength, EARTH_BEGAN, EARTH_PLACES, EARTH_ZERO, EarthPast, looksAt, MOON_CAME } from './earthPast';
+export { heroAt as trilobiteAt, hunterHead } from './pastScenes/seaActs';
 export { PEAK, shellAt, TOP_SLAB, topAt, WALL_OUT } from './pastScenes/rock';
 export type { EarthPastSource } from './earthPastFiles';
 export { FALL_BEGAN, FIRST_SOLIDS, MOON_IMPACT, SolarBirth, SYSTEM_TODAY } from './solarBirth';

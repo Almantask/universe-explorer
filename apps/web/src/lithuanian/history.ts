@@ -225,6 +225,8 @@ export const HISTORY: Record<string, string> = {
     'Kur buvo žemynai, nustatyta pagal senų uolienų įmagnetėjimą (Cao et al. 2024). Jų krantai ir kalnai išgalvoti, o kaip toli rytuose ar vakaruose jie buvo, niekas nežino. Debesys taip pat išgalvoti.',
   'Land and sea are from maps that geologists made for every 5 million years (Scotese and Wright 2018). Between two maps, land is carried along with its plate. Only the colours of the last few million years are from satellites. Ice is roughly drawn, and clouds are made up. The light always comes from behind you.':
     'Sausuma ir jūra – iš geologų žemėlapių, sudarytų kas 5 mln. metų (Scotese ir Wright 2018). Tarp dviejų žemėlapių sausuma juda kartu su savo plokšte. Tik pastarųjų kelių milijonų metų spalvos yra iš palydovų. Ledas nupieštas apytiksliai, o debesys išgalvoti. Šviečiama visada iš už jūsų nugaros.',
+  'This is an illustration. The animals follow fossils, such as those of the Burgess Shale in Canada. Some lived millions of years apart, and in deeper water than here. Their colours and what they do are made up.':
+    'Tai iliustracija. Gyvūnai – pagal fosilijas, tokias kaip Burgeso skalūnuose Kanadoje. Kai kuriuos skyrė milijonai metų, o gyveno jie giliau nei čia. Spalvos ir elgesys išgalvoti.',
   'This is an illustration. How large they were and how they were built follows from skeletons, such as that of Brachiosaurus from Colorado. Their skin, their colours and what they do are made up, and so is this valley. Plants like these grew there.':
     'Tai iliustracija. Jų dydis ir sandara – pagal skeletus, tokius kaip brachiozauro iš Kolorado. Oda, spalvos ir elgesys išgalvoti, kaip ir pats slėnis. Tokie augalai ten iš tiesų augo.',
   'This is an illustration. A simple simulation folds and breaks the rock, and has rivers and ice wear it down. The layers and the cut are made up, and hundreds of kilometres are squeezed into a few. The mountains around Everest stand about where they do today.':
@@ -272,8 +274,8 @@ export const HISTORY: Record<string, string> = {
   'The ice is gone, and there is more oxygen. Soft animals live on the floor of the sea. Here one study ends and another begins. They do not agree on where land was, so it seems to rush.':
     'Ledo nebėra, o deguonies daugiau. Jūros dugne gyvena minkšti gyvūnai. Čia vienas tyrimas baigiasi, o kitas prasideda. Dėl sausumos vietos jie nesutaria, todėl atrodo, kad ji skuba.',
   'The sea fills with animals': 'Jūra prisipildo gyvūnų',
-  'Within some 20 million years, nearly all kinds of animals appear: with shells, legs and eyes. Most land lies in the south, as one large continent called Gondwana.':
-    'Maždaug per 20 mln. metų atsiranda beveik visos gyvūnų grupės: su kiautais, kojomis ir akimis. Daugiausia sausumos yra pietuose, viename dideliame žemyne – Gondvanoje.',
+  'Within some 20 million years, nearly all kinds of animals appear. Reefs of sponges grow in shallow seas. Trilobites plough the mud, until Anomalocaris comes: half a metre long, the largest hunter of its time.':
+    'Maždaug per 20 mln. metų atsiranda beveik visos gyvūnų grupės. Seklumose auga pinčių rifai. Trilobitai raško dumblą, kol atplaukia anomalokaris – pusės metro ilgio, didžiausias to meto medžiotojas.',
   'Land turns green': 'Sausuma sužaliuoja',
   'Moss spreads along the shores, and by 385 million years ago there are forests. Animals follow the plants out of the water. Lithuania is south of the equator, and slowly moves north.':
     'Pakrantėmis plinta samanos, o prieš 385 mln. metų jau yra miškų. Paskui augalus iš vandens išlipa gyvūnai. Lietuva yra į pietus nuo pusiaujo ir pamažu slenka į šiaurę.',

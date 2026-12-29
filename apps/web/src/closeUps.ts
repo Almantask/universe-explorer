@@ -1,4 +1,4 @@
-import { PEAK, shellAt, TOP_SLAB, topAt, WALL_OUT } from '@universe/layers';
+import { hunterHead, PEAK, shellAt, TOP_SLAB, topAt, trilobiteAt, WALL_OUT } from '@universe/layers';
 import type { Of } from './shots';
 
 /*
@@ -22,6 +22,14 @@ export interface CloseUp {
 }
 
 export const CLOSE_UPS = {
+  sea: {
+    steps: ['The sea fills with animals'],
+    place: 'North America',
+    // The surface of this sea is at 30 metres, and its floor at about 4.
+    opens: [1400, 350],
+    far: 4e4,
+    spots: { light: [0, 2, 9], garden: [0, 0, 4], trilobite: trilobiteAt, meeting: [-0.5, -0.7, 4.4], hunter: hunterHead },
+  },
   giants: {
     steps: ['Giants'],
     place: 'North America',

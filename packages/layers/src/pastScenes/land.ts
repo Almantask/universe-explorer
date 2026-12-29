@@ -1,5 +1,5 @@
 import { BufferAttribute, BufferGeometry, DoubleSide, Mesh, MeshStandardMaterial, ShaderMaterial, SphereGeometry, BackSide, type IUniform } from 'three';
-import { AIR, inAir, UNEVEN, type AirUniforms } from './air';
+import { AIR, inAir, UNEVEN, type AirUniforms, type Painted } from './air';
 
 /** The lie of the land around a stage, in metres. */
 export interface Land {
@@ -9,8 +9,39 @@ export interface Land {
   green(x: number, y: number): number;
 }
 
+/** Silt that is pale where it is dry, and dark where water has been, with moss and dead leaves where there are plants. */
+const SILT: Painted = {
+  shared: 'varying vec2 vLook;',
+  vertexTop: 'attribute vec2 look;',
+  bend: 'vLook = look;',
+  fragmentTop: UNEVEN,
+  colour: /* glsl */ `
+    float away = length(vStage - eye);
+    float near = exp(-away / 60.0);
+    vec4 patches = grainAt(vStage * 0.0031);
+    vec4 broad = grainAt(vStage * 0.021 + 0.3);
+    vec4 clods = grainAt(vStage * 0.16);
+    vec4 crumbs = grainAt(vStage * 1.1) * near;
+    vec4 sand = grainAt(vStage * 6.3) * exp(-away / 9.0);
+    float covered = clamp(vLook.x * 1.25 + 0.5 * broad.x + 0.35 * clods.x - 0.1 + 0.65 * smoothstep(30.0, 200.0, away), 0.0, 1.0);
+    float damp = 1.0 - smoothstep(0.12, 0.75, vStage.z + 0.25 * broad.x + 0.12 * clods.x);
+    vec3 silt = mix(vec3(0.235, 0.172, 0.11), vec3(0.335, 0.262, 0.178), 0.5 + 0.8 * broad.x + 0.4 * clods.x);
+    silt *= 1.0 + 0.55 * crumbs.x + 0.4 * sand.x;
+    vec3 litter = mix(vec3(0.075, 0.048, 0.026), vec3(0.155, 0.088, 0.042), clamp(0.5 + crumbs.x + 0.8 * sand.x, 0.0, 1.0));
+    vec3 moss = mix(vec3(0.036, 0.062, 0.017), vec3(0.082, 0.122, 0.034), clamp(0.5 + 0.9 * clods.x + 0.7 * crumbs.x, 0.0, 1.0));
+    vec3 floorOf = mix(litter, moss, smoothstep(-0.25, 0.35, clods.x + 0.6 * crumbs.x + 0.5 * broad.x + 0.3 * (1.0 - near)));
+    diffuseColor.rgb = mix(silt, floorOf, smoothstep(0.25, 0.75, covered));
+    // Woods, from too far away for single trees.
+    float woods = smoothstep(90.0, 900.0, away) * smoothstep(0.35, 0.7, vLook.x + 0.45 * patches.x + 0.25 * broad.x);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.028, 0.042, 0.016) * (1.0 + 0.7 * clods.x), woods);
+    diffuseColor.rgb *= mix(1.0, 0.34, damp);`,
+  rough: 'roughnessFactor = mix(1.0, 0.42 - 0.2 * smoothstep(0.1, -0.3, clods.x), damp);',
+  normal: /* glsl */ `
+    normal = uneven(normal, broad.yzw * 0.006 * exp(-away / 400.0) + clods.yzw * 0.014 * exp(-away / 150.0) + crumbs.yzw * mix(0.028, 0.012, damp) + sand.yzw * 0.03);`,
+};
+
 /** Ground in rings around a place, finer the nearer to it, all the way to the horizon. */
-export function groundMesh(land: Land, air: AirUniforms, { rings, sectors, middle, far }: { rings: number; sectors: number; middle: readonly [number, number]; far: number }): Mesh {
+export function groundMesh(land: Land, air: AirUniforms, { rings, sectors, middle, far, painted = SILT }: { rings: number; sectors: number; middle: readonly [number, number]; far: number; painted?: Painted }): Mesh {
   const count = (rings + 1) * sectors;
   const [places, looks] = [new Float32Array(3 * count), new Float32Array(2 * count)];
   // Even steps near the middle, and ever longer ones after that.
@@ -39,37 +70,7 @@ export function groundMesh(land: Land, air: AirUniforms, { rings, sectors, middl
   shape.setAttribute('look', new BufferAttribute(looks, 2));
   shape.setIndex(faces);
   shape.computeVertexNormals();
-  const material = inAir(new MeshStandardMaterial({ roughness: 1 }), air, {
-    shared: 'varying vec2 vLook;',
-    vertexTop: 'attribute vec2 look;',
-    bend: 'vLook = look;',
-    fragmentTop: UNEVEN,
-    // Silt that is pale where it is dry, and dark where water has been, with moss and dead leaves where there are plants.
-    colour: /* glsl */ `
-      float away = length(vStage - eye);
-      float near = exp(-away / 60.0);
-      vec4 patches = grainAt(vStage * 0.0031);
-      vec4 broad = grainAt(vStage * 0.021 + 0.3);
-      vec4 clods = grainAt(vStage * 0.16);
-      vec4 crumbs = grainAt(vStage * 1.1) * near;
-      vec4 sand = grainAt(vStage * 6.3) * exp(-away / 9.0);
-      float covered = clamp(vLook.x * 1.25 + 0.5 * broad.x + 0.35 * clods.x - 0.1 + 0.65 * smoothstep(30.0, 200.0, away), 0.0, 1.0);
-      float damp = 1.0 - smoothstep(0.12, 0.75, vStage.z + 0.25 * broad.x + 0.12 * clods.x);
-      vec3 silt = mix(vec3(0.235, 0.172, 0.11), vec3(0.335, 0.262, 0.178), 0.5 + 0.8 * broad.x + 0.4 * clods.x);
-      silt *= 1.0 + 0.55 * crumbs.x + 0.4 * sand.x;
-      vec3 litter = mix(vec3(0.075, 0.048, 0.026), vec3(0.155, 0.088, 0.042), clamp(0.5 + crumbs.x + 0.8 * sand.x, 0.0, 1.0));
-      vec3 moss = mix(vec3(0.036, 0.062, 0.017), vec3(0.082, 0.122, 0.034), clamp(0.5 + 0.9 * clods.x + 0.7 * crumbs.x, 0.0, 1.0));
-      vec3 floorOf = mix(litter, moss, smoothstep(-0.25, 0.35, clods.x + 0.6 * crumbs.x + 0.5 * broad.x + 0.3 * (1.0 - near)));
-      diffuseColor.rgb = mix(silt, floorOf, smoothstep(0.25, 0.75, covered));
-      // Woods, from too far away for single trees.
-      float woods = smoothstep(90.0, 900.0, away) * smoothstep(0.35, 0.7, vLook.x + 0.45 * patches.x + 0.25 * broad.x);
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.028, 0.042, 0.016) * (1.0 + 0.7 * clods.x), woods);
-      diffuseColor.rgb *= mix(1.0, 0.34, damp);`,
-    rough: 'roughnessFactor = mix(1.0, 0.42 - 0.2 * smoothstep(0.1, -0.3, clods.x), damp);',
-    normal: /* glsl */ `
-      normal = uneven(normal, broad.yzw * 0.006 * exp(-away / 400.0) + clods.yzw * 0.014 * exp(-away / 150.0) + crumbs.yzw * mix(0.028, 0.012, damp) + sand.yzw * 0.03);`,
-  });
-  const mesh = new Mesh(shape, material);
+  const mesh = new Mesh(shape, inAir(new MeshStandardMaterial({ roughness: 1 }), air, painted));
   mesh.receiveShadow = true;
   mesh.frustumCulled = false;
   return mesh;

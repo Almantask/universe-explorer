@@ -34,7 +34,6 @@ export class Stage {
     sun.castShadow = true;
     sun.shadow.mapSize.setScalar(sparing ? 1024 : 2048);
     sun.shadow.bias = -0.0004;
-    sun.shadow.normalBias = 0.03;
     sun.shadow.radius = 2.5;
     this.group.add(sun, sun.target);
   }
@@ -46,6 +45,8 @@ export class Stage {
     sun.position.copy(at).addScaledVector(air.sunWay.value, 4 * reach);
     const { camera } = sun.shadow;
     if (camera.right === reach) return;
+    // About as much as one pixel of the shadows is wide.
+    sun.shadow.normalBias = (0.03 * reach) / 34;
     Object.assign(camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 0.5 * reach, far: 7 * reach });
     camera.updateProjectionMatrix();
   }
