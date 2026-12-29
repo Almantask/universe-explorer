@@ -1,4 +1,4 @@
-import { hunterHead, PEAK, shellAt, TOP_SLAB, topAt, trilobiteAt, WALL_OUT } from '@universe/layers';
+import { betweenThem, flyerAt, hunterFace, hunterHead, PEAK, preyFace, shellAt, TOP_SLAB, topAt, trilobiteAt, WALL_OUT } from '@universe/layers';
 import type { Of } from './shots';
 
 /*
@@ -36,6 +36,13 @@ export const CLOSE_UPS = {
     opens: [3500, 1100],
     far: 1e5,
     spots: { herd: [-3, 1, 5], young: [1.8, -1.2, 2.1], head: [8.8, 0.3, 11.9] },
+  },
+  fight: {
+    steps: ['The last great hunter'],
+    place: 'North America',
+    opens: [3500, 1100],
+    far: 1e5,
+    spots: { flyer: flyerAt, prey: preyFace, hunter: hunterFace, both: betweenThem },
   },
   mountains: {
     steps: ['India meets Asia', 'The Himalayas rise'],

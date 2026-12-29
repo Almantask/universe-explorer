@@ -1,27 +1,10 @@
-import { Bone, BufferAttribute, BufferGeometry, Group, Matrix4, Mesh, Quaternion, Skeleton, SkinnedMesh, Sphere, SphereGeometry, Vector3, type DataTexture, type MeshStandardMaterial } from 'three';
+import { Bone, Group, Matrix4, Mesh, Quaternion, Skeleton, SkinnedMesh, Sphere, SphereGeometry, Vector3, type BufferGeometry, type DataTexture, type MeshStandardMaterial } from 'three';
 import type { AirUniforms } from './air';
-import type { BeastTask } from './beast.worker';
+import type { Sculpted } from './body';
 import { smooth } from './chance';
-import { eyeLook, hide } from './hide';
-import { bonesOf, buildOf, EYE, headPlace, LEGS, NOD, sculptSauropod, type Sculpted } from './sauropod';
-
-/** Sculpts a beast beside the page, or on it where there are no workers. */
-export function sculpted(task: BeastTask): Promise<Sculpted[]> {
-  if (typeof Worker === 'undefined') return Promise.resolve(sculptSauropod(task.young, task.cell, task.fine));
-  return new Promise((done) => {
-    const worker = new Worker(new URL('./beast.worker.ts', import.meta.url), { type: 'module' });
-    const finish = (parts: Sculpted[]) => {
-      worker.terminate();
-      done(parts);
-    };
-    worker.onmessage = ({ data }: MessageEvent<Sculpted[]>) => finish(data);
-    worker.onerror = ({ message }) => {
-      console.warn('Sculpting without a worker', message);
-      finish(sculptSauropod(task.young, task.cell, task.fine));
-    };
-    worker.postMessage(task);
-  });
-}
+import { dressLid, eyeLook, hide } from './hide';
+import { skinShape } from './rig';
+import { bonesOf, buildOf, EYE, headPlace, LEGS, NOD } from './sauropod';
 
 /** What a beast does at a moment. Angles are in radians. */
 export interface Doing {
@@ -56,17 +39,7 @@ export interface BeastLook {
 export function beastShape(parts: Sculpted[], young: boolean): BeastLook {
   return {
     young,
-    parts: parts.map(({ places, normals, colours, faces, bones, weights, skin }) => {
-      const shape = new BufferGeometry();
-      shape.setAttribute('position', new BufferAttribute(places, 3));
-      shape.setAttribute('normal', new BufferAttribute(normals, 3));
-      shape.setAttribute('color', new BufferAttribute(colours, 3));
-      shape.setAttribute('skinIndex', new BufferAttribute(bones, 4));
-      shape.setAttribute('skinWeight', new BufferAttribute(weights, 4));
-      shape.setAttribute('skin', new BufferAttribute(skin, 4));
-      shape.setIndex(new BufferAttribute(faces, 1));
-      return shape;
-    }),
+    parts: parts.map(skinShape),
   };
 }
 
@@ -124,7 +97,7 @@ export class Beast {
       eye.receiveShadow = true;
       this.bones.get('head')!.add(eye);
       const cover = new SphereGeometry(EYE.size * head * 1.13, 32, 12, 0, 2 * Math.PI, 0, 0.62 * Math.PI * 0.8).rotateX(Math.PI / 2);
-      dressLid(cover);
+      dressLid(cover, [0.1, 0.075, 0.055]);
       const lid = new Mesh(cover, look);
       this.lids.push({ lid, side });
       eye.add(lid);
@@ -241,18 +214,3 @@ export class Beast {
 const QUARTER = new Quaternion();
 const [INTO, PLACE, LEFTWARDS] = [new Matrix4(), new Matrix4(), new Vector3()];
 const HELD = { pelvis: new Matrix4(), chest: new Matrix4() };
-
-/** A lid has the skin of the rest, but no bones. */
-function dressLid(shape: BufferGeometry): void {
-  const count = shape.getAttribute('position').count;
-  const [colours, skin, bones, weights] = [new Float32Array(3 * count), new Float32Array(4 * count), new Uint8Array(4 * count), new Float32Array(4 * count)];
-  for (let i = 0; i < count; i++) {
-    colours.set([0.1, 0.075, 0.055], 3 * i);
-    skin.set([18, 0.4, 0, 1], 4 * i);
-    weights[4 * i] = 1;
-  }
-  shape.setAttribute('color', new BufferAttribute(colours, 3));
-  shape.setAttribute('skin', new BufferAttribute(skin, 4));
-  shape.setAttribute('skinIndex', new BufferAttribute(bones, 4));
-  shape.setAttribute('skinWeight', new BufferAttribute(weights, 4));
-}

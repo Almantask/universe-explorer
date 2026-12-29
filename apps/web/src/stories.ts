@@ -72,8 +72,8 @@ const galaxy = inStretches([[0, 0.2 * BILLION], [0.12, BILLION, 'even'], [1, TOD
 const system = inStretches([[0, 0], [0.2, 0.4 * MILLION, 'even'], [0.86, 300 * MILLION], [1, SYSTEM_TODAY, 'even']]);
 /** Where on the slider the Earth was so many million years ago. It lingers where much happened. */
 const EARTH_STRETCHES = [
-  [0, EARTH_BEGAN], [0.05, MOON_CAME + 1.5], [0.065, MOON_CAME], [0.2, 4478], [0.24, 4300], [0.275, 3480], [0.31, 3200], [0.345, 2655], [0.38, 2460], [0.415, 2210], [0.45, 1800], [0.485, 1300], [0.52, 720], [0.555, 634.5], [0.59, 539],
-  [0.62, 470], [0.65, 335], [0.68, 252.3], [0.71, 195], [0.7415, 150.5], [0.781, 149], [0.785, 120], [0.815, DINOSAURS_ENDED + 0.05], [0.868, DINOSAURS_ENDED - 0.6], [0.875, 63], [0.905, 34.3], [0.935, 24], [0.966, 2.7], [0.975, 0.45], [1, 0],
+  [0, EARTH_BEGAN], [0.05, MOON_CAME + 1.5], [0.065, MOON_CAME], [0.2, 4478], [0.236, 4300], [0.267, 3480], [0.298, 3200], [0.329, 2655], [0.36, 2460], [0.391, 2210], [0.422, 1800], [0.453, 1300], [0.484, 720], [0.515, 634.5], [0.546, 539],
+  [0.576, 470], [0.605, 335], [0.634, 252.3], [0.663, 195], [0.693, 150.5], [0.731, 149], [0.735, 120], [0.763, 68.2], [0.805, 66.9], [0.809, DINOSAURS_ENDED + 0.05], [0.859, DINOSAURS_ENDED - 0.6], [0.866, 63], [0.896, 34.3], [0.926, 24], [0.957, 2.7], [0.969, 0.45], [1, 0],
 ] as const;
 const earth = inStretches(EARTH_STRETCHES.map(([share, ago]) => [share, (EARTH_BEGAN - ago) * MILLION, 'even']));
 const earthAgo = (million: number) => (EARTH_BEGAN - million) * MILLION;

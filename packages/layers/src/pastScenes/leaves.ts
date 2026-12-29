@@ -4,7 +4,7 @@ import { chance } from './chance';
 type Pen = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
 /** What is painted on the sheet that all leaves are cut from, each in a strip of its own, four times as long as it is wide. It grows from left to right. */
-export const LEAVES = ['fern', 'cycad', 'monkeyPuzzle', 'conifer', 'horsetail', 'deadFern', 'clubmoss', 'litter'] as const;
+export const LEAVES = ['fern', 'cycad', 'monkeyPuzzle', 'conifer', 'horsetail', 'deadFern', 'clubmoss', 'litter', 'broadleaf', 'palmetto', 'blossom', 'grass'] as const;
 export type Leaf = (typeof LEAVES)[number];
 const COLUMNS = 2;
 const ROWS = LEAVES.length / COLUMNS;
@@ -122,6 +122,49 @@ const PAINT: Readonly<Record<Leaf, (pen: Pen, random: () => number) => void>> = 
       sprig(4 * t, 0, 0.62 * (1 - 0.55 * t) * (0.9 + 0.2 * random()), (i % 2 ? 1 : -1) * (0.85 - 0.25 * t), 1);
     }
     sprig(3.2, 0, 0.7, 0, 1);
+  },
+  broadleaf(pen, random) {
+    // Twigs to both sides, with pointed oval leaves that have a pale rib.
+    const leaf = (x: number, y: number, turn: number, long: number) => {
+      const bright = 17 + 13 * random();
+      leaflet(pen, x, y, long, turn, 0.3 * long, green(84 + 26 * random(), 38 + 12 * random(), bright));
+      stalk(pen, [x, y], [x + 0.86 * long * Math.cos(turn), y + 0.86 * long * Math.sin(turn)], 0.008, green(76, 34, bright + 9));
+    };
+    for (let i = 0; i < 9; i++) {
+      const t = 0.08 + 0.8 * (i / 9);
+      const side = i % 2 ? 1 : -1;
+      const [turn, long] = [side * (0.72 - 0.2 * t), 0.7 * (1.05 - 0.45 * t)];
+      const [cx, sx] = [Math.cos(turn), Math.sin(turn)];
+      stalk(pen, [4 * t, 0], [4 * t + cx * long, sx * long * 0.75], 0.016, green(40, 26, 22));
+      for (let k = 0; k < 6; k++) {
+        const on = 0.22 + 0.15 * k;
+        leaf(4 * t + cx * long * on, sx * long * on * 0.75, turn + (k === 5 ? 0 : (k % 2 ? 1 : -1) * (0.75 + 0.3 * random())), 0.3 + 0.08 * random());
+      }
+    }
+    stalk(pen, [0, 0], [3.6, 0], 0.03, green(36, 28, 20));
+    for (const turn of [-0.6, 0, 0.6]) leaf(3.5, 0, turn, 0.36);
+  },
+  palmetto(pen, random) {
+    // A fan on a stalk, as wide as it is long. It is four times too long here, as every strip is.
+    pen.scale(4, 1);
+    stalk(pen, [0, 0], [0.36, 0], 0.022, green(76, 34, 28));
+    for (let i = 0; i < 25; i++) {
+      const turn = (i / 24 - 0.5) * 3.9 + 0.05 * (random() - 0.5);
+      leaflet(pen, 0.34, 0, (0.62 - 0.17 * Math.abs(i / 12 - 1)) * (0.92 + 0.12 * random()), turn, 0.026, green(88 + 16 * random(), 32 + 10 * random(), 20 + 11 * random()));
+    }
+  },
+  blossom(pen, random) {
+    pen.scale(4, 1);
+    for (const [count, long, bright] of [[7, 0.46, 82], [6, 0.34, 90]] as const) {
+      for (let i = 0; i < count; i++) leaflet(pen, 0.5, 0, long, (6.283 * (i + 0.5 * random())) / count, 0.4 * long, `hsl(${(24 + 20 * random()).toFixed(0)} 42% ${(bright - 5 * random()).toFixed(0)}%)`);
+    }
+    for (let i = 0; i < 26; i++) leaflet(pen, 0.5, 0, 0.11, 6.283 * random(), 0.012, 'hsl(44 72% 48%)');
+  },
+  grass(pen, random) {
+    for (let i = 0; i < 64; i++) {
+      const from = 0.72 * (random() - 0.5);
+      leaflet(pen, 0, from * 0.55, 2.2 + 1.75 * random(), 0.16 * from + 0.07 * (random() - 0.5), 0.017 + 0.012 * random(), green(70 + 24 * random(), 34 + 14 * random(), 21 + 15 * random()));
+    }
   },
   litter(pen, random) {
     for (let i = 0; i < 170; i++) {

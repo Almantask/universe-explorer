@@ -227,6 +227,8 @@ export const HISTORY: Record<string, string> = {
     'Sausuma ir jūra – iš geologų žemėlapių, sudarytų kas 5 mln. metų (Scotese ir Wright 2018). Tarp dviejų žemėlapių sausuma juda kartu su savo plokšte. Tik pastarųjų kelių milijonų metų spalvos yra iš palydovų. Ledas nupieštas apytiksliai, o debesys išgalvoti. Šviečiama visada iš už jūsų nugaros.',
   'This is an illustration. The animals follow fossils, such as those of the Burgess Shale in Canada. Some lived millions of years apart, and in deeper water than here. Their colours and what they do are made up.':
     'Tai iliustracija. Gyvūnai – pagal fosilijas, tokias kaip Burgeso skalūnuose Kanadoje. Kai kuriuos skyrė milijonai metų, o gyveno jie giliau nei čia. Spalvos ir elgesys išgalvoti.',
+  'This is an illustration. Both lived at the same place, and a horn with healed tooth marks shows that one Triceratops survived an attack. This fight is made up, and so are the colours. The flying reptiles follow Quetzalcoatlus from Texas.':
+    'Tai iliustracija. Abu gyveno toje pačioje vietoje, o ragas su užgijusiomis dantų žymėmis rodo, kad vienas triceratopsas užpuolimą išgyveno. Ši kova ir spalvos išgalvotos. Skraidantys ropliai sukurti pagal kecalkoatlį iš Teksaso.',
   'This is an illustration. How large they were and how they were built follows from skeletons, such as that of Brachiosaurus from Colorado. Their skin, their colours and what they do are made up, and so is this valley. Plants like these grew there.':
     'Tai iliustracija. Jų dydis ir sandara – pagal skeletus, tokius kaip brachiozauro iš Kolorado. Oda, spalvos ir elgesys išgalvoti, kaip ir pats slėnis. Tokie augalai ten iš tiesų augo.',
   'This is an illustration. A simple simulation folds and breaks the rock, and has rivers and ice wear it down. The layers and the cut are made up, and hundreds of kilometres are squeezed into a few. The mountains around Everest stand about where they do today.':
@@ -294,6 +296,9 @@ export const HISTORY: Record<string, string> = {
   'India on its way': 'Indija kelyje',
   'India has broken away from Africa and Antarctica and heads north, at times faster than any continent today. The sea stands high and floods much of Europe and North America.':
     'Indija atitrūko nuo Afrikos bei Antarktidos ir slenka į šiaurę, kartais greičiau nei bet kuris žemynas šiandien. Jūra pakilusi ir užlieja didelę Europos ir Šiaurės Amerikos dalį.',
+  'The last great hunter': 'Paskutinis didysis medžiotojas',
+  'Tyrannosaurus is as long as a bus and bites through bone. Triceratops meets it with horns a metre long. Flying reptiles as tall as giraffes take off: they are cousins of the dinosaurs, not dinosaurs themselves.':
+    'Tiranozauras ilgas kaip autobusas ir perkanda kaulus. Triceratopsas pasitinka jį metro ilgio ragais. Pakyla žirafos ūgio skraidantys ropliai: jie dinozaurų giminaičiai, bet ne dinozaurai.',
   'A rock from space': 'Uola iš kosmoso',
   'A rock some 10 kilometres wide hits what is now Mexico. Glowing splinters rain down everywhere, and dust hides the Sun for years. Three in four kinds of living things die out. Of the dinosaurs, only birds are left.':
     'Į dabartinę Meksiką trenkiasi maždaug 10 km pločio uola. Visoje Žemėje krinta švytinčios skeveldros, o dulkės metų metus slepia Saulę. Išmiršta trys iš keturių rūšių. Iš dinozaurų lieka tik paukščiai.',
@@ -440,6 +445,8 @@ export const HISTORY: Record<string, string> = {
     'Dėl tuščiavidurių kaulų jie savo dydžiui lengvi. Jie deda kiaušinius, užuot nešioję sunkius jauniklius. Be to, jie nekramto: tik ryja, o visą darbą atlieka milžiniškas pilvas. Tad niekas nekliudo jiems augti.',
   'The floor of the sea ahead of India sinks below Asia, and draws India along. And where new floor grows fast, it is hot and stands high. That lifts the water onto the land.':
     'Jūros dugnas priešais Indiją grimzta po Azija ir traukia ją paskui save. O kur naujas dugnas auga greitai, jis karštas ir iškilęs. Todėl vanduo pakyla ant sausumos.',
+  'A larger hunter can bring down larger prey, and larger prey is safer. So both grew, one its jaws and the other its horns. Tooth marks on a horn that healed again show that some got away.':
+    'Didesnis plėšrūnas įveikia didesnį grobį, o didesnis grobis saugesnis. Todėl augo abu: vieno nasrai, kito ragai. Užgijusios dantų žymės ant rago rodo, kad kai kas ištrūkdavo.',
   'It hits rock that is full of sulphur, and that rises as a haze. With soot and dust it shuts out the sunlight. Plants die, then those that eat them. Whoever is small and finds seeds has a chance.':
     'Ji pataiko į uolienas, kuriose daug sieros, ir ši pakyla kaip migla. Kartu su suodžiais ir dulkėmis ji užstoja Saulę. Žūsta augalai, paskui juos ėdantys. Išlikti gali tie, kas maži ir randa sėklų.',
   'India is too light to sink below Asia, as the floor of the sea did. It keeps pushing, so the rock in between has nowhere to go but up. It folds like a rug that is pushed against a wall.':

@@ -1,0 +1,14 @@
+import { sculptBody, type Body, type Sculpted } from './body';
+import { pterosaur } from './pterosaur';
+import { sculptSauropod } from './sauropod';
+import { trex } from './trex';
+import { triceratops } from './triceratops';
+
+/** All animals that are sculpted, by their names. */
+export const BODIES = { trex, triceratops, pterosaur } satisfies Record<string, Body>;
+
+export type BeastTask =
+  | { beast: 'sauropod'; young: boolean; /** How fine, in metres, and how much finer its head is. */ cell: number; fine: number | null }
+  | { beast: keyof typeof BODIES; /** How many times as coarse as at its best. */ coarse: number };
+
+export const sculptBeast = (task: BeastTask): Sculpted[] => (task.beast === 'sauropod' ? sculptSauropod(task.young, task.cell, task.fine) : sculptBody(BODIES[task.beast], task.coarse));

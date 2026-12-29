@@ -1,14 +1,11 @@
 import { egg, joined, sculpt, without, type Form } from '../sculpt';
+import { backOf, blend, type Knot, type Point, type Sculpted, type Tint } from './body';
 import { rough, smooth } from './chance';
 
 /*
  * A long-necked dinosaur after the skeletons of Brachiosaurus, with front legs longer than its hind legs. In metres:
  * x ahead, y to its left, z up. It is only numbers here, so that it can be sculpted beside the page.
  */
-
-type Point = readonly [x: number, y: number, z: number];
-/** A place along its back, from the tip of the tail to the head: ahead, up, and half of how high and how wide it is there. */
-type Knot = readonly [x: number, z: number, high: number, wide: number];
 
 const GROWN: readonly Knot[] = [
   [-11.2, 2.15, 0.045, 0.045], [-9.8, 2.3, 0.08, 0.07], [-8.2, 2.7, 0.13, 0.12], [-6.6, 3.2, 0.22, 0.19], [-5.1, 3.75, 0.36, 0.3], [-3.8, 4.25, 0.56, 0.46], [-2.7, 4.6, 0.82, 0.66],
@@ -81,50 +78,7 @@ export function headPlace(knots: readonly Knot[], size: number, ahead: number, l
 /** Middle of the left eye, and how large it is. */
 export const EYE = { at: [0.27, 0.168, 0.1] as const, size: 0.062 };
 
-/** Goes smoothly through all knots, in short straight pieces. */
-function pieces(knots: readonly Knot[], each: number): { knot: Knot; along: number }[] {
-  const all: { knot: Knot; along: number }[] = [];
-  for (let i = 0; i < knots.length - 1; i++) {
-    const [a, b, c, d] = [knots[Math.max(0, i - 1)]!, knots[i]!, knots[i + 1]!, knots[Math.min(knots.length - 1, i + 2)]!];
-    for (let k = 0; k < each; k++) {
-      const t = k / each;
-      const at = [0, 1, 2, 3].map((n) => 0.5 * (2 * b[n]! + (c[n]! - a[n]!) * t + (2 * a[n]! - 5 * b[n]! + 4 * c[n]! - d[n]!) * t * t + (3 * b[n]! - a[n]! - 3 * c[n]! + d[n]!) * t * t * t));
-      all.push({ knot: at as unknown as Knot, along: i + t });
-    }
-  }
-  all.push({ knot: knots.at(-1)!, along: knots.length - 1 });
-  return all;
-}
-
-/** How far a place is from the skin of its back, neck and tail, and where along the knots. */
-function backOf(knots: readonly Knot[]): (x: number, y: number, z: number) => { far: number; along: number } {
-  const all = pieces(knots, 4);
-  const found = { far: 0, along: 0 };
-  return (x, y, z) => {
-    found.far = Infinity;
-    for (let i = 1; i < all.length; i++) {
-      const [{ knot: a, along }, { knot: b, along: until }] = [all[i - 1]!, all[i]!];
-      const [dx, dz] = [b[0] - a[0], b[1] - a[1]];
-      const long = dx * dx + dz * dz;
-      const [ux, uz] = [x - a[0], z - a[1]];
-      const t = Math.min(1, Math.max(0, (ux * dx + uz * dz) / long));
-      const [high, wide] = [a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t];
-      const [vx, vz] = [ux - dx * t, uz - dz * t];
-      const off = Math.sqrt(vx * vx + vz * vz);
-      if (Math.max(off - high, Math.abs(y) - wide) > found.far) continue;
-      // Rather an egg standing on its thicker end than an even one: the belly is wider than the back.
-      const over = (vx * -dz + vz * dx) / (Math.sqrt(long) * high);
-      const broad = wide * (1 - 0.16 * Math.max(-1, Math.min(1, over)));
-      const near = Math.hypot(off / high, y / broad);
-      const slope = Math.hypot(off / (high * high), y / (broad * broad));
-      const far = slope < 1e-9 ? -Math.min(high, broad) : (near * (near - 1)) / slope;
-      if (far < found.far) [found.far, found.along] = [far, along + (until - along) * t];
-    }
-    return found;
-  };
-}
-
-/** The same for a leg, 0 being the hip and 3 the sole. */
+/** How far a place is from a leg, and where along it, 0 being the hip and 3 the sole. */
 function legAt({ joints, thick }: Leg, x: number, y: number, z: number): { far: number; along: number } {
   let [far, along] = [Infinity, 0];
   for (let i = 1; i < 4; i++) {
@@ -173,18 +127,6 @@ function headForm(knots: readonly Knot[], size: number): (x: number, y: number, 
     far = without(far, egg(Math.max(0, 0.3 - f), u - lips, Math.max(0, s - 0.3), 0.05, 0.0085, 0.4), 0.012);
     return { far: far * size, jaw };
   };
-}
-
-export interface Sculpted {
-  places: Float32Array<ArrayBuffer>;
-  normals: Float32Array<ArrayBuffer>;
-  colours: Float32Array<ArrayBuffer>;
-  faces: Uint32Array<ArrayBuffer>;
-  /** Which four bones move each corner, by their number, and by how much. */
-  bones: Uint8Array<ArrayBuffer>;
-  weights: Float32Array<ArrayBuffer>;
-  /** How far along the body it is, in metres, how much the skin is folded there across the body and across the legs, and how fine its scales are. */
-  skin: Float32Array<ArrayBuffer>;
 }
 
 /** Sculpts one. `cell` is how fine, in metres, and the head is made finer than the rest if `fine` says so. */
@@ -276,7 +218,7 @@ export function sculptSauropod(young: boolean, cell: number, fine: number | null
       const bands = rough(along * 2.4 + 9, 0.7 * z + y, 3);
       const topOf = smooth(nz + 0.35 * (spots - 0.5), -0.55, 0.65);
       // Dark above and pale below, so that they stand out less, with blotches and a flush of red along the neck.
-      let colour = blend([0.36, 0.29, 0.205], [0.142, 0.114, 0.083], topOf);
+      let colour: Tint = blend([0.36, 0.29, 0.205], [0.142, 0.114, 0.083], topOf);
       colour = blend(colour, [0.075, 0.062, 0.052], 0.75 * smooth(spots, 0.53, 0.68) * topOf);
       colour = blend(colour, [0.27, 0.125, 0.07], inNeck * (1 - atHead) * 0.6 * smooth(bands, 0.5, 0.62) * smooth(nz, 0.8, -0.2));
       colour = blend(colour, [0.24, 0.12, 0.075], atHead * 0.55 * smooth(z - headZ, 0.02 * head, 0.3 * head));
@@ -291,6 +233,3 @@ export function sculptSauropod(young: boolean, cell: number, fine: number | null
     return { ...shaped, bones, weights, skin };
   });
 }
-
-const blend = (a: readonly number[], b: readonly number[], share: number): number[] => a.map((part, i) => part + (b[i]! - part) * share);
-

@@ -291,3 +291,88 @@ export function planted(shape: BufferGeometry, look: MeshStandardMaterial, all: 
   return mesh;
 }
 
+export interface Tree {
+  leaves: BufferGeometry;
+  wood: BufferGeometry;
+}
+
+/** A tree with broad leaves: a trunk that forks again and again, and leaves around the ends of its branches. `many` is how full it is. */
+export function broadTree(seed: number, high: number, many: number, bare = false): Tree {
+  const [leaves, wood] = [new Shape(), new Shape()];
+  const random = chance(seed);
+  const middle = new Vector3(0, 0, 0.62 * high);
+  const ends: { at: Vector3; way: Vector3 }[] = [];
+  const grow = (from: Vector3, way: Vector3, long: number, thick: number, forks: number, gives: number) => {
+    const line: { at: Point; thick: number }[] = [];
+    const [at, along] = [from.clone(), way.clone()];
+    const joints = forks > 1 ? 5 : 3;
+    for (let i = 0; i <= joints; i++) {
+      const t = i / joints;
+      line.push({ at: at.toArray() as unknown as Point, thick: thick * (1 - 0.42 * t) });
+      // They wind, and bend up towards the light.
+      along.add(new Vector3(0.28 * (random() - 0.5), 0.28 * (random() - 0.5), 0.13)).normalize();
+      if (i < joints) at.addScaledVector(along, long / joints);
+      if (forks < 3 && i > 0) ends.push({ at: at.clone(), way: along.clone() });
+    }
+    trunk(wood, line, forks > 2 ? 11 : forks > 1 ? 6 : 4, { dark: 0.9, gives });
+    if (forks === 0) return;
+    const count = forks > 2 ? 5 : 3;
+    const turned = 6.283 * random();
+    for (let i = 0; i < count; i++) {
+      const round = turned + (6.283 * (i + 0.35 * random())) / count;
+      const out = new Vector3(Math.cos(round), Math.sin(round), 0);
+      out.addScaledVector(along, -out.dot(along)).normalize();
+      const spread = i === 0 ? 0.2 : 0.55 + 0.45 * random();
+      grow(at, along.clone().addScaledVector(out, spread).normalize(), long * (0.62 + 0.2 * random()), thick * 0.5, forks - 1, gives + 0.05);
+    }
+  };
+  grow(new Vector3(0, 0, -0.1), new Vector3(0.12 * (random() - 0.5), 0.12 * (random() - 0.5), 1).normalize(), 0.33 * high, 0.021 * high, 3, 0.02);
+  if (bare) return { leaves: leaves.geometry(), wood: wood.geometry() };
+  for (let i = 0; i < many; i++) {
+    const { at, way } = ends[Math.floor(random() ** 0.8 * ends.length)]!;
+    const from = at.clone().add(new Vector3(random() - 0.5, random() - 0.5, 1.7 * (random() - 0.62)).multiplyScalar(0.075 * high));
+    const out = from.clone().sub(middle);
+    const round = Math.atan2(out.y + way.y, out.x + way.x) + 1.7 * (random() - 0.5);
+    const inside = Math.min(1, out.length() / (0.36 * high));
+    const steep = 0.25 * (out.z / high) + 0.5 * (random() - 0.35);
+    bough(leaves, { from, round, steep: [steep, steep - 0.55], long: 1.5 + 0.8 * random(), wide: 0.62 + 0.25 * random(), parts: 1, leaf: 'broadleaf', roll: 1.7 * (random() - 0.5), dark: [0.3 + 0.35 * inside, 0.5 + 0.5 * inside], gives: 0.12, soft: 0.35 });
+  }
+  return { leaves: leaves.geometry(), wood: wood.geometry() };
+}
+
+/** A tall conifer like a redwood: one straight trunk, and branches that get shorter towards its top. */
+export function redwood(seed: number, high: number, { whorls, each, parts }: { whorls: number; each: number; parts: number }): Tree {
+  const [leaves, wood] = [new Shape(), new Shape()];
+  const random = chance(seed);
+  // Its foot is broad, with roots that run into the ground.
+  const thick = (share: number) => high * (0.0125 * (1 - share) + 0.0125 * Math.exp(-share * 30) + 0.0006);
+  trunk(wood, [0, 0.012, 0.03, 0.06, 0.12, 0.25, 0.4, 0.6, 0.8, 1].map((share) => ({ at: [0.15 * Math.sin(2.2 * share), 0, share * high - 0.1], thick: thick(share) })), 13, { gives: 0.09 });
+  for (let w = 0; w < whorls; w++) {
+    const up = (w + 0.6 * random()) / whorls;
+    const share = 0.2 + 0.79 * up;
+    const reach = high * 0.17 * (1 - up) ** 0.75 * (0.35 + 0.65 * Math.min(1, 4 * up)) + 0.5;
+    for (let k = 0; k < each; k++) {
+      const round = (6.283 * (k + 0.61 * w + 0.4 * random())) / each;
+      const long = reach * (0.7 + 0.5 * random());
+      const from = new Vector3(0.15 * Math.sin(2.2 * share), 0, share * high);
+      const steep = 0.45 * up - 0.2 + 0.2 * (random() - 0.5);
+      const tip = bough(leaves, { from: from.clone().add(new Vector3(0.12 * long * Math.cos(round), 0.12 * long * Math.sin(round), 0)), round, steep: [steep, steep - 0.5], long, wide: 0.42 * long + 0.5, parts, leaf: 'conifer', roll: 0.7 * (random() - 0.5), dark: [0.32, 0.6 + 0.4 * up], gives: 0.08, soft: 0.45 });
+      if (parts > 1) for (const side of [-1, 1]) bough(leaves, { from: from.clone().lerp(tip, 0.35 + 0.2 * random()), round: round + side * 0.65, steep: [steep - 0.1, steep - 0.6], long: 0.6 * long, wide: 0.27 * long + 0.3, parts: parts - 1, leaf: 'conifer', roll: side * 0.5, dark: [0.35, 0.65 + 0.35 * up], gives: 0.1, soft: 0.45 });
+      if (w % 2 === 0) trunk(wood, [{ at: from.toArray(), thick: 0.0022 * high }, { at: from.clone().lerp(tip, 0.8).toArray(), thick: 0.0006 * high }], 4, { dark: 0.7, gives: 0.09 });
+    }
+  }
+  return { leaves: leaves.geometry(), wood: wood.geometry() };
+}
+
+/** A low palm without a trunk. */
+export const palmetto = (parts = 3): BufferGeometry => plant(16, (shape, random) => rosette(shape, { leaf: 'palmetto', count: 13, long: 1.35, wide: 1.15, parts, steep: [1.25, 0.05], fold: 0.12, dark: [0.35, 1] }, random));
+
+/** A bush with large pale flowers. */
+export const magnolia = (many: number): BufferGeometry => plant(17, (shape, random) => {
+  for (let i = 0; i < many; i++) {
+    const [round, up] = [6.283 * random(), 1.35 * Math.sqrt(random())];
+    const from = new Vector3(0.75 * Math.cos(round) * Math.cos(up) * random(), 0.75 * Math.sin(round) * Math.cos(up) * random(), 0.15 + 1.15 * Math.sin(up) * (0.35 + 0.65 * random()));
+    bough(shape, { from, round, steep: [0.35 + 0.7 * up * random(), -0.2], long: 0.85 + 0.35 * random(), wide: 0.4, parts: 1, leaf: 'broadleaf', roll: 1.4 * (random() - 0.5), dark: [0.35, 1], soft: 0.4 });
+    if (i % 9 === 0) for (const turn of [0, 0.9]) bough(shape, { from: from.clone().multiplyScalar(1.08).add(new Vector3(0.5 * Math.cos(round), 0.5 * Math.sin(round), 0.22)), round: round + turn, steep: [0.5, 0.35], long: 0.24, wide: 0.24, parts: 1, leaf: 'blossom', dark: [1, 1], soft: 0.6 });
+  }
+});

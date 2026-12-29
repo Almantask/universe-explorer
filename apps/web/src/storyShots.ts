@@ -90,6 +90,16 @@ export const SHOTS: Readonly<Record<StoryName, Readonly<Record<string, readonly 
       { at: 0.58, of: 'giants/head', from: [142, 12], log: 0.62, turn: 8, closer: 0.06 },
     ],
     'India on its way': [{ of: 'middle', from: [85, -14], log: 7.1, turn: 20 }],
+    'The last great hunter': [
+      { of: 'fight/flyer', from: [296, 14], log: 1.12, turn: 30, closer: 0.12 },
+      { at: 0.15, of: 'fight/flyer', from: [150, 5], log: 0.98, turn: 14, closer: 0.05 },
+      { at: 0.265, of: 'fight/prey', from: [158, 3], log: 0.9, turn: 12, closer: 0.06 },
+      { at: 0.358, of: 'fight/hunter', from: [184, -3], log: 0.86, turn: 6 },
+      { at: 0.42, of: 'fight/both', from: [224, 8], log: 1.16, turn: 14, closer: 0.06 },
+      { at: 0.566, of: 'fight/both', from: [226, 3], log: 0.95, turn: 12, closer: 0.05 },
+      { at: 0.672, of: 'fight/hunter', from: [204, -2], log: 0.88, turn: -14 },
+      { at: 0.752, of: 'fight/prey', from: [206, 5], log: 1.06, turn: -8, closer: -0.12 },
+    ],
     'A rock from space': [{ at: -0.12, of: 'Chicxulub', from: [165, 17], log: 6.5, turn: 14 }, { at: 0.4, of: 'middle', from: [-20, 10], log: 7.2, turn: 10 }],
     'India meets Asia': [
       { of: 'mountains/sea', from: [236, 19], log: 4.36, turn: 14, closer: 0.12 },

@@ -54,3 +54,4 @@ export { unpackAside } from './unpacker';
 export { unpackStars } from './unpacking';
 export * from './vectorTile';
 export * from './worldBuildings';
+export { betweenThem, flyerAt, hunterFace, preyFace } from './pastScenes/fight';
