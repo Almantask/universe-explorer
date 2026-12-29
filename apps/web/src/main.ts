@@ -233,7 +233,7 @@ function start(canvas: HTMLCanvasElement): void {
       const at = scene.whereInPast(of);
       return at && { at, up: ground > 0 && Math.abs(at.length() / ground - 1) < 1e-6 ? at.clone().normalize() : null };
     };
-    return { where, level, metresPerUnit: frame.metresPerUnit, keep: ground * LOWEST, ground };
+    return { where, level, metresPerUnit: frame.metresPerUnit, keep: ground * LOWEST, ground, aspect: canvas.clientWidth / Math.max(1, canvas.clientHeight) };
   };
   const director = new Director({
     history: past,

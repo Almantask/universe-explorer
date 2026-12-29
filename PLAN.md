@@ -1106,7 +1106,10 @@ The four things asked for first, and mountains, asked for on 2026-12-29, each on
 2. [x] The creature kit, and the long-neck again, without its lumps
 3. [x] *Giants*, complete, on 2026-12-29. **Stop here and look at it together**
 4. [x] *India meets Asia* and *The Himalayas rise*, asked for while the third was being built, on 2026-12-29. **Look at these together too, before the others**
-5. [ ] The other three
+5. [x] *The sea fills with animals*, on 2026-12-29
+6. [ ] *Under the dust*
+7. [ ] *Ice ages*
+8. [ ] Asked for on 2026-12-29, and so brought forward from Phase 29: *Tyrannosaurus* against *Triceratops*, with flying reptiles close to the view; the first animal with a backbone that comes out of the water; the first humans
 
 **Done when**
 - [ ] No jump in colour or place on the way down, in pictures taken at 12 heights from 2,000 km to 2 m
@@ -1119,7 +1122,10 @@ What turned out differently:
 - Mountains take two steps, with *Ice comes back* in between, because folding and rising are two stories. A close-up may now belong to several steps, and what it looks at may move.
 - The mountains are not drawn but simulated: rock folds and breaks by a formula, and rivers, landslides and ice wear it down over 144 steps. That takes some 17 seconds beside the page here, during the steps before. Whoever jumps right to it waits behind clouds for as long.
 - The view only goes down at *Read along* or while time stands still. At the quicker paces there is no time for the way.
-- Up to 0.9 million triangles in the mountains, and 0.2 million on a phone.
+- Up to 0.9 million triangles in the mountains, and 0.2 million on a phone. In the sea it is 1.6 million, and 0.4 million on a phone, a little more than planned.
+- While time runs, the land of a close-up drifts by dozens of metres from one picture to the next. The view has to be told where it is before the camera is placed, or it flickers. The first two were published with that fault, because all checks had been made with time standing still. Now a test plays them.
+- Shadows go along with the view in whole pixels, or their edges would crawl.
+- On a screen that is higher than wide, the view steps back from close-ups, up to twice as far, so that its sides do not cut off what it is of.
 
 
 ### Phase 28: More steps, and why (medium)

@@ -4,7 +4,7 @@ import type { Weather } from './air';
 import { Anomalocaris } from './anomalocaris';
 import { chance, mix, smooth } from './chance';
 import type { PastScene, PastSceneOptions } from './pastScene';
-import { CATCHES, CRAWLS, crawlerAt, FLOOR, HUNTER, hunterAt, LANES, onTrail, SURFACE } from './seaActs';
+import { actAt, CATCHES, CRAWLS, crawlerAt, FLOOR, HUNTER, hunterAt, LANES, onTrail, SURFACE } from './seaActs';
 import { seaFloor, type Garden } from './seaFloor';
 import { grown, spongeLook, type Grown } from './seaGarden';
 import { seaDome, seaSurface, shafts, snowfall, swell } from './seaWater';
@@ -79,17 +79,18 @@ export class Sea implements PastScene {
   private async addAnimals({ sparing, rest }: PastSceneOptions): Promise<void> {
     const { air } = this.stage;
     const tints = [new Color(1, 1, 1), new Color(0.75, 1.05, 0.8), new Color(1.25, 0.9, 0.8), new Color(0.9, 0.85, 1.15), new Color(1.3, 1.2, 0.9)];
-    this.hero = new Trilobites(trilobiteShape(sparing ? 0.55 : 1), [new Color(0.8, 0.62, 0.7)], air);
-    this.near = new Trilobites(trilobiteShape(sparing ? 0.35 : 0.5), CRAWLS.slice(1).map((_, i) => tints[(i + 1) % tints.length]!), air);
-    this.far = new Trilobites(trilobiteShape(sparing ? 0.16 : 0.22), this.others.map((_, i) => tints[(i * 2) % tints.length]!), air);
+    this.hero = new Trilobites(trilobiteShape(sparing ? 0.45 : 0.9), [new Color(0.8, 0.62, 0.7)], air);
+    this.near = new Trilobites(trilobiteShape(sparing ? 0.24 : 0.4), CRAWLS.slice(1).map((_, i) => tints[(i + 1) % tints.length]!), air);
+    this.far = new Trilobites(trilobiteShape(sparing ? 0.1 : 0.16), this.others.map((_, i) => tints[(i * 2) % tints.length]!), air);
+    this.far.mesh.castShadow = false;
     this.deep.add(this.hero.group, this.near.group, this.far.group);
     await rest();
-    this.hunter = new Anomalocaris(air, HUNTER, sparing ? 0.5 : 1);
-    this.shoal = new Shoal(SHOAL, sparing ? 0.5 : 1, air);
+    this.hunter = new Anomalocaris(air, HUNTER, sparing ? 0.4 : 0.8);
+    this.shoal = new Shoal(SHOAL, sparing ? 0.4 : 0.7, air);
     this.deep.add(this.hunter.group, this.shoal.mesh);
     await rest();
     const look = spongeLook(air);
-    const fine = sparing ? 0.5 : 1;
+    const fine = sparing ? 0.4 : 0.75;
     this.worms = grown(burrower(fine), look, WORMS.map(([x, y, size]): Grown => ({ at: [x, y, FLOOR.high(x, y)], up: [0, 0, 1], size, round: 5 * x, tint: PINK })), true);
     const on = (x: number, y: number, lift: number): Grown['at'] => [x, y, FLOOR.high(x, y) + lift];
     const slugs = [[0.12, 0.42, 0.055, 2.2], [-1.05, -0.95, 0.06, 0.6], [0.82, -0.45, 0.045, 4], [-0.45, 0.78, 0.05, 5.4], [1.6, 0.35, 0.05, 1]] as const;
@@ -114,7 +115,7 @@ export class Sea implements PastScene {
     // The mesh of the surface comes along: its shader adds where the eye is.
     this.deep.visible = eye.z < SURFACE + swell(eye.x, eye.y, breeze);
     this.under.value = this.deep.visible ? 1 : 0;
-    if (this.deep.visible) this.act(on, breeze);
+    if (this.deep.visible) this.act(actAt(on), breeze);
   }
 
   private act(on: number, breeze: number): void {

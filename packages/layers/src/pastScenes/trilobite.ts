@@ -200,7 +200,7 @@ export interface Crawling {
 /** Many trilobites with one shape. */
 export class Trilobites {
   readonly group = new Group();
-  private readonly mesh: InstancedMesh;
+  readonly mesh: InstancedMesh;
   private readonly doing: InstancedBufferAttribute;
 
   constructor(shape: BufferGeometry, tints: readonly Color[], air: AirUniforms) {

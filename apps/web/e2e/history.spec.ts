@@ -426,6 +426,38 @@ test('the view goes down through clouds to the giants, and up again', async ({ p
   expect(errors).toEqual([]);
 });
 
+test('the view dives into the sea and follows a trilobite and the hunter that it hides from', async ({ page }) => {
+  test.slow();
+  const errors = await open(page, '&history=earth&ago=545e6');
+  await arrived(page);
+  const at = partOf(page, 'The sea fills with animals');
+  // Beside something as long as a hand.
+  const near = await at(0.5);
+  expect(near.frame).toBe('close-up');
+  expect(near.away).toBeLessThan(0.3);
+  await expect(page.locator('#truth')).toHaveText('Illustration');
+  const seen = await picture(page);
+  expect((await light(page, seen)).spread).toBeGreaterThan(25);
+
+  // Then the hunter, against blue water.
+  expect((await at(0.8)).away).toBeLessThan(1);
+  const { red, blue } = await page.evaluate(async (bytes) => {
+    const bitmap = await createImageBitmap(new Blob([new Uint8Array(bytes)]));
+    const canvas = new OffscreenCanvas(bitmap.width, 1);
+    const context = canvas.getContext('2d')!;
+    context.drawImage(bitmap, 0, -Math.round(0.12 * bitmap.height));
+    const { data } = context.getImageData(0, 0, bitmap.width, 1);
+    let [red, blue] = [0, 0];
+    for (let i = 0; i < data.length; i += 4) [red, blue] = [red + data[i]!, blue + data[i + 2]!];
+    return { red, blue };
+  }, [...(await picture(page))]);
+  expect(blue).toBeGreaterThan(2 * red);
+
+  await at(0.5);
+  expect(Buffer.compare(await picture(page), seen)).toBe(0);
+  expect(errors).toEqual([]);
+});
+
 test('the view stays with mountains as they rise, from the floor of a sea to the top', async ({ page }) => {
   // All of it is made first, and without a graphics card, a picture takes a while.
   test.slow();

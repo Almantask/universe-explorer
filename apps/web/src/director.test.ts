@@ -4,7 +4,7 @@ import { bodyFocus, createCosmos, FrameTree, Navigator, type Focus, type World }
 import { CLOSE_UPS, placeOfSpot, spotOf, type CloseUpName } from './closeUps';
 import { Director } from './director';
 import { History, LENGTHS, readingSeconds } from './history';
-import { secondsBetween, sideOf, viewOf, type Of, type Stage, type View } from './shots';
+import { secondsBetween, sideOf, viewOf, type Of, type Stage, type View, stepBack } from './shots';
 import { groundAt, onOf } from './placeholder/closeUpScenes';
 import { SHOTS } from './storyShots';
 import { STORIES, STORY_FRAMES, STORY_NAMES, type StoryName } from './stories';
@@ -279,4 +279,15 @@ it('leaves time to read all of it', () => {
     });
     expect(all / 60, name).toBeLessThan(15);
   }
+});
+
+it('steps back from close-ups on a phone, but not from landscapes', () => {
+  expect(stepBack(-0.6, 16 / 9)).toBe(0);
+  expect(stepBack(-0.6, 1.25)).toBe(0);
+  // About twice as far on a phone that is held upright.
+  expect(10 ** stepBack(-0.6, 390 / 844)).toBeCloseTo(1.9, 1);
+  expect(stepBack(4.3, 390 / 844)).toBe(0);
+  // Nearer is still nearer.
+  const logs = Array.from({ length: 60 }, (_, i) => -2 + 0.1 * i).map((log) => log + stepBack(log, 0.46));
+  expect(logs).toEqual([...logs].sort((a, b) => a - b));
 });

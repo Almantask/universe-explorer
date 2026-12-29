@@ -90,7 +90,7 @@ export interface Garden {
 export async function seaFloor(air: AirUniforms, sparing: boolean, lanes: readonly Lane[], rest: () => Promise<void>): Promise<Garden> {
   const trails = { value: Array.from({ length: 2 * TRAILS }, () => new Vector4(1e4, 1e4, 0, 1)) };
   const lengths = { value: Array.from({ length: TRAILS }, () => 0) };
-  const meshes: Garden['meshes'] = [groundMesh(FLOOR, air, { rings: sparing ? 90 : 180, sectors: sparing ? 110 : 256, middle: [0, 0], far: 160, painted: mud(trails, lengths) })];
+  const meshes: Garden['meshes'] = [groundMesh(FLOOR, air, { rings: sparing ? 80 : 150, sectors: sparing ? 90 : 200, middle: [0, 0], far: 160, painted: mud(trails, lengths) })];
   await rest();
 
   const stone = inAir(new MeshStandardMaterial({ roughness: 0.95 }), air, {
@@ -134,7 +134,7 @@ export async function seaFloor(air: AirUniforms, sparing: boolean, lanes: readon
   const tints = [new Color(1, 1, 1), new Color(1.15, 0.9, 0.75), new Color(0.8, 0.95, 1.1), new Color(1.1, 1.05, 0.7), new Color(1.05, 0.75, 0.95)];
   const plant = (kind: Growing, at: Point, up: Grown['up'], size: number) => {
     const away = Math.hypot(at[0], at[1]);
-    const near = away < (sparing ? 0.9 : 1.35) ? 'near' : away < (sparing ? 2 : 3.2) ? 'middle' : away < (sparing ? 6 : 10) ? 'plain' : 'far';
+    const near = away < (sparing ? 0.8 : 1.25) ? 'near' : away < (sparing ? 1.5 : 2.5) ? 'middle' : away < (sparing ? 4 : 7) ? 'plain' : 'far';
     const tint = tints[Math.floor(random() * tints.length)]!.clone().lerp(tints[0]!, random()).multiplyScalar(0.8 + 0.35 * random());
     const key = `${kind} ${near}`;
     if (!beds.has(key)) beds.set(key, []);
@@ -186,10 +186,10 @@ export async function seaFloor(air: AirUniforms, sparing: boolean, lanes: readon
   await rest();
 
   const look = spongeLook(air);
-  const fine = { near: sparing ? 0.45 : 0.85, middle: sparing ? 0.22 : 0.32, plain: sparing ? 0.1 : 0.18, far: 0.1 };
+  const fine = { near: sparing ? 0.36 : 0.62, middle: sparing ? 0.18 : 0.25, plain: sparing ? 0.08 : 0.13, far: 0.08 };
   for (const [key, all] of beds) {
     const [kind, near] = key.split(' ') as [Growing, keyof typeof fine];
-    meshes.push(grown(GROWS[kind](fine[near]), look, all, near === 'near' || near === 'middle'));
+    meshes.push(grown(GROWS[kind](fine[near]), look, all, near === 'near' || (near === 'middle' && !sparing)));
   }
   return { meshes, trails, lengths };
 }

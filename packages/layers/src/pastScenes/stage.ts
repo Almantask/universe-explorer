@@ -38,11 +38,21 @@ export class Stage {
     this.group.add(sun, sun.target);
   }
 
-  /** Where shadows are drawn finely: around a place, and so many metres to each side. */
-  shade(at: Vector3, reach: number): void {
+  /**
+   * Where shadows are drawn finely: around a place, and at least so many metres to each side. Both go in steps, the place by
+   * whole pixels of the shadows. If they went along smoothly with whoever looks, the edges of all shadows would crawl.
+   */
+  shade(at: Vector3, least: number): void {
     const { sun, air } = this;
-    sun.target.position.copy(at);
-    sun.position.copy(at).addScaledVector(air.sunWay.value, 4 * reach);
+    const reach = STEP ** Math.ceil(Math.log(least) / Math.log(STEP) - 1e-9);
+    const pixel = (2 * reach) / sun.shadow.mapSize.x;
+    const way = air.sunWay.value;
+    EAST.crossVectors(UP, way).normalize();
+    NORTH.crossVectors(way, EAST);
+    const [east, north, far] = [at.dot(EAST), at.dot(NORTH), at.dot(way)];
+    AT.set(0, 0, 0).addScaledVector(EAST, pixel * Math.round(east / pixel)).addScaledVector(NORTH, pixel * Math.round(north / pixel)).addScaledVector(way, far);
+    sun.target.position.copy(AT);
+    sun.position.copy(AT).addScaledVector(air.sunWay.value, 4 * reach);
     const { camera } = sun.shadow;
     if (camera.right === reach) return;
     // About as much as one pixel of the shadows is wide.
@@ -77,6 +87,10 @@ export class Stage {
 }
 
 const ONE = new Vector3(1, 1, 1);
+const UP = new Vector3(0, 0, 1);
+const [AT, EAST, NORTH] = [new Vector3(), new Vector3(), new Vector3()];
+/** How much more ground shadows cover from one step to the next. */
+const STEP = 1.35;
 
 /** The colour of light, as the screen would show it, and how bright it is. */
 export const light = (colour: string, much = 1): Color => new Color(colour).multiplyScalar(much);

@@ -48,6 +48,8 @@ export interface Stage {
   keep: number;
   /** How far from the middle the ground itself is, for close-ups. */
   ground: number;
+  /** How many times as wide as high the view is. */
+  aspect?: number;
 }
 
 /** A shot, and from and until which shares of the slider the view stays with it. Then it goes on to the next. */
@@ -109,7 +111,14 @@ function still({ of, from: [round, high], log, turn = 0, closer = 0, light = LIG
     const north = new Vector3().crossVectors(up, east);
     side.addScaledVector(east, flat * Math.sin(about)).addScaledVector(north, flat * Math.cos(about)).addScaledVector(up, over);
   } else side.set(flat * Math.cos(about), flat * Math.sin(about), over).applyQuaternion(stage.level);
-  return { at, facing: facingFrom(side, upright), pitch: above, log: log - closer * gone, light: new Vector3(...light).normalize(), known: place !== null, low: place?.low ?? false };
+  const near = log - closer * gone;
+  return { at, facing: facingFrom(side, upright), pitch: above, log: place?.low ? near + stepBack(near, stage.aspect) : near, light: new Vector3(...light).normalize(), known: place !== null, low: place?.low ?? false };
+}
+
+/** How much farther away a close-up is seen from in a view that is higher than wide, or its sides would cut off what it is of. Whole landscapes may be cut. */
+export function stepBack(log: number, aspect = 2): number {
+  const near = Math.min(1, Math.max(0, 3.4 - log));
+  return near * Math.max(0, 0.65 * Math.log10(1.25 / aspect));
 }
 
 /** How a camera is turned that looks from one side of something, with something else as its upright. */

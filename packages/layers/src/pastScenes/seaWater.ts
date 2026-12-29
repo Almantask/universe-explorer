@@ -19,9 +19,14 @@ const ABOVE = /* glsl */ `
   vec3 waves(vec2 at, float fine) {
     vec3 sum = vec3(0.0);
     float turn;
+    // Rows of waves are bent, and come in groups. Not right above the floor, where the page itself has to know how high they are.
+    float out_ = smoothstep(40.0, 260.0, length(at));
+    vec2 bent = vec2(sin(0.017 * at.y + 0.011 * at.x + 1.0) + 0.6 * sin(0.041 * at.y - 0.019 * at.x), sin(0.021 * at.x - 0.008 * at.y + 2.0) + 0.6 * sin(0.037 * at.x + 0.023 * at.y));
+    float high = 1.0 + out_ * 0.32 * (sin(0.033 * at.x + 0.6 * bent.y) + sin(0.027 * at.y - 0.012 * at.x + 0.7 * bent.x));
+    at += out_ * 13.0 * bent;
     ${WAVES.map(([east, north, long, high]) => `turn = ${turnsOf(long).toFixed(5)} * dot(at, vec2(${east.toFixed(3)}, ${north.toFixed(3)})) - ${paceOf(long).toFixed(5)} * breeze;
-    sum += ${high.toFixed(4)} * smoothstep(${(0.45 * long).toFixed(2)}, ${(0.1 * long).toFixed(2)}, fine) * vec3(sin(turn), ${(turnsOf(long) * east).toFixed(5)} * cos(turn), ${(turnsOf(long) * north).toFixed(5)} * cos(turn));`).join('\n    ')}
-    return sum;
+    sum += ${high.toFixed(4)} * smoothstep(${(0.26 * long).toFixed(2)}, ${(0.05 * long).toFixed(2)}, fine) * vec3(sin(turn), ${(turnsOf(long) * east).toFixed(5)} * cos(turn), ${(turnsOf(long) * north).toFixed(5)} * cos(turn));`).join('\n    ')}
+    return high * sum;
   }
   vec3 daySky(vec3 way) {
     float up = max(way.z, 0.0);
@@ -74,7 +79,7 @@ export function seaDome(uniforms: Record<string, IUniform>): Mesh<SphereGeometry
 
 /** The surface of the sea, from above and from below. */
 export function seaSurface(uniforms: Record<string, IUniform>, sparing: boolean): Mesh<BufferGeometry, ShaderMaterial> {
-  const [rings, sectors] = sparing ? [90, 96] : [170, 192];
+  const [rings, sectors] = sparing ? [70, 72] : [140, 150];
   const places = new Float32Array(3 * (rings + 1) * sectors);
   const faces: number[] = [];
   for (let ring = 0, i = 0; ring <= rings; ring++) {
@@ -128,6 +133,8 @@ export function seaSurface(uniforms: Record<string, IUniform>, sparing: boolean)
         vec4 b = grainAt(vec3(vStage.xy * 0.13 - breeze * vec2(0.006, 0.017), breeze * 0.05));
         vec4 c = grainAt(vec3(vStage.xy * 0.47 + breeze * vec2(0.02, 0.013), breeze * 0.11));
         lean += 0.0052 * a.yz * exp(-each * 0.8) + 0.0062 * b.yz * exp(-each * 2.4) + 0.0045 * c.yz * exp(-each * 9.0);
+        // Waves that are too small to be seen one by one still make far water rough.
+        lean *= 1.0 / (1.0 + 0.25 * each);
         vec3 normal = normalize(vec3(-lean, 1.0));
         vec3 seen;
         if (under > 0.5) {

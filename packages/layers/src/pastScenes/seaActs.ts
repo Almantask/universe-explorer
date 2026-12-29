@@ -94,7 +94,12 @@ export function hunterAt(on: number): Hunting {
   return { at, heading: Math.atan2(dy, dx), climbs: Math.max(-0.6, Math.min(0.6, Math.atan2(dz, Math.hypot(dx, dy)))), leans: Math.max(-0.7, Math.min(0.7, 1.1 * turns)) };
 }
 /** Between its eyes, which is what one looks at. */
-export function hunterHead(on: number): Place {
+/** The view leaves before the step is over, so all of it goes by a little faster than the step does. */
+export const actAt = (on: number): number => 1.12 * on;
+
+/** Where its head is, for a share of the step. */
+export function hunterHead(share: number): Place {
+  const on = actAt(share);
   const { at: [x, y, z], heading, climbs } = hunterAt(on);
   const ahead = 0.42 * HUNTER;
   return [x + ahead * Math.cos(heading) * Math.cos(climbs), y + ahead * Math.sin(heading) * Math.cos(climbs), z + ahead * Math.sin(climbs)];
@@ -125,8 +130,8 @@ export function crawlerAt({ trail, gone }: Crawl, on: number): { x: number; y: n
   return onTrail(trail, gone(on));
 }
 /** The one that the view goes down to. */
-export function heroAt(on: number): Place {
-  const { x, y } = crawlerAt(CRAWLS[0]!, on);
+export function heroAt(share: number): Place {
+  const { x, y } = crawlerAt(CRAWLS[0]!, actAt(share));
   return [x, y, FLOOR.high(x, y) + 0.03];
 }
 
