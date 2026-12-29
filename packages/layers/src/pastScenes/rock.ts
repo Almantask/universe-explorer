@@ -146,7 +146,7 @@ export function rockAt(line: Line, y: number, z: number, motion: Motion): { alon
   return { along, high: z };
 }
 
-/** How high the ground would be if nothing had ever worn it down. */
+/** How high the ground would be if nothing had ever worn it down. Once folds lean over, it goes through them: up to 3 kilometres of a crest are missing, as if already worn away, and hollows are as full, as if of gravel. */
 export function unworn(line: Line, y: number, motion: Motion): number {
   const risen = motion.risen * height(line, y);
   for (let i = FAULTS.length - 1; i >= 0; i--) if (y < FAULTS[i]!.at + line.bend) y -= motion.slid[i]!;

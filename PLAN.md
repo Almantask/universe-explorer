@@ -1089,14 +1089,14 @@ The four things asked for first, and mountains, asked for on 2026-12-29, each on
 | Close-up | What one sees |
 |---|---|
 | **Giants**, 150 million years ago | Through a gap in the clouds onto a river plain with ferns and monkey puzzle trees. Young long-necks between the legs of their mothers. The view goes up along a neck to a head that strips a branch, while small flyers go by. Wind in the ferns, insects in the low sun |
-| **The Himalayas rise**, 50 million years ago until today | The whole step from close by, and it moves with the slider: a warm sea closes between two shores, its floor buckles, and layers of rock bend into folds, break, and ride up over each other. In a cut through the ground one sees them do it, down to single layers with shells in them. Boulders fall, slopes slide, rivers saw valleys into what rises. Then snow stays on the peaks, glaciers grow and carve them sharp, and in the end the light of an evening lies on Mount Everest, whose top is made of the floor of that sea |
+| **India meets Asia** and **The Himalayas rise**, 63 million years ago until today | Two steps in one landscape that moves with the slider: a warm sea closes between two shores, its floor buckles, and layers of rock bend into folds, break, and ride up over each other. In a cut through the ground one sees them do it, down to single layers with shells in them. Boulders fall, slopes slide, rivers saw valleys into what rises. Then snow stays on the peaks, glaciers grow and carve them sharp, and in the end the light of an evening lies on Mount Everest, whose top is made of the floor of that sea |
 | **The sea fills with animals**, 539 million years ago | Down through the surface, with rays of light, to a slope of sponges. Trilobites plough the mud. *Anomalocaris*, half a metre long, comes out of the blue with its stalked eyes, and everything that can rolls up or digs in |
 | **Under the dust**, 66 million years ago | Ash falls on a burnt forest without a shadow. The view goes down to the ground, and on into the dust, until single grains are as large as boulders: glass beads, soot, and quartz with the stripes that only such a blow makes. A small furry animal looks out of its burrow |
 | **Ice ages**, in one of the last of them | From a globe that is white far down to the south, along the edge of the ice, to the cold grassland in front of it. A blue wall of ice with streams of melt. Mammoths dig through the snow with their tusks, their breath freezes in their fur, and woolly rhinos and wild horses graze behind. Then down among the plants: grass, moss, and willows no higher than a hand, all of them in frost. One leaf fills the view, and on its edge the ice grows crystal by crystal |
 
 **How it works**
 - *A place on the globe.* Each close-up has a frame of its own, as the homestead has, that sits on the old globe and drifts along with its plate. Below some 1,500 km clouds close in, and under them the ground of the close-up takes over in the same colours.
-- *A stage* (`packages/layers/src/pastScenes/stage.ts`): ground with stones and mud, sky and haze, water from above and below, light with shadows, rain, snow, ash and spray. Eight kinds of ground will serve all 34 close-ups: melt and crust, bare shore, shallow sea, open sea, ice, swamp and forest, open land, and very small things.
+- *A stage* (`packages/layers/src/pastScenes/stage.ts`): ground with stones and mud, sky and haze, water from above and below, light with shadows, rain, snow, ash and spray. Eight kinds of ground will serve all 35 close-ups: melt and crust, bare shore, shallow sea, open sea, ice, swamp and forest, open land, and very small things.
 - *Creatures* (`creature.ts`): a skeleton of smooth curves, flesh around it, a coat of scales, feathers, fur or shell, and a gait. One description each, sculpted beside the page while the step before is shown. Phones get coarser ones.
 - *Plants* (`plants.ts`): fronds, trunks, leaves, moss and coral, thousands at a time from a few shapes, and simpler ones farther off.
 - *While time stands still*, plants sway, water glitters and animals breathe, so that nobody reads beside a frozen picture. Not for those who asked for less motion, nor in tests.
@@ -1105,7 +1105,7 @@ The four things asked for first, and mountains, asked for on 2026-12-29, each on
 1. [x] One stage and the way down to it, with nothing on it: the hardest join
 2. [x] The creature kit, and the long-neck again, without its lumps
 3. [x] *Giants*, complete, on 2026-12-29. **Stop here and look at it together**
-4. [ ] *The Himalayas rise*, asked for while the third was being built
+4. [x] *India meets Asia* and *The Himalayas rise*, asked for while the third was being built, on 2026-12-29. **Look at these together too, before the others**
 5. [ ] The other three
 
 **Done when**
@@ -1115,12 +1115,19 @@ The four things asked for first, and mountains, asked for on 2026-12-29, each on
 - [ ] The next close-up is ready before the view gets there, at *Read along*
 - [ ] 60 views a second on a mid-range laptop and 30 on a phone. This needs a real graphics card, which the cloud does not have, so somebody has to try it
 
+What turned out differently:
+- Mountains take two steps, with *Ice comes back* in between, because folding and rising are two stories. A close-up may now belong to several steps, and what it looks at may move.
+- The mountains are not drawn but simulated: rock folds and breaks by a formula, and rivers, landslides and ice wear it down over 144 steps. That takes some 17 seconds beside the page here, during the steps before. Whoever jumps right to it waits behind clouds for as long.
+- The view only goes down at *Read along* or while time stands still. At the quicker paces there is no time for the way.
+- Up to 0.9 million triangles in the mountains, and 0.2 million on a phone.
+
+
 ### Phase 28: More steps, and why (medium)
 - Each step gets two texts: what one sees, in up to 160 letters, and why it happened, in up to 215. Where it can, *Why* starts from what came before, so that the steps form a chain.
 - Slider and paces are cut anew, so that every step has room.
 - All of it in English and Lithuanian, with sources and credits. Every date and reason below is from general knowledge ◻, so checking them comes first. Where studies disagree, the text says so.
 
-**The Earth, from 24 steps to 50.** New ones are marked +. In the last column, *near* is a close-up on the ground or under water, and *far* is the globe, a view past it, or a cut through it.
+**The Earth, from 24 steps to 51.** New ones are marked +. In the last column, *near* is a close-up on the ground or under water, and *far* is the globe, a view past it, or a cut through it.
 
 | Million years ago | Step | Why | View |
 |---|---|---|---|
@@ -1166,9 +1173,10 @@ The four things asked for first, and mountains, asked for on 2026-12-29, each on
 | 66.04 | A rock from space | Chance. Had it come minutes later, it would have hit deep sea, and thrown up less soot and sulphur | near and far in turn: a new star in the sky, the flash, the wave, the glowing sky |
 | 66.03 | + Under the dust | Without sunlight plants die, then those who eat them, then their hunters. What is small, lives in burrows and eats seeds gets through | near |
 | 56 | + Palms in the Arctic | Carbon from below the sea floor heats the Earth by 5 degrees or more within some thousand years | near: crocodiles and first small horses |
-| 50 | The Himalayas rise | India is too light to sink below Asia, so both crumple | near: layers of rock that fold, break and rise, from the floor of a sea to peaks in the snow |
+| 50, until then 63 | India meets Asia | India is too light to sink below Asia, so the rock in between folds like a rug that is pushed against a wall | near: layers of rock that fold, and shells in them ✅ |
 | 47 | + Whales go to sea | The shallows were full of food, and the great reptiles were gone | near: a whale that still has legs |
 | 34 | Ice comes back | Carbon dioxide falls, and a cold stream closes around Antarctica | near: a glacier that pushes over a wood |
+| 24 | The Himalayas rise | India still pushes, and thick land floats high, like an iceberg. What rivers and ice carry off makes it lighter still | near: sheets of rock that ride up over each other, up to Mount Everest, whose top was the floor of a sea ✅ |
 | 3.7 | + First steps | Forest gives way to grass, and two legs save strength and free the hands | near: footprints in fresh ash |
 | 2.7 | Ice ages | The path and tilt of the Earth sway. If northern summers get too cool, snow stays | near: mammoths in front of a wall of ice, then plants in frost, down to one leaf |
 | 0.021 | + Ice at its greatest | So much water is locked up as ice that one can walk from Asia to America | near: a camp and a painted cave, then up to the ice over Lithuania |
@@ -1185,7 +1193,7 @@ The four things asked for first, and mountains, asked for on 2026-12-29, each on
 
 **Steps**
 1. [ ] Check every date and reason, and note its source
-2. [ ] Write both texts for all 116 steps, first in English, then in Lithuanian
+2. [ ] Write both texts for all 117 steps, first in English, then in Lithuanian
 3. [ ] Cut the sliders anew, and give each new step a shot from afar, so that all of them work before their close-ups exist
 
 **Done when**
@@ -1267,4 +1275,4 @@ The defaults apply unless you say otherwise.
 10. **What should the recording of *History* start from?** The options are a, b and c in step 1 of Phase 22. Answered: b, as it is real, may be published and is here already. If a can be had later, only the recording has to be made again.
 11. **How fast should a history run by itself?** Answered: slowly enough to read all of it. That is *Read along*, some 14 minutes for the Earth.
 12. **Which close-ups come after the first four?** Default: dinosaurs and what came after them, then early life, then fire and rain, then ice and people.
-13. **What is "foliage of ice"?** Answered: the Ice Age. So *Ice ages*, with its frozen plants, is one of the first four close-ups, and *Feathers of ice* from Snowball Earth comes later.
+13. **What is "foliage of ice"?** Answered: the Ice Age. So *Ice ages*, with its frozen plants, is one of the first five close-ups, and *Feathers of ice* from Snowball Earth comes later.

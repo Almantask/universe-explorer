@@ -348,27 +348,29 @@ test('the Earth has one too, from molten rock to the land and sea of today', asy
   expect(errors).toEqual([]);
 });
 
+/** Goes to a moment of a step, from 0 to 1, and to where the view belongs then. */
+const partOf = (page: Page, title: string) => (on: number) =>
+  page.evaluate(async ([title, on]) => {
+    const { history, director, navigator } = window.universe!;
+    const { chapters, shareOf } = history.story;
+    const step = chapters.findIndex((chapter) => chapter.title === title);
+    const [from, until] = [shareOf(chapters[step]!.from), shareOf(chapters[step + 1]!.from)];
+    history.share = from + (until - from) * on;
+    director.arrive();
+    const drawn = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    do await drawn();
+    while (!director.rests || window.universe!.isBusy());
+    await drawn();
+    const { frame, position } = navigator.pose;
+    return { frame: frame.id, high: position.z, away: 10 ** navigator.logDistance };
+  }, [title, on] as const);
+
 test('the view goes down through clouds to the giants, and up again', async ({ page }) => {
   // Without a graphics card, a picture down there takes a while.
   test.slow();
   const errors = await open(page, '&history=earth&ago=160e6');
   await arrived(page);
-  const at = (on: number) =>
-    page.evaluate(async (on) => {
-      const { history, director, navigator } = window.universe!;
-      const { chapters, shareOf } = history.story;
-      const step = chapters.findIndex(({ title }) => title === 'Giants');
-      const [from, until] = [shareOf(chapters[step]!.from), shareOf(chapters[step + 1]!.from)];
-      history.share = from + (until - from) * on;
-      director.arrive();
-      const drawn = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-      do await drawn();
-      while (!director.rests || window.universe!.isBusy());
-      await drawn();
-      const { frame, position } = navigator.pose;
-      return { frame: frame.id, high: position.z, away: 10 ** navigator.logDistance };
-    }, on);
-
+  const at = partOf(page, 'Giants');
   const herd = await at(0.1);
   expect(herd.frame).toBe('close-up');
   expect(herd.high).toBeGreaterThan(1.2);
@@ -398,6 +400,37 @@ test('the view goes down through clouds to the giants, and up again', async ({ p
   expect(errors).toEqual([]);
 });
 
+test('the view stays with mountains as they rise, from the floor of a sea to the top', async ({ page }) => {
+  // All of it is made first, and without a graphics card, a picture takes a while.
+  test.slow();
+  const errors = await open(page, '&history=earth&ago=60e6');
+  await arrived(page);
+  const [meets, rise] = [partOf(page, 'India meets Asia'), partOf(page, 'The Himalayas rise')];
+  const sea = await meets(0.1);
+  expect(sea.frame).toBe('close-up');
+  expect(sea.away).toBeGreaterThan(1e4);
+  await expect(page.locator('#truth')).toHaveText('Illustration');
+  const seen = await picture(page);
+  expect((await light(page, seen)).spread).toBeGreaterThan(25);
+
+  // Right in front of a shell in the rock, and in the end far above there, in front of others.
+  const shell = await meets(0.66);
+  expect(shell.away).toBeLessThan(8);
+  expect(shell.high).toBeGreaterThan(0);
+  expect(shell.high).toBeLessThan(1500);
+  const top = await rise(0.72);
+  await expect(page.locator('#history-title')).toHaveText('The Himalayas rise');
+  expect(top.away).toBeLessThan(1.5);
+  expect(top.high).toBeGreaterThan(7500);
+  expect(top.high).toBeLessThan(8850);
+  expect((await light(page, await picture(page))).spread).toBeGreaterThan(15);
+
+  // The same moment looks the same from the other side.
+  await meets(0.1);
+  expect(Buffer.compare(await picture(page), seen)).toBe(0);
+  expect(errors).toEqual([]);
+});
+
 test('says so when the maps of the ancient Earth do not load, and tries again', async ({ page }) => {
   await page.route(/\/earth-past\//, (route) => route.abort());
   await page.goto(`/${TIME}&ago=1e8&history=earth`);
@@ -423,6 +456,8 @@ test('says so when the recording does not load, and tries again', async ({ page 
 });
 
 test('everything can be folded away to see only the view, and comes back', async ({ page }) => {
+  // Many pictures, each of which takes a while without a graphics card.
+  test.slow();
   const errors = await openAt(page, 3.5e9);
   const controls = () => page.locator('button:visible, input:visible, select:visible, a:visible').evaluateAll((all) => all.map(({ id }) => id));
   const before = await controls();
