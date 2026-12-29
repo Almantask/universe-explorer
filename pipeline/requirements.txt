@@ -6,6 +6,7 @@ jax==0.12.2
 jpl-small-bodies-de441-n16
 naif-de440
 netCDF4==1.7.6
+numba
 numcodecs==0.13.1
 numpy==2.2.6
 optax==0.2.9

@@ -65,8 +65,8 @@ const galaxy = inStretches([[0, 0.2 * BILLION], [0.12, BILLION, 'even'], [1, TOD
 const system = inStretches([[0, 0], [0.2, 0.4 * MILLION, 'even'], [0.86, 300 * MILLION], [1, SYSTEM_TODAY, 'even']]);
 /** Where on the slider the Earth was so many million years ago. It lingers where much happened. */
 const EARTH_STRETCHES = [
-  [0, EARTH_BEGAN], [0.037, MOON_CAME + 1.5], [0.05, MOON_CAME], [0.1, 4480], [0.138, 4300], [0.176, 3480], [0.213, 3200], [0.253, 2655], [0.293, 2460], [0.333, 2210], [0.371, 1800], [0.411, 1300], [0.449, 720], [0.489, 634.5], [0.527, 539],
-  [0.567, 470], [0.629, 335], [0.673, 252.3], [0.711, 195], [0.751, 120], [0.788, DINOSAURS_ENDED + 0.05], [0.817, DINOSAURS_ENDED - 0.6], [0.827, 63], [0.871, 34.3], [0.92, 2.7], [0.938, 0.45], [1, 0],
+  [0, EARTH_BEGAN], [0.05, MOON_CAME + 1.5], [0.065, MOON_CAME], [0.2, 4478], [0.24, 4300], [0.275, 3480], [0.31, 3200], [0.345, 2655], [0.38, 2460], [0.415, 2210], [0.45, 1800], [0.485, 1300], [0.52, 720], [0.555, 634.5], [0.59, 539],
+  [0.625, 470], [0.67, 335], [0.71, 252.3], [0.745, 195], [0.78, 120], [0.815, DINOSAURS_ENDED + 0.05], [0.868, DINOSAURS_ENDED - 0.6], [0.875, 63], [0.91, 34.3], [0.945, 2.7], [0.957, 0.45], [1, 0],
 ] as const;
 const earth = inStretches(EARTH_STRETCHES.map(([share, ago]) => [share, (EARTH_BEGAN - ago) * MILLION, 'even']));
 const earthAgo = (million: number) => (EARTH_BEGAN - million) * MILLION;
@@ -125,7 +125,7 @@ export const STORIES: Readonly<Record<StoryName, Story>> = {
     sinceToday: '',
     told: '{0} ago',
     nearest: 7.0,
-    views: [[0, 7.62], [0.03, 7.95], [0.07, 7.95], [0.13, 7.46], [1, 7.4]],
+    views: [[0, 7.42], [0.035, 7.6], [0.052, 7.72], [0.07, 7.6], [0.1, 7.72], [0.15, 7.8], [0.2, 7.5], [0.24, 7.36], [1, 7.36]],
   },
 };
 

@@ -263,8 +263,10 @@ def main():
     times = [*TIMES, *maps.times]
     known = len(TIMES)
     OUT.mkdir(parents=True, exist_ok=True)
-    for old in OUT.iterdir():
-        old.unlink()
+    # What moon_impact.py and earth_today.py have put there stays.
+    for old in OUT.glob("*.bin"):
+        if old.name != "impact.bin":
+            old.unlink()
 
     moves, reaches = [], []
     for k, time in enumerate(times):

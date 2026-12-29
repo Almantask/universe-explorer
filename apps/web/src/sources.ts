@@ -178,6 +178,8 @@ export const WEB_SOURCE: WebSource = {
 export const EARTH_PAST_SOURCE: EarthPastSource = {
   index: async () => (await read('earth-past/index.json')).json(),
   file: async (name) => unzip(await (await read(`earth-past/${name}`)).arrayBuffer()),
+  impact: async () => (await read('earth-past/impact.json')).json(),
+  picture: async (name) => createImageBitmap(await (await read(`earth-past/${name}`)).blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }),
 };
 
 /** The microwave background as Planck saw it, prepared by pipeline/background.py. */

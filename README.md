@@ -225,7 +225,7 @@ Links hold these too: `?age=2.8e9&history=milky-way` is 2.8 billion years after 
 
 ### How the Earth got its shape
 
-*Earth* in *History* starts 4.54 billion years ago, when the Earth had most of its size, and has 24 chapters. A world hits the molten Earth and the Moon forms. Steam rains down and becomes a sea. Land rises, the sky turns orange and then blue, ice covers everything twice, continents meet and part, forests spread, a rock from space ends the time of the dinosaurs, and ice ages come and go. The globe turns by itself so that most of the land is in view. You can turn it further, come nearer, or press `U` for only the view.
+*Earth* in *History* starts 4.54 billion years ago, when the Earth had most of its size, and has 24 chapters. Rocks from space rain on the molten Earth, a whole world hits it, and the Moon forms from what is thrown up. Steam rains down and becomes a sea. Land rises, the sky turns orange and then blue, ice covers everything twice, continents meet and part, forests spread, a rock from space ends the time of the dinosaurs, and ice ages come and go. The globe turns by itself so that most of the land is in view. You can turn it further, come nearer, or press `U` for only the view.
 
 What is real:
 
@@ -233,9 +233,11 @@ What is real:
 - **From 1.8 billion years ago until then:** where the continents were is from a [study of the magnetism in old rocks](https://doi.org/10.5281/zenodo.13628813). Their coasts and mountains are made up.
 - **Before that:** only the dates are measured. All land is made up.
 - **When there was ice:** [Snowball Earth](https://doi.org/10.1126/sciadv.1600983) from 717 to 660 million years ago and once more after it, and the ice ages since. The ice is drawn up to a line of latitude, which is rough.
+- **The blow that made the Moon** is from a simulation of our own, with 45,000 pieces of rock and iron that push each other away and pull at each other. It shows the blow that [Canup 2004](https://doi.org/10.1016/j.icarus.2003.09.028) found to be the likeliest: a world with 13% of the Earth's mass that hits it slantwise, at 9 to 10 kilometres a second. How the Earth and that world bend, and where each piece flies, is as it came out of it.
+- **The colours of today**, and of the last few million years, are what [NASA's satellites saw](https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/).
 - **How long a day was**, back to [2.46 billion years ago](https://www.uu.nl/en/news/distance-to-the-moon), and how far the Moon was.
 
-Made up are the clouds, the colours of land, and how far plants had spread. That the sea was [green](https://doi.org/10.1038/s41559-025-02637-3) is what one study suggests. The two studies of where land was differ by some 26 degrees where one takes over from the other, 580 to 540 million years ago, so land seems to rush there. The rock that ended the time of the dinosaurs took hours to do what is drawn over some 300,000 years, and the dark after it lasted years. The light always comes from behind you, so there is no night.
+Made up are the clouds and storms, the older colours of land, all that is smaller than some 30 kilometres, and how far plants had spread. So are the single rocks that hit the young Earth: that many did is known, but not when and where. The glowing disc around the Earth is made up too, because a simulation of ten hours cannot tell what became of it. Studies differ on how long it took to become the Moon: from hours to a century. That the sea was [green](https://doi.org/10.1038/s41559-025-02637-3) is what one study suggests. The two studies of where land was differ by some 26 degrees where one takes over from the other, 580 to 540 million years ago, so land seems to rush there. The splinters that the rock which ended the time of the dinosaurs threw up came down all over the Earth within hours, and the dark after it lasted years. Both are drawn over some 600,000 years, or they would be over before one could see them. The light always comes from behind you, so there is no night.
 
 `?ago=66e6&history=earth` in a link is 66 million years ago.
 
@@ -364,13 +366,17 @@ The times are for four processor cores without a graphics card.
 
 ## Rebuild the history of the Earth
 
-The files are already in `apps/web/public/earth-past/` (35 MB, or 14 on a phone, only loaded when that history is opened). To rebuild them, use the same Python and run these from `pipeline/`:
+The files are already in `apps/web/public/earth-past/` (38 MB, or 16 on a phone, only loaded when that history is opened). To rebuild them, use the same Python and run these from `pipeline/`:
 
 | Script | Does | Takes |
 |---|---|---|
 | `earth_past_fetch.py` | Downloads the maps and the plates into `data/earth-past/` | Depends on your connection |
 | `earth_past.py` | Turns them into 223 maps, from 4.4 billion years ago to today, and how land moves from each to the next | About 3 minutes |
 | `earth_past.py check` | Leaves out every other map of the last 540 million years, and checks that carrying land with its plate gets nearer to it than fading from one map to the next | Under a minute |
+| `earth_today.py` | Downloads Blue Marble, the Earth of today, and makes the two pictures of it | Under a minute |
+| `moon_impact.py run` | Lets a world as heavy as Mars hit the Earth, and writes down what happens in `data/moon-impact/` | About an hour on 4 cores |
+| `moon_impact.py pack` | Makes the recording for the app from that | About a minute and a half |
+| `moon_impact.py check` | Says how well energy and spin were kept, and how much went into orbit | About a minute |
 
 ## Deploy
 
