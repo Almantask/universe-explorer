@@ -2041,7 +2041,7 @@ body.leaping #leap .start {
 
 /* Phones have no room for facts and the explanation of motion at once, and the smallest ones not even for the help beside them. */
 @media (width < 760px), (height < 500px) {
-  body:not(.ship):has(#motion:not([hidden]) #motion-text:not([hidden])) #facts.on {
+  body:has(#motion:not([hidden]) #motion-text:not([hidden])) #facts.on {
     display: none;
   }
 }
@@ -2590,6 +2590,31 @@ body.leaping #leap .start {
 }
 
 .ship:not(.help) #hint {
+  display: none;
+}
+
+/* It has no place on the dashboard, and would push everything there aside. So it is on the window, where the help would be. */
+.ship #motion:not([hidden]) {
+  position: absolute;
+  inset: auto auto calc(100% + 24px) 12px;
+  display: flex;
+  max-inline-size: calc(100% - 24px);
+  /* Up to below the button for facts. */
+  max-block-size: calc(100dvh - var(--canopy) - var(--dash) - 88px);
+  margin: 0;
+}
+
+.ship #motion-bar {
+  flex: none;
+}
+
+.ship #motion #motion-text {
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.ship:is(.help, .leaping) #motion:not([hidden]) {
   display: none;
 }
 

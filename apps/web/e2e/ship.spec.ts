@@ -335,3 +335,33 @@ test('nothing shakes for people who asked for less motion', async ({ browser }) 
   expect(errors).toEqual([]);
   await context.close();
 });
+
+test('the dashboard stays as it is where something moves, and the explanation of that has room above it', async ({ browser }) => {
+  for (const viewport of [{ width: 320, height: 568 }, { width: 412, height: 839 }, { width: 863, height: 360 }, { width: 1280, height: 720 }]) {
+    const context = await browser.newContext(viewport.width < 1000 ? { ...phone, viewport } : { viewport });
+    const page = await context.newPage();
+    const errors = await open(page, '#at=sun&look=0.4,0.3,4e9');
+    await board(page);
+    await expect(page.locator('#motion')).not.toHaveAttribute('hidden');
+    const controls = () => page.evaluate(() => ['helm', 'radar', 'readout', 'throttle', 'ship', 'leap', 'help'].map((id) => {
+      const { x, y, width, height } = document.getElementById(id)!.getBoundingClientRect();
+      return [id, ...[x, y, width, height].map(Math.round)];
+    }));
+    // In the longer language, with everything open that can be.
+    await page.evaluate(() => document.querySelector<HTMLElement>('#language')!.click());
+    await page.locator('#facts-switch').click();
+    await page.locator('#motion-more').click();
+    await expect(page.locator('#motion-text')).toBeVisible();
+    const among = await controls();
+    const crossed = await page.evaluate(() => {
+      const [text, ...others] = ['motion', 'facts', 'top', 'helm', 'radar', 'throttle'].map((id) => document.getElementById(id)!).filter((part) => part.checkVisibility()).map((part) => ({ id: part.id, box: part.getBoundingClientRect() }));
+      return others.filter(({ box }) => box.right > text!.box.left && box.left < text!.box.right && box.bottom > text!.box.top && box.top < text!.box.bottom).map(({ id }) => id);
+    });
+    await page.screenshot({ path: `test-results/stations/ship-motion-${viewport.width}.png` });
+    const without = await page.evaluate(() => (document.querySelector<HTMLElement>('#motion')!.style.display = 'none')) && (await controls());
+    expect(among).toEqual(without);
+    expect(crossed).toEqual([]);
+    expect(errors).toEqual([]);
+    await context.close();
+  }
+});
