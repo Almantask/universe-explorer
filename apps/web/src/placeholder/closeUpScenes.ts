@@ -91,6 +91,19 @@ export class CloseUpScenes {
     return { at: new Vector3(...placeOfSpot(found.spot, onOf(history, found.name))).applyQuaternion(groundAt(middle)).add(middle), up: middle.clone().normalize(), low: true };
   }
 
+  /**
+   * Takes its ground along with the land that it is on. Call it whenever time has gone by and before anybody asks where the
+   * camera is, as that is told from this ground: a picture later, land that drifts would be dozens of metres further on.
+   */
+  carry(): void {
+    const { here } = this;
+    if (!here || here.name !== this.wanted) return;
+    const middle = this.options.placeOf(CLOSE_UPS[here.name].place);
+    if (!middle) return;
+    here.frame.place(middle, groundAt(middle));
+    here.on = onOf(this.options.history, here.name);
+  }
+
   /** Call it before drawing. */
   update(pose: CameraPose): void {
     const { tree, renderer, history } = this.options;
@@ -113,10 +126,7 @@ export class CloseUpScenes {
       this.away = eye.distanceTo(middle);
       if (!this.here && this.away < LEAVES) this.enter(wanted, middle);
       else if (this.away > LEAVES) this.leave();
-      if (this.here) {
-        this.here.frame.place(middle, groundAt(middle));
-        this.here.on = onOf(history, wanted);
-      }
+      this.carry();
     }
     if (this.fills && shown > 0.5 && pose.frame.isWithin(this.here!.frame)) renderer.outermost = this.here!.frame;
   }

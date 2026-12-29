@@ -480,6 +480,7 @@ function start(canvas: HTMLCanvasElement): void {
       historyPanel.show();
       arrived = true;
     }
+    scene.closeUps.carry();
     if (director.update(seconds)) arrived = true;
     // The middle of the view moves up, out of the way of what covers the lower part of it.
     const lift = past.shown > 0 ? 0.5 * (past.direction !== 0 && covered.told > 0 ? covered.told : covered.all) * canvas.clientHeight : 0;

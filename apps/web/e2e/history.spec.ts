@@ -365,6 +365,32 @@ const partOf = (page: Page, title: string) => (on: number) =>
     return { frame: frame.id, high: position.z, away: 10 ** navigator.logDistance };
   }, [title, on] as const);
 
+test('the view stays on a close-up while time runs and the land below drifts', async ({ page }) => {
+  test.slow();
+  const errors = await open(page, '&history=earth&ago=160e6');
+  await arrived(page);
+  for (const [title, on] of [['Giants', 0.15], ['The Himalayas rise', 0.3]] as const) {
+    expect((await partOf(page, title)(on)).frame).toBe('close-up');
+    const off = await page.evaluate(async () => {
+      const { history, navigator, tree } = window.universe!;
+      history.run(1);
+      const off: number[] = [];
+      for (let i = 0; i < 4; i++) {
+        await new Promise((done) => requestAnimationFrame(done));
+        // What the view is about has to be straight ahead, wherever its ground has gone in the meantime.
+        const { frame, position, orientation } = navigator.pose;
+        const { anchor } = navigator.focus;
+        const ahead = tree.transformPoint(anchor.frame, frame, anchor.position).sub(position).applyQuaternion(orientation.clone().conjugate());
+        off.push(Math.hypot(ahead.x, ahead.y) / -ahead.z);
+      }
+      history.run(0);
+      return off;
+    });
+    for (const share of off) expect(Math.abs(share)).toBeLessThan(0.001);
+  }
+  expect(errors).toEqual([]);
+});
+
 test('the view goes down through clouds to the giants, and up again', async ({ page }) => {
   // Without a graphics card, a picture down there takes a while.
   test.slow();
