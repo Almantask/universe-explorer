@@ -1062,8 +1062,8 @@ The riskiest part for how it feels, and it already improves all four histories b
 - *From one to the next.* The view first backs away far enough to see both, turns, and goes in. Never faster than 2.5 powers of ten or 40 degrees a second, so the way from the globe to the ground takes about 3 seconds. Between two close-ups in a row, clouds pass and the ground below has changed.
 - *Your hand wins.* Drag or zoom and the view is yours until the next step begins. A button, *Follow*, keeps it yours for good.
 - *The middle is the middle of what one can see.* The renderer shifts the picture up by as much as the panel covers, for all histories. Names and clicks have to follow (`renderer.ts`, `camera.ts`, `cosmicWeb.ts`). `lift`, which does this for the Earth alone, goes.
-- *A smaller panel.* While it plays, only the age, the title, the text and its *Why* are left at the lower edge. The slider and the buttons come back when one moves the pointer, taps or stops. On a phone, *Why* opens with a tap.
-- *Time to read.* A new pace, *Read along*, stays at each step for as long as its text takes to read: some 14 minutes for the Earth, worked out from 17 letters a second. The three paces there are stay, but have no time for every way down and up again: at 5 minutes the view goes down to the dozen greatest close-ups, and at 30 or 90 seconds it stays far away. The buttons for the step before and after work at any pace.
+- *A smaller panel.* While it plays, only the age, the title, the text and its *Why* are left at the lower edge. The slider and the buttons come back when one moves the pointer, taps or stops. On a phone there is no room for both texts at once, so *Why* takes the place of the first one by itself, once there was time to read that.
+- *Time to read.* A history runs slowly enough to read all of it, unless somebody chooses otherwise. This new pace, *Read along*, stays at each step for as long as its text and its *Why* take to read in the language shown: some 14 minutes for the Earth, worked out from 17 letters a second. The three paces there are stay, but have no time for every way down and up again: at 5 minutes the view goes down to the dozen greatest close-ups, and at 30 or 90 seconds it stays far away. The buttons for the step before and after work at any pace.
 
 **Steps**
 1. [ ] Shift the middle of the view, with tests that names and clicks still hit
@@ -1076,6 +1076,7 @@ The riskiest part for how it feels, and it already improves all four histories b
 - [ ] At no place on the slider does the view go faster than the limits above, at any pace
 - [ ] A moment still looks the same, pixel by pixel, from before and from after
 - [ ] A drag stops the view from being led within one picture, and all of it works with a keyboard
+- [ ] Without touching anything, every text and every *Why* is shown in full for as long as it takes to read, on a phone too
 
 ### Phase 27: Four close-ups (large)
 The four things asked for first, each on a different kind of ground. If they do not look good, better to know before the other thirty.
@@ -1084,8 +1085,8 @@ The four things asked for first, each on a different kind of ground. If they do 
 |---|---|
 | **Giants**, 150 million years ago | Through a gap in the clouds onto a river plain with ferns and monkey puzzle trees. Young long-necks between the legs of their mothers. The view goes up along a neck to a head that strips a branch, while small flyers go by. Wind in the ferns, insects in the low sun |
 | **The sea fills with animals**, 539 million years ago | Down through the surface, with rays of light, to a slope of sponges. Trilobites plough the mud. *Anomalocaris*, half a metre long, comes out of the blue with its stalked eyes, and everything that can rolls up or digs in |
-| **Feathers of ice**, 700 million years ago | From a white globe down to new ice on the sea. Frost flowers grow on it: feathers of ice as long as a finger, branch by branch, until one crystal fills the view. Then through the ice, blue and with threads of green life in it |
 | **Under the dust**, 66 million years ago | Ash falls on a burnt forest without a shadow. The view goes down to the ground, and on into the dust, until single grains are as large as boulders: glass beads, soot, and quartz with the stripes that only such a blow makes. A small furry animal looks out of its burrow |
+| **Ice ages**, in one of the last of them | From a globe that is white far down to the south, along the edge of the ice, to the cold grassland in front of it. A blue wall of ice with streams of melt. Mammoths dig through the snow with their tusks, their breath freezes in their fur, and woolly rhinos and wild horses graze behind. Then down among the plants: grass, moss, and willows no higher than a hand, all of them in frost. One leaf fills the view, and on its edge the ice grows crystal by crystal |
 
 **How it works**
 - *A place on the globe.* Each close-up has a frame of its own, as the homestead has, that sits on the old globe and drifts along with its plate. Below some 1,500 km clouds close in, and under them the ground of the close-up takes over in the same colours.
@@ -1162,7 +1163,7 @@ The four things asked for first, each on a different kind of ground. If they do 
 | 47 | + Whales go to sea | The shallows were full of food, and the great reptiles were gone | near: a whale that still has legs |
 | 34 | Ice comes back | Carbon dioxide falls, and a cold stream closes around Antarctica | near: a glacier that pushes over a wood |
 | 3.7 | + First steps | Forest gives way to grass, and two legs save strength and free the hands | near: footprints in fresh ash |
-| 2.7 | Ice ages | The path and tilt of the Earth sway. If northern summers get too cool, snow stays | near: mammoths in front of a wall of ice |
+| 2.7 | Ice ages | The path and tilt of the Earth sway. If northern summers get too cool, snow stays | near: mammoths in front of a wall of ice, then plants in frost, down to one leaf |
 | 0.021 | + Ice at its greatest | So much water is locked up as ice that one can walk from Asia to America | near: a camp and a painted cave, then up to the ice over Lithuania |
 | 0.0117 | + The first fields | The climate calms down, so sowing pays off, and people stay | near: a village in a field of wheat |
 | 0.005 | Today | | far, and on to the street you live in |
@@ -1194,7 +1195,7 @@ In four parts, each of which can be published by itself. The order is by how muc
 | a. Dinosaurs and what came after | First dinosaurs, hunters in the sea, flowers, the last great hunter, the rock from space, palms in the Arctic, whales | 9 creatures, a wave, a burning sky |
 | b. From the first cell to the first forest | Shells, moss, first forests, fish with wrists, coal, dry land, first animals | 10 creatures, a swamp |
 | c. Fire, rain and stone | First crust, rain, crystal, tide, hot springs, life in the sea, orange sky, rust, a cell inside a cell, the worst of all | Lava from close by, steam, black smokers, cells |
-| d. Ice and people | The thaw, ice comes back, first steps, ice ages, ice at its greatest, first fields | Mammoths, people from afar and their traces, a glacier |
+| d. Ice and people | Feathers of ice, the thaw, ice comes back, first steps, ice at its greatest, first fields | People from afar and their traces, a wood under a glacier, frost flowers on the sea |
 
 People are only seen from afar or by what they leave: footprints, a fire, painted hands. Faces made in code would look wrong.
 
@@ -1257,6 +1258,6 @@ The defaults apply unless you say otherwise.
 8. **Where should all 257 million stars live?** They are 5 GB, five times what GitHub Pages allows for a whole site. Default: only on your own machine, while the published page has 60 million. Any host for static files works, and the address goes into `VITE_STARS_URL`.
 9. **How should *History* begin: with the growth of space taken out, or left in?** Answered: taken out, with a switch for the other. One sees the web form, and the scale bar tells how small it all was.
 10. **What should the recording of *History* start from?** The options are a, b and c in step 1 of Phase 22. Answered: b, as it is real, may be published and is here already. If a can be had later, only the recording has to be made again.
-11. **How fast should a history run by itself?** Default: *Read along*, which takes some 14 minutes for the Earth and stays at each step until one can have read it. The other choice is 5 minutes, which goes down to only a dozen close-ups and is too fast to read every *Why*.
+11. **How fast should a history run by itself?** Answered: slowly enough to read all of it. That is *Read along*, some 14 minutes for the Earth.
 12. **Which close-ups come after the first four?** Default: dinosaurs and what came after them, then early life, then fire and rain, then ice and people.
-13. **What is "foliage of ice"?** Taken to mean frost that grows like leaves and ferns. If plants frozen into ice were meant, they fit into *Ice comes back*, 34 million years ago.
+13. **What is "foliage of ice"?** Answered: the Ice Age. So *Ice ages*, with its frozen plants, is one of the first four close-ups, and *Feathers of ice* from Snowball Earth comes later.
