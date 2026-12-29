@@ -4,6 +4,7 @@ import {
   LayeredRenderer,
   Navigator,
   SUN_IN_GALAXY,
+  surfaceNormal,
   type CameraPose,
   type Focus,
   type Frame,
@@ -13,9 +14,11 @@ import { Clock } from './clock';
 import { attachCredits } from './creditsWindow';
 import { FactPanel } from './factPanel';
 import { attachGoogle } from './google';
+import { Director } from './director';
 import { History } from './history';
 import { HistoryPanel } from './historyPanel';
-import type { StoryName } from './stories';
+import type { Of, Stage } from './shots';
+import { STORY_FRAMES, type StoryName } from './stories';
 import { Hud } from './hud';
 import { InfoCard } from './infoCard';
 import { attachInput } from './input';
@@ -36,7 +39,7 @@ import { Sharing } from './sharing';
 import { SpaceMotion } from './spaceMotion';
 import { attachShip, type Ship } from './ship';
 import { CITIES, EARTH_SOURCES, GALAXY_SOURCE, readExoplanets, RELIEF_SOURCES, STAR_SOURCE } from './sources';
-import type { Subject } from './subjects';
+import type { Place as Somewhere, Subject } from './subjects';
 import { Pace } from './pace';
 import { attachTouch, isPhone } from './touch';
 import { goTo, loadDesignations, loadHipparcos, loadPlanetPlaces, loadTowns, STREET_VIEW, travel } from './travel';
@@ -49,6 +52,8 @@ const FOV = Math.PI / 3;
 const OPENING_LOG = 25.1;
 /** A history of our galaxy or of the Solar System comes up once the view is this near to where it is seen from, in powers of ten. */
 const STORY_ARRIVES = 0.3;
+/** How far from the middle of the ancient Earth the view stays, in radii of it. */
+const LOWEST = 1.12;
 /** Where to stop when sent to a place without a distance: near enough to see the building and its street. */
 const ARRIVAL_LOG = Math.log10(STREET_VIEW);
 /** Where to look for something to turn around after flying, as shares of the screen from its middle. Below it first, because there the ground is. */
@@ -191,7 +196,6 @@ function start(canvas: HTMLCanvasElement): void {
     after: canvas,
   });
   attachCredits();
-  const historyPanel = new HistoryPanel(past);
   /** Whether the past is shown, where nothing has a name yet and galaxies are not where they are today. */
   const longAgo = () => past.shown > 0 && past.share < 1;
   const pick = (x: number, y: number) => (longAgo() ? null : world.pick(navigator.pose, renderer.view, x, y));
@@ -208,12 +212,48 @@ function start(canvas: HTMLCanvasElement): void {
     else card.show(subject, true);
   };
   document.querySelector('#focus-name')!.addEventListener('click', askAboutFocus);
-  document.querySelector('#zoom')!.addEventListener('input', () => sharing.interrupt());
+  document.querySelector('#zoom')!.addEventListener('input', () => takeView());
 
-  /** From how far away the moment shown was best seen, to come along when that changes. */
-  let bestView = OPENING_LOG;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  /** Where things of a history are. Half of it only depends on which one it is. */
+  const stageFor = (name: StoryName): Stage => {
+    const frame = tree.get(STORY_FRAMES[name]);
+    const ground = name === 'earth' ? EarthPast.RADIUS : 0;
+    // Among galaxies, the plane of our own is what is level, as it is everywhere else on the page.
+    const level = name === 'universe' ? tree.rotation(tree.get('galaxy'), frame) : new Quaternion();
+    const middle = () => (name === 'universe' ? world.sunInUniverse() : new Vector3());
+    const where = (of: Of) => {
+      if (typeof of !== 'string') {
+        const up = surfaceNormal({ latitude: of[0], longitude: of[1] });
+        return { at: up.clone().multiplyScalar(ground), up };
+      }
+      if (of === 'middle') return { at: middle(), up: null };
+      const at = scene.whereInPast(of);
+      return at && { at, up: ground > 0 && Math.abs(at.length() / ground - 1) < 1e-6 ? at.clone().normalize() : null };
+    };
+    return { where, level, metresPerUnit: frame.metresPerUnit, keep: ground * LOWEST };
+  };
+  const director = new Director({
+    history: past,
+    navigator,
+    tree,
+    stageFor,
+    focusFor: (name) => {
+      const body = (called: string): Somewhere => ({ kind: 'body', body: world.bodies.find((body) => body.name === called)! });
+      const place: Somewhere = name === 'earth' ? body('Earth') : name === 'system' ? body('Sun') : { kind: 'milky way' };
+      return world.focusOnScene(place, tree.get(STORY_FRAMES[name]));
+    },
+    shine: (light) => scene.lightPast(light),
+    calm: () => calm.matches,
+    fade: () => canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, easing: 'ease-out' }),
+  });
+  const historyPanel = new HistoryPanel(past, director);
+  const takeView = () => {
+    sharing.interrupt();
+    director.take();
+  };
   /** Goes back to the beginning of the universe, of our galaxy, of the Solar System or of the Earth, or to a moment of their history. */
-  const startHistory = (name: StoryName = past.story.name, age?: number, plays = !matchMedia('(prefers-reduced-motion: reduce)').matches) => {
+  const startHistory = (name: StoryName = past.story.name, age?: number, plays = !calm.matches) => {
     sharing.interrupt();
     card.hide();
     navigator.disembark();
@@ -222,35 +262,20 @@ function start(canvas: HTMLCanvasElement): void {
     if (clock.running) clock.run(0);
     navigator.nearest = null;
     past.begin(name, plays, age);
-    const { nearest } = past.story;
-    bestView = past.view;
-    if (name === 'universe') {
-      void scene.web.load().then(() => (historyPanel.failed = scene.web.failed));
-      const near = navigator.mode !== 'orbit' || navigator.logDistance < nearest;
-      if (near) navigator.goHome();
-      navigator.nearest = nearest;
-      // Home may be a street that the address asked for.
-      if (near) navigator.zoomTo(OPENING_LOG);
-      return;
-    }
     historyPanel.failed = false;
+    if (name === 'universe') void scene.web.load().then(() => (historyPanel.failed = scene.web.failed));
     if (name === 'earth') {
       void scene.loadEarthPast().then((failed) => {
         // By the time it is known, another one may be open.
         if (past.story.name === name) historyPanel.failed = failed;
       });
     }
-    if (name === 'galaxy') navigator.travelTo(world.focusOnMilkyWay(), bestView, world.aboveMilkyWay());
-    else if (name === 'earth') navigator.travelTo(world.focusOnBody(world.bodies.find((body) => body.name === 'Earth')!), bestView, world.aboveEarth(EarthPast.SIDE));
-    else navigator.travelTo(world.focusOnBody(world.bodies.find((body) => body.name === 'Sun')!), bestView, world.aboveSolarSystem());
-    navigator.nearest = nearest;
+    director.begin();
+    // Nobody flies off into the past.
+    navigator.nearest = -Infinity;
   };
   /** Whether the view is where a history can be seen from. */
-  const arrivedAtStory = () => {
-    const { name, nearest } = past.story;
-    if (name === 'universe') return navigator.logDistance > nearest - 0.01;
-    return past.shown > 0 || Math.abs(navigator.logDistance - past.view) < STORY_ARRIVES;
-  };
+  const arrivedAtStory = () => past.open && (past.shown > 0 || Math.abs(navigator.logDistance - director.log) < STORY_ARRIVES);
   historyPanel.onOpen = (name) => startHistory(name);
   historyPanel.onClose = () => stopHistory();
   historyPanel.onChange = () => (arrived = true);
@@ -276,7 +301,11 @@ function start(canvas: HTMLCanvasElement): void {
   const stopHistory = () => {
     if (!past.open) return;
     past.end();
+    director.end();
     navigator.nearest = null;
+    // It goes on from here, but level again, and around what is there today.
+    const { kind } = world.placeOf(navigator.focus);
+    if (navigator.focus.anchor.frame && (kind === 'body' || kind === 'milky way')) navigator.focusOn(world.focusOnPlace(world.placeOf(navigator.focus)));
   };
   const home = () => {
     sharing.interrupt();
@@ -296,7 +325,7 @@ function start(canvas: HTMLCanvasElement): void {
   };
   const updateTouch = attachTouch({
     navigator,
-    onMove: () => sharing.interrupt(),
+    onMove: takeView,
     land: () => {
       const { width, height } = renderer.view;
       let ahead: Focus | null = null;
@@ -334,7 +363,7 @@ function start(canvas: HTMLCanvasElement): void {
     },
     home,
     escape: () => card.hide() || historyPanel.fold(false),
-    onMove: () => sharing.interrupt(),
+    onMove: takeView,
     keys: {
       KeyI: askAboutFocus,
       KeyT: () => (past.open ? past.toggle() : clock.toggle()),
@@ -358,16 +387,21 @@ function start(canvas: HTMLCanvasElement): void {
     garden.settle();
   };
   new ResizeObserver(() => (resized = true)).observe(canvas);
-  const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  /** The share of the view's height that is covered by what tells a history. */
-  let covered = 0;
+  /** The shares of the view's height that are covered by all that tells a history, and by only what there is to read. */
+  let covered = { all: 0, told: 0 };
   const teller = document.querySelector('#history')!;
-  new ResizeObserver(() => {
-    const { top, height } = teller.getBoundingClientRect();
-    // On a phone, there is also something along the top.
-    covered = height > 0 ? Math.min(0.6, Math.max(0, 1 - (top + (innerWidth < 700 ? 60 : 0)) / innerHeight)) : 0;
+  const toRead = document.querySelector('#history-told')!;
+  const measure = new ResizeObserver(() => {
+    /** `above` is what there is along the top, on a phone. */
+    const share = (part: Element, above: number) => {
+      const { top, height } = part.getBoundingClientRect();
+      return height > 0 ? Math.min(0.6, Math.max(0, 1 - (top + above) / innerHeight)) : 0;
+    };
+    covered = { all: share(teller, innerWidth < 760 ? 60 : 0), told: share(toRead, 0) };
     arrived = true;
-  }).observe(teller);
+  });
+  measure.observe(teller);
+  measure.observe(toRead);
 
   const pace = new Pace(pixelRatio);
   // Tests compare views with each other, on computers without a graphics card.
@@ -442,15 +476,12 @@ function start(canvas: HTMLCanvasElement): void {
       historyPanel.show();
       arrived = true;
     }
-    // Things get smaller and larger as the story goes on. The view goes along, and keeps whatever somebody has zoomed.
-    if (past.open && past.view !== bestView) {
-      navigator.zoomBy(past.view - bestView);
-      bestView = past.view;
-    }
-    // The ancient Earth moves up, out of the way of what covers the view.
-    if (past.shows('earth') > 0 && scene.lift !== covered) {
-      const gap = covered - scene.lift;
-      scene.lift = calm.matches || Math.abs(gap) < 1e-3 ? covered : scene.lift + gap * (1 - Math.exp(-6 * seconds));
+    if (director.update(seconds)) arrived = true;
+    // The middle of the view moves up, out of the way of what covers the lower part of it.
+    const lift = past.shown > 0 ? 0.5 * (past.direction !== 0 && covered.told > 0 ? covered.told : covered.all) * canvas.clientHeight : 0;
+    if (renderer.lift !== lift) {
+      const gap = lift - renderer.lift;
+      renderer.lift = calm.matches || Math.abs(gap) < 0.25 ? lift : renderer.lift + gap * (1 - Math.exp(-6 * seconds));
       arrived = true;
     }
     updateTouch(seconds);
@@ -487,7 +518,7 @@ function start(canvas: HTMLCanvasElement): void {
   requestAnimationFrame(tick);
 
   if (import.meta.env.MODE !== 'production') {
-    window.universe = { tree, clock, world, earth, stars, galaxies, ephemeris, renderer, navigator, ship, facts, space, garden: gardenScene, history: past, web: scene.web, pace, draw, isBusy: () => earth.busy || stars.busy || galaxies.busy || scene.busy || garden.busy };
+    window.universe = { tree, clock, world, earth, stars, galaxies, ephemeris, renderer, navigator, ship, facts, space, garden: gardenScene, history: past, director, web: scene.web, pace, draw, isBusy: () => earth.busy || stars.busy || galaxies.busy || scene.busy || garden.busy };
   }
 }
 
@@ -509,6 +540,7 @@ declare global {
       space: SpaceMotion;
       garden: GardenScene;
       history: History;
+      director: Director;
       web: CosmicWeb;
       pace: Pace;
       draw: (pose: CameraPose, same?: boolean) => void;

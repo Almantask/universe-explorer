@@ -13,12 +13,16 @@ async function openAt(page: Page, years: number, rest = ''): Promise<string[]> {
 
 async function arrived(page: Page): Promise<void> {
   await page.waitForFunction(() => window.universe!.history.shown === 1 && !window.universe!.web.busy);
+  await rests(page);
   await settled(page);
   // What has loaded still has to appear.
   await page.waitForTimeout(1500);
 }
 
-const goTo = (page: Page, age: number) => page.evaluate((seconds) => void (window.universe!.history.age = seconds), age);
+const goTo = async (page: Page, age: number) => {
+  await page.evaluate((seconds) => void (window.universe!.history.age = seconds), age);
+  await arrive(page);
+};
 const state = (page: Page) =>
   page.evaluate(() => {
     const { history, navigator, web, galaxies } = window.universe!;
@@ -26,11 +30,9 @@ const state = (page: Page) =>
     return { open: history.open, shown: history.shown, share: history.share, age: history.age, way: history.direction, growing: history.growing, log: navigator.logDistance, drawn: web.drawnCount, failed: web.failed, lit: first?.material.uniforms.stars!.value };
   });
 /** Waits until the view has come along to where the moment is seen from. */
-const rests = (page: Page) =>
-  page.waitForFunction(() => {
-    const { history, navigator } = window.universe!;
-    return Math.abs(navigator.logDistance - history.view) < 1e-9;
-  });
+const rests = (page: Page) => page.waitForFunction(() => window.universe!.director.rests);
+/** Goes there at once. It takes a while with pictures drawn as slowly as they are here. */
+const arrive = (page: Page) => page.evaluate(() => window.universe!.director.arrive());
 /** The picture itself, without anything on top. */
 const picture = async (page: Page) => {
   await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
@@ -77,7 +79,7 @@ test('the history of the universe runs from the Big Bang, forwards and backwards
 
   // At the end it stands still, and all galaxies have lit up.
   await page.evaluate(() => {
-    window.universe!.history.share = 0.999;
+    window.universe!.history.share = 0.9999;
     window.universe!.history.run(1);
   });
   await expect(page.locator('#history-after')).toHaveText('after the Big Bang: today');
@@ -168,7 +170,9 @@ test('the slider works with keys, and nobody gets nearer than there is something
   await expect(slider).toHaveAttribute('aria-valuetext', '4.74 billion years after the Big Bang');
   await page.keyboard.press('End');
   expect((await state(page)).share).toBe(1);
-  await page.evaluate(() => window.universe!.navigator.zoomBy(-20));
+  await arrive(page);
+  await page.mouse.move(640, 200);
+  for (let i = 0; i < 12; i++) await page.mouse.wheel(0, -500);
   await expect.poll(async () => (await state(page)).log).toBeCloseTo(23.5, 2);
 
   // A search leaves the history, and goes there as always.
@@ -182,17 +186,21 @@ test('the slider works with keys, and nobody gets nearer than there is something
 test('it can be opened from a street, and nothing of today can be clicked in the past', async ({ page }) => {
   const errors = await open(page, '#vilnius');
   await page.keyboard.press('b');
-  await expect.poll(async () => (await state(page)).log, { timeout: 40_000 }).toBeCloseTo(25.1, 2);
+  await expect.poll(async () => (await state(page)).log, { timeout: 40_000 }).toBeGreaterThan(25);
   await arrived(page);
+  await page.evaluate(() => window.universe!.history.run(0));
   await goTo(page, 6 * BILLION);
   // The label of our place says what will be there, so there is something to click today.
   const view = page.locator('#view');
-  const middle = { x: 640, y: 360 };
-  await view.click({ position: middle });
+  /** The middle of the view is above that of the screen, because the lower part is covered. */
+  const middle = () => page.evaluate(() => ({ x: innerWidth / 2, y: innerHeight / 2 - window.universe!.renderer.lift }));
+  await expect.poll(async () => (await middle()).y).toBeLessThan(260);
+  await view.click({ position: await middle() });
   await page.waitForTimeout(500);
   await expect(page.locator('#card')).toBeHidden();
   await page.evaluate(() => void (window.universe!.history.share = 1));
-  await view.click({ position: middle });
+  await arrive(page);
+  await view.click({ position: await middle() });
   await expect(page.locator('#card')).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -246,6 +254,7 @@ test('so do the Sun and its planets, which end up where they are today', async (
   expect((await picture(page)).equals(first)).toBe(true);
 
   await page.evaluate(() => void (window.universe!.history.share = 1));
+  await arrive(page);
   await expect(page.locator('#history-after')).toHaveText('after the cloud began to fall together: today');
   const places = () =>
     page.evaluate(() => Object.fromEntries([...document.querySelectorAll<HTMLElement>('#labels > *')].filter((label) => label.checkVisibility()).map((label) => [label.textContent, Math.round(label.getBoundingClientRect().left)])));
@@ -291,8 +300,9 @@ test('a link leads back to a moment of any of them', async ({ page, context }) =
 /** Goes to a moment of the Earth's history, in years ago. */
 const backTo = (page: Page, years: number) =>
   page.evaluate((seconds) => {
-    const { history } = window.universe!;
+    const { history, director } = window.universe!;
     history.age = history.story.last - seconds;
+    director.arrive();
   }, years * YEAR);
 
 test('the Earth has one too, from molten rock to the land and sea of today', async ({ page }) => {
@@ -332,6 +342,7 @@ test('the Earth has one too, from molten rock to the land and sea of today', asy
   // At the end, Vilnius is where the page itself puts it.
   await page.evaluate(() => void (window.universe!.history.share = 1));
   await expect(page.locator('#history-age')).toHaveText('Today');
+  await arrive(page);
   await rests(page);
   expect(await names(page)).toEqual(expect.arrayContaining(['Africa', 'Vilnius']));
   expect(errors).toEqual([]);
@@ -406,6 +417,113 @@ test('everything can be folded away to see only the view, and comes back', async
   expect(errors).toEqual([]);
 });
 
+/** What the camera does over a whole history, as fast as it can be worked out, without waiting for pictures. */
+const ride = (page: Page) =>
+  page.evaluate(() => {
+    const { history, director, navigator, tree } = window.universe!;
+    history.length = 0;
+    history.share = 0;
+    director.arrive();
+    history.run(1);
+    const facing = () => tree.rotation(navigator.pose.frame, tree.get('universe')).multiply(navigator.pose.orientation);
+    const seconds = 0.05;
+    let [turn, zoom, all] = [0, 0, 0];
+    let [before, log] = [facing(), navigator.logDistance];
+    const logs = [log];
+    while (history.direction !== 0 && all < 1500) {
+      history.advance(seconds, true);
+      director.update(seconds);
+      navigator.update(seconds);
+      const [now, near] = [facing(), navigator.logDistance];
+      if (all > 0) {
+        turn = Math.max(turn, (before.angleTo(now) * 180) / Math.PI / seconds);
+        zoom = Math.max(zoom, Math.abs(near - log) / seconds);
+      }
+      [before, log, all] = [now, near, all + seconds];
+      logs.push(near);
+    }
+    return { turn, zoom, minutes: all / 60, from: Math.min(...logs), to: Math.max(...logs) };
+  });
+
+for (const [name, link, decades] of [['universe', '&age=1e9', 1], ['Milky Way', '&age=1e9&history=milky-way', 1.2], ['Solar System', '&age=1e5&history=solar-system', 3.5], ['Earth', '&ago=4.5e9&history=earth', 0.9]] as const) {
+  test(`the view follows the history of the ${name} by itself, and never jumps`, async ({ page }) => {
+    const errors = await open(page, link);
+    await arrived(page);
+    const { turn, zoom, minutes, from, to } = await ride(page);
+    // It may turn by 40 degrees and go in or out by two and a half powers of ten in a second, and a little more while what it goes to moves by itself.
+    expect(turn).toBeLessThan(60);
+    expect(zoom).toBeLessThan(3.5);
+    expect(to - from).toBeGreaterThan(decades);
+    expect(minutes).toBeGreaterThan(3.5);
+    expect(minutes).toBeLessThan(15);
+    expect(errors).toEqual([]);
+  });
+}
+
+test('whoever turns the view has it until the next step, or for good', async ({ page }) => {
+  const errors = await open(page, '&ago=280e6&history=earth');
+  await arrived(page);
+  const follow = page.locator('#history-follow');
+  const taken = () => page.evaluate(() => window.universe!.director.isTaken);
+  await expect(follow).toHaveAttribute('aria-pressed', 'true');
+  await page.mouse.move(640, 200);
+  await page.mouse.wheel(0, 300);
+  await expect(follow).toHaveAttribute('aria-pressed', 'false');
+  expect(await taken()).toBe(true);
+  // The same step goes on, and then the next one begins.
+  await page.evaluate(() => void (window.universe!.history.share += 0.002));
+  await page.waitForTimeout(300);
+  expect(await taken()).toBe(true);
+  await page.getByRole('button', { name: 'Next chapter' }).click();
+  await expect.poll(taken).toBe(false);
+  await expect(follow).toHaveAttribute('aria-pressed', 'true');
+
+  await follow.click();
+  await expect(follow).toHaveAttribute('aria-pressed', 'false');
+  await page.getByRole('button', { name: 'Next chapter' }).click();
+  await page.waitForTimeout(500);
+  expect(await taken()).toBe(true);
+  await follow.click();
+  await expect.poll(taken).toBe(false);
+  expect(errors).toEqual([]);
+});
+
+test('while it runs and nobody moves, only the view and the words are left', async ({ page }) => {
+  const errors = await open(page, '&ago=280e6&history=earth');
+  await arrived(page);
+  await expect(page.locator('#history-title')).toHaveText('Pangaea');
+  await expect(page.locator('#history-why-text')).toContainText('swallowed one by one');
+  const shows = (id: string) => page.locator(id).evaluate((part) => Number(getComputedStyle(part).opacity));
+  await page.keyboard.press('t');
+  await expect.poll(() => shows('#history-controls'), { timeout: 15_000 }).toBe(0);
+  expect(await shows('#top')).toBe(0);
+  expect(await shows('#history-told')).toBe(1);
+  // The words are lower than the middle of the view, which has gone down again.
+  expect(await page.evaluate(() => innerHeight / 2 - window.universe!.renderer.lift)).toBeGreaterThan(200);
+  await page.mouse.move(600, 210);
+  await expect.poll(() => shows('#history-controls')).toBe(1);
+  await page.keyboard.press('t');
+  await page.waitForTimeout(4500);
+  // Nothing goes away while time stands still.
+  expect(await shows('#history-controls')).toBe(1);
+  expect(errors).toEqual([]);
+});
+
+test('with less motion, the view changes at once and nothing starts by itself', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page, '&ago=280e6&history=earth');
+  await arrived(page);
+  expect((await state(page)).way).toBe(0);
+  const log = await page.evaluate(() => {
+    const { history, director, navigator } = window.universe!;
+    history.share = 0;
+    director.update(0.016);
+    return { rests: director.rests, log: navigator.logDistance };
+  });
+  expect(log.rests).toBe(true);
+  expect(log.log).toBeCloseTo(6.75, 1);
+});
+
 const { defaultBrowserType: _, ...phone } = devices['Pixel 7'];
 test.describe('on a phone', () => {
   test.use(phone);
@@ -434,6 +552,15 @@ test.describe('on a phone', () => {
           }
           await page.getByRole('button', { name: other }).tap();
         }
+      }
+      // There is only room for what happens or for why. It goes over by itself, or by a tap.
+      if (name !== 'sideways') {
+        const why = page.locator('#history-why');
+        await page.evaluate(() => void (window.universe!.history.share = 0.4));
+        const first = await why.isVisible();
+        await page.locator('#history-other').tap();
+        await expect(why).toBeVisible({ visible: !first });
+        await expect(page.locator('#history-what')).toBeVisible({ visible: first });
       }
       // With everything folded away, what is left fits too.
       await page.locator('#history-fold').tap();

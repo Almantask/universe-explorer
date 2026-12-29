@@ -160,11 +160,22 @@ export class LayeredRenderer {
   }
 
   resize(width: number, height: number, pixelRatio: number, fovY: number): void {
-    this.viewport = { width, height, fovY };
+    this.viewport = { ...this.viewport, width, height, fovY };
     this.pixelRatio = pixelRatio;
     this.gl.setPixelRatio(pixelRatio);
     this.gl.setSize(width, height, false);
     this.fit();
+  }
+
+  /** By how many pixels the middle of the view is above that of the screen. */
+  get lift(): number {
+    return this.viewport.lift ?? 0;
+  }
+
+  set lift(lift: number) {
+    if (lift === this.lift) return;
+    this.viewport = { ...this.viewport, lift };
+    this.backdrop.forget();
   }
 
   /** The view can be drawn with fewer pixels than the screen has: this share of them, along each side. Memory and work go down with its square. */
@@ -278,7 +289,7 @@ export class LayeredRenderer {
     const near = Math.min(owner.spec.nearMetres, ...pose.frame.chain().map(({ spec }) => (spec.touchesParent ? spec.nearMetres : Infinity)));
     camera.near = near / owner.metresPerUnit;
     camera.far = owner.spec.farMetres / owner.metresPerUnit;
-    camera.updateProjectionMatrix();
+    aimCamera(camera, viewport);
   }
 
   private renderFrame(frame: Frame, owner: Frame, pose: CameraPose): void {
@@ -368,6 +379,15 @@ class Backdrop {
     if (this.inMemory) this.picture.dispose();
     this.inMemory = false;
     this.taken = null;
+  }
+}
+
+/** Has a camera look straight ahead at the middle of the view, which need not be that of the screen. */
+export function aimCamera(camera: PerspectiveCamera, { width, height, lift = 0 }: Viewport): void {
+  if (lift !== 0) camera.setViewOffset(width, height, 0, lift, width, height);
+  else {
+    if (camera.view) camera.view.enabled = false;
+    camera.updateProjectionMatrix();
   }
 }
 

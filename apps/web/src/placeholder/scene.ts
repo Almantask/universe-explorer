@@ -3,7 +3,7 @@ import { PARSEC, pixelsPerRadian, PointField, rebase, smoothstep, type CameraPos
 import { AROUND_SUN, Aurora, Background, CosmicWeb, EarthPast, FALL_BEGAN, FIRST_SOLIDS, Globe, MilkyWayPast, PLANETS, Rings, SolarBirth, StarBall, sunNature, YEAR, type Ephemeris, type RequestQueue, type StarNature } from '@universe/layers';
 import type { History } from '../history';
 import { BACKGROUND_URL, EARTH_PAST_SOURCE, PLANET_MAPS, SATURN_RINGS, WEB_SOURCE } from '../sources';
-import { STORIES } from '../stories';
+import { STORIES, STORY_FRAMES } from '../stories';
 import type { Subject } from '../subjects';
 import { seededRandom } from './clouds';
 import { FarPlanetScene, nearestLine } from './farPlanets';
@@ -41,8 +41,10 @@ export interface PlaceholderScene {
   readonly web: CosmicWeb;
   /** Fetches what the history of the Earth is made of. Returns whether that failed. */
   loadEarthPast(): Promise<boolean>;
-  /** From 0 to 1, by how much of half the view's height the ancient Earth is drawn above the middle, because something covers what is below. */
-  lift: number;
+  /** Where something of the history that is open is at its moment, in the frame of that history. Null if it is not there. */
+  whereInPast(name: string): Vector3 | null;
+  /** Where light on the ancient Earth is to come from, along the camera's axes. */
+  lightPast(light: Vector3): void;
   /** What has a name at the moment that the history of our galaxy, the Solar System or the Earth shows. */
   pastNames(): { name: string; frame: Frame; position: Vector3 }[];
   /** Whether pictures of the planets or the sky are still on their way. */
@@ -112,10 +114,7 @@ export function buildPlaceholderScene({ world, renderer, ephemeris, queue, point
   root('galaxy').add(world.spiral.points, world.stars.group);
   renderer.onBeforeRender(tree.get('galaxy'), (view) => {
     const past = history.shows('galaxy');
-    if (past > 0 && !milkyWayPast) {
-      milkyWayPast = new MilkyWayPast({ picture: world.galaxyPicture, sun: tree.transformPoint(tree.get('system'), tree.get('galaxy'), new Vector3()), random: seededRandom(1228), pointScale, sparing });
-      root('galaxy').add(milkyWayPast.group);
-    }
+    if (past > 0) milkyWay();
     milkyWayPast?.update(view, history.cosmicAge, past, solidity);
     world.spiral.follow(view.local.position);
     // The real stars only stand where they are today.
@@ -139,15 +138,24 @@ export function buildPlaceholderScene({ world, renderer, ephemeris, queue, point
   root('system').add(...paths.map(({ line }) => line), markers.points);
   renderer.onBeforeRender(tree.get('system'), (view) => {
     const past = history.shows('system');
-    if (past > 0 && !birth) {
-      birth = new SolarBirth({ paths: ephemeris, random: seededRandom(4567), pointScale, sparing, shareOf: solar.shareOf });
-      root('system').add(birth.group);
-    }
+    if (past > 0) solarBirth();
     birth?.update(view, history.age, past);
     markers.points.visible = past < 0.5;
     stars.get(tree.get('system'))!.group.visible = past < 0.5;
   });
 
+  const milkyWay = () => {
+    if (milkyWayPast) return milkyWayPast;
+    milkyWayPast = new MilkyWayPast({ picture: world.galaxyPicture, sun: tree.transformPoint(tree.get('system'), tree.get('galaxy'), new Vector3()), random: seededRandom(1228), pointScale, sparing });
+    root('galaxy').add(milkyWayPast.group);
+    return milkyWayPast;
+  };
+  const solarBirth = () => {
+    if (birth) return birth;
+    birth = new SolarBirth({ paths: ephemeris, random: seededRandom(4567), pointScale, sparing, shareOf: solar.shareOf });
+    root('system').add(birth.group);
+    return birth;
+  };
   const ancientEarth = () => {
     if (earthPast) return earthPast;
     earthPast = new EarthPast({ source: EARTH_PAST_SOURCE, random: seededRandom(66), pointScale, sparing, shareOf: (ago) => ours.shareOf(ours.last - ago * 1e6 * YEAR) });
@@ -253,11 +261,17 @@ export function buildPlaceholderScene({ world, renderer, ephemeris, queue, point
       await past.load();
       return past.failed;
     },
-    get lift() {
-      return earthPast?.lift ?? 0;
+    whereInPast(name) {
+      const { story } = history;
+      const frame = tree.get(STORY_FRAMES[story.name]);
+      if (story.name === 'galaxy') return milkyWay().whereIs(name, history.cosmicAge);
+      if (story.name === 'system') return solarBirth().whereIs(name, history.age);
+      if (story.name === 'earth') return ancientEarth().whereIs(name, history.million, tree.transformPoint(tree.get('moon'), frame, new Vector3()));
+      const cluster = world.galaxies.clusters.find((cluster) => cluster.name === name);
+      return cluster?.position.clone() ?? null;
     },
-    set lift(lift) {
-      if (earthPast) earthPast.lift = lift;
+    lightPast(light) {
+      earthPast?.light.copy(light);
     },
     pastNames() {
       if (history.shows('galaxy') > 0.5 && milkyWayPast) {

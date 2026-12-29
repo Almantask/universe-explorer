@@ -1,7 +1,8 @@
 import { dayLength, EDGE, kelvinAt, sizeAt, YEAR } from '@universe/layers';
 import { MEGAPARSEC } from '@universe/engine';
 import { chapterAt } from './chapters';
-import { LENGTHS, type History } from './history';
+import type { Director } from './director';
+import { LENGTHS, readingSeconds, type History } from './history';
 import { length, number, onLanguage, say } from './language';
 import { STORY_NAMES, type StoryName } from './stories';
 
@@ -14,7 +15,9 @@ export const SLIDER_NAMES: Record<StoryName, string> = {
 };
 /** How far one press of an arrow key goes. */
 const KEY_STEP = 0.01;
-export const LENGTH_NAMES: Record<(typeof LENGTHS)[number], string> = { 30: 'In 30 seconds', 90: 'In 90 seconds', 300: 'In 5 minutes' };
+export const LENGTH_NAMES: Record<(typeof LENGTHS)[number], string> = { 0: 'Read along', 300: 'In 5 minutes', 90: 'In 90 seconds', 30: 'In 30 seconds' };
+/** Milliseconds that everything stays, after somebody last moved, while a history runs. */
+const STAYS = 3000;
 
 /** The largest first, in seconds. */
 export const TIMES: readonly [seconds: number, text: string][] = [
@@ -61,14 +64,21 @@ export class HistoryPanel {
   /** Another moment is to be shown. */
   onChange: () => void = () => {};
   private readonly history: History;
+  private readonly director: Director;
   private chapter = -1;
+  /** What to read where there is only room for one of the two, if somebody has chosen it for this step. */
+  private chosen: 'text' | 'why' | null = null;
+  private timer = 0;
   private broken = false;
   private told: StoryName | null = null;
   private wasOpen = false;
+  private runs = false;
   private folded = false;
 
-  constructor(history: History) {
+  constructor(history: History, director: Director) {
     this.history = history;
+    this.director = director;
+    director.onChange = () => this.show();
     history.onChange = () => {
       this.show();
       this.onChange();
@@ -100,8 +110,48 @@ export class HistoryPanel {
     const pace = get<HTMLSelectElement>('history-pace');
     pace.addEventListener('change', () => (history.length = Number(pace.value)));
     get('history-grow').addEventListener('click', () => (history.growing = !history.growing));
+    // The view is somebody's own until the next step. This gives it back at once, or keeps it for good.
+    get('history-follow').addEventListener('click', () => {
+      const follows = director.following && !director.isTaken;
+      if (!follows) director.release();
+      director.following = !follows;
+    });
+    get('history-other').addEventListener('click', () => {
+      this.chosen = this.reading === 'why' ? 'text' : 'why';
+      this.show();
+    });
+    let [x, y] = [NaN, NaN];
+    window.addEventListener('pointermove', (event) => {
+      // Browsers also say this when something moves away from under a pointer that stands still.
+      if (event.clientX === x && event.clientY === y) return;
+      [x, y] = [event.clientX, event.clientY];
+      this.wake();
+    });
+    for (const type of ['pointerdown', 'keydown'] as const) window.addEventListener(type, () => this.wake(), true);
     onLanguage(() => this.write());
     this.write();
+  }
+
+  /** While a history runs and nobody moves, only what there is to read stays. Everything else comes back at once when somebody does. */
+  private wake(): void {
+    window.clearTimeout(this.timer);
+    document.body.classList.remove('quiet');
+    if (!this.history.open || this.history.direction === 0) return;
+    this.timer = window.setTimeout(() => {
+      const used = matchMedia('(hover: hover)').matches ? ':is(:hover, :has(:focus-visible))' : ':has(:focus-visible)';
+      if (document.querySelector(`:is(#history-controls, #top, #card)${used}`)) this.wake();
+      else document.body.classList.add('quiet');
+    }, STAYS);
+  }
+
+  /** What there is to read now, where there is only room for one of the two: first what happens, and then why. That is so backwards as well. */
+  private get reading(): 'text' | 'why' {
+    if (this.chosen) return this.chosen;
+    const { history } = this;
+    const { from, until } = history.stepShares;
+    const { text, why } = readingSeconds(history.story.chapters[history.step]!);
+    const on = (history.share - from) / (until - from);
+    return (history.direction < 0 ? 1 - on : on) < text / (text + why) ? 'text' : 'why';
   }
 
   /** Leaves only the view and a small bar, or shows everything again. Returns whether that changed anything. */
@@ -181,6 +231,7 @@ export class HistoryPanel {
       this.wasOpen = open;
       document.body.classList.toggle('history', open);
       get('history').hidden = !open;
+      this.wake();
       get('history-open').setAttribute('aria-pressed', String(open));
     }
     if (!open) return void this.fold(false);
@@ -200,6 +251,16 @@ export class HistoryPanel {
       this.chapter = chapter;
       put('history-title', say(story.chapters[chapter]!.title));
       put('history-text', say(story.chapters[chapter]!.text));
+      put('history-why-text', say(story.chapters[chapter]!.why));
+      this.chosen = null;
+    }
+    const { reading } = this;
+    get('history-told').dataset.reading = reading;
+    put('history-other', say(reading === 'why' ? 'What?' : 'Why?'));
+    get('history-follow').setAttribute('aria-pressed', String(this.director.following && !this.director.isTaken));
+    if ((direction !== 0) !== this.runs) {
+      this.runs = direction !== 0;
+      this.wake();
     }
     for (const [id, way] of [['history-back', -1], ['history-stop', 0], ['history-forward', 1]] as const) get(id).setAttribute('aria-pressed', String(direction === way));
     get('history-grow').setAttribute('aria-pressed', String(history.growing));

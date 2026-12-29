@@ -1,5 +1,5 @@
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Group, Points, ShaderMaterial, Vector3, Vector4, type Data3DTexture } from 'three';
-import { pixelsPerRadian, smoothstep, type CameraPose, type ViewState, type Viewport } from '@universe/engine';
+import { middleOf, pixelsPerRadian, smoothstep, type CameraPose, type ViewState, type Viewport } from '@universe/engine';
 import { AXIS_TURN, DISTANCE_ORIGINS, GALAXY_TINTS, galaxyId, galaxyLooks, GalaxyNode, type DistanceOrigin, type Galaxy, type GalaxyRow, type GalaxySource } from './galaxyTiles';
 import { nearestPoint, STEPS, type PointRef } from './octree';
 import { RequestQueue } from './queue';
@@ -432,7 +432,7 @@ export class Galaxies {
       for (let i = 0; node.words && i < node.count; i++) {
         node.position(i, at).sub(eye).applyQuaternion(toView);
         if (at.z >= 0) continue;
-        const gap = Math.hypot(viewport.width / 2 - (at.x / at.z) * scale - x, viewport.height / 2 + (at.y / at.z) * scale - y);
+        const gap = Math.hypot(middleOf(viewport).x - (at.x / at.z) * scale - x, middleOf(viewport).y + (at.y / at.z) * scale - y);
         if (gap > 60 * reach) continue;
         const distance = at.length();
         const radius = (node.diameter(i) / distance) * scale * 0.4;

@@ -208,6 +208,17 @@ export class Navigator {
     this.update(0);
   }
 
+  /** Put the camera exactly there at once. Whoever leads the view sees to it that it goes smoothly, and calls this for every picture. */
+  lead(focus: Focus, { yaw, pitch, logDistance }: Angle): void {
+    if (focus !== this.focus) this.onFocus();
+    this.roaming = this.takingOff = false;
+    this.turn = null;
+    this.orbit.focus = focus;
+    this.orbit.yaw = yaw;
+    this.orbit.pitch = pitch;
+    this.orbit.jumpTo(logDistance);
+  }
+
   /** Drag, in radians: swings around the focus, or turns the view when roaming. */
   turnBy(yaw: number, pitch: number): void {
     if (this.leaping) return;

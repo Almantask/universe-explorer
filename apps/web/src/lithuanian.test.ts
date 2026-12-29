@@ -69,7 +69,7 @@ describe('Lithuanian', () => {
   });
 
   it('has everything about the history of the universe', () => {
-    expect(missing([...Object.values(STORIES).flatMap(({ chapters, marks, since, sinceToday, told }) => [...chapters.flatMap(({ title, text, note }) => [title, text, note]), ...marks.map(([, text]) => text), since, sinceToday, told]), ...[...TIMES, ...HEATS].map(([, text]) => text), ...Object.values(LENGTH_NAMES)])).toEqual([]);
+    expect(missing([...Object.values(STORIES).flatMap(({ chapters, marks, since, sinceToday, told }) => [...chapters.flatMap(({ title, text, why, note }) => [title, text, why, note]), ...marks.map(([, text]) => text), since, sinceToday, told]), ...[...TIMES, ...HEATS].map(([, text]) => text), ...Object.values(LENGTH_NAMES)])).toEqual([]);
     expect(missing(['after the Big Bang', 'after the Big Bang: today', 'all that can be seen is {0} across', 'all that can be seen today was {0} across', 'Where the Sun will be', 'Today', '{0} ago', 'a day had {0} {0:hour|hours}', ...Object.values(SLIDER_NAMES)])).toEqual([]);
     expect(EARTH_PLACES.map((name) => [name, skyName(name)]).filter(([name, shown]) => name === shown)).toEqual([['Vilnius', 'Vilnius']]);
     expect([1e-12, 5e-6, 1, 1200, 370_000 * YEAR, 3.5e9 * YEAR].map((age) => ageText(age))).toEqual(['1 trilijoninė sekundės dalis', '5 milijoninės sekundės dalys', '1 sekundė', '20 minučių', '370\u00a0000 metų', '3,5 mlrd. metų']);

@@ -10,6 +10,7 @@ import {
   placeFocus,
   POLE_RADIUS,
   PointField,
+  middleOf,
   projectToScreen,
   rebase,
   smoothstep,
@@ -436,7 +437,7 @@ export class PlaceholderWorld implements World {
   /** What is under a point on the screen, as something to turn and zoom around. */
   pick(pose: CameraPose, viewport: Viewport, x: number, y: number, reach = PICK_PIXELS): Focus | null {
     const scale = pixelsPerRadian(viewport);
-    const ray = new Vector3((x - viewport.width / 2) / scale, (viewport.height / 2 - y) / scale, -1).normalize();
+    const ray = new Vector3((x - middleOf(viewport).x) / scale, (middleOf(viewport).y - y) / scale, -1).normalize();
     const near = (frame: Frame, point: Vector3) => {
       const at = projectToScreen(this.tree, pose, viewport, frame, point);
       return at && Math.hypot(at.x - x, at.y - y) < reach ? at : null;
@@ -590,7 +591,7 @@ export class PlaceholderWorld implements World {
   private onDisc({ position, orientation }: CameraPose, viewport: Viewport, x: number, y: number): boolean {
     const scale = pixelsPerRadian(viewport);
     const stretch = new Vector3(1, 1, 1 / DISC_THICKNESS);
-    const ray = new Vector3((x - viewport.width / 2) / scale, (viewport.height / 2 - y) / scale, -1).applyQuaternion(orientation).multiply(stretch).normalize();
+    const ray = new Vector3((x - middleOf(viewport).x) / scale, (middleOf(viewport).y - y) / scale, -1).applyQuaternion(orientation).multiply(stretch).normalize();
     const from = position.clone().multiply(stretch);
     // The nearest that the line of sight comes to the middle, ahead of the camera.
     return from.addScaledVector(ray, Math.max(0, -from.dot(ray))).length() * PARSEC < GALAXY_RADIUS;
@@ -680,6 +681,13 @@ export class PlaceholderWorld implements World {
     return this.lookedAt;
   }
 
+  /** Somewhere in a history, for whoever leads the view there: where it is and what counts as level are theirs to change. `place` is what it is a part of. */
+  focusOnScene(place: Place, frame: Frame): Focus {
+    const axes = new Quaternion();
+    const horizons = [{ frame, axes, from: -Infinity, to: -30 }, { frame, axes, from: -29, to: Infinity }];
+    return this.remember({ ...this.focusOnPlace(place), anchor: { frame, position: new Vector3() }, horizons, minLog: 0, aboveGround: true }, place);
+  }
+
   focusOnMilkyWay(): Focus {
     return this.remember(this.galaxyFocus('the Milky Way', this.milkyWay, new Vector3()), { kind: 'milky way' });
   }
@@ -714,7 +722,8 @@ export class PlaceholderWorld implements World {
     return this.sunInUniverse().sub(position).normalize();
   }
 
-  private sunInUniverse(): Vector3 {
+  /** In megaparsecs. */
+  sunInUniverse(): Vector3 {
     return this.tree.transformPoint(this.milkyWay, this.universe, SUN_IN_GALAXY);
   }
 
@@ -1212,7 +1221,7 @@ function nearestOnScreen(field: PointField, camera: CameraPose, viewport: Viewpo
   for (let i = 0; i < field.count; i++) {
     field.position(i, at).sub(camera.position).applyQuaternion(toView);
     if (at.z >= 0) continue;
-    const gap = Math.hypot(viewport.width / 2 - (at.x / at.z) * scale - x, viewport.height / 2 + (at.y / at.z) * scale - y);
+    const gap = Math.hypot(middleOf(viewport).x - (at.x / at.z) * scale - x, middleOf(viewport).y + (at.y / at.z) * scale - y);
     if (gap < best) {
       best = gap;
       index = i;

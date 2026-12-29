@@ -306,4 +306,134 @@ export const HISTORY: Record<string, string> = {
   'Colours of the Earth in the last few million years of its history': 'Pastarųjų kelių milijonų metų Žemės spalvos',
   'Which blow made the Moon, and how rock and iron give way': 'Koks smūgis sukūrė Mėnulį ir kaip deformuojasi uolienos ir geležis',
   'When the Earth got its air, its ice and its days': 'Kada Žemė gavo dabartinį orą, ledą ir paros trukmę',
+
+  // How to play it, and why things happened.
+  'Read along': 'Skaitymo tempu',
+  Follow: 'Sekti',
+  'Let the view go to whatever matters most': 'Vaizdas pats rodo tai, kas svarbiausia',
+  Why: 'Kodėl',
+  'Why?': 'Kodėl?',
+  'What?': 'Kas vyksta?',
+  'Everything that can be seen today was squeezed into a tiny space, and squeezing makes things hot. Particles hit each other so hard that whatever they formed was smashed again at once.':
+    'Viskas, ką šiandien galima matyti, buvo suspausta į mažytę erdvę, o spaudžiama medžiaga kaista. Dalelės daužėsi taip smarkiai, kad viskas, kas iš jų susidarydavo, tuoj pat vėl subyrėdavo.',
+  'As space grows, everything in it cools. The force between quarks does not get weaker when they move apart, so below some two trillion degrees, none of them can stay single.':
+    'Erdvei plečiantis, viskas joje vėsta. Kvarkams tolstant, juos laikanti jėga nesilpnėja, todėl žemiau maždaug dviejų trilijonų laipsnių nė vienas kvarkas nebegali likti vienas.',
+  'Protons push each other away, so only fast ones get close enough to stick. In the first minutes, the light was so hard that it broke every nucleus. After twenty, all were too slow.':
+    'Protonai stumia vienas kitą, todėl sukibti priartėja tik greiti. Pirmosiomis minutėmis šviesa buvo tokia stipri, kad suskaldydavo kiekvieną branduolį. Po dvidešimties minučių visi jau buvo per lėti.',
+  'Gravity pulls matter together, and the light that is trapped in it pushes it apart again. Back and forth it goes, and that is what sound is.':
+    'Gravitacija medžiagą traukia į krūvą, o joje įstrigusi šviesa vėl ją išstumia. Taip pirmyn ir atgal – o tai ir yra garsas.',
+  'At about 2,700 °C, light is no longer strong enough to tear electrons away from their atoms. And past whole atoms it goes nearly without touching them.':
+    'Maždaug 2\u00a0700 °C karštyje šviesa jau per silpna, kad išplėštų elektronus iš atomų. O pro nepažeistus atomus ji praskrieja beveik jų nekliudydama.',
+  'The light was stretched along with space, from orange to red, and on to heat that no eye can see. Stars need dense gas, and it takes gravity a hundred million years to gather that.':
+    'Šviesa išsitempė kartu su erdve: iš oranžinės virto raudona, o paskui šiluma, kurios akys nemato. Žvaigždėms reikia tankių dujų, o joms sutelkti gravitacijai prireikia šimto milijonų metų.',
+  'Gas gets hot when it falls together, and that holds it up. Molecules of hydrogen let the heat out. So it shrinks on, until its middle is hot enough to turn hydrogen into helium.':
+    'Krisdamos į krūvą dujos kaista, ir tai jas sulaiko. Vandenilio molekulės šilumą išleidžia. Todėl dujos traukiasi toliau, kol jų vidurys įkaista tiek, kad vandenilis ima virsti heliu.',
+  'The first stars were heavy and very hot, and shone mostly in ultraviolet. That light knocks electrons out of atoms, and gas without whole atoms lets it through.':
+    'Pirmosios žvaigždės buvo sunkios, labai karštos ir skleidė daugiausia ultravioletinę šviesą. Ji išmuša elektronus iš atomų, o dujos be sveikų atomų ją praleidžia.',
+  'Where there is more matter, there is more gravity, and that draws in yet more. A lump falls in fastest along its shortest side. So first it becomes a sheet, and then a thread.':
+    'Kur daugiau medžiagos, ten stipresnė gravitacija, ir ji pritraukia dar daugiau. Telkinys greičiausiai susitraukia išilgai trumpiausios kraštinės. Todėl pirma jis tampa lakštu, o paskui gija.',
+  'There was more cold gas than there has ever been since, and galaxies often ran into each other. That squeezes gas into stars, and drives it down to the black holes.':
+    'Šaltų dujų buvo daugiau nei kada nors vėliau, o galaktikos dažnai susidurdavo. Tai suspaudžia dujas į žvaigždes ir nugena jas prie juodųjų skylių.',
+  'Where threads cross, the most matter is, so all the rest flows there. In between, hardly anything is left, because a place that is a little emptier loses what it has.':
+    'Kur gijos kertasi, medžiagos daugiausia, todėl ten suteka ir visa kita. Tarp jų nelieka beveik nieko, nes truputį tuštesnė vieta praranda ir tai, ką turi.',
+  'Matter gets thinner as space grows, so its pull gets weaker. Something in empty space itself does not get thinner, and pushes. It is called dark energy, but that is only a name.':
+    'Erdvei plečiantis medžiaga retėja, tad ir jos trauka silpsta. Kažkas pačioje tuščioje erdvėje neretėja ir stumia. Tai vadinama tamsiąja energija, bet tai tik pavadinimas.',
+  'Stars that had died before made carbon, oxygen, silicon and iron, and blew them out into the gas. Without those, there would be nothing to build a planet from, or people.':
+    'Anksčiau žuvusios žvaigždės pagamino anglį, deguonį, silicį ir geležį ir išpūtė juos į dujas. Be jų nebūtų iš ko atsirasti nei planetai, nei žmonėms.',
+  'This is what the ripples in the fog have grown into. It will hardly change any more: space now grows faster than gravity can pull new clusters together.':
+    'Štai kuo išaugo raibuliai rūke. Daugiau beveik niekas nesikeis: dabar erdvė plečiasi greičiau, nei gravitacija spėja sutraukti naujus spiečius.',
+  'Light does not push matter that nobody can see. So that could gather early, while ordinary gas was still being held apart. Its lumps then drew the gas in.':
+    'Šviesa nestumia medžiagos, kurios niekas nemato. Todėl ji galėjo susitelkti anksti, kol įprastos dujos dar buvo išsklaidytos. Paskui jos telkiniai pritraukė dujas.',
+  'Small lumps form first, because they need less. Those that come too near to a large one stir up its stars, lose their speed that way, and sink in.':
+    'Pirma susidaro maži telkiniai, nes jiems reikia mažiau medžiagos. Kurie per arti priartėja prie didelio, išjudina jo žvaigždes, taip praranda greitį ir nugrimzta į jį.',
+  'Gas that falls in hits other gas, and that takes away every motion but the turning that all of it shares. It is thick because so much still falls in, and so many stars blow up.':
+    'Krintančios dujos atsitrenkia į kitas, ir lieka tik bendras jų visų sukimasis. Diskas storas, nes dar daug kas krinta ir daug žvaigždžių sprogsta.',
+  'Our galaxy pulls harder at the near side of its guest than at the far side, because gravity gets weaker with distance. This difference tears it apart.':
+    'Mūsų galaktika artimesnįjį viešnios kraštą traukia stipriau nei tolimesnįjį, nes tolstant gravitacija silpsta. Šis skirtumas ją ir suplėšo.',
+  'Space had grown, so most neighbours were too far away by now to fall in. Gas that comes late, and from farther away, has more swing. So it settles farther out.':
+    'Erdvė išsiplėtė, todėl dauguma kaimynių jau per toli, kad įkristų. Vėliau ir iš toliau atkeliavusios dujos turi daugiau įsisukimo, todėl nusėda toliau nuo vidurio.',
+  'In a calm disc, the paths of many stars are long ovals. Once some of those point the same way, their pull turns others along with them, until there is a bar.':
+    'Ramiame diske daugelio žvaigždžių keliai yra ištęsti ovalai. Kai keli jų atsisuka ta pačia kryptimi, jų trauka pasuka ir kitus, kol susidaro skersė.',
+  'Whatever dives through the disc draws the gas up and lets it fall back, as a stone does with water. Where the waves squeeze the gas, new stars form.':
+    'Kas praneria pro diską, tas pakelia dujas ir leidžia joms nukristi – kaip akmuo, įmestas į vandenį. Kur bangos dujas suspaudžia, gimsta naujos žvaigždės.',
+  'Perhaps a star blew up nearby and squeezed the cloud. Grains from that time hold traces of fresh ash from a star. After such a push, gravity does the rest.':
+    'Galbūt netoliese sprogo žvaigždė ir suspaudė debesį. To meto kruopelėse yra šviežių žvaigždės pelenų pėdsakų. Po tokio postūmio visa kita padaro gravitacija.',
+  'The inside of the disc goes round in less time than the outside, so any crowd of stars is drawn out into an arm. Its pull slows down what passes, as in a traffic jam.':
+    'Disko vidus apsisuka greičiau nei išorė, todėl bet kokia žvaigždžių sankaupa ištįsta į viją. Jos trauka pristabdo praskriejančias žvaigždes, kaip automobilių spūstyje.',
+  'The pull of our galaxy has drawn it in, with some smaller ones around it. And it pulls back: our whole galaxy has been shifted a little to one side.':
+    'Jį kartu su keliais mažesniais atviliojo mūsų galaktikos trauka. Bet ir jis traukia: visa mūsų galaktika truputį pasislinko į šoną.',
+  'It keeps its shape because its stars are so far apart that they hardly ever meet. Andromeda is coming closer, and may join it in some billions of years.':
+    'Ji nekeičia pavidalo, nes žvaigždės taip toli viena nuo kitos, kad beveik niekada nesusitinka. Andromeda artėja ir po kelių milijardų metų gali su ja susilieti.',
+  'Cold gas hardly pushes back. Once a cloud is heavy enough, its own pull wins, and that gets stronger the smaller it becomes. Perhaps a star that blew up nearby gave the first push.':
+    'Šaltos dujos beveik nesipriešina. Kai debesis pakankamai sunkus, jo paties trauka nugali, ir kuo jis mažesnis, tuo ji stipresnė. Galbūt pirmą postūmį davė netoliese sprogusi žvaigždė.',
+  'Squeezed gas gets hot. And whatever draws together turns faster, as skaters do when they pull in their arms. The magnetism in the disc gets wound up, and flings some of it out as jets.':
+    'Spaudžiamos dujos kaista. O kas traukiasi į krūvą, sukasi greičiau, kaip rankas priglaudęs čiuožėjas. Disko magnetiniai laukai susisuka ir dalį dujų išsviedžia čiurkšlėmis.',
+  'This near to the Sun, only what stands the most heat is solid. The grains tell their own age: uranium in them has been turning into lead ever since, at a pace that is known.':
+    'Taip arti Saulės kieta lieka tik tai, kas atspariausia karščiui. Savo amžių kruopelės pasako pačios: jose esantis uranas nuo tada žinomu tempu virsta švinu.',
+  'Small grains cling to each other, like dust under a bed. Larger ones only bounce. But the gas slows them down and sweeps them into crowds, until these are heavy enough to fall together.':
+    'Mažos kruopelės kimba viena prie kitos kaip dulkės po lova. Didesnės tik atšoka. Bet dujos jas pristabdo ir suneša į spiečius, kol šie tampa pakankamai sunkūs, kad sukristų į krūvą.',
+  'Out there water is ice, so there is much more to build with. And the heavier a core is, the more it catches. So the first one that is large leaves the others behind.':
+    'Ten vanduo yra ledas, todėl statybinės medžiagos daug daugiau. Be to, kuo sunkesnis branduolys, tuo daugiau jis pagauna. Todėl pirmasis užaugęs kitus palieka toli už savęs.',
+  'The young Sun gives off a lot of ultraviolet light and X-rays. They heat the outside of the disc until it flies off into space, faster than new gas comes in.':
+    'Jauna Saulė skleidžia daug ultravioletinių ir rentgeno spindulių. Jie kaitina disko paviršių, kol dujos išlekia į kosmosą greičiau, nei atplaukia naujos.',
+  'As long as there was gas, it kept their paths round and calm. Without it, small pulls add up each time that two giants pass each other, until their paths jump.':
+    'Kol buvo dujų, jos laikė planetų kelius apskritus ir ramius. Be jų kaskart, kai dvi milžinės prasilenkia, maži trūktelėjimai kaupiasi, kol keliai staiga pasikeičia.',
+  'They had used up all the small rocks around them, and now only had each other. Each time two of them pass, their paths get a little more stretched, until some cross.':
+    'Jie sunaudojo visas mažas aplinkines uolas, ir liko tik jie patys. Kaskart, kai du prasilenkia, jų keliai truputį ištįsta, kol kai kurie susikerta.',
+  'Theia had nearly the same path as the Earth, so they had to meet one day. What flew up was mostly rock and not iron from the cores. That is why the Moon has so little iron.':
+    'Tėjos kelias buvo beveik toks pat kaip Žemės, todėl kada nors jos turėjo susitikti. Išlėkė daugiausia uolienos, o ne branduolių geležis. Todėl Mėnulyje tiek mažai geležies.',
+  'The water was in the rocks that the Earth was made from, above all in those from farther out. Volcanoes let it out as steam, and once the air was cool enough, it fell as rain.':
+    'Vandens buvo uolose, iš kurių susidarė Žemė, daugiausia tose, kurios atkeliavo iš toliau. Ugnikalniai jį išleido garais, o orui pakankamai atvėsus jis iškrito lietumi.',
+  'Whatever crossed the path of a planet has met it by now. The Sun gets brighter because helium gathers in its core, which shrinks, gets hotter, and burns faster.':
+    'Kas kirto planetos kelią, jau su ja susidūrė. Saulė ryškėja, nes jos branduolyje kaupiasi helis: branduolys traukiasi, kaista ir dega greičiau.',
+  'They keep going because there is nothing in space to slow them down. In five billion years the Sun will run out of fuel in its core, swell up, and swallow Mercury and Venus.':
+    'Jos skrieja toliau, nes kosmose jų niekas nestabdo. Po penkių milijardų metų Saulės branduolyje baigsis kuras, ji išsipūs ir praris Merkurijų bei Venerą.',
+  'Each rock that hits turns its speed into heat, and many come in a short time. Inside, atoms that fall apart give off heat too. The Earth cannot shed it as fast as it gets it.':
+    'Kiekvienos atsitrenkusios uolos greitis virsta šiluma, o jų per trumpą laiką atlekia daug. Žemės viduje šilumą skleidžia ir skylantys atomai. Žemė nespėja jos atiduoti.',
+  'Both had grown on nearly the same path round the Sun, so one day they had to meet. The hit is from the side, not head on. That is why the disc keeps going round.':
+    'Abi užaugo beveik tame pačiame kelyje aplink Saulę, todėl kada nors turėjo susitikti. Smūgis įstrižas, ne tiesus. Todėl diskas sukasi toliau.',
+  'The heat had driven water out of the rock as steam, and that holds warmth in like a blanket. But once rain falls, it cools the ground, and that brings more rain.':
+    'Karštis išvarė iš uolienų vandenį garais, o šie laiko šilumą kaip antklodė. Bet lyjant žemė vėsta, ir dėl to lyja dar daugiau.',
+  'The crust is still thin and heavy, like the floor of the sea today, so it lies low. Lighter rock only forms where crust sinks and melts again, with water in it.':
+    'Pluta dar plona ir sunki, kaip dabartinis jūros dugnas, todėl guli žemai. Lengvesnės uolienos susidaro tik ten, kur pluta grimzta ir su vandeniu vėl lydosi.',
+  'How life began, nobody knows. The mats grow because slime catches grains of sand, and what lives in it has to climb on top to reach the light. So layer comes upon layer.':
+    'Kaip atsirado gyvybė, niekas nežino. Kilimai auga, nes gleivės sulaiko smėlio grūdelius, o jų gyventojai turi lipti į viršų, prie šviesos. Taip sluoksnis dengia sluoksnį.',
+  'Rock that has melted again and again is lighter, so it floats higher. The iron comes from hot springs in the deep. It stays dissolved because there is no oxygen to make it rust.':
+    'Vis iš naujo išsilydžiusios uolienos lengvesnės, todėl iškyla aukščiau. Geležis atkeliauja iš karštų gelmių versmių. Ji lieka ištirpusi, nes nėra deguonies, nuo kurio rūdytų.',
+  'There is no oxygen to use up the methane. High in the air, sunlight breaks it into pieces, and these join into larger ones that drift about as haze.':
+    'Nėra deguonies, kuris metaną sunaudotų. Aukštai ore Saulės šviesa jį suskaldo, o skeveldros susijungia į didesnes daleles ir plūduriuoja kaip migla.',
+  'They split water to get at its hydrogen, and oxygen is what is left over. It uses up the methane, which had kept the Earth warm. That is the likeliest reason why it froze.':
+    'Jos skaldo vandenį, kad gautų vandenilio, o deguonis lieka. Jis sunaudoja metaną, kuris šildė Žemę. Tai labiausiai tikėtina priežastis, kodėl ji užšalo.',
+  'The Earth is hot inside, and slowly turns over to lose that heat. Old floor of the sea is cold and heavy. It sinks, and draws the land behind it until two pieces meet.':
+    'Žemės vidus karštas ir pamažu maišosi, kad tą šilumą atiduotų. Senas jūros dugnas šaltas ir sunkus. Jis grimzta ir traukia paskui save sausumą, kol du gabalai susitinka.',
+  'Land is too light to sink. So once the sea between two pieces has been swallowed, they meet and are welded together. In the end, hardly any sea is left between them.':
+    'Sausuma per lengva, kad nugrimztų. Todėl kai jūra tarp dviejų gabalų praryjama, jie susitinka ir susilydo. Galiausiai tarp jų beveik nelieka jūros.',
+  'A land this large lies on the hot rock below like a lid. Heat gathers under it and tears it apart. On the other side of the globe, its pieces run into each other again.':
+    'Tokia didelė sausuma ant karštų gelmių guli kaip dangtis. Po ja kaupiasi šiluma ir ją suplėšo. Kitoje Žemės pusėje jos dalys vėl atsitrenkia viena į kitą.',
+  'Rodinia breaks up near the equator, and rain wears the rock down. That takes carbon dioxide out of the air, which had kept it warm. And ice is white, so the more there is, the less the Sun can warm.':
+    'Rodinija skyla prie pusiaujo, ir lietus dūlina jos uolas. Tai iš oro ištraukia anglies dioksidą, kuris šildė. O ledas baltas, tad kuo jo daugiau, tuo mažiau Saulė gali sušildyti.',
+  'Glaciers had ground rock to flour, and the melt washed it into the sea. That feeds tiny plants, which give off oxygen, and large bodies need a lot of it. So perhaps it was the ice that made animals possible.':
+    'Ledynai sumalė uolas į miltus, o tirpsmo vanduo juos suplovė į jūrą. Tai maitina mažyčius augalus, kurie išskiria deguonį, o dideliems kūnams jo reikia daug. Tad gyvūnus galbūt padovanojo ledas.',
+  'There is enough oxygen now to move fast. And once some animals eat others, it pays to have a shell, legs to run away and eyes to see. Each new trick calls for another.':
+    'Deguonies jau pakanka greitai judėti. O kai vieni gyvūnai ėda kitus, praverčia kiautas, kojos pabėgti ir akys pamatyti. Kiekviena nauja gudrybė reikalauja kitos.',
+  'On land there is more light than anywhere, and nobody to share it with. First, plants needed a skin that keeps water in, and fungi that help them get food out of bare stone.':
+    'Sausumoje šviesos daugiau nei bet kur kitur, ir ja nereikia dalytis. Bet pirma augalams reikėjo odos, kuri sulaiko vandenį, ir grybų, padedančių iš plikos uolos pasiimti maisto.',
+  'The seas between the continents have been swallowed one by one. And forests that turn into coal take carbon dioxide out of the air. That makes it cold enough for ice.':
+    'Jūros tarp žemynų viena po kitos buvo prarytos. O į anglį virstantys miškai iš oro ištraukia anglies dioksidą. Todėl atšąla tiek, kad susidaro ledas.',
+  'The lava burns its way through coal and salt, and that gives off huge amounts of carbon dioxide. Warm water holds less oxygen, so most animals in the sea suffocate.':
+    'Lava išdegina kelią per anglies ir druskos klodus, ir į orą patenka milžiniškas kiekis anglies dioksido. Šiltame vandenyje mažiau deguonies, todėl dauguma jūros gyvūnų uždūsta.',
+  'Hot rock rises below Pangaea and stretches it until it cracks. Lava fills the crack, sets, and cracks again. So new floor of the sea grows, by some two centimetres a year to this day.':
+    'Po Pangėja kyla karštos uolienos ir ją tempia, kol ji įtrūksta. Plyšį užpildo lava, sustingsta ir vėl įtrūksta. Taip iki šiol auga naujas jūros dugnas, maždaug po du centimetrus per metus.',
+  'The floor of the sea ahead of India sinks below Asia, and draws India along. And where new floor grows fast, it is hot and stands high. That lifts the water onto the land.':
+    'Jūros dugnas priešais Indiją grimzta po Azija ir traukia ją paskui save. O kur naujas dugnas auga greitai, jis karštas ir iškilęs. Todėl vanduo pakyla ant sausumos.',
+  'It hits rock that is full of sulphur, and that rises as a haze. With soot and dust it shuts out the sunlight. Plants die, then those that eat them. Whoever is small and finds seeds has a chance.':
+    'Ji pataiko į uolienas, kuriose daug sieros, ir ši pakyla kaip migla. Kartu su suodžiais ir dulkėmis ji užstoja Saulę. Žūsta augalai, paskui juos ėdantys. Išlikti gali tie, kas maži ir randa sėklų.',
+  'India is too light to sink below Asia, so the land crumples and piles up, by some millimetres a year to this day. And with the dinosaurs gone, there is room for others to grow large.':
+    'Indija per lengva, kad nugrimztų po Azija, todėl žemė raukšlėjasi ir kyla iki šiol, po kelis milimetrus per metus. O dingus dinozaurams, kitiems atsiranda vietos užaugti.',
+  'There is less carbon dioxide in the air, partly because fresh mountains wear down and bind it. And with cold water going round and round Antarctica, warmth hardly gets there.':
+    'Ore mažiau anglies dioksido, iš dalies todėl, kad jį suriša dūlantys jauni kalnai. O kai aplink Antarktidą ratu teka šaltas vanduo, šiluma jos beveik nepasiekia.',
+  'The path and the tilt of the Earth change slowly. When summers in the north are weak, snow stays until the next winter. Being white, it throws sunlight back, and it gets colder still.':
+    'Žemės kelias ir posvyris pamažu kinta. Kai vasaros šiaurėje silpnos, sniegas išsilaiko iki kitos žiemos. Būdamas baltas, jis atspindi Saulės šviesą, ir dar labiau atšąla.',
+  'Summers in the north got stronger, and that melted the ice. It has been warm and steady for 11,700 years since: time enough to farm, to build cities, and to find out all of this.':
+    'Šiaurėje vasaros sustiprėjo, ir ledas ištirpo. Nuo tada jau 11\u00a0700 metų šilta ir pastovu: užteko laiko išmokti ūkininkauti, pastatyti miestus ir visa tai sužinoti.',
 };

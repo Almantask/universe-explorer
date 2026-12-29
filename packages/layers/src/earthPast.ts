@@ -1,9 +1,9 @@
-import { Color, DataTexture, Group, LinearFilter, LinearMipmapLinearFilter, Mesh, RedFormat, RepeatWrapping, RGBAFormat, SphereGeometry, Texture, Vector3, Vector4, type Data3DTexture, type ShaderMaterial } from 'three';
+import { Color, DataTexture, Group, LinearFilter, LinearMipmapLinearFilter, Mesh, Quaternion, RedFormat, RepeatWrapping, RGBAFormat, SphereGeometry, Texture, Vector3, Vector4, type Data3DTexture, type ShaderMaterial } from 'three';
 import { surfaceNormal, type ViewState } from '@universe/engine';
 import { TODAY, YEAR } from './cosmology';
 import { mapsAt, readMaps, unpackMap, type EarthMap, type EarthPastIndex, type EarthPastSource, type Moves } from './earthPastFiles';
 import { airMaterial, groundMaterial } from './earthPastGround';
-import { CONTACT, MoonImpact, readImpact } from './earthPastImpact';
+import { CONTACT, MOON_TURNS, MoonImpact, readImpact } from './earthPastImpact';
 import { stormsAt, Strikes, strikesAt, type Strike } from './earthPastStrikes';
 import { grainTexture } from './grainTexture';
 import { MOON_IMPACT, SYSTEM_TODAY } from './solarBirth';
@@ -100,10 +100,6 @@ export const dayLength = (ago: number): number | null => (ago > DAYS[0]![0] ? nu
 export const EARTH_PLACES = ['Vilnius', 'Africa', 'North America', 'South America', 'Antarctica', 'India', 'Australia', 'Siberia', 'China'] as const;
 /** The largest piece that has been put together from maps is kept on the graphics card for this many. */
 const KEPT = 12;
-/** Light comes from over the left shoulder, along the camera's axes, so that every side that one turns to can be seen. */
-const LIGHT = new Vector3(-0.62, 0.42, 0.66).normalize();
-/** Wider than the highest mountain and the bulge of the equator of the real one, which it covers. */
-const RADIUS = 6.42e6;
 
 export interface EarthPastOptions {
   source: EarthPastSource;
@@ -121,14 +117,18 @@ export interface EarthPastOptions {
  * can be dragged either way.
  */
 export class EarthPast {
+  /** Light usually comes from over the left shoulder, along the camera's axes, so that every side that one turns to can be seen. */
+  static readonly LIGHT = new Vector3(-0.62, 0.42, 0.66).normalize();
+  /** In metres. It is wider than the highest mountain and the bulge of the equator of the real one, which it covers. */
+  static readonly RADIUS = 6.42e6;
   /** Add it to the Earth's frame, which is in metres. */
   readonly group = new Group();
   /** Something has arrived, so the view needs drawing again. */
   onChange: () => void = () => {};
   /** Whether the files did not load. */
   failed = false;
-  /** From 0 to 1, by how much of half the view's height it is drawn above the middle, out of the way of what covers the view. */
-  lift = 0;
+  /** Where light comes from, along the camera's axes: right, up and towards whoever looks. */
+  readonly light = EarthPast.LIGHT.clone();
   private readonly source: EarthPastSource;
   private readonly sparing: boolean;
   private readonly pointScale: number;
@@ -243,7 +243,7 @@ export class EarthPast {
     const { index, ago, group } = this;
     const { theia, moon } = this.impact;
     const found: { name: string; position: Vector3 }[] = [];
-    const add = (name: string, at: Vector3) => found.push({ name, position: at.clone().applyQuaternion(group.quaternion).multiplyScalar(RADIUS).add(group.position) });
+    const add = (name: string, at: Vector3) => found.push({ name, position: at.clone().applyQuaternion(group.quaternion).multiplyScalar(RADIUS) });
     if (theia.visible && this.impact.hours < CONTACT) add('Theia', theia.position);
     if (moon.visible && ago < MOON_CAME - 5 && moon.position.length() < 30) add('Moon', moon.position);
     if (!index || ago > index.times[index.plates]!) return found;
@@ -253,7 +253,7 @@ export class EarthPast {
       if (!from || !to) continue;
       const at = onGlobe(from).lerp(onGlobe(to), share).normalize();
       // Not on the far side, nor right at the edge.
-      if (at.dot(this.eye) > 1.5) add(name, at);
+      if (at.dot(this.eye) > 1 + 0.5 * Math.min(1, (this.eye.length() - 1) / 2.6)) add(name, at);
     }
     return found;
   }
@@ -267,23 +267,35 @@ export class EarthPast {
     return from && to ? onGlobe(from).lerp(onGlobe(to), share).normalize() : null;
   }
 
+  /** How the globe stands at a moment. Nobody knows how far east or west anything was, so it may as well show the side with most land. Today it stands as it really does. */
+  private turnAt(ago: number): Quaternion {
+    const { index } = this;
+    const at = index ? mapsAt(index.times, ago) : null;
+    const turn = at ? index!.face.at(-1)! - index!.face[at.map]! - (index!.face[at.map + 1]! - index!.face[at.map]!) * at.share : 0;
+    return new Quaternion().setFromAxisAngle(NORTH, ((turn + along(ASIDE_LOOK, ago)) * Math.PI) / 180);
+  }
+
+  /**
+   * Where something of its story is at a moment, in the Earth's frame and in metres: Theia, the Moon, where the two
+   * worlds touched, or one of the places on the maps. Null if it is not there, or not known yet.
+   */
+  whereIs(name: string, ago: number, moonToday: Vector3): Vector3 | null {
+    const share = this.shareOf(ago);
+    const goal = this.moonAt(ago, share, moonToday, STILL);
+    const at = name === 'Theia' || name === 'Moon' || name === 'touch' ? this.impact.whereIs(name, share - this.shareOf(MOON_CAME), goal, STILL) : this.placeAt(name, ago)?.applyQuaternion(this.turnAt(ago));
+    return at?.multiplyScalar(RADIUS) ?? null;
+  }
+
   /** `moon` is where the Moon is today, in the Earth's frame. */
   update({ local, viewport }: ViewState, ago: number, shown: number, moon: Vector3): void {
-    const { group, index, impact } = this;
+    const { group, impact } = this;
     group.visible = shown > 0;
     this.ago = ago;
     if (!group.visible) return;
-    const distance = local.position.length();
-    // Raised along the camera's own upright, so that it stays at the same place in the view however one turns it.
-    const up = UP.set(0, 1, 0).applyQuaternion(local.orientation);
-    group.position.copy(up).multiplyScalar(distance * Math.tan(Math.PI / 6) * this.lift * shown);
-    // Nobody knows how far east or west anything was, so the globe may as well show the side with most land. Today it stands as it really does.
-    const at = index ? mapsAt(index.times, ago) : null;
-    const turn = at ? index!.face.at(-1)! - index!.face[at.map]! - (index!.face[at.map + 1]! - index!.face[at.map]!) * at.share : 0;
-    group.quaternion.setFromAxisAngle(NORTH, ((turn + along(ASIDE_LOOK, ago)) * Math.PI) / 180);
+    group.quaternion.copy(this.turnAt(ago));
     const back = group.quaternion.clone().invert();
-    this.eye.copy(local.position).sub(group.position).applyQuaternion(back).divideScalar(RADIUS);
-    const light = LIGHT.clone().applyQuaternion(local.orientation).applyQuaternion(back);
+    this.eye.copy(local.position).applyQuaternion(back).divideScalar(RADIUS);
+    const light = this.light.clone().applyQuaternion(local.orientation).applyQuaternion(back);
 
     const looks = looksAt(ago);
     const share = this.shareOf(ago);
@@ -353,7 +365,7 @@ export class EarthPast {
   }
 
   /** It ends where it is today. On the way there it went round far more often than this. */
-  private moonAt(ago: number, share: number, today: Vector3, back: typeof this.group.quaternion): Vector3 {
+  private moonAt(ago: number, share: number, today: Vector3, back: Quaternion): Vector3 {
     const turns = -MOON_TURNS * (1 - share) * 2 * Math.PI;
     return MOON.copy(today).applyQuaternion(back).normalize().applyAxisAngle(NORTH, turns).multiplyScalar(along(MOON_AWAY, ago));
   }
@@ -413,8 +425,9 @@ export class EarthPast {
   }
 }
 
+const { RADIUS } = EarthPast;
 const NORTH = new Vector3(0, 0, 1);
-const UP = new Vector3();
+const STILL = new Quaternion();
 const AIR = new Color();
 const BLUE = new Color('#4f94ff');
 const STEAMY = new Color('#e6e3df');
@@ -432,8 +445,6 @@ const MOON_HOT: Curve = [[4480, 1], [4380, 0]];
 /** How much of the slider the fall of the last large rock takes, and the light and dark after it. */
 const HIT_FALLS = 0.012;
 const HIT_LASTS = 0.053;
-/** How often the Moon goes round over the whole slider. Really, it was tens of billions of times. */
-const MOON_TURNS = 26;
 
 const smooth = (value: number, from: number, to: number) => {
   const share = Math.min(1, Math.max(0, (value - from) / (to - from)));

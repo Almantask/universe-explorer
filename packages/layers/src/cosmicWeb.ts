@@ -27,7 +27,7 @@ import {
   WebGLRenderTarget,
   type WebGLRenderer,
 } from 'three';
-import type { ViewState } from '@universe/engine';
+import { aimCamera, type ViewState } from '@universe/engine';
 import { curveAt, readMoves, Recording, type WebIndex, type WebSource } from './cosmicWebFiles';
 import type { GalaxyMoves } from './galaxies';
 
@@ -216,7 +216,7 @@ export class CosmicWeb {
     const { uniforms } = this.mesh.material;
     const eye = local.position.clone().sub(this.sun).divideScalar(moment.size);
     const half = Math.tan(viewport.fovY / 2);
-    uniforms.slope!.value.set((half * viewport.width) / viewport.height, half, 1);
+    uniforms.slope!.value.set((half * viewport.width) / viewport.height, half, (2 * (viewport.lift ?? 0)) / viewport.height);
     uniforms.turn!.value.copy(local.orientation);
     uniforms.glow!.value.copy(moment.glow);
     uniforms.fog!.value = moment.fog;
@@ -288,7 +288,7 @@ export class CosmicWeb {
     camera.near = 1;
     camera.far = 1e5;
     camera.quaternion.copy(turn);
-    camera.updateProjectionMatrix();
+    aimCamera(camera, viewport);
 
     const { first, shares } = curveAt(moment.grown, moments);
     // Everything looks smaller while the universe is, so it can be seen further.
@@ -420,10 +420,11 @@ const smooth = (value: number, [from, to]: readonly [number, number]) => {
 };
 
 /** The four sides of what is in view, as directions that point into it. */
-function sidesOf(turn: Quaternion, { width, height, fovY }: ViewState['viewport']): Vector3[] {
+function sidesOf(turn: Quaternion, { width, height, fovY, lift = 0 }: ViewState['viewport']): Vector3[] {
   const up = Math.tan(fovY / 2);
   const right = (up * width) / height;
-  return [new Vector3(1, 0, -right), new Vector3(-1, 0, -right), new Vector3(0, 1, -up), new Vector3(0, -1, -up)].map((side) => side.normalize().applyQuaternion(turn));
+  const more = (2 * lift * up) / height;
+  return [new Vector3(1, 0, -right), new Vector3(-1, 0, -right), new Vector3(0, 1, -up - more), new Vector3(0, -1, -up + more)].map((side) => side.normalize().applyQuaternion(turn));
 }
 
 const range = ([from, to]: readonly [number, number]) => `${from.toFixed(3)}, ${to.toFixed(3)}`;
@@ -582,7 +583,7 @@ function viewMaterial(sum: WebGLRenderTarget): ShaderMaterial {
       varying vec3 vWay;
       void main() {
         vUv = uv;
-        vec3 way = vec3(position.xy * slope.xy, -1.0);
+        vec3 way = vec3(position.x * slope.x, (position.y - slope.z) * slope.y, -1.0);
         vWay = way + 2.0 * cross(turn.xyz, cross(turn.xyz, way) + turn.w * way);
         gl_Position = vec4(position.xy, 0.0, 1.0);
       }`,

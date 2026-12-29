@@ -97,6 +97,8 @@ export const MOON_SIZE = 0.2727;
 /** From when on dots that go round on their own take over from the recording, in hours, and how much of the slider after the blow they take to become the Moon. */
 const DISC_FROM = [5.5, 10.5] as const;
 const DISC_GONE = [0.075, 0.128] as const;
+/** How often the Moon goes round over the whole slider. Really, it was tens of billions of times. */
+export const MOON_TURNS = 26;
 /** When the Moon leaves the way of the lump in the recording for its own, as a share of the slider after the blow. */
 const OWN_WAY = [0.084, 0.16] as const;
 /** The mass of both together, for how fast things go round them, in radii and hours. */
@@ -210,8 +212,7 @@ export class MoonImpact {
     const hours = (this.hours = hoursAt(since));
     const { impact, theia, plane } = this;
     // The plane in which it all goes round is tilted towards whoever looks from where the story opens.
-    const [x, y, z] = [ACROSS_VIEW, DEEP_VIEW, OVER_VIEW].map((axis) => axis.clone().applyQuaternion(back)) as [Vector3, Vector3, Vector3];
-    const out = (at: Vector3) => new Vector3().addScaledVector(x, at.x).addScaledVector(y, at.y).addScaledVector(z, at.z);
+    const { x, y, z, out } = planeOf(back);
     plane.set(x.x, x.y, x.z, y.x, y.y, y.z, z.x, z.y, z.z);
     this.touch.copy(out(this.theiaAt(CONTACT))).normalize();
     const { weights, first, frame } = weightsAt(impact?.index.hours ?? [0, 1], hours);
@@ -257,36 +258,66 @@ export class MoonImpact {
     }
     this.sheet.quaternion.setFromRotationMatrix(TURN.makeBasis(x, y, z));
 
-    this.placeMoon(since, hours, moon, out, z, moonHeat);
+    this.placeMoon(since, moon, back, moonHeat);
   }
 
-  /** It is a lump in the recording at first, and then finds its own way. */
-  private placeMoon(since: number, hours: number, goal: Vector3, out: (at: Vector3) => Vector3, normal: Vector3, heat: number): void {
-    const { moon, impact } = this;
+  /** Where Theia, the Moon or the place where the two touched is, `since` the blow as a share of the slider. All of it is for a globe turned by `back`, and in its radii. */
+  whereIs(name: 'Theia' | 'Moon' | 'touch', since: number, goal: Vector3, back: Quaternion): Vector3 | null {
+    const { out } = planeOf(back);
+    if (name === 'touch') return out(this.theiaAt(CONTACT)).normalize();
+    if (name === 'Theia') return out(this.theiaAt(Math.min(CONTACT, hoursAt(since))));
+    return this.moonWay(since, goal, back)?.at ?? null;
+  }
+
+  /** The Moon is a lump in the recording at first, and then finds its own way. Null before it is there. */
+  private moonWay(since: number, goal: Vector3, back: Quaternion): { at: Vector3; there: Vector3; formed: number; spread: number } | null {
+    const { impact } = this;
+    const hours = hoursAt(since);
     const index = impact?.index;
     const formed = index ? index.hours[index.formed]! : 2;
-    moon.visible = since > 0 && hours > formed;
-    if (!moon.visible) return;
+    if (!(since > 0 && hours > formed)) return null;
+    const { z: normal, out } = planeOf(back);
     const own = smooth(since, ...OWN_WAY);
     const [there, spread] = index ? [blend(index.clump, index.hours, hours), along1(index.spread, index.hours, hours)] : [new Vector3(-3, 2, 0), 0];
     // From when the recording ends on, it goes on round as its height has it.
     const last = index?.hours.at(-1) ?? 0;
+    let speed = 0;
     if (index && hours > last) {
       const [now, before] = [new Vector3(...index.clump.at(-1)!), new Vector3(...index.clump.at(-2)!)];
-      const speed = Math.atan2(before.x * now.y - before.y * now.x, before.x * now.x + before.y * now.y) / (last - index.hours.at(-2)!);
+      speed = Math.atan2(before.x * now.y - before.y * now.x, before.x * now.x + before.y * now.y) / (last - index.hours.at(-2)!);
       there.copy(now).applyAxisAngle(NORTH, speed * (hours - last));
     }
-    for (const { material } of [this.pieces, this.mist]) material.uniforms.lump!.value.set(there.x, there.y, there.z, smooth(hours, formed, formed + 1.5));
     const from = out(there);
     // It is turned about the axis of its way, which leans over from that of the blow to that of today.
     const [a, b] = [from.clone().normalize(), goal.clone().normalize()];
     const axis = normal.clone().lerp(NORTH, own).normalize();
-    const flat = (v: Vector3) => v.clone().addScaledVector(axis, -v.dot(axis)).normalize();
-    const [fa, fb] = [flat(a), flat(b)];
-    const apart = Math.atan2(new Vector3().crossVectors(fa, fb).dot(axis), fa.dot(fb));
+    const flat = (v: Vector3, axis: Vector3) => v.clone().addScaledVector(axis, -v.dot(axis)).normalize();
+    const angle = (from: Vector3, to: Vector3, axis: Vector3) => Math.atan2(new Vector3().crossVectors(from, to).dot(axis), from.dot(to));
+    const fa = flat(a, axis);
+    let apart = angle(fa, flat(b, axis), axis);
+    if (own > 0 && own < 1) {
+      // Both go round, so they pass each other. The way between them is counted on from the middle of this time, or the Moon would jump to the other side.
+      const middle = (OWN_WAY[0] + OWN_WAY[1]) / 2;
+      const gone = speed * (hoursAt(since) - hoursAt(middle));
+      const half = normal.clone().lerp(NORTH, 0.5).normalize();
+      const lump = flat(a.clone().applyAxisAngle(normal, -gone), half);
+      const goes = MOON_TURNS * 2 * Math.PI * (since - middle);
+      const about = angle(lump, flat(b.clone().applyAxisAngle(NORTH, -goes), half), half) + goes - gone;
+      apart += Math.round((about - apart) / (2 * Math.PI)) * 2 * Math.PI;
+    }
     const high = a.dot(axis) * (1 - own) + b.dot(axis) * own;
-    moon.position.copy(fa).applyAxisAngle(axis, apart * own).multiplyScalar(Math.sqrt(Math.max(0, 1 - high * high))).addScaledVector(axis, high);
-    moon.position.multiplyScalar(from.length() * (1 - own) + goal.length() * own);
+    const at = fa.clone().applyAxisAngle(axis, apart * own).multiplyScalar(Math.sqrt(Math.max(0, 1 - high * high))).addScaledVector(axis, high);
+    return { at: at.multiplyScalar(from.length() * (1 - own) + goal.length() * own), there, formed, spread };
+  }
+
+  private placeMoon(since: number, goal: Vector3, back: Quaternion, heat: number): void {
+    const { moon, hours } = this;
+    const way = this.moonWay(since, goal, back);
+    moon.visible = way !== null;
+    if (!way) return;
+    const { at, there, formed, spread } = way;
+    for (const { material } of [this.pieces, this.mist]) material.uniforms.lump!.value.set(there.x, there.y, there.z, smooth(hours, formed, formed + 1.5));
+    moon.position.copy(at);
     // It sweeps up the disc.
     const grown = 0.13 + 0.87 * smooth(since, 0.03, DISC_GONE[1]);
     moon.scale.setScalar(MOON_SIZE * Math.cbrt(grown) * smooth(hours, formed, formed + 1.5) * (1 - 0.5 * smooth(spread, 0.2, 0.6)));
@@ -320,6 +351,12 @@ const [ACROSS_VIEW, DEEP_VIEW, OVER_VIEW] = (() => {
   const x = right.applyAxisAngle(over, (-84 * Math.PI) / 180);
   return [x, new Vector3().crossVectors(over, x), over];
 })();
+
+/** The plane of the recording for a globe turned by `back`: its axes, and what takes a place in it out to that globe. */
+function planeOf(back: Quaternion): { x: Vector3; y: Vector3; z: Vector3; out: (at: Vector3) => Vector3 } {
+  const [x, y, z] = [ACROSS_VIEW, DEEP_VIEW, OVER_VIEW].map((axis) => axis.clone().applyQuaternion(back)) as [Vector3, Vector3, Vector3];
+  return { x, y, z, out: (at) => new Vector3().addScaledVector(x, at.x).addScaledVector(y, at.y).addScaledVector(z, at.z) };
+}
 
 /** The place between recorded ones. */
 function blend(places: readonly (readonly [number, number, number])[], hours: readonly number[], now: number): Vector3 {

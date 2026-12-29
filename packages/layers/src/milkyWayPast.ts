@@ -102,6 +102,12 @@ export class MilkyWayPast {
     return out.copy(this.sun).applyAxisAngle(UP, back);
   }
 
+  /** Where the Sun or one of the galaxies that came by is at an age, or null if it is not there. */
+  whereIs(name: string, age: number): Vector3 | null {
+    const guest = this.guests.find((guest) => guest.name === name);
+    return name === 'Sun' ? this.sunAt(age) : guest ? placeOn(guest.path, age / MYR) : null;
+  }
+
   /** What has a name at an age, besides the Sun. */
   places(age: number): PastPlace[] {
     const time = age / MYR;
