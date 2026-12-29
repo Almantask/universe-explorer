@@ -402,7 +402,8 @@ function start(canvas: HTMLCanvasElement): void {
   let last = performance.now();
   let lit: number | null = null;
   const tick = (now: number) => {
-    const seconds = Math.min(0.1, (now - last) / 1000);
+    // The first view can belong to a moment before this began.
+    const seconds = Math.min(0.1, Math.max(0, now - last) / 1000);
     last = now;
     // The time since the last frame, if that one was drawn, is about what it took.
     if (since === 0) pace.drew(seconds, gardenScene.small);
