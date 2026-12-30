@@ -638,10 +638,28 @@ test('everything can be folded away to see only the view, and comes back', async
   const controls = () => page.locator('button:visible, input:visible, select:visible, a:visible').evaluateAll((all) => all.map(({ id }) => id));
   const before = await controls();
   await page.locator('#history-fold').click();
-  expect(await controls()).toEqual(['history-toggle', 'history-unfold']);
+  expect(await controls()).toEqual(['history-toggle', 'history-small-pace', 'history-unfold']);
   await expect(page.locator('#history-small-age')).toHaveText('3.5 billion years');
+  await expect(page.locator('#history-small-pace')).toHaveText('Read');
   // Whoever uses the keyboard goes on from the button that brings everything back.
   await expect(page.locator('#history-unfold')).toBeFocused();
+
+  // Speed can be changed right from the small bar, or with < and >.
+  await page.locator('#history-small-pace').click();
+  await expect(page.locator('#history-small-paces')).toBeVisible();
+  // First Escape closes the speed menu rather than unfolding everything.
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#history-small-paces')).toBeHidden();
+  await expect(page.locator('#history-small')).toBeVisible();
+  await page.locator('#history-small-pace').click();
+  await page.getByRole('menuitemradio', { name: 'In 30 seconds' }).click();
+  await expect(page.locator('#history-small-paces')).toBeHidden();
+  await expect(page.locator('#history-small-pace')).toHaveText('30 s');
+  expect(await page.evaluate(() => window.universe!.history.length)).toBe(30);
+  await page.keyboard.press('<');
+  await expect(page.locator('#history-small-pace')).toHaveText('90 s');
+  await page.keyboard.press('>');
+  await expect(page.locator('#history-small-pace')).toHaveText('30 s');
 
   // Time can still run, and the view can be turned.
   const share = () => page.evaluate(() => window.universe!.history.share);
@@ -662,6 +680,7 @@ test('everything can be folded away to see only the view, and comes back', async
 
   await page.locator('#history-unfold').click();
   expect(await controls()).toEqual(before);
+  await expect(page.locator('#history-pace')).toHaveValue('30');
   await expect(page.locator('#history-fold')).toBeFocused();
   // The same with keys. Escape brings it back as well.
   await page.keyboard.press('u');
@@ -675,6 +694,75 @@ test('everything can be folded away to see only the view, and comes back', async
   await expect(page.locator('#hint')).toBeVisible();
   await page.keyboard.press('u');
   await expect(page.locator('#top')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('holding either edge of the view speeds up a history, and dragging still turns it', async ({ page }) => {
+  test.slow();
+  const errors = await open(page, '&ago=280e6&history=earth');
+  await arrived(page);
+  await page.locator('#history-fold').click();
+  const boost = () => page.evaluate(() => ({ boost: window.universe!.history.boost, way: window.universe!.history.direction, share: window.universe!.history.share, taken: window.universe!.director.isTaken }));
+
+  // While running forwards, holding the right edge doubles the speed without taking the view away.
+  await page.evaluate(() => {
+    window.universe!.history.length = 90;
+    window.universe!.history.run(1);
+  });
+  await page.mouse.move(1220, 360);
+  await page.mouse.down();
+  await expect(page.locator('#history-boost')).toBeVisible();
+  await expect(page.locator('#history-boost-text')).toHaveText('2×');
+  await expect(page.locator('#history-edge')).toHaveAttribute('data-side', 'right');
+  // Slight movement while holding keeps the view with the story instead of turning it.
+  await page.mouse.move(1235, 375, { steps: 2 });
+  expect(await boost()).toMatchObject({ boost: 2, way: 1, taken: false });
+  const beforeHold = (await boost()).share;
+  await expect.poll(async () => (await boost()).share).toBeGreaterThan(beforeHold + 0.004);
+  await page.mouse.up();
+  await expect(page.locator('#history-boost')).toBeHidden();
+  await expect(page.locator('#history-edge')).toBeHidden();
+  expect(await boost()).toMatchObject({ boost: 1, way: 1, taken: false });
+
+  // Holding the left edge speeds up too, including backwards.
+  await page.evaluate(() => window.universe!.history.run(-1));
+  await page.mouse.move(60, 360);
+  await page.mouse.down();
+  await expect(page.locator('#history-boost')).toBeVisible();
+  await expect(page.locator('#history-boost')).toHaveAttribute('data-way', 'back');
+  await expect(page.locator('#history-edge')).toHaveAttribute('data-side', 'left');
+  expect(await boost()).toMatchObject({ boost: 2, way: -1 });
+  await page.mouse.up();
+  await expect(page.locator('#history-boost')).toBeHidden();
+  expect(await boost()).toMatchObject({ boost: 1, way: -1 });
+
+  // While stopped, holding an edge runs forwards at 2x until released.
+  await page.evaluate(() => window.universe!.history.run(0));
+  const pausedAt = (await boost()).share;
+  await page.mouse.move(1220, 360);
+  await page.mouse.down();
+  await expect(page.locator('#history-boost')).toBeVisible();
+  await expect.poll(async () => (await boost()).share).toBeGreaterThan(pausedAt + 0.004);
+  await page.mouse.up();
+  await expect(page.locator('#history-boost')).toBeHidden();
+  expect(await boost()).toMatchObject({ boost: 1, way: 0 });
+
+  // Holding the middle does not speed up, and dragging from an edge immediately still turns the view.
+  await page.mouse.move(640, 360);
+  await page.mouse.down();
+  await page.waitForTimeout(350);
+  await expect(page.locator('#history-boost')).toBeHidden();
+  await page.mouse.up();
+
+  const turn = () => page.evaluate(() => window.universe!.navigator.pose.orientation.toArray().join());
+  const facing = await turn();
+  await page.mouse.move(1220, 360);
+  await page.mouse.down();
+  await page.mouse.move(1100, 360, { steps: 4 });
+  await page.waitForTimeout(300);
+  await expect(page.locator('#history-boost')).toBeHidden();
+  await page.mouse.up();
+  await expect.poll(turn).not.toBe(facing);
   expect(errors).toEqual([]);
 });
 
@@ -830,13 +918,20 @@ test.describe('on a phone', () => {
         await expect(why).toBeVisible({ visible: !first });
         await expect(page.locator('#history-what')).toBeVisible({ visible: first });
       }
-      // With everything folded away, what is left fits too.
+      // With everything folded away, what is left fits too, including the speed menu.
       await page.locator('#history-fold').tap();
       const bar = (await page.locator('#history-small').boundingBox())!;
       expect(bar.x).toBeGreaterThan(0);
       expect(bar.x + bar.width).toBeLessThan(viewport.width);
       expect(bar.y + bar.height).toBeLessThan(viewport.height);
       expect(bar.height).toBeLessThan(60);
+      await page.locator('#history-small-pace').tap();
+      const menu = (await page.locator('#history-small-paces').boundingBox())!;
+      expect(menu.x).toBeGreaterThan(0);
+      expect(menu.y).toBeGreaterThan(0);
+      expect(menu.x + menu.width).toBeLessThan(viewport.width);
+      await page.getByRole('menuitemradio', { name: 'In 90 seconds' }).tap();
+      await expect(page.locator('#history-small-pace')).toHaveText('90 s');
       await page.locator('#history-unfold').tap();
       await expect(page.locator('#history-slider')).toBeVisible();
       expect(errors).toEqual([]);

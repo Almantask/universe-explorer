@@ -151,7 +151,8 @@ export class CloseUpScenes {
     const opens = made?.scene != null && made.warm && made.there < 1;
     if (opens) made.there = still || this.away > HIDDEN ? 1 : Math.min(1, made.there + seconds / OPENS_IN);
     if (still || !made?.scene || !this.fills) return opens;
-    this.breeze += seconds;
+    const { history } = this.options;
+    this.breeze += seconds * (history.direction !== 0 ? history.boost : 1);
     return true;
   }
 

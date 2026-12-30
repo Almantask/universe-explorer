@@ -99,6 +99,8 @@ export class History {
   private place = 1;
   private way: 1 | 0 | -1 = 0;
   private lasts: number = LENGTHS[0];
+  /** How many times faster time runs for a while, for example while an edge of the view is held. */
+  private boosted = 1;
   private grows = false;
   /** Whether it is to start by itself once the view has arrived. */
   private waiting = false;
@@ -181,6 +183,18 @@ export class History {
     this.onChange();
   }
 
+  /** How many times faster time runs right now than the chosen pace. */
+  get boost(): number {
+    return this.boosted;
+  }
+
+  set boost(times: number) {
+    const next = Number.isFinite(times) ? Math.max(0.25, times) : 1;
+    if (next === this.boosted) return;
+    this.boosted = next;
+    this.onChange();
+  }
+
   /** Whether the view shows how space itself grows, rather than only what forms in it. */
   get growing(): boolean {
     return this.grows;
@@ -200,6 +214,7 @@ export class History {
     this.place = age === undefined ? 0 : this.story.shareOf(age);
     this.jumps++;
     this.way = 0;
+    this.boosted = 1;
     this.waiting = plays;
     this.onChange();
   }
@@ -207,6 +222,7 @@ export class History {
   end(): void {
     this.opened = false;
     this.way = 0;
+    this.boosted = 1;
     this.waiting = false;
     this.onChange();
   }
@@ -261,12 +277,12 @@ export class History {
 
   /** How much of the slider goes by in a second. */
   private get pace(): number {
-    if (this.lasts > 0) return 1 / this.lasts;
+    if (this.lasts > 0) return this.boosted / this.lasts;
     const { step } = this;
     const { from, until } = this.stepShares;
     const chapter = this.story.chapters[step]!;
     const { text, why } = readingSeconds(chapter);
-    return (until - from) / (text + why + (chapter.looks ?? 0));
+    return (this.boosted * (until - from)) / (text + why + (chapter.looks ?? 0));
   }
 
   /** Our galaxy and the Solar System do not grow with space. */

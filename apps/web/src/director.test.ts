@@ -260,6 +260,17 @@ describe.each(STORY_NAMES)('The view of the history of the %s', (name) => {
       expect(director.rests).toBe(true);
     }
   });
+
+  it('stays smooth when boosted to twice the pace', () => {
+    const setting = setUp(name, false, true);
+    const { history, settle } = setting;
+    history.length = 0;
+    history.boost = 2;
+    settle();
+    history.run(1);
+    expect(worst(setting, 600, 1 / 10)).toBeLessThan(AT_MOST);
+    expect(history.direction).toBe(0);
+  });
 });
 
 it('does not whirl when it goes half round the globe, neither by itself nor when somebody jumps there', () => {

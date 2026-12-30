@@ -1,6 +1,7 @@
 import { TODAY, YEAR } from '@universe/layers';
 import { describe, expect, it } from 'vitest';
 import { ageOf, busyAt, CLEAR, FIRST, glowOf, History, quasarsAt, shareOf, starsAt } from './history';
+import { edgeSideAt } from './historyPanel';
 
 const BILLION = 1e9 * YEAR;
 
@@ -109,6 +110,39 @@ describe('The history of the universe', () => {
     expect(history.direction).toBe(0);
     history.run(-1);
     expect(history.share).toBe(1);
+  });
+
+  it('can run faster for a while, at any pace and in both directions, and resets when closed', () => {
+    const [usual, fast] = [new History(), new History()];
+    for (const history of [usual, fast]) {
+      history.begin('universe', false);
+      history.shown = 1;
+      history.run(1);
+    }
+    fast.boost = 2;
+    for (let i = 0; i < 40; i++) {
+      usual.advance(0.5, true);
+      fast.advance(0.25, true);
+    }
+    expect(fast.share).toBeCloseTo(usual.share, 6);
+
+    fast.length = 90;
+    fast.share = 0.5;
+    fast.run(-1);
+    fast.advance(9, true);
+    expect(fast.share).toBeCloseTo(0.3, 6);
+
+    fast.end();
+    expect(fast.boost).toBe(1);
+  });
+
+  it('knows which edge of the view is held, on a phone and on a wide screen', () => {
+    expect(edgeSideAt(40, { left: 0, right: 320, width: 320 })).toBe('left');
+    expect(edgeSideAt(160, { left: 0, right: 320, width: 320 })).toBeNull();
+    expect(edgeSideAt(280, { left: 0, right: 320, width: 320 })).toBe('right');
+    expect(edgeSideAt(100, { left: 0, right: 1280, width: 1280 })).toBe('left');
+    expect(edgeSideAt(640, { left: 0, right: 1280, width: 1280 })).toBeNull();
+    expect(edgeSideAt(1200, { left: 0, right: 1280, width: 1280 })).toBe('right');
   });
 
   it('looks the same whichever way one gets to a moment', () => {

@@ -42,12 +42,14 @@ export interface InputOptions {
   escape: () => boolean;
   /** Called whenever somebody moves the camera. */
   onMove: () => void;
+  /** Whether the pointer is held for something else, such as speeding up a history, so turning stands down. */
+  holding?: () => boolean;
   /** Other keys, by position on the keyboard. */
   keys: Record<string, () => void>;
 }
 
 /** Wheel, drag, pinch and keyboard control of the view. */
-export function attachInput({ canvas, navigator, pick, ask, answer, goRound, home, escape, onMove, keys }: InputOptions): void {
+export function attachInput({ canvas, navigator, pick, ask, answer, goRound, home, escape, onMove, holding, keys }: InputOptions): void {
   canvas.addEventListener(
     'wheel',
     (event) => {
@@ -116,6 +118,10 @@ export function attachInput({ canvas, navigator, pick, ask, answer, goRound, hom
     const dy = event.clientY - last.y;
     last.x = event.clientX;
     last.y = event.clientY;
+    if (pointers.size === 1 && holding?.()) {
+      dragged = true;
+      return;
+    }
     if (Math.hypot(last.x - pressed.x, last.y - pressed.y) > CLICK_PIXELS) dragged = true;
     // The glass of a ship is only to look through and to tap. Its stick is what turns it.
     if (pointers.size === 1 && navigator.piloting) return;

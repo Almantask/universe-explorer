@@ -24,6 +24,9 @@ body {
   inline-size: 100%;
   block-size: 100%;
   touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
   cursor: grab;
 }
 
@@ -1125,15 +1128,19 @@ footer p {
 
 /* With everything folded away, only a small bar is left at the lower edge, and what somebody asks about. */
 .folded :is(#top, #about, #facts, #tools, #touch, #bar),
-.folded #history > :not(#history-small) {
+.folded #history > :not(#history-small, #history-boost, #history-edge) {
   display: none;
 }
 
 .folded #history {
   display: block;
+  box-sizing: border-box;
   inline-size: fit-content;
+  max-inline-size: 100%;
   margin: 0 auto;
   padding: 4px;
+  border-radius: 10px;
+  background: var(--panel);
   justify-self: center;
 }
 
@@ -1152,6 +1159,162 @@ footer p {
   min-inline-size: 9.5em;
   font-variant-numeric: tabular-nums;
   text-align: center;
+}
+
+#history-small-speed {
+  position: relative;
+  flex: none;
+}
+
+#history #history-small-pace {
+  gap: 5px;
+  padding-inline: 10px;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+#history-small-pace[aria-expanded='true'] {
+  background: #34506a;
+}
+
+#history #history-small-pace svg {
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#history-small-paces:not([hidden]) {
+  position: absolute;
+  inset: auto 0 calc(100% + 8px) auto;
+  z-index: 2;
+  display: grid;
+  gap: 2px;
+  min-inline-size: max-content;
+  padding: 4px;
+  border: 1px solid #4a5866;
+  border-radius: 10px;
+  background: rgb(10 14 20 / 0.94);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.55);
+}
+
+#history #history-small-paces button {
+  justify-content: space-between;
+  gap: 12px;
+  inline-size: 100%;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  text-align: start;
+  white-space: nowrap;
+}
+
+#history #history-small-paces svg {
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+}
+
+#history-small-paces button[aria-checked='true'] {
+  background: #34506a;
+  font-weight: 600;
+}
+
+#history #history-small-paces button[aria-checked='true'] svg {
+  opacity: 1;
+}
+
+/* Shown while holding an edge of the view to speed through a history. */
+#history-boost:not([hidden]) {
+  position: fixed;
+  z-index: 2;
+  inset: max(14px, env(safe-area-inset-top)) auto auto 50%;
+  translate: -50% 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 6px 14px;
+  border: 1px solid rgb(127 180 216 / 0.45);
+  border-radius: 999px;
+  background: var(--panel);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+  box-shadow: 0 4px 18px rgb(0 0 0 / 0.45);
+}
+
+#history-boost[data-way='back'] {
+  flex-direction: row-reverse;
+}
+
+#history #history-boost svg {
+  inline-size: 20px;
+  block-size: 16px;
+}
+
+#history-boost[data-way='back'] svg,
+#history-edge[data-way='back'] svg {
+  transform: scaleX(-1);
+}
+
+#history-edge:not([hidden]) {
+  position: fixed;
+  z-index: 1;
+  inset-block: 0;
+  inline-size: min(140px, 22vw);
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+#history-edge[data-side='right'] {
+  inset-inline: auto 0;
+  background: radial-gradient(ellipse 90% 48% at 100% 50%, rgb(127 180 216 / 0.2), transparent 72%);
+}
+
+#history-edge[data-side='left'] {
+  inset-inline: 0 auto;
+  background: radial-gradient(ellipse 90% 48% at 0% 50%, rgb(127 180 216 / 0.2), transparent 72%);
+}
+
+#history #history-edge svg {
+  inline-size: 32px;
+  block-size: 28px;
+  fill: rgb(242 193 78 / 0.85);
+  filter: drop-shadow(0 2px 8px rgb(0 0 0 / 0.7));
+  animation: history-edge-pulse 0.9s ease-in-out infinite;
+}
+
+@keyframes history-edge-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #history #history-edge svg {
+    animation: none;
+  }
 }
 
 #history-toggle:not(.still) .start,
@@ -2216,6 +2379,10 @@ body.leaping #leap .start {
     grid-area: left;
     margin-inline-start: 124px;
   }
+
+  .history #hint {
+    max-inline-size: max(220px, calc(100vw - 484px));
+  }
 }
 
 #failure {
@@ -3026,6 +3193,21 @@ body.leaping #leap .start {
   #history[data-story='earth'] #history-marks span:nth-child(4) {
     display: none;
   }
+
+  #history-small-age {
+    min-inline-size: 0;
+    flex: 1 1 auto;
+    padding-inline: 4px;
+    font-size: 0.875rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  #history #history-small-pace {
+    padding-inline: 8px;
+    font-size: 0.8125rem;
+  }
 }
 
 @media (height < 500px) {
@@ -3042,6 +3224,10 @@ body.leaping #leap .start {
 
   .help #history {
     display: none;
+  }
+
+  body:not(.folded) #history-boost {
+    inset-block-start: calc(var(--buttons) + 60px);
   }
 }
 
@@ -3070,6 +3256,23 @@ body.leaping #leap .start {
     min-inline-size: 0;
     line-height: 1.15;
     white-space: normal;
+  }
+
+  #history-small:not([hidden]) {
+    gap: 2px;
+  }
+
+  #history-small-age {
+    padding-inline: 2px;
+    font-size: 0.8125rem;
+  }
+
+  #history #history-small-pace {
+    padding-inline: 6px;
+  }
+
+  #history #history-small-pace svg {
+    display: none;
   }
 }
 

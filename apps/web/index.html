@@ -99,9 +99,20 @@
         <p id="motion-text" hidden></p>
       </section>
       <section id="history" aria-label="History of the universe" hidden>
+        <div id="history-edge" aria-hidden="true" hidden>
+          <svg viewBox="0 0 28 24"><path d="M5 4v16l10-8zm10 0v16l10-8z" /></svg>
+        </div>
+        <p id="history-boost" role="status" hidden>
+          <span id="history-boost-text"></span>
+          <svg viewBox="0 0 28 24" aria-hidden="true"><path d="M5 4v16l10-8zm10 0v16l10-8z" /></svg>
+        </p>
         <div id="history-small" hidden>
           <button type="button" id="history-toggle"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="stop" d="M6 4h4v16H6zm8 0h4v16h-4z" /><path class="start" d="M7 4v16l13-8z" /></svg></button>
           <span id="history-small-age"></span>
+          <div id="history-small-speed">
+            <button type="button" id="history-small-pace" aria-haspopup="menu" aria-expanded="false" aria-controls="history-small-paces" title="How long all of it takes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 18a9 9 0 1 1 15 0M12 14l4.5-5.5" /></svg><span id="history-small-pace-text"></span></button>
+            <div id="history-small-paces" role="menu" aria-label="How long all of it takes" hidden></div>
+          </div>
           <button type="button" id="history-unfold" aria-label="Show everything again" title="Show everything again (U)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7" /></svg></button>
         </div>
         <div id="history-controls">

@@ -22,6 +22,11 @@ export const HISTORY: Record<string, string> = {
   'In 30 seconds': 'Per 30 sekundžių',
   'In 90 seconds': 'Per 90 sekundžių',
   'In 5 minutes': 'Per 5 minutes',
+  Read: 'Skaityti',
+  '5 min': '5 min',
+  '90 s': '90 s',
+  '30 s': '30 s',
+  'Speed: {0}×': 'Greitis: {0}×',
 
   'Big Bang': 'Pradžia',
   '370,000 years': '370 000 metų',
@@ -54,10 +59,10 @@ export const HISTORY: Record<string, string> = {
   'Where the Sun will be': 'Čia bus Saulė',
   'This history could not be loaded. Close it and open it again to try once more.': 'Šios istorijos nepavyko įkelti. Užverkite ją ir vėl atverkite, kad pabandytumėte dar kartą.',
 
-  'Drag the slider to go through time, or let it run. Drag the view to turn it, scroll to zoom. T starts and stops, U leaves only the view, B closes this.':
-    'Vilkite slankiklį, kad keliautumėte laiku, arba paleiskite laiką. Vilkite vaizdą, kad jį pasuktumėte, sukite ratuką, kad keistumėte mastelį. T paleidžia ir sustabdo, U palieka tik vaizdą, B užveria.',
-  'Drag the slider to go through time, or let it run.\nDrag the view to turn it.\nPinch, or hold + or −, to zoom.':
-    'Vilkite slankiklį, kad keliautumėte laiku, arba paleiskite laiką.\nVilkite vaizdą, kad jį pasuktumėte.\nSuimkite dviem pirštais arba laikykite + ar −, kad keistumėte mastelį.',
+  'Drag the slider to go through time, or let it run. Hold either edge to go twice as fast. Drag the view to turn it, scroll to zoom. T starts and stops, U leaves only the view, B closes this.':
+    'Vilkite slankiklį, kad keliautumėte laiku, arba paleiskite laiką. Laikykite bet kurį kraštą, kad bėgtų dvigubai greičiau. Vilkite vaizdą, kad jį pasuktumėte, sukite ratuką, kad keistumėte mastelį. T paleidžia ir sustabdo, U palieka tik vaizdą, B užveria.',
+  'Drag the slider to go through time, or let it run.\nHold either edge to speed up, drag to turn.\nPinch, or hold + or −, to zoom.':
+    'Vilkite slankiklį, kad keliautumėte laiku, arba paleiskite laiką.\nLaikykite kraštą, kad pagreitintumėte, vilkite, kad suktumėte.\nSuimkite dviem pirštais arba laikykite + ar −, kad keistumėte mastelį.',
 
   'The age, the heat, the width and the colour are worked out from the universe that Planck measured. The ripples are made up, about as wide as they were but drawn far stronger.':
     'Amžius, karštis, plotis ir spalva apskaičiuoti pagal „Planck“ išmatuotą visatą. Raibuliai išgalvoti ir nupiešti daug ryškesni, nei buvo.',

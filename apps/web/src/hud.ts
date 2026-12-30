@@ -38,7 +38,7 @@ export const HINTS = {
   walk: 'Walking. Drag to look, W A S D to move, E to take off, H to return.',
   inside: 'Drag to turn, scroll to zoom. Double-click an atom to go to it. W A S D backs out and walks on.',
   atom: 'Drag to turn, scroll to zoom. Double-click an electron, a proton, a neutron or a quark to go to it. W\u00a0A\u00a0S\u00a0D backs out.',
-  history: 'Drag the slider to go through time, or let it run. Drag the view to turn it, scroll to zoom. T starts and stops, U leaves only the view, B closes this.',
+  history: 'Drag the slider to go through time, or let it run. Hold either edge to go twice as fast. Drag the view to turn it, scroll to zoom. T starts and stops, U leaves only the view, B closes this.',
   ship: 'The orange dot on the radar is where to go, and red dots are in the way. Steer towards the orange one with the stick or A and D until it is in the middle, then raise Speed or hold W. Lightspeed (J) does all of that for you. To go somewhere else, search for it or double-click it. V gets out.',
 };
 
@@ -49,7 +49,7 @@ export const TOUCH_HINTS: typeof HINTS = {
   walk: 'You are walking. Drag to look around.\nPush the stick to walk, or hold − to take off.\nStop when something you like is in the middle, to turn and zoom around it.',
   inside: 'Drag to turn.\nPinch, or hold + or −, to zoom.\nDouble-tap an atom to go to it.\nFly backs out.',
   atom: 'Drag to turn.\nPinch, or hold + or −, to zoom.\nDouble-tap an electron, a proton, a neutron or a quark to go to it.\nFly backs out.',
-  history: 'Drag the slider to go through time, or let it run.\nDrag the view to turn it.\nPinch, or hold + or −, to zoom.',
+  history: 'Drag the slider to go through time, or let it run.\nHold either edge to speed up, drag to turn.\nPinch, or hold + or −, to zoom.',
   ship: 'On the radar, orange is where to go, red is in the way.\nSteer until orange is in the middle, then raise Speed.\nLightspeed does all of that for you.\nSearch or double-tap to go elsewhere.',
 };
 

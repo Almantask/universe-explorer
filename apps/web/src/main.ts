@@ -249,7 +249,7 @@ function start(canvas: HTMLCanvasElement): void {
     calm: () => calm.matches,
     fade: () => canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, easing: 'ease-out' }),
   });
-  const historyPanel = new HistoryPanel(past, director);
+  const historyPanel = new HistoryPanel(past, director, canvas);
   const takeView = () => {
     sharing.interrupt();
     director.take();
@@ -364,8 +364,9 @@ function start(canvas: HTMLCanvasElement): void {
       follow();
     },
     home,
-    escape: () => card.hide() || historyPanel.fold(false),
+    escape: () => card.hide() || historyPanel.closePaces() || historyPanel.fold(false),
     onMove: takeView,
+    holding: () => historyPanel.boosting,
     keys: {
       KeyI: askAboutFocus,
       KeyT: () => (past.open ? past.toggle() : clock.toggle()),
